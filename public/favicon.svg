@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Re:Store favicon">
+  <rect width="32" height="32" rx="7" fill="#111827"/>
+  <path
+    d="M23.8 11.2A9 9 0 0 0 7.6 15"
+    fill="none"
+    stroke="#22d3ee"
+    stroke-width="3"
+    stroke-linecap="round"/>
+  <path d="M7.2 9.5v5.7h5.7" fill="none" stroke="#22d3ee" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path
+    d="M8.2 20.8A9 9 0 0 0 24.4 17"
+    fill="none"
+    stroke="#34d399"
+    stroke-width="3"
+    stroke-linecap="round"/>
+  <path d="M24.8 22.5v-5.7h-5.7" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="12" y="12" width="8" height="8" rx="2" fill="#f9fafb"/>
+  <circle cx="16" cy="16" r="1.7" fill="#f97316"/>
+</svg>

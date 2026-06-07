@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40" role="img" aria-label="Restore icon">
+  <rect width="40" height="40" rx="8" fill="#111827"/>
+  <path d="M29.5 15A10.5 10.5 0 0 0 11 17.5" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/>
+  <path d="M10 11v7h7" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.5 25A10.5 10.5 0 0 0 29 22.5" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>
+  <path d="M30 29v-7h-7" fill="none" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="20" cy="20" r="4" fill="#f97316"/>
+</svg>
