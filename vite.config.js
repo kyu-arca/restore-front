@@ -9,7 +9,7 @@ export default defineConfig({
       "/v1": {
         target: "http://localhost:8080",
         changeOrigin: true,
-        // rewrite: (path) => path.replace(/^\/v1/, ''),
+        rewrite: (path) => path.replace(/^\/v1(?=\/|$)/, "") || "/",
       },
     },
   },
