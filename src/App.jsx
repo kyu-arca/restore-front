@@ -26,7 +26,9 @@ function App() {
 
       setResponseText(text);
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Request failed");
+      setErrorMessage(
+        error instanceof Error ? error.message : "Request failed",
+      );
     } finally {
       setIsLoading(false);
     }
@@ -36,10 +38,10 @@ function App() {
     <main className="app-shell">
       <section className="api-card" aria-labelledby="app-title">
         <div className="api-card__header">
-          <p className="api-card__label">Backend connection test</p>
-          <h1 id="app-title">Restore AI API</h1>
+          <p className="api-card__label">Re:store AI 임시페이지</p>
+          <h1 id="app-title">Re:Store Ai</h1>
           <p className="api-card__description">
-            Click a button to call the Spring backend and show the response.
+            SpringBoot 백엔드 api 응답 테스트용
           </p>
         </div>
 
@@ -49,16 +51,14 @@ function App() {
             onClick={() => handleFetch("Button 1", "GET")}
             disabled={isLoading}
           >
-            Button 1
-            <span>GET /</span>
+            Button 1<span>GET /</span>
           </button>
           <button
             type="button"
             onClick={() => handleFetch("Button 2", "POST")}
             disabled={isLoading}
           >
-            Button 2
-            <span>POST /</span>
+            Button 2<span>POST /</span>
           </button>
         </div>
 
