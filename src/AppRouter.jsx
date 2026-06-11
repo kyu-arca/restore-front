@@ -3,7 +3,7 @@ import {
   Navigate,
   Route,
   Routes,
-} from "react-router-dom";
+} from "react-router";
 
 import LandingPage from "./LandingPage";
 import LoginPage from "./LoginPage";
