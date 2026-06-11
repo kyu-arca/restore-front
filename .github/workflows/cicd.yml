@@ -1,9 +1,9 @@
 name: Frontend CI/CD
 
 on:
-  push:
-    branches:
-      - main
+  # push:
+  #   branches:
+  #     - main
   # pull_request:
   #   branches:
   #     - main
@@ -19,7 +19,6 @@ concurrency:
 
 jobs:
   cicd:
-    if: github.actor == 'tpazy' || github.actor == 'tptpy'
     runs-on: ubuntu-latest
 
     env:
