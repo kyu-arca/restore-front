@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import "./RestoreFullPrototype.css";
+import { businessPerformancePreview, frontendApiContract, marketAnalysisPreview, marketBenchmarkPreview, publicApiCatalog } from "./publicApiCatalog";
 
 /**
  * re:store - AI 진단 / 실행 계획 / 상권 분석 화면 흐름 확인용 단일 JSX
@@ -291,46 +292,33 @@ const notificationSeed = [
   { id: "ALARM-003", title: "POS 판매 내역이 장부에 반영되었습니다.", description: "2026년 6월 12일 판매 데이터 연동이 완료되었습니다.", time: "오늘 09:05", page: "ledger-entry", read: false },
 ];
 
-const marketData = {
-  radius: "1km",
-  period: "최근 3개월",
-  updatedAt: "2025.04.30",
-  searchedAt: "2025.05.01 10:25",
-  source: "공공데이터포털, 유동인구 데이터, 신용카드 매출 참고 데이터",
-  summary: [
-    { label: "주변 동일·유사 업장 수", value: "12개", note: "직전 3개월 대비 -1개" },
-    { label: "평균 유동 인구", value: "19,845명/일", note: "주말 평균 +7.3%" },
-    { label: "경쟁 강도", value: "중간", note: "업장 수/유동 인구 기준" },
-    { label: "평균 영업 지속기간", value: "2.8년", note: "동일·유사 업종 평균" },
-  ],
-  compare: [
-    { label: "매출 월 평균", mine: "128,450,000원", area: "112,870,000원", diff: "+13.8%" },
-    { label: "지출 월 평균", mine: "98,765,000원", area: "88,420,000원", diff: "+11.7%" },
-    { label: "원가율", mine: "33.8%", area: "36.2%", diff: "-2.4%p" },
-    { label: "방문객 수 일 평균", mine: "1,245명", area: "1,102명", diff: "+13.0%" },
-    { label: "객단가", mine: "데이터 없음", area: "데이터 없음", diff: "-" },
-  ],
-  stores: [
-    { name: "카페 온더웨이", category: "커피전문점", distance: "120m", address: "성동구 연무장길 47", status: "영업중" },
-    { name: "디어모먼트 성수점", category: "커피전문점", distance: "210m", address: "성동구 성수이로18길 21", status: "영업중" },
-    { name: "모어댄커피", category: "커피전문점", distance: "350m", address: "성동구 성수이로22길 37", status: "영업중" },
-    { name: "필스커피", category: "커피전문점", distance: "480m", address: "성동구 성수동2가 315-75", status: "영업중" },
-  ],
-  hints: [
-    {
-      title: "매출과 방문객 수가 상권 평균보다 높습니다.",
-      body: "강점을 유지하기 위해 재방문 유도 프로모션을 강화해 보세요.",
-    },
-    {
-      title: "원가율은 상권 평균보다 낮아 수익성이 우수합니다.",
-      body: "현재 원가 효율을 유지하면서 메뉴 구성 최적화를 검토해 보세요.",
-    },
-    {
-      title: "주변 카페 밀집 지역에 위치해 경쟁이 치열합니다.",
-      body: "차별화된 메뉴와 고객 경험 강화를 통해 경쟁력을 높여보세요.",
-    },
-  ],
-};
+const marketData = marketAnalysisPreview;
+
+function formatKoreanCurrency(value) {
+  const amount = Math.round(Number(value) || 0);
+  if (amount >= 100000000) {
+    const billions = Math.floor(amount / 100000000);
+    const remainder = Math.round((amount % 100000000) / 10000);
+    return remainder ? `${billions}억 ${remainder.toLocaleString()}만원` : `${billions}억원`;
+  }
+  if (amount >= 10000) return `${Math.round(amount / 10000).toLocaleString()}만원`;
+  return `${amount.toLocaleString()}원`;
+}
+
+function signedPercent(value) {
+  const rounded = Math.round(value * 10) / 10;
+  return `${rounded > 0 ? "+" : ""}${rounded}%`;
+}
+
+function signedPoint(value) {
+  const rounded = Math.round(value * 10) / 10;
+  return `${rounded > 0 ? "+" : ""}${rounded}%p`;
+}
+
+function comparisonStatus(value, neutralThreshold = 2) {
+  if (Math.abs(value) < neutralThreshold) return "neutral";
+  return value > 0 ? "good" : "warning";
+}
 
 const planHistory = [
   {
@@ -536,9 +524,19 @@ function App() {
   const [dashboardQuickLinks, setDashboardQuickLinks] = useState(["diagnosis-start", "plan-detail", "market", "ledger-entry"]);
   const [diagnosisPeriod, setDiagnosisPeriod] = useState("최근 3개월");
   const [diagnosisCustomPeriod, setDiagnosisCustomPeriod] = useState({ start: "2026-03-01", end: "2026-05-31" });
+  const [includeMarketData, setIncludeMarketData] = useState(true);
+  const [marketTab, setMarketTab] = useState("overview");
+  const [marketRadius, setMarketRadius] = useState("1km");
+  const [marketPeriod, setMarketPeriod] = useState("최근 3개월");
+  const [marketFavorite, setMarketFavorite] = useState(false);
+  const [marketLoading, setMarketLoading] = useState(false);
+  const [marketLastQuery, setMarketLastQuery] = useState({ radius: "1km", period: "최근 3개월" });
+  const [businessVerification, setBusinessVerification] = useState({ status: "idle", result: null });
   const [newBusinessForm, setNewBusinessForm] = useState({
     name: "새 사업장",
     registrationNumber: "345-67-89012",
+    representativeName: "김사장",
+    openingDate: "2025-01-01",
     category: "커피전문점",
     address: "서울특별시 성동구",
     snsUrl: "",
@@ -657,6 +655,86 @@ function App() {
     diagnosisScore: { label: "최근 진단 점수", value: "72점", change: "보통", tone: "none" },
   };
 
+  const activeBusinessPerformance = businessPerformancePreview[marketLastQuery.period] || businessPerformancePreview["최근 3개월"];
+  const activeMarketGroup = marketBenchmarkPreview[marketLastQuery.radius] || marketBenchmarkPreview["1km"];
+  const activeMarketBenchmark = activeMarketGroup.periods[marketLastQuery.period] || activeMarketGroup.periods["최근 3개월"];
+  const marketPeriodMonths = marketLastQuery.period === "최근 1개월" ? 1 : marketLastQuery.period === "최근 6개월" ? 6 : 3;
+
+  const marketComparisonRows = useMemo(() => {
+    const salesDiff = (activeBusinessPerformance.monthlySales - activeMarketBenchmark.monthlySalesPerStore) / activeMarketBenchmark.monthlySalesPerStore * 100;
+    const ticketDiff = (activeBusinessPerformance.averageTicket - activeMarketBenchmark.averageTicket) / activeMarketBenchmark.averageTicket * 100;
+    const weekdayDiff = activeBusinessPerformance.weekdaySalesShare - activeMarketBenchmark.weekdaySalesShare;
+    const weekendDiff = activeBusinessPerformance.weekendSalesShare - activeMarketBenchmark.weekendSalesShare;
+    const lunchDiff = activeBusinessPerformance.lunchSalesShare - activeMarketBenchmark.lunchSalesShare;
+    const eveningDiff = activeBusinessPerformance.eveningSalesShare - activeMarketBenchmark.eveningSalesShare;
+
+    return [
+      { label: "점포당 월매출", mine: formatKoreanCurrency(activeBusinessPerformance.monthlySales), area: formatKoreanCurrency(activeMarketBenchmark.monthlySalesPerStore), diff: signedPercent(salesDiff), status: comparisonStatus(salesDiff, 3), basis: "추정매출 ÷ 영업점포 ÷ 개월" },
+      { label: "객단가", mine: `${activeBusinessPerformance.averageTicket.toLocaleString()}원`, area: `${activeMarketBenchmark.averageTicket.toLocaleString()}원`, diff: signedPercent(ticketDiff), status: comparisonStatus(ticketDiff, 2), basis: "매출 ÷ 거래건수" },
+      { label: "평일 매출 비중", mine: `${activeBusinessPerformance.weekdaySalesShare}%`, area: `${activeMarketBenchmark.weekdaySalesShare}%`, diff: signedPoint(weekdayDiff), status: comparisonStatus(weekdayDiff, 2), basis: "월~금 매출 비중" },
+      { label: "주말 매출 비중", mine: `${activeBusinessPerformance.weekendSalesShare}%`, area: `${activeMarketBenchmark.weekendSalesShare}%`, diff: signedPoint(weekendDiff), status: "different", basis: "토·일 매출 비중" },
+      { label: "점심 매출 비중", mine: `${activeBusinessPerformance.lunchSalesShare}%`, area: `${activeMarketBenchmark.lunchSalesShare}%`, diff: signedPoint(lunchDiff), status: comparisonStatus(lunchDiff, 2), basis: "11~14시 매출 비중" },
+      { label: "저녁 매출 비중", mine: `${activeBusinessPerformance.eveningSalesShare}%`, area: `${activeMarketBenchmark.eveningSalesShare}%`, diff: signedPoint(eveningDiff), status: comparisonStatus(eveningDiff, 2), basis: "17~21시 매출 비중" },
+    ];
+  }, [activeBusinessPerformance, activeMarketBenchmark]);
+
+  const marketComparisonSummary = useMemo(() => {
+    const good = marketComparisonRows.filter((item) => item.status === "good").length;
+    const warning = marketComparisonRows.filter((item) => item.status === "warning").length;
+    const different = marketComparisonRows.filter((item) => item.status === "different").length;
+    return { good, warning, different };
+  }, [marketComparisonRows]);
+
+  const marketInternalMetrics = useMemo(() => {
+    const wasteRate = activeBusinessPerformance.wasteAmount / (activeBusinessPerformance.monthlySales * marketPeriodMonths) * 100;
+    const rentRatio = activeBusinessPerformance.rentExpense / activeBusinessPerformance.monthlySales * 100;
+    return [
+      { label: "원가율", value: `${activeBusinessPerformance.costRate}%`, note: "상품 원가·매출 기준", source: "내 상품·장부" },
+      { label: "폐기율", value: `${wasteRate.toFixed(2)}%`, note: "폐기 금액 ÷ 매출", source: "내 폐기·장부" },
+      { label: "임차료 부담률", value: `${rentRatio.toFixed(1)}%`, note: "월 임차료 ÷ 월매출", source: "내 지출·장부" },
+    ];
+  }, [activeBusinessPerformance, marketPeriodMonths]);
+
+  const marketComparisonInsights = useMemo(() => {
+    const sales = marketComparisonRows.find((item) => item.label === "점포당 월매출");
+    const weekday = marketComparisonRows.find((item) => item.label === "평일 매출 비중");
+    const lunch = marketComparisonRows.find((item) => item.label === "점심 매출 비중");
+    return [
+      { level: sales?.status === "good" ? "positive" : "attention", title: sales?.status === "good" ? "매출 규모는 업종 점포당 추정치보다 높습니다." : "매출 규모가 업종 점포당 추정치보다 낮습니다.", body: `내 가게 월평균 매출은 ${sales?.mine}, 동일 업종 점포당 추정치는 ${sales?.area}입니다. 계산식과 데이터 기준일을 함께 확인하세요.` },
+      { level: weekday?.status === "warning" ? "attention" : "positive", title: weekday?.status === "warning" ? "평일 수요 활용이 상대적으로 약합니다." : "평일 매출 구성이 상권 흐름과 비슷합니다.", body: `평일 매출 비중 차이는 ${weekday?.diff}입니다. 직장인구가 많은 지역이므로 평일 점심·퇴근 시간대 상품 구성을 우선 확인할 수 있습니다.` },
+      { level: lunch?.status === "warning" ? "attention" : "info", title: lunch?.status === "warning" ? "점심 생활인구 대비 매출 전환 여지가 있습니다." : "점심 시간대 매출 비중이 상권 기준과 유사합니다.", body: `11~14시 내 가게 매출 비중은 ${lunch?.mine}, 상권 업종 기준은 ${lunch?.area}입니다.` },
+      { level: "info", title: `${marketLastQuery.radius} 안에 동일·유사 업종 ${activeMarketGroup.sameCategoryStores}개가 확인됩니다.`, body: `최근 기준 개업 ${activeMarketGroup.openingStores}개, 폐업 ${activeMarketGroup.closingStores}개이며 가장 가까운 비교 점포는 약 ${activeMarketGroup.nearestCompetitorDistance}m입니다.` },
+    ];
+  }, [marketComparisonRows, marketLastQuery.radius, activeMarketGroup]);
+
+  const marketSummaryCards = useMemo(() => [
+    { label: "점포당 월 추정매출", value: formatKoreanCurrency(activeMarketBenchmark.monthlySalesPerStore), change: activeMarketBenchmark.benchmarkLabel, tone: "up", source: "서울 추정매출·점포" },
+    { label: "동일·유사 업종", value: `${activeMarketGroup.sameCategoryStores}개`, change: `개업 ${activeMarketGroup.openingStores} · 폐업 ${activeMarketGroup.closingStores}`, tone: "none", source: "서울 점포·소진공" },
+    ...marketData.summary.slice(2),
+  ], [activeMarketBenchmark, activeMarketGroup]);
+
+  const marketStoreStats = useMemo(() => {
+    const generalStores = Math.max(activeMarketGroup.sameCategoryStores - activeMarketGroup.franchiseStores, 0);
+    const netChange = activeMarketGroup.openingStores - activeMarketGroup.closingStores;
+    return [
+      ["전체 점포", `${activeMarketGroup.sameCategoryStores}개`, `${netChange >= 0 ? "+" : ""}${netChange}개`],
+      ["일반 점포", `${generalStores}개`, `${Math.round(generalStores / activeMarketGroup.sameCategoryStores * 100)}%`],
+      ["프랜차이즈", `${activeMarketGroup.franchiseStores}개`, `${Math.round(activeMarketGroup.franchiseStores / activeMarketGroup.sameCategoryStores * 100)}%`],
+      ["개업 점포", `${activeMarketGroup.openingStores}개`, `개업률 ${(activeMarketGroup.openingStores / activeMarketGroup.sameCategoryStores * 100).toFixed(1)}%`],
+      ["폐업 점포", `${activeMarketGroup.closingStores}개`, `폐업률 ${(activeMarketGroup.closingStores / activeMarketGroup.sameCategoryStores * 100).toFixed(1)}%`],
+    ];
+  }, [activeMarketGroup]);
+
+  const marketDayComparison = useMemo(() => activeBusinessPerformance.salesByDay.map(([label, mine]) => {
+    const area = marketData.salesByDay.find(([day]) => day === label)?.[1] || 0;
+    return { label, mine, area };
+  }), [activeBusinessPerformance]);
+
+  const marketTimeOpportunity = useMemo(() => activeBusinessPerformance.salesByTime.map(([label, mine]) => {
+    const population = marketData.populationByTime.find(([time]) => time === label)?.[1] || 0;
+    return { label, mine, population };
+  }), [activeBusinessPerformance]);
+
   const ledgerTransactions = useMemo(() => ledgerEntries.flatMap((entry) => {
     const rows = [];
     if (entry.sales > 0) rows.push({ id: `${entry.id}-S`, entryId: entry.id, date: entry.date, type: "매출", category: "일일 매출", amount: entry.sales, memo: entry.memo, source: entry.source });
@@ -719,6 +797,39 @@ function App() {
   const go = (next) => setPage(next);
 
   const showMessage = (message) => window.alert(message);
+
+  const verifyBusinessRegistration = () => {
+    const normalized = newBusinessForm.registrationNumber.replace(/\D/g, "");
+    if (normalized.length !== 10) {
+      setBusinessVerification({ status: "error", result: null });
+      showMessage("사업자등록번호 10자리를 확인하세요.");
+      return;
+    }
+    if (!newBusinessForm.representativeName.trim() || !newBusinessForm.openingDate) {
+      setBusinessVerification({ status: "error", result: null });
+      showMessage("대표자명과 개업일을 입력해야 국세청 진위 확인을 진행할 수 있습니다.");
+      return;
+    }
+    setBusinessVerification({
+      status: "verified",
+      result: {
+        matched: true,
+        businessStatus: "계속사업자",
+        taxType: "부가가치세 일반과세자",
+        closingDate: "-",
+        checkedAt: "2026.06.12 13:38",
+      },
+    });
+  };
+
+  const refreshMarketAnalysis = () => {
+    setMarketLoading(true);
+    window.setTimeout(() => {
+      setMarketLastQuery({ radius: marketRadius, period: marketPeriod });
+      setMarketLoading(false);
+      showMessage(`${marketRadius} · ${marketPeriod} 조건으로 상권 데이터를 다시 불러왔습니다.`);
+    }, 450);
+  };
 
   const logout = () => {
     localStorage.removeItem("restore-demo-login");
@@ -1057,11 +1168,16 @@ function App() {
                 <div className="chip-row purpose-chip-row"><Chip active>매출 감소</Chip><Chip active>순이익 저하</Chip><Chip>원가 부담</Chip><Chip>재고 낭비</Chip></div>
                 <label className="label">추가 고민</label>
                 <textarea readOnly value={"최근 3개월 동안 평일 매출이 줄고 원재료 단가가 올라 실제 수익성이 걱정됩니다."} />
+                <label className={`market-diagnosis-toggle ${includeMarketData ? "selected" : ""}`}>
+                  <input type="checkbox" checked={includeMarketData} onChange={(event) => setIncludeMarketData(event.target.checked)} />
+                  <span><b>상권 데이터를 진단에 반영</b><small>추정매출, 점포 수, 생활인구와 상권 변화지표를 참고 데이터로 함께 전달합니다.</small></span>
+                  <em>{includeMarketData ? "포함" : "제외"}</em>
+                </label>
               </section>
             </div>
 
             <section className="card diagnosis-data-strip">
-              <div><small>AI 전달 데이터</small><b>장부 거래 · 상품 원가 · 폐기 내역 · 상권 정보</b></div>
+              <div><small>AI 전달 데이터</small><b>{includeMarketData ? "장부 거래 · 상품 원가 · 폐기 내역 · 상권 정보" : "장부 거래 · 상품 원가 · 폐기 내역"}</b></div>
               <div className="diagnosis-key-metrics">
                 {diagnosisSummary.metrics.slice(0, 4).map((metric) => <span key={metric.label}><small>{metric.label}</small><b>{metric.value}</b></span>)}
               </div>
@@ -1569,128 +1685,281 @@ function App() {
         )}
 
         {page === "market" && (
-          <Screen title="상권 분석" subtitle="현재 사업장 기준으로 주변 동일·유사 업종 상권을 분석합니다.">
-            <section className="card">
-              <div className="market-header">
+          <Screen
+            title="상권 분석"
+            subtitle="현재 사업장의 주소와 업종을 기준으로 발급받은 공공데이터를 통합해 보여주는 화면입니다."
+            actions={(
+              <div className="market-title-actions">
+                <button className="ghost" onClick={() => setMarketFavorite((prev) => !prev)}>{marketFavorite ? "★ 즐겨찾기 저장됨" : "☆ 즐겨찾기"}</button>
+                <button className="primary" disabled={marketLoading} onClick={refreshMarketAnalysis}>{marketLoading ? "데이터 불러오는 중..." : "상권 데이터 새로고침"}</button>
+              </div>
+            )}
+          >
+            <section className="card market-query-card">
+              <div className="market-business-context">
                 <div>
-                  <span className="tag green">현재 사업장 기준</span>
-                  <h2>{business.name}</h2>
-                  <p>{business.address}</p>
-                  <p>업종: {business.category}</p>
+                  <span className="tag green">현재 사업장 자동 적용</span>
+                  <h2>{businesses.find((item) => item.id === selectedBusinessId)?.name || business.name}</h2>
+                  <p>{businesses.find((item) => item.id === selectedBusinessId)?.address || business.address}</p>
+                </div>
+                <div className="market-location-code-grid">
+                  <span><small>분석 업종</small><b>{marketData.location.category}</b><em>{marketData.location.categoryCode}</em></span>
+                  <span><small>행정동</small><b>{marketData.location.adminDong}</b><em>{marketData.location.adminDongCode}</em></span>
+                  <span><small>법정동</small><b>{marketData.location.legalDong.split(" ").slice(-1)[0]}</b><em>{marketData.location.legalDongCode}</em></span>
+                  <span><small>매칭 상권</small><b>{marketData.location.commercialArea}</b><em>{marketData.location.commercialAreaCode}</em></span>
+                </div>
+              </div>
+              <div className="market-query-controls">
+                <div>
+                  <label className="label">경쟁 점포 반경</label>
+                  <div className="chip-row">
+                    {["500m", "1km", "2km"].map((radius) => <button key={radius} className={`chip ${marketRadius === radius ? "active" : ""}`} onClick={() => setMarketRadius(radius)}>{radius}</button>)}
+                  </div>
                 </div>
                 <div>
-                  <label className="label">조회 반경</label>
+                  <label className="label">비교 기간</label>
                   <div className="chip-row">
-                    <Chip>500m</Chip>
-                    <Chip active>1km</Chip>
-                    <Chip>2km</Chip>
+                    {["최근 1개월", "최근 3개월", "최근 6개월"].map((period) => <button key={period} className={`chip ${marketPeriod === period ? "active" : ""}`} onClick={() => setMarketPeriod(period)}>{period}</button>)}
                   </div>
-                  <label className="label">분석 기간</label>
-                  <div className="chip-row">
-                    <Chip>최근 1개월</Chip>
-                    <Chip active>최근 3개월</Chip>
-                    <Chip>최근 6개월</Chip>
-                  </div>
+                </div>
+                <div className="market-query-result">
+                  <small>현재 적용 조건</small>
+                  <b>{marketLastQuery.radius} · {marketLastQuery.period}</b>
+                  <span>매출·인구는 매칭 상권 기준</span>
                 </div>
               </div>
             </section>
 
-            <div className="grid market-grid">
-              <section className="card map-card">
-                <h3>상권 지도</h3>
-                <div className="fake-map">
-                  <span className="pin mine">내 가게</span>
-                  <span className="pin p1">카페 A</span>
-                  <span className="pin p2">카페 B</span>
-                  <span className="pin p3">카페 C</span>
-                  <span className="pin p4">카페 D</span>
-                  <div className="radius-circle" />
-                </div>
-              </section>
-
-              <section className="card">
-                <div className="section-heading-row"><h3>상권 요약</h3><span className="data-source-badge external">외부 상권 데이터</span></div>
-                <MetricGrid metrics={marketData.summary.map((item) => ({ label: item.label, value: item.value, change: item.note, tone: "up" }))} />
-              </section>
+            <div className="market-tab-row" role="tablist" aria-label="상권 분석 항목">
+              {[
+                ["overview", "종합 요약"],
+                ["compare", "내 가게 비교"],
+                ["sales", "매출·점포"],
+                ["population", "인구·고객"],
+                ["property", "부동산 참고"],
+                ["sources", "데이터 출처"],
+              ].map(([key, label]) => <button key={key} className={marketTab === key ? "active" : ""} onClick={() => setMarketTab(key)}>{label}</button>)}
             </div>
 
-            <section className="card">
-              <div className="section-heading-row"><h3>내 가게 vs 주변 상권</h3><div className="source-badge-row"><span className="data-source-badge internal">내 장부 데이터</span><span className="data-source-badge external">외부 상권 데이터</span></div></div>
-              <div className="table">
-                <div className="tr th">
-                  <span>지표</span>
-                  <span>내 가게</span>
-                  <span>주변 상권 평균</span>
-                  <span>비교</span>
-                </div>
-                {marketData.compare.map((row) => (
-                  <div className="tr" key={row.label}>
-                    <span>{row.label}</span>
-                    <span>{row.mine}</span>
-                    <span>{row.area}</span>
-                    <span>{row.diff}</span>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <div className="grid two">
-              <section className="card">
-                <h3>주변 동일·유사 업종 목록</h3>
-                <div className="table">
-                  <div className="tr th">
-                    <span>업장명</span>
-                    <span>업종</span>
-                    <span>거리</span>
-                    <span>상태</span>
-                  </div>
-                  {marketData.stores.map((store) => (
-                    <div className="tr" key={store.name}>
-                      <span>{store.name}</span>
-                      <span>{store.category}</span>
-                      <span>{store.distance}</span>
-                      <span>{store.status}</span>
-                    </div>
+            {marketTab === "overview" && (
+              <>
+                <section className="market-summary-grid">
+                  {marketSummaryCards.map((item) => (
+                    <article className={`market-summary-card ${item.tone || ""}`} key={item.label}>
+                      <div><small>{item.label}</small><span>{item.source}</span></div>
+                      <strong>{item.value}</strong>
+                      <p>{item.change}</p>
+                    </article>
                   ))}
+                </section>
+
+                <div className="grid market-overview-grid">
+                  <section className="card map-card market-live-map">
+                    <div className="section-heading-row"><div><h3>반경 내 동일·유사 업종</h3><p className="muted">소상공인시장진흥공단 상가정보의 좌표·주소 기준</p></div><span className="data-source-badge external">{marketLastQuery.radius}</span></div>
+                    <div className="fake-map">
+                      <span className="pin mine">내 가게</span>
+                      {marketData.stores.slice(0, 4).map((store, index) => <span key={store.name} className={`pin p${index + 1}`}>{store.name.replace(" 성수점", "")}</span>)}
+                      <div className="radius-circle" />
+                    </div>
+                    <div className="map-legend"><span><i className="mine-dot" />현재 사업장</span><span><i />동일·유사 업종</span><b>검색 결과 {activeMarketGroup.sameCategoryStores}개 · {marketData.stores.length}개 미리보기</b></div>
+                  </section>
+
+                  <section className="card market-insight-card">
+                    <div className="section-heading-row"><div><h3>상권 해석</h3><p className="muted">공공데이터 수치를 기반으로 정리한 참고 문장</p></div><span className="data-source-badge ai">AI 참고 해석</span></div>
+                    <div className="market-insight-list">
+                      {marketComparisonInsights.slice(0, 3).map((item) => <article className={item.level} key={item.title}><span>{item.level === "positive" ? "강점" : item.level === "attention" ? "확인" : "참고"}</span><div><b>{item.title}</b><p>{item.body}</p></div></article>)}
+                    </div>
+                  </section>
                 </div>
-              </section>
 
-              <section className="card">
-                <div className="section-heading-row"><h3>상권 기반 개선 힌트</h3><span className="data-source-badge ai">AI 참고 해석</span></div>
-                {marketData.hints.map((hint) => (
-                  <div className="hint" key={hint.title}>
-                    <b>{hint.title}</b>
-                    <p>{hint.body}</p>
+                <section className="card market-compare-preview-card">
+                  <div className="section-heading-row"><div><h3>내 가게 비교 미리보기</h3><p className="muted">내 장부·POS와 공공데이터의 동일 기준 지표만 비교합니다.</p></div><div className="source-badge-row"><span className="data-source-badge internal">내 가게</span><span className="data-source-badge external">상권 기준</span></div></div>
+                  <div className="market-compare-preview-grid">
+                    {marketComparisonRows.slice(0, 4).map((row) => <article key={row.label}><small>{row.label}</small><div><b>{row.mine}</b><span>상권 {row.area}</span></div><strong className={row.status}>{row.diff}</strong></article>)}
                   </div>
-                ))}
-              </section>
-            </div>
+                  <div className="market-compare-preview-footer"><span>강점 {marketComparisonSummary.good}개 · 확인 필요 {marketComparisonSummary.warning}개 · 구성 차이 {marketComparisonSummary.different}개</span><button className="ghost" onClick={() => setMarketTab("compare")}>전체 비교 보기</button></div>
+                </section>
+              </>
+            )}
 
-            <section className="card subtle">
-              <h3>상권 데이터 기준</h3>
-              <InfoTable
-                rows={[
-                  ["데이터 기준일", marketData.updatedAt],
-                  ["조회일", marketData.searchedAt],
-                  ["출처", marketData.source],
-                ]}
-              />
+            {marketTab === "compare" && (
+              <>
+                <section className="card market-comparison-hero">
+                  <div>
+                    <span className="tag green">내 가게 + 공공데이터 결합</span>
+                    <h3>{businesses.find((item) => item.id === selectedBusinessId)?.name || business.name} 비교 결과</h3>
+                    <p>내 장부·POS의 {activeBusinessPerformance.periodLabel} 데이터와 {activeMarketBenchmark.benchmarkLabel} 상권 지표를 같은 단위로 환산해 비교합니다.</p>
+                  </div>
+                  <div className="market-comparison-counts">
+                    <span className="good"><small>상권보다 높음</small><b>{marketComparisonSummary.good}개</b></span>
+                    <span className="warning"><small>확인 필요</small><b>{marketComparisonSummary.warning}개</b></span>
+                    <span className="different"><small>구성 차이</small><b>{marketComparisonSummary.different}개</b></span>
+                  </div>
+                </section>
+
+                <section className="market-comparison-kpi-grid">
+                  {marketComparisonRows.map((row) => (
+                    <article className={`market-comparison-kpi ${row.status}`} key={row.label}>
+                      <div><small>{row.label}</small><span>{row.basis}</span></div>
+                      <strong>{row.mine}</strong>
+                      <p>상권 기준 <b>{row.area}</b></p>
+                      <em>{row.diff}</em>
+                    </article>
+                  ))}
+                </section>
+
+                <section className="card">
+                  <div className="section-heading-row">
+                    <div><h3>비교 지표 상세</h3><p className="muted">상권 값은 공개 추정매출과 점포 수를 이용한 점포당 환산값입니다.</p></div>
+                    <div className="source-badge-row"><span className="data-source-badge internal">장부·POS</span><span className="data-source-badge external">서울시·소진공</span></div>
+                  </div>
+                  <div className="market-compare-table detailed">
+                    <div className="market-compare-row head"><span>지표</span><span>내 가게</span><span>상권 기준</span><span>차이</span><span>계산 기준</span></div>
+                    {marketComparisonRows.map((row) => <div className="market-compare-row" key={row.label}><span><b>{row.label}</b></span><span>{row.mine}</span><span>{row.area}</span><span className={row.status}>{row.diff}</span><span className="basis">{row.basis}</span></div>)}
+                  </div>
+                </section>
+
+                <div className="grid two market-comparison-charts">
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>요일별 매출 구성 비교</h3><p className="muted">내 가게와 동일 업종 상권의 요일별 매출 비중</p></div><span className="data-source-badge external">서울 추정매출</span></div>
+                    <div className="market-dual-bar-chart">
+                      {marketDayComparison.map((item) => <div key={item.label}><small>{item.label}</small><span className="dual-bars"><i className="mine" style={{ width: `${Math.min(item.mine * 4, 100)}%` }} /><i className="area" style={{ width: `${Math.min(item.area * 4, 100)}%` }} /></span><b>{item.mine}% / {item.area}%</b></div>)}
+                    </div>
+                    <div className="market-chart-legend"><span><i className="mine" />내 가게</span><span><i className="area" />상권 업종</span></div>
+                  </section>
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>시간대 수요 활용</h3><p className="muted">내 매출 비중과 상권 생활인구 비중을 함께 확인합니다.</p></div><span className="data-source-badge external">길단위인구</span></div>
+                    <div className="market-dual-bar-chart opportunity">
+                      {marketTimeOpportunity.map((item) => <div key={item.label}><small>{item.label}</small><span className="dual-bars"><i className="mine" style={{ width: `${Math.min(item.mine * 3.5, 100)}%` }} /><i className="population" style={{ width: `${Math.min(item.population * 3.5, 100)}%` }} /></span><b>{item.mine}% / {item.population}%</b></div>)}
+                    </div>
+                    <div className="market-chart-legend"><span><i className="mine" />내 매출</span><span><i className="population" />생활인구</span></div>
+                  </section>
+                </div>
+
+                <div className="grid two market-comparison-context-grid">
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>경쟁 환경</h3><p className="muted">선택 반경 안 동일·유사 업종 현황</p></div><span className="data-source-badge external">{marketLastQuery.radius}</span></div>
+                    <div className="market-competition-grid">
+                      <article><small>동일·유사 업종</small><strong>{activeMarketGroup.sameCategoryStores}개</strong><span>반경 내 조회</span></article>
+                      <article><small>프랜차이즈</small><strong>{activeMarketGroup.franchiseStores}개</strong><span>{Math.round(activeMarketGroup.franchiseStores / activeMarketGroup.sameCategoryStores * 100)}%</span></article>
+                      <article><small>최근 개업·폐업</small><strong>{activeMarketGroup.openingStores} / {activeMarketGroup.closingStores}</strong><span>공개 기준 기간</span></article>
+                      <article><small>가장 가까운 점포</small><strong>{activeMarketGroup.nearestCompetitorDistance}m</strong><span>{marketData.stores[0]?.name}</span></article>
+                    </div>
+                  </section>
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>내부 운영 지표</h3><p className="muted">공공 API에 같은 기준값이 없어 내 가게 추이만 관리합니다.</p></div><span className="data-source-badge internal">상권 직접 비교 제외</span></div>
+                    <div className="market-internal-metric-list">
+                      {marketInternalMetrics.map((item) => <article key={item.label}><span><small>{item.label}</small><b>{item.value}</b></span><span><em>{item.source}</em><p>{item.note}</p></span></article>)}
+                    </div>
+                  </section>
+                </div>
+
+                <section className="card">
+                  <div className="section-heading-row"><div><h3>비교 결과 해석</h3><p className="muted">화면 규칙 기반 설명이며 AI 진단 요청 시 원본 수치와 함께 전달됩니다.</p></div><span className="data-source-badge ai">진단 참고 데이터</span></div>
+                  <div className="market-insight-list market-comparison-insights">
+                    {marketComparisonInsights.map((item) => <article className={item.level} key={item.title}><span>{item.level === "positive" ? "강점" : item.level === "attention" ? "확인" : "참고"}</span><div><b>{item.title}</b><p>{item.body}</p></div></article>)}
+                  </div>
+                </section>
+
+                <section className="card subtle market-comparison-rule-note">
+                  <b>비교 기준 주의</b>
+                  <p>{marketLastQuery.period === "최근 1개월" ? "내 가게는 최근 1개월 데이터이지만 서울 추정매출은 최신 공개 분기를 월 단위로 환산해 비교합니다." : "상권 추정매출은 공개 주기에 맞춰 점포당 월평균으로 환산하며 실제 개별 경쟁 점포의 매출을 의미하지 않습니다."} 원가율·폐기율·임차료 부담률은 동일 기준의 외부 값이 없어 상권 우열 판단에 사용하지 않습니다.</p>
+                </section>
+              </>
+            )}
+
+            {marketTab === "sales" && (
+              <>
+                <div className="grid two market-detail-grid">
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>분기 추정매출 추이</h3><p className="muted">서울시 추정매출-상권 · 단위 억 원</p></div><span className="data-source-badge external">분기 갱신</span></div>
+                    <div className="market-column-chart">
+                      {marketData.salesTrend.map((item) => <div key={item.period}><span style={{ height: `${Math.round(item.value / 42 * 100)}%` }}><b>{item.value}</b></span><small>{item.period}</small></div>)}
+                    </div>
+                  </section>
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>요일별 매출 비중</h3><p className="muted">선택 상권의 업종 매출 구성</p></div><span className="data-source-badge external">서울 추정매출</span></div>
+                    <div className="market-horizontal-chart">
+                      {marketData.salesByDay.map(([label, value]) => <div key={label}><small>{label}</small><span><i style={{ width: `${value * 5}%` }} /></span><b>{value}%</b></div>)}
+                    </div>
+                  </section>
+                </div>
+
+                <div className="grid two">
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>점포 구조</h3><p className="muted">일반·프랜차이즈·개폐업 현황</p></div><span className="data-source-badge external">서울 점포</span></div>
+                    <div className="market-store-stat-list">{marketStoreStats.map(([label, value, note]) => <div key={label}><span>{label}</span><b>{value}</b><em>{note}</em></div>)}</div>
+                  </section>
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>주변 점포 목록</h3><p className="muted">거리순 · 최대 5개 미리보기</p></div><span className="data-source-badge external">소진공 상가정보</span></div>
+                    <div className="market-store-list">{marketData.stores.map((store) => <div key={store.name}><span><b>{store.name}</b><small>{store.address}</small></span><span>{store.type}</span><strong>{store.distance}</strong></div>)}</div>
+                  </section>
+                </div>
+              </>
+            )}
+
+            {marketTab === "population" && (
+              <>
+                <section className="market-population-kpis">
+                  <article><small>주민등록 인구</small><strong>15,730명</strong><span>행안부 행정동 기준</span></article>
+                  <article><small>일평균 생활인구</small><strong>19,845명</strong><span>서울 길단위인구</span></article>
+                  <article><small>직장인구</small><strong>8,420명</strong><span>상권 내 직장 위치 기준</span></article>
+                  <article><small>핵심 고객층</small><strong>20~30대</strong><span>전체 유동의 53%</span></article>
+                </section>
+                <div className="grid two market-detail-grid">
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>연령대 구성</h3><p className="muted">주민등록 인구와 생활인구를 구분해 해석합니다.</p></div><span className="data-source-badge external">행안부·서울시</span></div>
+                    <div className="market-horizontal-chart population">{marketData.populationByAge.map(([label, value]) => <div key={label}><small>{label}</small><span><i style={{ width: `${value * 3.2}%` }} /></span><b>{value}%</b></div>)}</div>
+                  </section>
+                  <section className="card">
+                    <div className="section-heading-row"><div><h3>시간대별 생활인구</h3><p className="muted">상권 내 활동 인구 비중</p></div><span className="data-source-badge external">길단위인구</span></div>
+                    <div className="market-horizontal-chart purple">{marketData.populationByTime.map(([label, value]) => <div key={label}><small>{label}</small><span><i style={{ width: `${value * 3.4}%` }} /></span><b>{value}%</b></div>)}</div>
+                  </section>
+                </div>
+                <section className="card market-data-note"><b>인구 데이터 해석 기준</b><p>주민등록 인구는 실제 거주 기반 수요를, 길단위인구는 해당 지역을 지나거나 머무는 활동 인구를, 직장인구는 상권 내 근무 기반 수요를 보여줍니다. 세 값을 합산하지 않고 각각 비교 지표로 표시합니다.</p></section>
+              </>
+            )}
+
+            {marketTab === "property" && (
+              <>
+                <section className="market-property-grid">
+                  {marketData.property.map((item) => <article className="card" key={item.label}><small>{item.label}</small><strong>{item.value}</strong><span>{item.change}</span><p>{item.note}</p></article>)}
+                </section>
+                <section className="card property-context-card">
+                  <div><span className="data-source-badge external">한국부동산원</span><h3>임대시장 흐름 참고</h3><p>부동산 통계는 개별 점포의 실제 월세나 보증금을 확정하는 값이 아니라, 지역 단위 시장의 방향을 보여주는 보조 자료로 사용합니다.</p></div>
+                  <InfoTable rows={[["적용 지역", "서울 성동구"], ["통계 단위", "시군구 또는 공표 가능 지역"], ["화면 활용", "임대가격·공실·수익률 흐름"], ["제외 항목", "특정 점포의 예상 임대료"]]} />
+                </section>
+              </>
+            )}
+
+            {marketTab === "sources" && (
+              <>
+                <section className="card">
+                  <div className="section-heading-row"><div><h3>공공데이터 연동 구성</h3><p className="muted">키는 React에 저장하지 않고 Spring Boot 서버에서 관리합니다.</p></div><span className="tag green">발급 대상 기준</span></div>
+                  <div className="api-source-grid">
+                    {publicApiCatalog.map((source) => <article key={source.id}><div><span className={`api-status ${source.status}`}>{source.status === "ready" ? "연동 예정" : source.status === "file" ? "CSV" : "선택"}</span><small>{source.group}</small></div><h4>{source.name}</h4><p>{source.role}</p><footer><span>{source.coverage}</span><b>{source.refresh}</b></footer></article>)}
+                  </div>
+                </section>
+                <div className="grid two">
+                  <section className="card"><h3>React가 받을 사업자 확인 응답</h3><InfoTable rows={[["요청", `${frontendApiContract.businessVerification.method} ${frontendApiContract.businessVerification.path}`], ["입력", frontendApiContract.businessVerification.request.join(", ")], ["출력", frontendApiContract.businessVerification.response.join(", ")]]} /></section>
+                  <section className="card"><h3>React가 받을 상권 분석 응답</h3><InfoTable rows={[["요청", `${frontendApiContract.marketAnalysis.method} ${frontendApiContract.marketAnalysis.path}`], ["입력", frontendApiContract.marketAnalysis.request.join(", ")], ["출력", frontendApiContract.marketAnalysis.response.join(", ")]]} /></section>
+                </div>
+              </>
+            )}
+
+            <section className="card subtle market-source-footer">
+              <div><b>데이터 기준일 {marketData.updatedAt}</b><span>조회일 {marketData.searchedAt}</span></div>
+              <p>서울 사업장은 서울시 상권분석서비스의 상세 지표를 우선 사용하고, 전국 공통 점포·인구·법정동·부동산 통계로 부족한 항목을 보완합니다.</p>
             </section>
 
-            <Accordion
-              title="상권 분석 오류/데이터 없음 안내 예시"
-              open={openAccordion.marketError}
-              onToggle={() => setOpenAccordion((prev) => ({ ...prev, marketError: !prev.marketError }))}
-            >
-              <div className="empty-state small">
-                <h3>상권 API 응답 실패</h3>
-                <p>API 호출 실패, 응답 지연, 데이터 없음 상황에서는 안내 메시지와 재시도 버튼을 제공합니다.</p>
-                <button className="ghost" onClick={() => showMessage("상권 데이터를 다시 조회했습니다.")}>재시도</button>
+            <Accordion title="상권 API 오류·데이터 없음 화면 예시" open={openAccordion.marketError} onToggle={() => setOpenAccordion((prev) => ({ ...prev, marketError: !prev.marketError }))}>
+              <div className="market-error-state-grid">
+                <div className="empty-state small"><h3>일부 데이터만 조회되었습니다.</h3><p>추정매출 응답이 없으면 점포·인구 데이터는 유지하고 매출 카드만 데이터 없음으로 표시합니다.</p><button className="ghost" onClick={refreshMarketAnalysis}>다시 조회</button></div>
+                <div className="empty-state small"><h3>주소 코드 매칭이 필요합니다.</h3><p>법정동과 행정동 코드가 연결되지 않으면 사업장 주소 수정 화면으로 이동합니다.</p><button className="ghost" onClick={() => go("business-detail")}>사업장 주소 확인</button></div>
               </div>
             </Accordion>
           </Screen>
         )}
-
 
         {page === "dashboard" && (
           <Screen
@@ -1959,25 +2228,51 @@ function App() {
         )}
 
         {page === "business-register" && (
-          <Screen title="사업장 등록" subtitle="사업장 기본 정보와 운영 정보, 홍보용 SNS를 등록합니다.">
-            <div className="grid two">
+          <Screen title="사업장 등록" subtitle="국세청 사업자 확인 후 기본 정보와 운영 정보를 등록합니다.">
+            <div className="grid two business-register-grid">
               <section className="card">
-                <h3>기본 정보</h3>
+                <div className="section-heading-row"><div><small>STEP 1</small><h3>사업자 확인</h3></div><span className={`verification-state ${businessVerification.status}`}>{businessVerification.status === "verified" ? "확인 완료" : businessVerification.status === "error" ? "확인 필요" : "확인 전"}</span></div>
+                <label className="label">사업자등록번호</label>
+                <div className="inline-form business-number-row">
+                  <input value={newBusinessForm.registrationNumber} onChange={(event) => { setNewBusinessForm((prev) => ({ ...prev, registrationNumber: event.target.value })); setBusinessVerification({ status: "idle", result: null }); }} placeholder="000-00-00000" />
+                  <button className="ghost" onClick={() => alert("re:store에 중복 등록된 사업자번호가 없습니다.")}>내부 중복 확인</button>
+                </div>
+                <div className="form-grid">
+                  <label>대표자명<input value={newBusinessForm.representativeName} onChange={(event) => { setNewBusinessForm((prev) => ({ ...prev, representativeName: event.target.value })); setBusinessVerification({ status: "idle", result: null }); }} /></label>
+                  <label>개업일<input type="date" value={newBusinessForm.openingDate} onChange={(event) => { setNewBusinessForm((prev) => ({ ...prev, openingDate: event.target.value })); setBusinessVerification({ status: "idle", result: null }); }} /></label>
+                </div>
+                <button className="primary full-width-button" onClick={verifyBusinessRegistration}>국세청 진위·상태 확인</button>
+                {businessVerification.result ? (
+                  <div className="business-verification-result success">
+                    <div><span>✓</span><b>국세청 등록정보와 일치합니다.</b></div>
+                    <InfoTable rows={[["사업자 상태", businessVerification.result.businessStatus], ["과세 유형", businessVerification.result.taxType], ["폐업일", businessVerification.result.closingDate], ["확인 시각", businessVerification.result.checkedAt]]} />
+                  </div>
+                ) : (
+                  <div className="business-verification-guide"><b>왜 먼저 확인하나요?</b><p>휴·폐업 사업자의 등록을 제한하고 사업자번호, 대표자명, 개업일이 국세청 정보와 일치하는지 확인합니다.</p></div>
+                )}
+              </section>
+
+              <section className="card">
+                <div className="section-heading-row"><div><small>STEP 2</small><h3>사업장 정보</h3></div><span className="tag">주소 코드 자동 매칭</span></div>
                 <label className="label">사업장명</label><input value={newBusinessForm.name} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, name: event.target.value }))} />
-                <label className="label">사업자등록번호</label><div className="inline-form"><input value={newBusinessForm.registrationNumber} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, registrationNumber: event.target.value }))} /><button className="ghost" onClick={() => alert("사용 가능한 사업자등록번호입니다.")}>중복 확인</button></div>
                 <label className="label">업종</label><select value={newBusinessForm.category} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, category: event.target.value }))}><option>커피전문점</option><option>음식점</option><option>소매업</option><option>미용업</option></select>
-                <label className="label">주소</label><input value={newBusinessForm.address} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, address: event.target.value }))} />
+                <label className="label">주소</label><div className="inline-form"><input value={newBusinessForm.address} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, address: event.target.value }))} /><button className="ghost" onClick={() => showMessage("법정동·행정동 코드가 자동으로 매칭되었습니다.")}>주소 찾기</button></div>
+                <div className="address-code-preview"><span><small>법정동 코드</small><b>1120011500</b></span><span><small>행정동 코드</small><b>1120069000</b></span></div>
+                <label className="label">운영 방식</label><select><option>오프라인 매장</option><option>온라인 병행</option></select>
+                <div className="form-grid"><label>영업 요일<input defaultValue="월~일" /></label><label>영업 시간<input defaultValue="09:00 ~ 22:00" /></label></div>
                 <label className="label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={newBusinessForm.snsUrl} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, snsUrl: event.target.value }))} placeholder="https://www.instagram.com/store" />
                 <small className="field-help">인스타그램, 블로그, 스마트플레이스 등 고객에게 공개할 링크를 입력합니다.</small>
               </section>
-              <section className="card">
-                <h3>운영 정보</h3><label className="label">개업일</label><input type="date" defaultValue="2025-01-01" /><label className="label">운영 방식</label><select><option>오프라인 매장</option><option>온라인 병행</option></select><label className="label">영업 요일</label><input defaultValue="월~일" /><label className="label">영업 시간</label><input defaultValue="09:00 ~ 22:00" /><label className="label">직원 수</label><input type="number" defaultValue="4" />
-              </section>
             </div>
-            <FooterActions><button className="ghost" onClick={() => go("business-list")}>취소</button><button className="primary" onClick={() => {
+            <section className="card business-api-flow-note">
+              <div><b>등록 후 자동 처리</b><span>사업자 확인 → 주소 코드 매칭 → 업종 코드 연결 → 상권 분석 기준 생성</span></div>
+              <p>상권 분석에서는 등록된 주소와 업종을 기본값으로 사용하므로 사용자가 다시 지역이나 업종을 고르지 않아도 됩니다.</p>
+            </section>
+            <FooterActions><button className="ghost" onClick={() => go("business-list")}>취소</button><button className="primary" disabled={businessVerification.status !== "verified"} onClick={() => {
               if (!newBusinessForm.name.trim() || !newBusinessForm.registrationNumber.trim()) return showMessage("사업장명과 사업자등록번호를 입력하세요.");
+              if (businessVerification.status !== "verified") return showMessage("국세청 사업자 확인을 먼저 완료하세요.");
               const newBusiness = { id: `BIZ-${String(businesses.length + 1).padStart(3, "0")}`, ...newBusinessForm, status: "운영 중", representative: false };
-              setBusinesses((prev) => [...prev, newBusiness]); setSelectedBusinessId(newBusiness.id); setNewBusinessForm({ name: "새 사업장", registrationNumber: "", category: "커피전문점", address: "", snsUrl: "" }); showMessage("사업장이 등록되었습니다."); go("business-list");
+              setBusinesses((prev) => [...prev, newBusiness]); setSelectedBusinessId(newBusiness.id); setNewBusinessForm({ name: "새 사업장", registrationNumber: "", representativeName: "", openingDate: "", category: "커피전문점", address: "", snsUrl: "" }); setBusinessVerification({ status: "idle", result: null }); showMessage("사업장이 등록되었습니다."); go("business-list");
             }}>사업장 등록</button></FooterActions>
           </Screen>
         )}
