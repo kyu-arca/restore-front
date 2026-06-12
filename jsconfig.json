@@ -4,6 +4,9 @@
     "lib": ["DOM", "DOM.Iterable", "ES2025"],
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "paths": {
+      "@/*": ["./src/*"]
+    },
     "jsx": "react-jsx",
     "jsxImportSource": "react",
     "allowJs": true,

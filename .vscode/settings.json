@@ -1,0 +1,8 @@
+{
+  "editor.codeActionsOnSave": {
+    "source.sort.json": "never"
+  },
+  "js/ts.preferences.importModuleSpecifier": "non-relative",
+  "js/ts.preferences.importModuleSpecifierEnding": "minimal",
+  "js/ts.preferences.includePackageJsonAutoImports": "auto"
+}
