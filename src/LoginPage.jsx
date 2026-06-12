@@ -6,7 +6,7 @@ const TEST_ACCOUNTS = {
   owner: {
     label: "사장님",
     idLabel: "이메일",
-    id: "kimsajang@restore.kr",
+    id: "kimsajang@restoreai.store",
     password: "password123!",
     route: "/app",
   },

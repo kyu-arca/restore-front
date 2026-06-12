@@ -242,7 +242,7 @@ export default function CommunityPage() {
       return;
     }
     const application = {
-      id: `APP-${Date.now()}`,
+      id: `APP-${String(applications.length + 1).padStart(3, "0")}`,
       kind,
       targetId,
       targetTitle: target.title || `${target.nickname}님에게 멘토링 요청`,

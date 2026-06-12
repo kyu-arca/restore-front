@@ -11,9 +11,9 @@ import {
 import "./AdminPage.css";
 
 const memberSeed = [
-  { id: "MEM-001", name: "김사장", nickname:"리본사장", email: "kimsajang@restore.kr", businesses: 2, status: "정상", joinedAt: "2025.01.12" },
-  { id: "MEM-002", name: "이사장", nickname:"꽃길대표", email: "lee@restore.kr", businesses: 1, status: "정상", joinedAt: "2025.02.03" },
-  { id: "MEM-003", name: "박대표", nickname:"살롱봄", email: "park@restore.kr", businesses: 3, status: "휴면", joinedAt: "2025.03.10" },
+  { id: "MEM-001", name: "김사장", nickname:"리본사장", email: "kimsajang@restoreai.store", businesses: 2, status: "정상", joinedAt: "2025.01.12" },
+  { id: "MEM-002", name: "이사장", nickname:"꽃길대표", email: "lee@restoreai.store", businesses: 1, status: "정상", joinedAt: "2025.02.03" },
+  { id: "MEM-003", name: "박대표", nickname:"살롱봄", email: "park@restoreai.store", businesses: 3, status: "휴면", joinedAt: "2025.03.10" },
 ];
 
 const businessSeed = [

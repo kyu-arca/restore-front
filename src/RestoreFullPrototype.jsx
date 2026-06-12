@@ -14,7 +14,7 @@ const business = {
   id: "BIZ-001",
   name: "리본카페 성수점",
   owner: "김사장",
-  email: "kimsajang@restore.kr",
+  email: "kimsajang@restoreai.store",
   address: "서울특별시 성동구 연무장길 50, 1층",
   category: "커피전문점",
   coordinates: { lat: 37.5446, lng: 127.0557 },
@@ -420,7 +420,7 @@ const tradePostsSeed = [
 const accountProfile = {
   name: "김사장",
   nickname: "리본사장",
-  email: "kimsajang@restore.kr",
+  email: "kimsajang@restoreai.store",
   phone: "010-1234-5678",
   marketingConsent: true,
   socialConnections: ["Kakao"],
@@ -450,9 +450,9 @@ const businessListSeed = [
 ];
 
 const adminMembersSeed = [
-  { id: "MEM-001", name: "김사장", email: "kimsajang@restore.kr", businesses: 2, status: "정상", joinedAt: "2025.01.12" },
-  { id: "MEM-002", name: "이사장", email: "lee@restore.kr", businesses: 1, status: "정상", joinedAt: "2025.02.03" },
-  { id: "MEM-003", name: "박대표", email: "park@restore.kr", businesses: 3, status: "휴면", joinedAt: "2025.03.10" },
+  { id: "MEM-001", name: "김사장", email: "kimsajang@restoreai.store", businesses: 2, status: "정상", joinedAt: "2025.01.12" },
+  { id: "MEM-002", name: "이사장", email: "lee@restoreai.store", businesses: 1, status: "정상", joinedAt: "2025.02.03" },
+  { id: "MEM-003", name: "박대표", email: "park@restoreai.store", businesses: 3, status: "휴면", joinedAt: "2025.03.10" },
 ];
 
 const adminBusinessesSeed = [
@@ -575,11 +575,22 @@ function App() {
     { id: "APP-002", title: "크루아상 생지 나눔", applicant: "카페 온더웨이", status: "승인" },
   ]);
   const [savedDiagnosisIds, setSavedDiagnosisIds] = useState([]);
-  const [ledgerEntries, setLedgerEntries] = useState([
-    { id: "LED-001", date: "2026-06-12", sales: 1845000, expense: 786000, memo: "금요일 프로모션 운영", source: "POS 자동 연동" },
-    { id: "LED-002", date: "2026-06-11", sales: 1620000, expense: 690000, memo: "평일 프로모션", source: "직접 입력" },
-    { id: "LED-003", date: "2026-06-10", sales: 1380000, expense: 744000, memo: "원재료 입고", source: "배달앱 파일" },
-  ]);
+  const [ledgerEntries, setLedgerEntries] = useState(() => {
+    const entries = [
+      { id: "LED-001", date: "2026-06-12", sales: 1845000, expense: 786000, memo: "금요일 프로모션 운영", source: "POS 자동 연동" },
+      { id: "LED-002", date: "2026-06-11", sales: 1620000, expense: 690000, memo: "평일 프로모션", source: "직접 입력" },
+      { id: "LED-003", date: "2026-06-10", sales: 1380000, expense: 744000, memo: "원재료 입고", source: "배달앱 파일" },
+    ];
+    const raw = localStorage.getItem("restore-pos-ledger-entry");
+    if (!raw) return entries;
+
+    try {
+      const entry = JSON.parse(raw);
+      return entries.some((item) => item.id === entry.id) ? entries : [entry, ...entries];
+    } catch {
+      return entries;
+    }
+  });
   const [selectedLedgerId, setSelectedLedgerId] = useState("LED-001");
   const [ledgerTab, setLedgerTab] = useState("통합");
   const [ledgerViewMode, setLedgerViewMode] = useState("월");
@@ -599,19 +610,8 @@ function App() {
   });
 
   useEffect(() => {
-    const raw = localStorage.getItem("restore-pos-ledger-entry");
-    if (!raw) return;
-    try {
-      const entry = JSON.parse(raw);
-      setLedgerEntries((prev) =>
-        prev.some((item) => item.id === entry.id) ? prev : [entry, ...prev]
-      );
-      localStorage.removeItem("restore-pos-ledger-entry");
-    } catch {
-      localStorage.removeItem("restore-pos-ledger-entry");
-    }
+    localStorage.removeItem("restore-pos-ledger-entry");
   }, []);
-
 
   const diagnosisPeriodPreview = {
     "최근 3개월": { period: "2026.03.01 ~ 2026.05.31", sales: "38,450,000원", expense: "27,890,000원", transactions: "684건" },

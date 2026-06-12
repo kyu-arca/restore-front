@@ -33,7 +33,7 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   const loggedIn = localStorage.getItem("restore-demo-login") === "true";
   const role = localStorage.getItem("restore-demo-role");
   const nickname = localStorage.getItem("restore-nickname") || "리본사장";
-  const memberEmail = localStorage.getItem("restore-owner-email") || "kimsajang@restore.kr";
+  const memberEmail = localStorage.getItem("restore-owner-email") || "kimsajang@restoreai.store";
 
   const [supportSection, setSupportSection] = useState("write");
   const [notices] = useState(() => readStoredList("restore-notices", defaultNotices));
@@ -202,7 +202,7 @@ export default function SupportPage({ initialTab = "inquiry" }) {
                     </select>
                   </label>
                   <label>답변 받을 이메일
-                    <input type="email" value={form.email} disabled={loggedIn} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="example@email.com" />
+                    <input type="email" value={form.email} disabled={loggedIn} onChange={(event) => setForm({ ...form, email: event.target.value })} placeholder="example@restoreai.store" />
                   </label>
                   {!loggedIn && (
                     <label>문의 조회용 비밀번호

@@ -39,7 +39,7 @@ export default function SignupPage() {
 
           <label>이메일</label>
           <div className="auth-inline">
-            <input type="email" defaultValue="kimsajang@restore.kr" required />
+            <input type="email" defaultValue="kimsajang@restoreai.store" required />
             <button type="button" onClick={() => { setVerificationSent(true); alert("인증번호를 발송했습니다. 테스트 번호는 123456입니다."); }}>인증번호 발송</button>
           </div>
 
