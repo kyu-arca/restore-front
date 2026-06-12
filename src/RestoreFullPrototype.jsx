@@ -423,7 +423,7 @@ const businessListSeed = [
     address: "서울특별시 성동구 연무장길 50, 1층",
     status: "운영 중",
     representative: true,
-    snsUrl: "https://www.instagram.com/restore.cafe",
+    snsUrl: "https://restoreai.store/",
   },
   {
     id: "BIZ-002",
@@ -433,7 +433,7 @@ const businessListSeed = [
     address: "서울특별시 광진구 아차산로 200",
     status: "운영 중",
     representative: false,
-    snsUrl: "https://www.instagram.com/restore.kondae",
+    snsUrl: "https://restoreai.store/",
   },
 ];
 
@@ -2260,7 +2260,7 @@ function App() {
                 <div className="address-code-preview"><span><small>법정동 코드</small><b>1120011500</b></span><span><small>행정동 코드</small><b>1120069000</b></span></div>
                 <label className="label">운영 방식</label><select><option>오프라인 매장</option><option>온라인 병행</option></select>
                 <div className="form-grid"><label>영업 요일<input defaultValue="월~일" /></label><label>영업 시간<input defaultValue="09:00 ~ 22:00" /></label></div>
-                <label className="label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={newBusinessForm.snsUrl} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, snsUrl: event.target.value }))} placeholder="https://www.instagram.com/store" />
+                <label className="label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={newBusinessForm.snsUrl} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, snsUrl: event.target.value }))} placeholder="https://restoreai.store/" />
                 <small className="field-help">인스타그램, 블로그, 스마트플레이스 등 고객에게 공개할 링크를 입력합니다.</small>
               </section>
             </div>
@@ -2286,7 +2286,7 @@ function App() {
                 return <>
                   <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종", selected.category], ["상태", selected.status]]} />
                   <label className="label">주소</label><input value={selected.address} onChange={(event) => setBusinesses((prev) => prev.map((item) => item.id === selected.id ? { ...item, address: event.target.value } : item))} />
-                  <label className="label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={selected.snsUrl || ""} onChange={(event) => setBusinesses((prev) => prev.map((item) => item.id === selected.id ? { ...item, snsUrl: event.target.value } : item))} placeholder="https://" />
+                  <label className="label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={selected.snsUrl || ""} onChange={(event) => setBusinesses((prev) => prev.map((item) => item.id === selected.id ? { ...item, snsUrl: event.target.value } : item))} placeholder="https://restoreai.store/" />
                   {selected.snsUrl && <a className="business-sns-link preview" href={selected.snsUrl} target="_blank" rel="noreferrer">등록 링크 미리보기 ↗</a>}
                   <label className="label">영업 시간</label><input defaultValue="09:00 ~ 22:00" />
                   <div className="button-row"><button className="ghost" onClick={() => { setBusinesses((prev) => prev.map((item) => ({ ...item, representative: item.id === selectedBusinessId }))); showMessage("대표 사업장으로 지정되었습니다."); }}>대표 사업장 지정</button><button className="primary" onClick={() => { showMessage("사업장 정보가 수정되었습니다."); go("business-list"); }}>저장</button></div>
