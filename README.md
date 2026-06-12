@@ -1,13 +1,15 @@
-# 적용 방법
+# restore-ai-front
 
-1. 프로젝트의 `src` 폴더 안 기존 파일을 백업합니다.
-2. 이 폴더의 파일을 모두 `src` 안에 복사합니다.
-3. 프로젝트 루트에서 실행합니다.
+## 실행 방법
+
+프로젝트 루트에서 실행합니다.
 
 ```bash
 npm install
 npm run dev
 ```
+
+라우터는 `react-router@7.17.0`만 사용합니다. `react-router-dom`은 사용하지 않습니다.
 
 ## 중요
 
@@ -28,7 +30,7 @@ import RestoreFullPrototype from "./RestoreFullPrototype";
 
 ## 테스트 로그인
 
-- 사장님: kimsajang@restore.kr / password123! → /app
+- 사장님: kimsajang@restoreai.store / password123! → /app
 - 관리자: admin / 1234 → /admin
 - 일반 사용자 사이드바에는 관리자 메뉴가 표시되지 않습니다.
 

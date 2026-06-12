@@ -6,7 +6,7 @@ const TEST_ACCOUNTS = {
   owner: {
     label: "사장님",
     idLabel: "이메일",
-    id: "kimsajang@restore.kr",
+    id: "kimsajang@restoreai.store",
     password: "password123!",
     route: "/app",
   },
@@ -48,6 +48,9 @@ export default function LoginPage() {
 
     localStorage.setItem("restore-demo-login", "true");
     localStorage.setItem("restore-demo-role", role);
+    if (role === "owner" && !localStorage.getItem("restore-nickname")) {
+      localStorage.setItem("restore-nickname", "리본사장");
+    }
 
     navigate(account.route, { replace: true });
   };
@@ -56,6 +59,9 @@ export default function LoginPage() {
     localStorage.setItem("restore-demo-login", "true");
     localStorage.setItem("restore-demo-role", "owner");
     localStorage.setItem("restore-demo-provider", provider);
+    if (!localStorage.getItem("restore-nickname")) {
+      localStorage.setItem("restore-nickname", "리본사장");
+    }
     navigate("/app", { replace: true });
   };
 

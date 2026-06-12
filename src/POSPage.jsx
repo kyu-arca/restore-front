@@ -3,17 +3,17 @@ import { useNavigate } from "react-router";
 import "./POSPage.css";
 
 const productsSeed = [
-  { id: "P-001", name: "아메리카노", category: "커피", price: 4500, stock: 42 },
-  { id: "P-002", name: "카페라떼", category: "커피", price: 5200, stock: 28 },
-  { id: "P-003", name: "바닐라 라떼", category: "커피", price: 5800, stock: 18 },
-  { id: "P-004", name: "딸기 라떼", category: "논커피", price: 6200, stock: 16 },
-  { id: "P-005", name: "레몬 에이드", category: "논커피", price: 5900, stock: 21 },
-  { id: "P-006", name: "말차 라떼", category: "논커피", price: 6100, stock: 13 },
-  { id: "P-007", name: "크루아상", category: "디저트", price: 4200, stock: 9 },
-  { id: "P-008", name: "딸기 케이크", category: "디저트", price: 7800, stock: 5 },
-  { id: "P-009", name: "치즈 케이크", category: "디저트", price: 7200, stock: 7 },
-  { id: "P-010", name: "모닝 세트", category: "세트", price: 8500, stock: 12 },
-  { id: "P-011", name: "디저트 세트", category: "세트", price: 11800, stock: 8 },
+  { id: "P-001", name: "아메리카노", category: "커피", price: 4500 },
+  { id: "P-002", name: "카페라떼", category: "커피", price: 5200 },
+  { id: "P-003", name: "바닐라 라떼", category: "커피", price: 5800 },
+  { id: "P-004", name: "딸기 라떼", category: "논커피", price: 6200 },
+  { id: "P-005", name: "레몬 에이드", category: "논커피", price: 5900 },
+  { id: "P-006", name: "말차 라떼", category: "논커피", price: 6100 },
+  { id: "P-007", name: "크루아상", category: "디저트", price: 4200 },
+  { id: "P-008", name: "딸기 케이크", category: "디저트", price: 7800 },
+  { id: "P-009", name: "치즈 케이크", category: "디저트", price: 7200 },
+  { id: "P-010", name: "모닝 세트", category: "세트", price: 8500 },
+  { id: "P-011", name: "디저트 세트", category: "세트", price: 11800 },
 ];
 
 const transactionsSeed = [
@@ -51,14 +51,9 @@ export default function POSPage() {
   const vat = Math.round(total / 11);
 
   const addProduct = (product) => {
-    if (product.stock <= 0) return alert("재고가 없는 상품입니다.");
     setCart((prev) => {
       const found = prev.find((item) => item.id === product.id);
       if (found) {
-        if (found.quantity >= product.stock) {
-          alert("현재 재고 수량을 초과할 수 없습니다.");
-          return prev;
-        }
         return prev.map((item) => item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item);
       }
       return [...prev, { ...product, quantity: 1 }];
@@ -90,6 +85,15 @@ export default function POSPage() {
       status: "결제 완료",
     };
     setTransactions((prev) => [transaction, ...prev]);
+    const ledgerEntry = {
+      id: `POS-${transaction.id}`,
+      date: new Date().toISOString().slice(0, 10),
+      sales: total,
+      expense: 0,
+      memo: `${transaction.items} · ${paymentMethod}`,
+      source: "POS 자동 연동",
+    };
+    localStorage.setItem("restore-pos-ledger-entry", JSON.stringify(ledgerEntry));
     setReceipt({ ...transaction, cart, subtotal, discount: discountAmount, vat });
     setPaymentOpen(false);
     setCart([]);
@@ -100,6 +104,13 @@ export default function POSPage() {
     setTransactions((prev) => prev.map((item) => item.id === id ? { ...item, status: "환불 완료" } : item));
   };
 
+  const logout = () => {
+    localStorage.removeItem("restore-demo-login");
+    localStorage.removeItem("restore-demo-role");
+    localStorage.removeItem("restore-demo-provider");
+    navigate("/", { replace: true });
+  };
+
   return (
     <div className="pos-page">
       <header className="pos-header">
@@ -108,14 +119,13 @@ export default function POSPage() {
           <span>리본카페 성수점 · POS 1번</span>
         </div>
         <div className="pos-status">
-          <span className="online-dot" /> 장부 연동 정상
+          <span className="online-dot" /> 결제 완료 시 장부 자동 반영
         </div>
         <nav className="pos-header-nav">
           <button className={view === "sale" ? "active" : ""} onClick={() => setView("sale")}>판매</button>
-          <button className={view === "history" ? "active" : ""} onClick={() => setView("history")}>거래 내역</button>
-          <button className={view === "stock" ? "active" : ""} onClick={() => setView("stock")}>재고</button>
+          <button className={view === "history" ? "active" : ""} onClick={() => setView("history")}>판매 내역</button>
         </nav>
-        <button className="pos-exit" onClick={() => navigate("/app")}>관리 화면으로</button>
+        <div className="pos-header-actions"><button className="pos-exit" onClick={() => navigate("/app")}>관리 화면으로</button><button className="pos-logout" onClick={logout}>로그아웃</button></div>
       </header>
 
       {view === "sale" && (
@@ -136,7 +146,7 @@ export default function POSPage() {
                   <span className="product-category">{product.category}</span>
                   <strong>{product.name}</strong>
                   <b>{product.price.toLocaleString()}원</b>
-                  <small className={product.stock <= 5 ? "low" : ""}>재고 {product.stock}</small>
+                  <small>판매 상품</small>
                 </button>
               ))}
             </div>
@@ -182,7 +192,7 @@ export default function POSPage() {
 
       {view === "history" && (
         <main className="pos-content-page">
-          <div className="pos-page-heading"><div><small>오늘 거래</small><h1>거래 내역</h1></div><div className="today-total">오늘 매출 <b>{transactions.filter((item) => item.status === "결제 완료").reduce((sum, item) => sum + item.amount, 0).toLocaleString()}원</b></div></div>
+          <div className="pos-page-heading"><div><small>오늘 판매</small><h1>판매 내역</h1></div><div className="today-total">오늘 매출 <b>{transactions.filter((item) => item.status === "결제 완료").reduce((sum, item) => sum + item.amount, 0).toLocaleString()}원</b></div></div>
           <section className="pos-table-card">
             <div className="pos-table-row head"><span>거래번호</span><span>시간</span><span>주문 내용</span><span>결제수단</span><span>금액</span><span>상태</span><span></span></div>
             {transactions.map((transaction) => (
@@ -192,16 +202,6 @@ export default function POSPage() {
         </main>
       )}
 
-      {view === "stock" && (
-        <main className="pos-content-page">
-          <div className="pos-page-heading"><div><small>실시간 재고</small><h1>재고 현황</h1></div><button className="stock-sync" onClick={() => alert("재고 데이터가 관리 시스템에 동기화되었습니다.")}>재고 동기화</button></div>
-          <section className="pos-stock-grid">
-            {productsSeed.map((product) => (
-              <article key={product.id} className={product.stock <= 5 ? "warning" : ""}><span>{product.category}</span><h3>{product.name}</h3><strong>{product.stock}개</strong><small>{product.stock <= 5 ? "안전재고 이하" : "재고 정상"}</small></article>
-            ))}
-          </section>
-        </main>
-      )}
 
       {paymentOpen && (
         <div className="pos-modal-backdrop" onMouseDown={() => setPaymentOpen(false)}>
@@ -222,7 +222,13 @@ export default function POSPage() {
             <div className="receipt-check">✓</div><h2>결제가 완료되었습니다.</h2><p>{receipt.id} · {receipt.method}</p>
             <div className="receipt-items">{receipt.cart.map((item) => <div key={item.id}><span>{item.name} × {item.quantity}</span><b>{(item.price * item.quantity).toLocaleString()}원</b></div>)}</div>
             <div className="receipt-total"><span>최종 결제 금액</span><strong>{receipt.amount.toLocaleString()}원</strong></div>
-            <div className="receipt-actions"><button onClick={() => alert("영수증을 출력했습니다.")}>영수증 출력</button><button className="primary" onClick={() => setReceipt(null)}>새 주문</button></div>
+            <div className="pos-ledger-sync-message">결제 내역이 오늘 장부 매출에 자동 반영되었습니다.</div>
+            <div className="receipt-actions four">
+              <button onClick={() => alert("영수증을 출력했습니다.")}>영수증 출력</button>
+              <button onClick={() => { setReceipt(null); setView("history"); }}>판매 내역</button>
+              <button onClick={() => { localStorage.setItem("restore-open-page", "ledger-main"); navigate("/app"); }}>장부에서 확인</button>
+              <button className="primary" onClick={() => setReceipt(null)}>새 주문</button>
+            </div>
           </section>
         </div>
       )}

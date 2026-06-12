@@ -45,7 +45,7 @@ export default function PasswordResetPage() {
             <label>이름</label>
             <input defaultValue="김사장" />
             <label>이메일</label>
-            <input type="email" defaultValue="kimsajang@restore.kr" />
+            <input type="email" defaultValue="kimsajang@restoreai.store" />
             <button className="auth-primary" type="button" onClick={sendCode}>
               인증번호 발송
             </button>

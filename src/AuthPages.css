@@ -379,3 +379,11 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+.auth-field-hint {
+  display: block;
+  margin: -8px 0 13px;
+  color: #7b8490;
+  font-size: 12px;
+  line-height: 1.5;
+}
