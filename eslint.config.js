@@ -1,24 +1,39 @@
 import js from "@eslint/js";
-import globals from "globals";
+import eslintConfigPrettier from "eslint-config-prettier/flat";
 import reactHooks from "eslint-plugin-react-hooks";
 import reactRefresh from "eslint-plugin-react-refresh";
 import { defineConfig, globalIgnores } from "eslint/config";
+import globals from "globals";
 
 export default defineConfig([
   globalIgnores(["dist"]),
   {
     files: ["**/*.{js,jsx}"],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "module",
+    },
+    rules: {
+      "no-unused-vars": "warn",
+    },
+  },
+  {
+    files: ["src/**/*.{js,jsx}"],
     extends: [
-      js.configs.recommended,
-      reactHooks.configs.flat.recommended,
+      reactHooks.configs.flat["recommended-latest"],
       reactRefresh.configs.vite,
     ],
     languageOptions: {
       globals: globals.browser,
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
-    rules: {
-      "no-unused-vars": "warn",
+  },
+  {
+    files: ["*.config.js", "eslint.config.js"],
+    languageOptions: {
+      globals: globals.node,
     },
   },
+  eslintConfigPrettier,
 ]);
