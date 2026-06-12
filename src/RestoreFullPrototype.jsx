@@ -1,5 +1,4 @@
-/* eslint-disable no-unused-vars */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./RestoreFullPrototype.css";
 
 /**
@@ -247,6 +246,51 @@ const recommendedTasksSeed = [
   },
 ];
 
+const dashboardTodayTasks = [
+  { id: "TASK-001", time: "09:30", title: "평일 방문 유도 프로모션 게시", priority: "높음", source: "매출 회복 계획" },
+  { id: "TASK-005", time: "14:00", title: "단골 고객 대상 쿠폰 발송", priority: "중간", source: "고객 재방문 계획" },
+  { id: "TASK-010", time: "18:00", title: "폐기 품목과 원인 기록", priority: "높음", source: "원가 절감 계획" },
+];
+
+const dashboardSummaryOptionLabels = [
+  ["todaySales", "오늘 매출"],
+  ["monthSales", "이번 달 매출"],
+  ["monthExpense", "이번 달 지출"],
+  ["monthProfit", "이번 달 순이익"],
+  ["averageDailySales", "일 평균 매출"],
+  ["remainingTasks", "남은 오늘 할 일"],
+  ["wasteAmount", "이번 달 폐기 금액"],
+  ["diagnosisScore", "최근 진단 점수"],
+];
+
+const dashboardMainOptionLabels = [
+  ["diagnosis", "최근 AI 진단"],
+  ["todayTasks", "오늘 할 일"],
+  ["cashflow", "이번 달 손익"],
+  ["waste", "폐기 현황"],
+  ["topProducts", "판매 상위 상품"],
+  ["integration", "데이터 연동 상태"],
+  ["subscription", "구독 현황"],
+];
+
+const dashboardQuickLinkOptions = [
+  { id: "diagnosis-start", label: "AI 진단 요청", description: "현재 경영 상태 분석" },
+  { id: "plan-generate", label: "실행 계획 생성", description: "진단 기반 할 일 만들기" },
+  { id: "plan-detail", label: "실행 계획 조회", description: "진행 중인 계획 확인" },
+  { id: "market", label: "상권 분석", description: "주변 상권과 비교" },
+  { id: "ledger-entry", label: "장부 입력·내역", description: "매출·지출 통합 관리" },
+  { id: "product-list", label: "상품 관리", description: "가격·원가·마진 확인" },
+  { id: "waste-list", label: "폐기 관리", description: "폐기 등록과 비용 연동" },
+  { id: "integration-main", label: "데이터 연동", description: "POS·정산 파일 연결" },
+  { id: "subscription-detail", label: "구독 관리", description: "이용 기간과 결제 확인" },
+];
+
+const notificationSeed = [
+  { id: "ALARM-001", title: "오늘 실행 계획 2건이 남아 있습니다.", description: "오후 일정 전 완료 상태를 확인해 주세요.", time: "10분 전", page: "plan-detail", read: false },
+  { id: "ALARM-002", title: "폐기 금액이 지난주보다 증가했습니다.", description: "우유와 디저트 품목의 폐기 원인을 확인해 보세요.", time: "1시간 전", page: "waste-stats", read: false },
+  { id: "ALARM-003", title: "POS 판매 내역이 장부에 반영되었습니다.", description: "2026년 6월 12일 판매 데이터 연동이 완료되었습니다.", time: "오늘 09:05", page: "ledger-entry", read: false },
+];
+
 const marketData = {
   radius: "1km",
   period: "최근 3개월",
@@ -292,7 +336,9 @@ const planHistory = [
   {
     id: "PLAN-001",
     title: "매출 회복 집중 실행 계획",
-    createdAt: "2025.05.02",
+    createdAt: "2026.06.02",
+    period: "2026.06.03 ~ 2026.06.30",
+    direction: "매출 회복 중심",
     format: "1주차 단위",
     status: "진행 중",
     progress: 58,
@@ -300,10 +346,32 @@ const planHistory = [
   {
     id: "PLAN-002",
     title: "원가율 관리 실행 계획",
-    createdAt: "2025.04.18",
+    createdAt: "2026.05.04",
+    period: "2026.05.05 ~ 2026.06.01",
+    direction: "원가 절감 중심",
     format: "2주차 단위",
     status: "완료",
     progress: 100,
+  },
+  {
+    id: "PLAN-003",
+    title: "평일 방문 고객 확대 계획",
+    createdAt: "2026.04.06",
+    period: "2026.04.07 ~ 2026.05.04",
+    direction: "방문 고객 증가 중심",
+    format: "1주차 단위",
+    status: "완료",
+    progress: 100,
+  },
+  {
+    id: "PLAN-004",
+    title: "폐기 비용 절감 실행 계획",
+    createdAt: "2026.03.09",
+    period: "2026.03.10 ~ 2026.04.06",
+    direction: "재고 낭비 개선 중심",
+    format: "2주차 단위",
+    status: "종료",
+    progress: 82,
   },
 ];
 
@@ -351,6 +419,7 @@ const tradePostsSeed = [
 
 const accountProfile = {
   name: "김사장",
+  nickname: "리본사장",
   email: "kimsajang@restore.kr",
   phone: "010-1234-5678",
   marketingConsent: true,
@@ -366,6 +435,7 @@ const businessListSeed = [
     address: "서울특별시 성동구 연무장길 50, 1층",
     status: "운영 중",
     representative: true,
+    snsUrl: "https://www.instagram.com/restore.cafe",
   },
   {
     id: "BIZ-002",
@@ -375,6 +445,7 @@ const businessListSeed = [
     address: "서울특별시 광진구 아차산로 200",
     status: "운영 중",
     representative: false,
+    snsUrl: "https://www.instagram.com/restore.kondae",
   },
 ];
 
@@ -400,8 +471,15 @@ const benefitsSeed = [
   { id: "BEN-002", title: "전통시장 경영개선 지원", category: "소매업", region: "전국", period: "2025.04.01 ~ 2025.05.31", status: "마감 임박" },
 ];
 
+
+function consumeRequestedPage() {
+  const requested = localStorage.getItem("restore-open-page");
+  if (requested) localStorage.removeItem("restore-open-page");
+  return requested || "dashboard";
+}
+
 function App() {
-  const [page, setPage] = useState("dashboard");
+  const [page, setPage] = useState(() => consumeRequestedPage());
   const [diagnosisReady, setDiagnosisReady] = useState(false);
   const [diagnosisRequested, setDiagnosisRequested] = useState(false);
   const [selectedDiagnosisDetail, setSelectedDiagnosisDetail] = useState(null);
@@ -409,18 +487,18 @@ function App() {
   const [openMenu, setOpenMenu] = useState({
     account: false,
     business: false,
-    ledger: true,
+    ledger: false,
     inventory: false,
     integration: false,
     subscription: false,
-    diagnosis: true,
+    diagnosis: false,
     plan: false,
   });
   const [openAccordion, setOpenAccordion] = useState({
     diagnosisHistory: false,
     planHistory: false,
     marketError: false,
-    week1: true,
+    week1: false,
     week2: false,
     week3: false,
     week4: false,
@@ -433,6 +511,7 @@ function App() {
     direction: "매출 회복 중심",
   });
   const [tasksGenerated, setTasksGenerated] = useState(false);
+  const [generatedPlanConfig, setGeneratedPlanConfig] = useState(null);
   const [selectedTaskIds, setSelectedTaskIds] = useState([]);
   const [assignments, setAssignments] = useState({});
   const [assignmentModal, setAssignmentModal] = useState({
@@ -442,9 +521,28 @@ function App() {
   });
   const [savedPlan, setSavedPlan] = useState(false);
   const [completedTaskIds, setCompletedTaskIds] = useState(["TASK-001"]);
-  const [account, setAccount] = useState(accountProfile);
+  const [account, setAccount] = useState(() => ({
+    ...accountProfile,
+    nickname: localStorage.getItem("restore-nickname") || accountProfile.nickname,
+  }));
   const [businesses, setBusinesses] = useState(businessListSeed);
   const [selectedBusinessId, setSelectedBusinessId] = useState("BIZ-001");
+  const [businessSwitcherOpen, setBusinessSwitcherOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [notifications, setNotifications] = useState(notificationSeed);
+  const [dashboardCustomizeOpen, setDashboardCustomizeOpen] = useState(false);
+  const [dashboardSummaryCards, setDashboardSummaryCards] = useState(["todaySales", "monthSales", "monthExpense", "remainingTasks"]);
+  const [dashboardWidgets, setDashboardWidgets] = useState(["diagnosis", "todayTasks", "waste"]);
+  const [dashboardQuickLinks, setDashboardQuickLinks] = useState(["diagnosis-start", "plan-detail", "market", "ledger-entry"]);
+  const [diagnosisPeriod, setDiagnosisPeriod] = useState("최근 3개월");
+  const [diagnosisCustomPeriod, setDiagnosisCustomPeriod] = useState({ start: "2026-03-01", end: "2026-05-31" });
+  const [newBusinessForm, setNewBusinessForm] = useState({
+    name: "새 사업장",
+    registrationNumber: "345-67-89012",
+    category: "커피전문점",
+    address: "서울특별시 성동구",
+    snsUrl: "",
+  });
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
   const [selectedAdminMember, setSelectedAdminMember] = useState(adminMembersSeed[0]);
   const [selectedAdminBusiness, setSelectedAdminBusiness] = useState(adminBusinessesSeed[0]);
@@ -456,6 +554,21 @@ function App() {
   const [tradePosts, setTradePosts] = useState(tradePostsSeed);
   const [selectedTradePostId, setSelectedTradePostId] = useState("TRADE-001");
   const [targetMarginRate, setTargetMarginRate] = useState(65);
+  const [productCategories, setProductCategories] = useState(["커피", "논커피", "디저트", "시즌 메뉴"]);
+  const [productModal, setProductModal] = useState({ open: false, mode: "create", productId: null });
+  const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [productKeyword, setProductKeyword] = useState("");
+  const [productCategoryFilter, setProductCategoryFilter] = useState("전체");
+  const [productStatusFilter, setProductStatusFilter] = useState("전체");
+  const [productPage, setProductPage] = useState(1);
+  const [wasteReasons, setWasteReasons] = useState(["유통기한 만료", "파손", "품질 저하", "판매 부진", "보관 오류"]);
+  const [wasteModal, setWasteModal] = useState({ open: false, mode: "create", wasteId: null });
+  const [wasteReasonModalOpen, setWasteReasonModalOpen] = useState(false);
+  const [wasteKeyword, setWasteKeyword] = useState("");
+  const [wasteReasonFilter, setWasteReasonFilter] = useState("전체");
+  const [wasteStartDate, setWasteStartDate] = useState("2025-05-01");
+  const [wasteEndDate, setWasteEndDate] = useState("2025-05-31");
+  const [wastePage, setWastePage] = useState(1);
   const [termsTab, setTermsTab] = useState("terms");
   const [tradeApplications, setTradeApplications] = useState([
     { id: "APP-001", title: "바닐라 시럽 제공", applicant: "모어댄커피", status: "대기" },
@@ -463,11 +576,15 @@ function App() {
   ]);
   const [savedDiagnosisIds, setSavedDiagnosisIds] = useState([]);
   const [ledgerEntries, setLedgerEntries] = useState([
-    { id: "LED-001", date: "2025-05-10", sales: 1845000, expense: 786000, memo: "주말 행사 준비" },
-    { id: "LED-002", date: "2025-05-09", sales: 1620000, expense: 690000, memo: "평일 프로모션" },
-    { id: "LED-003", date: "2025-05-08", sales: 1380000, expense: 744000, memo: "원재료 입고" },
+    { id: "LED-001", date: "2026-06-12", sales: 1845000, expense: 786000, memo: "금요일 프로모션 운영", source: "POS 자동 연동" },
+    { id: "LED-002", date: "2026-06-11", sales: 1620000, expense: 690000, memo: "평일 프로모션", source: "직접 입력" },
+    { id: "LED-003", date: "2026-06-10", sales: 1380000, expense: 744000, memo: "원재료 입고", source: "배달앱 파일" },
   ]);
   const [selectedLedgerId, setSelectedLedgerId] = useState("LED-001");
+  const [ledgerTab, setLedgerTab] = useState("통합");
+  const [ledgerViewMode, setLedgerViewMode] = useState("월");
+  const [ledgerPeriod, setLedgerPeriod] = useState({ start: "2026-06-01", end: "2026-06-30" });
+  const [selectedPlanHistoryId, setSelectedPlanHistoryId] = useState("PLAN-001");
   const [integrationHistory, setIntegrationHistory] = useState([
     { id: "SYNC-001", type: "POS 연동", source: "re:POS 1번기기", period: "2025.05.01 ~ 2025.05.10", status: "연동 완료", createdAt: "2025.05.10 21:40" },
     { id: "SYNC-002", type: "배달앱 파일", source: "배달 정산 이미지", period: "2025.05.01 ~ 2025.05.07", status: "검증 완료", createdAt: "2025.05.08 10:20" },
@@ -481,6 +598,27 @@ function App() {
     paymentMethod: "신한카드 1234",
   });
 
+  useEffect(() => {
+    const raw = localStorage.getItem("restore-pos-ledger-entry");
+    if (!raw) return;
+    try {
+      const entry = JSON.parse(raw);
+      setLedgerEntries((prev) =>
+        prev.some((item) => item.id === entry.id) ? prev : [entry, ...prev]
+      );
+      localStorage.removeItem("restore-pos-ledger-entry");
+    } catch {
+      localStorage.removeItem("restore-pos-ledger-entry");
+    }
+  }, []);
+
+
+  const diagnosisPeriodPreview = {
+    "최근 3개월": { period: "2026.03.01 ~ 2026.05.31", sales: "38,450,000원", expense: "27,890,000원", transactions: "684건" },
+    "최근 6개월": { period: "2025.12.01 ~ 2026.05.31", sales: "76,820,000원", expense: "54,310,000원", transactions: "1,327건" },
+    "최근 12개월": { period: "2025.06.01 ~ 2026.05.31", sales: "149,680,000원", expense: "106,420,000원", transactions: "2,584건" },
+    "직접 설정": { period: `${diagnosisCustomPeriod.start} ~ ${diagnosisCustomPeriod.end}`, sales: "조회 조건에 따라 계산", expense: "조회 조건에 따라 계산", transactions: "조회 조건에 따라 계산" },
+  }[diagnosisPeriod];
 
   const activeDiagnosis = useMemo(() => {
     if (!selectedHistoryDiagnosis) return diagnosisSummary;
@@ -505,6 +643,32 @@ function App() {
       },
     };
   }, [selectedHistoryDiagnosis]);
+
+  const unreadNotificationCount = notifications.filter((item) => !item.read).length;
+  const selectedPlanHistory = planHistory.find((item) => item.id === selectedPlanHistoryId) || planHistory[0];
+  const dashboardSummaryData = {
+    todaySales: { label: "오늘 매출", value: "1,845,000원", change: "+6.8%", tone: "up" },
+    monthSales: { label: "이번 달 매출", value: "38,450,000원", change: "+8.4%", tone: "up" },
+    monthExpense: { label: "이번 달 지출", value: "27,890,000원", change: "+3.1%", tone: "danger" },
+    monthProfit: { label: "이번 달 순이익", value: "10,560,000원", change: "+2.7%", tone: "up" },
+    averageDailySales: { label: "일 평균 매출", value: "1,484,500원", change: "+5.2%", tone: "up" },
+    remainingTasks: { label: "남은 오늘 할 일", value: `${dashboardTodayTasks.filter((task) => !completedTaskIds.includes(task.id)).length}개`, change: `전체 ${dashboardTodayTasks.length}개`, tone: "none" },
+    wasteAmount: { label: "이번 달 폐기 금액", value: "41,900원", change: "-8.4%", tone: "up" },
+    diagnosisScore: { label: "최근 진단 점수", value: "72점", change: "보통", tone: "none" },
+  };
+
+  const ledgerTransactions = useMemo(() => ledgerEntries.flatMap((entry) => {
+    const rows = [];
+    if (entry.sales > 0) rows.push({ id: `${entry.id}-S`, entryId: entry.id, date: entry.date, type: "매출", category: "일일 매출", amount: entry.sales, memo: entry.memo, source: entry.source });
+    if (entry.expense > 0) rows.push({ id: `${entry.id}-E`, entryId: entry.id, date: entry.date, type: "지출", category: entry.memo.includes("폐기") ? "폐기 비용" : "운영 지출", amount: entry.expense, memo: entry.memo, source: entry.source });
+    return rows;
+  }), [ledgerEntries]);
+
+  const filteredLedgerTransactions = ledgerTransactions.filter((item) => {
+    const tabMatch = ledgerTab === "통합" || item.type === ledgerTab;
+    const periodMatch = (!ledgerPeriod.start || item.date >= ledgerPeriod.start) && (!ledgerPeriod.end || item.date <= ledgerPeriod.end);
+    return tabMatch && periodMatch;
+  });
 
   const selectedTasks = useMemo(
     () => recommendedTasksSeed.filter((task) => selectedTaskIds.includes(task.id)),
@@ -532,6 +696,20 @@ function App() {
     );
   }, [assignmentTaskGroup, selectedTasks, assignments]);
 
+  const filteredProducts = products.filter((product) => {
+    const keywordMatch = !productKeyword || product.name.toLowerCase().includes(productKeyword.toLowerCase());
+    const categoryMatch = productCategoryFilter === "전체" || product.category === productCategoryFilter;
+    const statusMatch = productStatusFilter === "전체" || product.status === productStatusFilter;
+    return keywordMatch && categoryMatch && statusMatch;
+  });
+
+  const filteredWasteHistory = wasteHistory.filter((waste) => {
+    const keywordMatch = !wasteKeyword || waste.item.toLowerCase().includes(wasteKeyword.toLowerCase());
+    const reasonMatch = wasteReasonFilter === "전체" || waste.reason === wasteReasonFilter;
+    const dateMatch = (!wasteStartDate || waste.date >= wasteStartDate) && (!wasteEndDate || waste.date <= wasteEndDate);
+    return keywordMatch && reasonMatch && dateMatch;
+  });
+
   const navItems = [
     ["dashboard", "대시보드", "▦"],
     ["ledger", "장부", "▣"],
@@ -542,10 +720,45 @@ function App() {
 
   const showMessage = (message) => window.alert(message);
 
-  const cycleBusiness = () => {
-    const currentIndex = businesses.findIndex((item) => item.id === selectedBusinessId);
-    const next = businesses[(currentIndex + 1) % businesses.length];
+  const logout = () => {
+    localStorage.removeItem("restore-demo-login");
+    localStorage.removeItem("restore-demo-role");
+    localStorage.removeItem("restore-demo-provider");
+    window.location.href = "/";
+  };
+
+  const toggleLimitedDashboardSelection = (setter, key, maxCount, sectionLabel) => {
+    setter((prev) => {
+      if (prev.includes(key)) return prev.filter((item) => item !== key);
+      if (prev.length >= maxCount) {
+        showMessage(`${sectionLabel}은 최대 ${maxCount}개까지 설정할 수 있습니다.`);
+        return prev;
+      }
+      return [...prev, key];
+    });
+  };
+
+  const openNotification = (notification) => {
+    setNotifications((prev) => prev.map((item) => item.id === notification.id ? { ...item, read: true } : item));
+    setNotificationOpen(false);
+    go(notification.page);
+  };
+
+  const setLedgerMode = (mode) => {
+    setLedgerViewMode(mode);
+    const ranges = {
+      "월": { start: "2026-06-01", end: "2026-06-30" },
+      "주": { start: "2026-06-08", end: "2026-06-14" },
+      "일": { start: "2026-06-12", end: "2026-06-12" },
+    };
+    setLedgerPeriod(ranges[mode]);
+  };
+
+  const selectBusiness = (businessId) => {
+    const next = businesses.find((item) => item.id === businessId);
+    if (!next) return;
     setSelectedBusinessId(next.id);
+    setBusinessSwitcherOpen(false);
     showMessage(`현재 사업장이 ${next.name}(으)로 변경되었습니다.`);
   };
 
@@ -573,13 +786,22 @@ function App() {
   };
 
   const generatePlanTasks = () => {
+    setGeneratedPlanConfig({ ...planConfig });
     setTasksGenerated(true);
-    setSelectedTaskIds([
-      "TASK-001", "TASK-002", "TASK-003",
-      "TASK-005", "TASK-007",
-      "TASK-009", "TASK-010", "TASK-011",
-      "TASK-013", "TASK-016"
-    ]);
+    setAssignments({});
+    setSelectedTaskIds(
+      planConfig.format === "1주차 단위"
+        ? ["TASK-001", "TASK-002", "TASK-003", "TASK-005", "TASK-007", "TASK-009", "TASK-010", "TASK-011", "TASK-013", "TASK-016"]
+        : ["TASK-001", "TASK-003", "TASK-005", "TASK-007", "TASK-010", "TASK-013", "TASK-016"]
+    );
+    showMessage(`${planConfig.format} 조건으로 AI 실행 계획을 생성했습니다. 생성 후 형식과 기간은 변경할 수 없습니다.`);
+  };
+
+  const resetPlanGeneration = () => {
+    setTasksGenerated(false);
+    setGeneratedPlanConfig(null);
+    setSelectedTaskIds([]);
+    setAssignments({});
   };
 
   const openAssignmentModal = (date) => {
@@ -646,319 +868,204 @@ function App() {
   return (
     <div className="restore-app">
       <aside className="sidebar">
-        <div className="brand">re:store</div>
+        <div className="brand-row">
+          <div className="brand">re:store</div>
+          <button className="brand-notification" onClick={() => setNotificationOpen((prev) => !prev)} aria-label={`읽지 않은 알림 ${unreadNotificationCount}건`} aria-expanded={notificationOpen}>🔔{unreadNotificationCount > 0 && <b>{unreadNotificationCount}</b>}</button>
+          {notificationOpen && (
+            <section className="notification-popover">
+              <div className="notification-popover-head">
+                <div><b>알림</b><small>최근 운영 알림을 확인하세요.</small></div>
+                <button onClick={() => setNotifications((prev) => prev.map((item) => ({ ...item, read: true })))}>모두 읽음</button>
+              </div>
+              <div className="notification-list">
+                {notifications.map((item) => (
+                  <button key={item.id} className={item.read ? "read" : "unread"} onClick={() => openNotification(item)}>
+                    <span className="notification-dot" />
+                    <span><b>{item.title}</b><small>{item.description}</small><time>{item.time}</time></span>
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </div>
         <nav className="sidebar-nav">
-          <button
-            className={`nav-item ${page === "dashboard" ? "active" : ""}`}
-            onClick={() => go("dashboard")}
-          >
-            <span className="nav-icon">▦</span>
-            <span>대시보드</span>
-          </button>
+          <button className={`nav-item ${page === "dashboard" ? "active" : ""}`} onClick={() => go("dashboard")}><span className="nav-icon">▦</span><span>대시보드</span></button>
 
-          <SidebarGroup
-            icon="◉"
-            label="계정"
-            open={openMenu.account}
-            active={page.startsWith("account")}
-            onToggle={() =>
-              setOpenMenu((prev) => ({ ...prev, account: !prev.account }))
-            }
-          >
-            <SidebarSubItem active={page === "account-profile"} onClick={() => go("account-profile")}>
-              개인정보 조회/수정
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "account-password"} onClick={() => go("account-password")}>
-              비밀번호 변경
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "account-social"} onClick={() => go("account-social")}>
-              소셜 계정 연동
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "account-terms"} onClick={() => go("account-terms")}>
-              약관/개인정보처리방침
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "account-withdraw"} onClick={() => go("account-withdraw")}>
-              회원 탈퇴
-            </SidebarSubItem>
+          <SidebarGroup icon="▣" label="사업장" open={openMenu.business} active={page.startsWith("business")} onToggle={() => setOpenMenu((prev) => ({ ...prev, business: !prev.business }))}>
+            <SidebarSubItem active={page === "business-list"} onClick={() => go("business-list")}>사업장 목록</SidebarSubItem>
+            <SidebarSubItem active={page === "business-register"} onClick={() => go("business-register")}>사업장 등록</SidebarSubItem>
+            <SidebarSubItem active={page === "business-detail"} onClick={() => go("business-detail")}>사업장 정보 수정</SidebarSubItem>
           </SidebarGroup>
 
-          <SidebarGroup
-            icon="▣"
-            label="사업장"
-            open={openMenu.business}
-            active={page.startsWith("business")}
-            onToggle={() =>
-              setOpenMenu((prev) => ({ ...prev, business: !prev.business }))
-            }
-          >
-            <SidebarSubItem active={page === "business-list"} onClick={() => go("business-list")}>
-              사업장 목록
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "business-register"} onClick={() => go("business-register")}>
-              사업장 등록
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "business-detail"} onClick={() => go("business-detail")}>
-              사업장 정보 수정
-            </SidebarSubItem>
+          <SidebarGroup icon="▣" label="장부 관리" open={openMenu.ledger} active={page.startsWith("ledger") || page.startsWith("sales-") || page.startsWith("expense-")} onToggle={() => setOpenMenu((prev) => ({ ...prev, ledger: !prev.ledger }))}>
+            <SidebarSubItem active={page === "ledger-main"} onClick={() => go("ledger-main")}>장부 메인</SidebarSubItem>
+            <SidebarSubItem active={["ledger-entry", "sales-input", "expense-input", "ledger-detail"].includes(page)} onClick={() => go("ledger-entry")}>장부 입력·내역</SidebarSubItem>
           </SidebarGroup>
 
-          <SidebarGroup
-            icon="▣"
-            label="장부 관리"
-            open={openMenu.ledger}
-            active={page.startsWith("ledger") || page.startsWith("sales-") || page.startsWith("expense-")}
-            onToggle={() => setOpenMenu((prev) => ({ ...prev, ledger: !prev.ledger }))}
-          >
-            <SidebarSubItem active={page === "ledger-main"} onClick={() => go("ledger-main")}>
-              장부 메인
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "sales-input"} onClick={() => go("sales-input")}>
-              매출 입력
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "expense-input"} onClick={() => go("expense-input")}>
-              지출 입력
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "ledger-detail"} onClick={() => go("ledger-detail")}>
-              장부 상세
-            </SidebarSubItem>
-          </SidebarGroup>
+          <button type="button" className="nav-item" onClick={() => { window.location.href = "/pos"; }}><span className="nav-icon">▤</span><span>POS</span></button>
 
-          <button
-            type="button"
-            className="nav-item"
-            onClick={() => {
-              window.location.href = "/pos";
-            }}
-          >
-            <span className="nav-icon">▤</span>
-            <span>POS</span>
-          </button>
-
-          <SidebarGroup
-            icon="◫"
-            label="상품·재고"
-            open={openMenu.inventory}
-            active={
-              page.startsWith("product") ||
-              page.startsWith("waste")
-            }
-            onToggle={() =>
-              setOpenMenu((prev) => ({ ...prev, inventory: !prev.inventory }))
-            }
-          >
+          <SidebarGroup icon="◫" label="상품·재고" open={openMenu.inventory} active={page.startsWith("product") || page.startsWith("waste")} onToggle={() => setOpenMenu((prev) => ({ ...prev, inventory: !prev.inventory }))}>
             <SidebarSectionLabel>상품·메뉴 관리</SidebarSectionLabel>
-            <SidebarSubItem active={page === "product-list"} onClick={() => go("product-list")}>
-              상품 목록
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "product-register"} onClick={() => go("product-register")}>
-              상품 등록
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "product-category"} onClick={() => go("product-category")}>
-              카테고리·옵션 관리
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "product-margin"} onClick={() => go("product-margin")}>
-              목표 마진 관리
-            </SidebarSubItem>
-
+            <SidebarSubItem active={page === "product-list"} onClick={() => go("product-list")}>상품 관리</SidebarSubItem>
+            <SidebarSubItem active={page === "product-margin"} onClick={() => go("product-margin")}>목표 마진 관리</SidebarSubItem>
             <SidebarSectionLabel>폐기 재고</SidebarSectionLabel>
-            <SidebarSubItem active={page === "waste-list"} onClick={() => go("waste-list")}>
-              폐기 내역
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "waste-register"} onClick={() => go("waste-register")}>
-              폐기 등록
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "waste-stats"} onClick={() => go("waste-stats")}>
-              폐기 통계·분석
-            </SidebarSubItem>
-
+            <SidebarSubItem active={page === "waste-list"} onClick={() => go("waste-list")}>폐기 관리</SidebarSubItem>
+            <SidebarSubItem active={page === "waste-stats"} onClick={() => go("waste-stats")}>폐기 통계·분석</SidebarSubItem>
           </SidebarGroup>
 
-          <SidebarGroup
-            icon="⇄"
-            label="데이터 연동"
-            open={openMenu.integration}
-            active={page.startsWith("integration") || page.startsWith("delivery-")}
-            onToggle={() => setOpenMenu((prev) => ({ ...prev, integration: !prev.integration }))}
-          >
-            <SidebarSubItem active={page === "integration-main"} onClick={() => go("integration-main")}>연동 메인</SidebarSubItem>
-            <SidebarSubItem active={page === "delivery-link"} onClick={() => go("delivery-link")}>배달앱 연동</SidebarSubItem>
+          <SidebarGroup icon="⇄" label="데이터 연동" open={openMenu.integration} active={page.startsWith("integration") || page.startsWith("delivery-")} onToggle={() => setOpenMenu((prev) => ({ ...prev, integration: !prev.integration }))}>
+            <SidebarSubItem active={page === "integration-main"} onClick={() => go("integration-main")}>연동 방식 안내</SidebarSubItem>
+            <SidebarSubItem active={page === "delivery-link"} onClick={() => go("delivery-link")}>배달앱 자동 연동</SidebarSubItem>
             <SidebarSubItem active={page === "delivery-upload"} onClick={() => go("delivery-upload")}>정산 파일 업로드</SidebarSubItem>
             <SidebarSubItem active={page === "integration-history"} onClick={() => go("integration-history")}>연동 이력</SidebarSubItem>
           </SidebarGroup>
 
-          <SidebarGroup
-            icon="◆"
-            label="구독"
-            open={openMenu.subscription}
-            active={page.startsWith("subscription")}
-            onToggle={() => setOpenMenu((prev) => ({ ...prev, subscription: !prev.subscription }))}
-          >
+          <SidebarGroup icon="✦" label="AI 진단" open={openMenu.diagnosis} active={page.startsWith("diagnosis")} onToggle={() => setOpenMenu((prev) => ({ ...prev, diagnosis: !prev.diagnosis }))}>
+            <SidebarSubItem active={page === "diagnosis-start" || page === "diagnosis-result"} onClick={() => go("diagnosis-start")}>진단 요청</SidebarSubItem>
+            <SidebarSubItem active={page === "diagnosis-history"} onClick={() => go("diagnosis-history")}>진단 이력 조회</SidebarSubItem>
+          </SidebarGroup>
+
+          <SidebarGroup icon="☑" label="실행 계획" open={openMenu.plan} active={page.startsWith("plan")} onToggle={() => setOpenMenu((prev) => ({ ...prev, plan: !prev.plan }))}>
+            <SidebarSubItem active={page === "plan-generate" || page === "plan-assign" || page === "plan-preview"} onClick={() => go("plan-generate")}>실행 계획 생성</SidebarSubItem>
+            <SidebarSubItem active={page === "plan-detail"} onClick={() => go("plan-detail")}>실행 계획 조회</SidebarSubItem>
+            <SidebarSubItem active={page === "plan-history" || page === "plan-history-detail"} onClick={() => go("plan-history")}>계획 이력 조회</SidebarSubItem>
+          </SidebarGroup>
+
+          <button className={`nav-item ${page.startsWith("market") ? "active" : ""}`} onClick={() => go("market")}><span className="nav-icon">▥</span><span>상권 분석</span></button>
+
+          <SidebarGroup icon="◆" label="구독" open={openMenu.subscription} active={page.startsWith("subscription")} onToggle={() => setOpenMenu((prev) => ({ ...prev, subscription: !prev.subscription }))}>
             <SidebarSubItem active={page === "subscription-main"} onClick={() => go("subscription-main")}>구독 상품</SidebarSubItem>
             <SidebarSubItem active={page === "subscription-detail"} onClick={() => go("subscription-detail")}>내 구독</SidebarSubItem>
           </SidebarGroup>
 
-          <button
-            className="nav-item"
-            onClick={() => {
-              window.location.href = "/community";
-            }}
-          >
-            <span className="nav-icon">♧</span>
-            <span>커뮤니티</span>
-          </button>
+          <button className="nav-item" onClick={() => { window.location.href = "/community"; }}><span className="nav-icon">♧</span><span>커뮤니티</span></button>
 
-          <SidebarGroup
-            icon="✦"
-            label="AI 진단"
-            open={openMenu.diagnosis}
-            active={page.startsWith("diagnosis")}
-            onToggle={() =>
-              setOpenMenu((prev) => ({ ...prev, diagnosis: !prev.diagnosis }))
-            }
-          >
-            <SidebarSubItem
-              active={page === "diagnosis-start" || page === "diagnosis-result"}
-              onClick={() => go("diagnosis-start")}
-            >
-              진단 요청
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "diagnosis-history"} onClick={() => go("diagnosis-history")}>
-              진단 이력 조회
-            </SidebarSubItem>
+          <SidebarGroup icon="◉" label="계정" open={openMenu.account} active={page.startsWith("account")} onToggle={() => setOpenMenu((prev) => ({ ...prev, account: !prev.account }))}>
+            <SidebarSubItem active={page === "account-profile"} onClick={() => go("account-profile")}>개인정보 조회/수정</SidebarSubItem>
+            <SidebarSubItem active={page === "account-password"} onClick={() => go("account-password")}>비밀번호 변경</SidebarSubItem>
+            <SidebarSubItem active={page === "account-social"} onClick={() => go("account-social")}>소셜 계정 연동</SidebarSubItem>
+            <SidebarSubItem active={page === "account-terms"} onClick={() => go("account-terms")}>약관/개인정보처리방침</SidebarSubItem>
           </SidebarGroup>
-
-          <SidebarGroup
-            icon="☑"
-            label="실행 계획"
-            open={openMenu.plan}
-            active={page.startsWith("plan")}
-            onToggle={() =>
-              setOpenMenu((prev) => ({ ...prev, plan: !prev.plan }))
-            }
-          >
-            <SidebarSubItem
-              active={
-                page === "plan-generate" ||
-                page === "plan-assign" ||
-                page === "plan-preview"
-              }
-              onClick={() => go("plan-generate")}
-            >
-              실행 계획 생성
-            </SidebarSubItem>
-            <SidebarSubItem active={page === "plan-detail"} onClick={() => go("plan-detail")}>
-              실행 계획 조회
-            </SidebarSubItem>
-          </SidebarGroup>
-
-          <button
-            className={`nav-item ${page.startsWith("market") ? "active" : ""}`}
-            onClick={() => go("market")}
-          >
-            <span className="nav-icon">▥</span>
-            <span>상권 분석</span>
-          </button>
-
         </nav>
 
         <div className="sidebar-bottom">
-          <button className="mini-card utility-button" onClick={() => showMessage("도움말 가이드 테스트 화면입니다.")}>도움말 및 가이드 ↗</button>
-          <div className="mini-card">
-            <b>프리미엄 플랜</b>
-            <small>2025.12.31까지</small>
-            <button className="text-link-button" onClick={() => go("subscription-detail")}>플랜 관리</button>
+          <div className="sidebar-support-links">
+            <button onClick={() => { window.location.href = "/guide"; }}>이용 방법</button>
+            <button onClick={() => { window.location.href = "/support"; }}>고객센터·문의</button>
           </div>
-          <button className="user-card user-card-button" onClick={() => go("account-profile")}>
-            <span className="avatar">JK</span>
-            <div>
-              <b>{business.owner}</b>
-              <small>{business.email}</small>
-            </div>
-          </button>
+          <div className="sidebar-user-row">
+            <button className="user-card user-card-button" onClick={() => go("account-profile")}>
+              <span className="avatar">RS</span>
+              <div>
+                <b>{account.nickname}</b>
+                <small>{account.email}</small>
+              </div>
+            </button>
+            <button className="sidebar-logout-button" onClick={logout} title="로그아웃" aria-label="로그아웃">↪<span>로그아웃</span></button>
+          </div>
+          <div className="business-switcher">
+            {businessSwitcherOpen && (
+              <div className="business-switcher-menu">
+                <small>관리할 사업장 선택</small>
+                {businesses.map((item) => (
+                  <button key={item.id} className={selectedBusinessId === item.id ? "selected" : ""} onClick={() => selectBusiness(item.id)}>
+                    <span><b>{item.name}</b><small>{item.category}</small></span>
+                    {selectedBusinessId === item.id && <strong>✓</strong>}
+                  </button>
+                ))}
+                <button className="add-business-option" onClick={() => { setBusinessSwitcherOpen(false); go("business-register"); }}>＋ 사업장 추가</button>
+              </div>
+            )}
+            <button className="mini-card sidebar-business-card" onClick={() => setBusinessSwitcherOpen((prev) => !prev)} aria-expanded={businessSwitcherOpen}>
+              <span><small>현재 사업장 변경</small><b>{businesses.find((item) => item.id === selectedBusinessId)?.name || business.name}</b></span>
+              <strong>{businessSwitcherOpen ? "⌃" : "⌄"}</strong>
+            </button>
+          </div>
         </div>
       </aside>
 
       <main className="main">
-        <header className="topbar">
-          <button className="select-box" onClick={cycleBusiness}>☕ {businesses.find((item) => item.id === selectedBusinessId)?.name || business.name} ▾</button>
-          <button className="select-box" onClick={() => showMessage("분석 기간 선택 달력 테스트입니다.")}>📅 2025.02.01 ~ 2025.04.30</button>
-          <div className="top-icons">? 🔔 ◯</div>
+        <header className="topbar topbar-clean">
+          <div className="topbar-spacer" />
         </header>
 
         {page === "diagnosis-start" && (
-          <Screen title="AI 진단 요청" subtitle="분석 기간과 고민 내용을 바탕으로 현재 경영 상태를 진단합니다.">
-            <StepCards
-              steps={[
-                ["진단 가능 여부 확인", diagnosisReady ? "진단 가능" : "확인 전"],
-                ["분석 기간 선택", "최근 3개월"],
-                ["진단 목적 선택", "매출 감소, 순이익 저하"],
-                ["추가 고민 입력", "평일 매출 감소와 수익성 하락"],
-              ]}
-            />
+          <Screen
+            className="diagnosis-request-screen compact-one-page"
+            title="AI 진단 요청"
+            subtitle="분석 기간과 고민 내용을 바탕으로 현재 경영 상태를 진단합니다."
+            actions={(
+              <div className="diagnosis-top-actions">
+                <button className="ghost" onClick={() => go("dashboard")}>취소</button>
+                <button className="primary" disabled={!diagnosisReady} onClick={() => { setDiagnosisRequested(true); setSelectedHistoryDiagnosis(null); go("diagnosis-result"); }}>AI 진단 요청</button>
+              </div>
+            )}
+          >
+            <div className="diagnosis-progress-strip">
+              <span className={diagnosisReady ? "done" : "active"}><b>1</b>데이터 확인</span>
+              <span><b>2</b>기간 선택</span>
+              <span><b>3</b>진단 목적</span>
+              <span><b>4</b>요청</span>
+            </div>
 
-            <div className="grid two">
-              <section className="card">
-                <h3>진단 가능 여부 확인</h3>
-                <p>진단에 필요한 장부 데이터와 필수 입력값을 확인합니다.</p>
+            <div className="diagnosis-request-layout">
+              <section className="card diagnosis-readiness-card">
+                <div className="section-heading-row">
+                  <div><small>STEP 1</small><h3>진단 가능 여부</h3></div>
+                  <span className={`readiness-badge ${diagnosisReady ? "ready" : "pending"}`}>{diagnosisReady ? "진단 가능" : "확인 전"}</span>
+                </div>
+                <p>선택한 기간의 장부와 필수 데이터가 충분한지 확인합니다.</p>
                 <InfoTable
                   rows={[
-                    ["사업장", business.name],
-                    ["분석 기간", "최근 3개월"],
+                    ["사업장", businesses.find((item) => item.id === selectedBusinessId)?.name || business.name],
+                    ["분석 기간", diagnosisPeriodPreview.period],
                     ["필수 데이터", diagnosisReady ? "충족" : "확인 전"],
                     ["부족 항목", diagnosisReady ? "없음" : "확인 필요"],
                   ]}
                 />
-                <div className="button-row">
-                  <button className="primary" onClick={() => setDiagnosisReady(true)}>
-                    진단 가능 여부 확인
-                  </button>
-                </div>
+                {!diagnosisReady && (
+                  <div className="missing-data-actions compact">
+                    <b>데이터가 부족할 때 바로가기</b>
+                    <button onClick={() => go("sales-input")}>매출 입력</button>
+                    <button onClick={() => go("expense-input")}>지출 입력</button>
+                    <button onClick={() => go("product-list")}>상품 원가</button>
+                  </div>
+                )}
+                <button className="primary full-width-button" onClick={() => setDiagnosisReady(true)}>진단 가능 여부 확인</button>
               </section>
 
-              <section className="card">
-                <h3>AI 진단 요청 조건</h3>
-                <div className="chip-row">
-                  <Chip active>최근 3개월</Chip>
-                  <Chip>최근 6개월</Chip>
-                  <Chip>최근 12개월</Chip>
-                  <Chip>직접 설정</Chip>
+              <section className="card diagnosis-condition-card">
+                <div className="section-heading-row"><div><small>STEP 2~3</small><h3>진단 요청 조건</h3></div><span className="tag green">{diagnosisPeriod}</span></div>
+                <div className="chip-row diagnosis-period-chips">
+                  {["최근 3개월", "최근 6개월", "최근 12개월", "직접 설정"].map((period) => (
+                    <button key={period} className={`chip ${diagnosisPeriod === period ? "active" : ""}`} onClick={() => { setDiagnosisPeriod(period); setDiagnosisReady(false); }}>{period}</button>
+                  ))}
                 </div>
-                <div className="chip-row">
-                  <Chip active>매출 감소</Chip>
-                  <Chip active>순이익 저하</Chip>
-                  <Chip>원가 부담</Chip>
-                  <Chip>재고 낭비</Chip>
+                {diagnosisPeriod === "직접 설정" && (
+                  <div className="form-grid compact-date-range">
+                    <label>시작일<input type="date" value={diagnosisCustomPeriod.start} onChange={(event) => setDiagnosisCustomPeriod((prev) => ({ ...prev, start: event.target.value }))} /></label>
+                    <label>종료일<input type="date" value={diagnosisCustomPeriod.end} min={diagnosisCustomPeriod.start} onChange={(event) => setDiagnosisCustomPeriod((prev) => ({ ...prev, end: event.target.value }))} /></label>
+                  </div>
+                )}
+                <div className="diagnosis-period-preview compact">
+                  <span><small>분석 기간</small><b>{diagnosisPeriodPreview.period}</b></span>
+                  <span><small>매출</small><b>{diagnosisPeriodPreview.sales}</b></span>
+                  <span><small>지출</small><b>{diagnosisPeriodPreview.expense}</b></span>
+                  <span><small>거래</small><b>{diagnosisPeriodPreview.transactions}</b></span>
                 </div>
+                <label className="label">진단 목적</label>
+                <div className="chip-row purpose-chip-row"><Chip active>매출 감소</Chip><Chip active>순이익 저하</Chip><Chip>원가 부담</Chip><Chip>재고 낭비</Chip></div>
                 <label className="label">추가 고민</label>
-                <textarea
-                  readOnly
-                  value={
-                    "최근 3개월 동안 평일 매출이 눈에 띄게 줄었습니다. 마케팅을 해도 효과가 크지 않고, 원두와 우유 단가도 올라서 수익이 남는 구조인지 걱정됩니다."
-                  }
-                />
+                <textarea readOnly value={"최근 3개월 동안 평일 매출이 줄고 원재료 단가가 올라 실제 수익성이 걱정됩니다."} />
               </section>
             </div>
 
-            <section className="card">
-              <h3>데이터 요약 미리보기</h3>
-              <MetricGrid metrics={diagnosisSummary.metrics} />
-              <div className="note">AI에게 전달되는 주요 데이터: 장부 거래 내역, 상품/재고 정보, 메뉴별 매출 및 원가, 폐기 내역, 상권 정보</div>
+            <section className="card diagnosis-data-strip">
+              <div><small>AI 전달 데이터</small><b>장부 거래 · 상품 원가 · 폐기 내역 · 상권 정보</b></div>
+              <div className="diagnosis-key-metrics">
+                {diagnosisSummary.metrics.slice(0, 4).map((metric) => <span key={metric.label}><small>{metric.label}</small><b>{metric.value}</b></span>)}
+              </div>
             </section>
-
-            <FooterActions>
-              <button className="ghost" onClick={() => go("dashboard")}>취소</button>
-              <button
-                className="primary"
-                disabled={!diagnosisReady}
-                onClick={() => {
-                  setDiagnosisRequested(true);
-                  setSelectedHistoryDiagnosis(null);
-                  go("diagnosis-result");
-                }}
-              >
-                AI 진단 요청
-              </button>
-            </FooterActions>
 
           </Screen>
         )}
@@ -1014,8 +1121,18 @@ function App() {
 
         {page === "diagnosis-result" && (
           <Screen
+            className="diagnosis-result-screen compact-one-page"
             title="AI 진단 결과"
             subtitle={`${activeDiagnosis.period} 데이터를 바탕으로 현재 경영 상태를 분석했습니다.`}
+            actions={(
+              <div className="diagnosis-top-actions">
+                <button className="ghost" onClick={() => go("diagnosis-start")}>다시 진단</button>
+                <button className="ghost" onClick={saveDiagnosisResult}>{savedDiagnosisIds.includes(activeDiagnosis.id) ? "저장됨" : "결과 저장"}</button>
+                <button className="primary" disabled={Boolean(selectedHistoryDiagnosis)} onClick={() => go("plan-generate")} title={selectedHistoryDiagnosis ? "과거 진단 결과에서는 새 실행 계획을 생성할 수 없습니다." : "실행 계획 생성"}>
+                  {selectedHistoryDiagnosis ? "과거 진단 · 계획 생성 불가" : "실행 계획 만들기"}
+                </button>
+              </div>
+            )}
           >
             <section className="result-hero">
               <div className="score-card">
@@ -1078,12 +1195,6 @@ function App() {
               </div>
             )}
 
-            <FooterActions>
-              <button className="ghost" onClick={() => go("diagnosis-start")}>다시 진단</button>
-              <button className="ghost" onClick={saveDiagnosisResult}>{savedDiagnosisIds.includes(activeDiagnosis.id) ? "저장됨" : "결과 저장"}</button>
-              <button className="primary" onClick={() => go("plan-generate")}>실행 계획 만들기</button>
-            </FooterActions>
-
           </Screen>
         )}
 
@@ -1100,7 +1211,8 @@ function App() {
                     <button
                       key={format}
                       className={`chip ${planConfig.format === format ? "active" : ""}`}
-                      onClick={() => { setPlanConfig((prev) => ({ ...prev, format })); setAssignments({}); }}
+                      disabled={tasksGenerated}
+                      onClick={() => { if (!tasksGenerated) { setPlanConfig((prev) => ({ ...prev, format })); setAssignments({}); } }}
                     >
                       {format}
                     </button>
@@ -1112,6 +1224,7 @@ function App() {
                     <input
                       type="date"
                       value={planConfig.periodStart}
+                      disabled={tasksGenerated}
                       onChange={(e) => setPlanConfig((prev) => ({ ...prev, periodStart: e.target.value }))}
                     />
                   </label>
@@ -1120,6 +1233,7 @@ function App() {
                     <input
                       type="date"
                       value={planConfig.periodEnd}
+                      disabled={tasksGenerated}
                       onChange={(e) => setPlanConfig((prev) => ({ ...prev, periodEnd: e.target.value }))}
                     />
                   </label>
@@ -1127,6 +1241,7 @@ function App() {
                 <label className="label">실행 방향</label>
                 <select
                   value={planConfig.direction}
+                  disabled={tasksGenerated}
                   onChange={(e) => setPlanConfig((prev) => ({ ...prev, direction: e.target.value }))}
                 >
                   <option>매출 회복 중심</option>
@@ -1134,6 +1249,13 @@ function App() {
                   <option>재고 낭비 개선 중심</option>
                   <option>방문 고객 증가 중심</option>
                 </select>
+                {tasksGenerated && (
+                  <div className="plan-config-lock">
+                    <b>생성 조건이 고정되었습니다.</b>
+                    <p>{generatedPlanConfig?.format} · {generatedPlanConfig?.periodStart} ~ {generatedPlanConfig?.periodEnd} · {generatedPlanConfig?.direction}</p>
+                    <button className="ghost" onClick={resetPlanGeneration}>조건 다시 설정</button>
+                  </div>
+                )}
               </section>
 
               <section className="card">
@@ -1324,7 +1446,7 @@ function App() {
         )}
 
         {page === "plan-detail" && (
-          <Screen title="실행 계획 상세" subtitle="실행 항목의 진행 상황을 확인하고 완료 처리합니다.">
+          <Screen title="실행 계획 조회" subtitle="현재 실행 중인 계획의 일정과 완료 상태를 관리합니다.">
             {savedPlan && <div className="success-banner">실행 계획이 저장되었습니다.</div>}
 
             <section className="result-hero">
@@ -1391,13 +1513,58 @@ function App() {
               <button className="primary" onClick={() => go("market")}>상권 분석 보기</button>
             </FooterActions>
 
-            <Accordion
-              title="계획 이력 조회"
-              open={openAccordion.planHistory}
-              onToggle={() => setOpenAccordion((prev) => ({ ...prev, planHistory: !prev.planHistory }))}
-            >
-              <PlanHistoryList items={planHistory} onOpen={() => go("plan-detail")} />
-            </Accordion>
+          </Screen>
+        )}
+
+        {page === "plan-history" && (
+          <Screen title="계획 이력 조회" subtitle="현재 진행 중인 계획을 포함해 이전에 저장한 실행 계획을 모두 확인합니다.">
+            <section className="dashboard-kpis">
+              <MiniStat label="전체 저장 계획" value={`${planHistory.length}개`} />
+              <MiniStat label="현재 실행 중" value={`${planHistory.filter((item) => item.status === "진행 중").length}개`} />
+              <MiniStat label="완료 계획" value={`${planHistory.filter((item) => item.status === "완료").length}개`} />
+              <MiniStat label="평균 완료율" value={`${Math.round(planHistory.reduce((sum, item) => sum + item.progress, 0) / planHistory.length)}%`} />
+            </section>
+            <section className="card history-toolbar plan-history-toolbar">
+              <input placeholder="계획명 또는 실행 방향 검색" />
+              <select><option>전체 상태</option><option>진행 중</option><option>완료</option><option>종료</option></select>
+              <select><option>최신순</option><option>완료율 높은 순</option><option>완료율 낮은 순</option></select>
+              <button className="primary" onClick={() => showMessage("선택한 조건으로 계획 이력을 조회했습니다.")}>조회</button>
+            </section>
+            <section className="card">
+              <div className="section-heading-row"><div><h3>저장된 실행 계획</h3><p className="muted">진행 중인 계획은 실행 계획 조회에서도 관리할 수 있습니다.</p></div><button className="ghost" onClick={() => go("plan-detail")}>현재 계획 바로가기</button></div>
+              <PlanHistoryList items={planHistory} onOpen={(item) => { setSelectedPlanHistoryId(item.id); go("plan-history-detail"); }} />
+            </section>
+          </Screen>
+        )}
+
+        {page === "plan-history-detail" && (
+          <Screen title="계획 이력 상세" subtitle="저장 당시의 계획 조건과 실행 결과를 읽기 전용으로 확인합니다.">
+            <section className="result-hero plan-history-hero">
+              <div className="card grow">
+                <div className="section-heading-row"><div><span className="tag green">{selectedPlanHistory.status}</span><h2>{selectedPlanHistory.title}</h2></div><span className="plan-format-badge">{selectedPlanHistory.format}</span></div>
+                <InfoTable rows={[["생성일", selectedPlanHistory.createdAt], ["실행 기간", selectedPlanHistory.period], ["실행 방향", selectedPlanHistory.direction], ["계획 상태", selectedPlanHistory.status]]} />
+              </div>
+              <div className="score-card"><small>최종 완료율</small><strong>{selectedPlanHistory.progress}%</strong><span>{selectedPlanHistory.status === "진행 중" ? "현재 실행 중" : "저장된 결과"}</span></div>
+            </section>
+
+            <div className="grid three plan-history-summary-grid">
+              <section className="card"><small>완료한 할 일</small><h3>{Math.round(16 * selectedPlanHistory.progress / 100)}개</h3><p>전체 추천 할 일 16개 기준</p></section>
+              <section className="card"><small>핵심 실행 영역</small><h3>{selectedPlanHistory.direction.replace(" 중심", "")}</h3><p>진단 결과에서 우선순위가 높았던 영역</p></section>
+              <section className="card"><small>기록 상태</small><h3>{selectedPlanHistory.status === "진행 중" ? "계속 업데이트 중" : "수정 불가"}</h3><p>과거 계획은 조회용으로 보관됩니다.</p></section>
+            </div>
+
+            <section className="card">
+              <h3>계획에 포함된 주요 할 일</h3>
+              <div className="history-task-list">
+                {recommendedTasksSeed.slice(0, 8).map((task, index) => (
+                  <div key={task.id}><span className={index < Math.round(8 * selectedPlanHistory.progress / 100) ? "history-task-status done" : "history-task-status"}>{index < Math.round(8 * selectedPlanHistory.progress / 100) ? "완료" : selectedPlanHistory.status === "진행 중" ? "진행 예정" : "미완료"}</span><span><b>{task.title}</b><small>{task.description}</small></span><em>{task.category}</em></div>
+                ))}
+              </div>
+            </section>
+            <FooterActions>
+              <button className="ghost" onClick={() => go("plan-history")}>목록으로</button>
+              {selectedPlanHistory.status === "진행 중" && <button className="primary" onClick={() => go("plan-detail")}>현재 계획 관리</button>}
+            </FooterActions>
           </Screen>
         )}
 
@@ -1442,13 +1609,13 @@ function App() {
               </section>
 
               <section className="card">
-                <h3>상권 요약</h3>
+                <div className="section-heading-row"><h3>상권 요약</h3><span className="data-source-badge external">외부 상권 데이터</span></div>
                 <MetricGrid metrics={marketData.summary.map((item) => ({ label: item.label, value: item.value, change: item.note, tone: "up" }))} />
               </section>
             </div>
 
             <section className="card">
-              <h3>내 가게 vs 주변 상권</h3>
+              <div className="section-heading-row"><h3>내 가게 vs 주변 상권</h3><div className="source-badge-row"><span className="data-source-badge internal">내 장부 데이터</span><span className="data-source-badge external">외부 상권 데이터</span></div></div>
               <div className="table">
                 <div className="tr th">
                   <span>지표</span>
@@ -1489,7 +1656,7 @@ function App() {
               </section>
 
               <section className="card">
-                <h3>상권 기반 개선 힌트</h3>
+                <div className="section-heading-row"><h3>상권 기반 개선 힌트</h3><span className="data-source-badge ai">AI 참고 해석</span></div>
                 {marketData.hints.map((hint) => (
                   <div className="hint" key={hint.title}>
                     <b>{hint.title}</b>
@@ -1526,45 +1693,134 @@ function App() {
 
 
         {page === "dashboard" && (
-          <Screen title="메인 대시보드" subtitle="현재 선택한 사업장의 주요 현황을 한눈에 확인합니다.">
-            <div className="dashboard-kpis">
-              <MiniStat label="오늘 매출" value="1,845,000원" />
-              <MiniStat label="이번 달 매출" value="38,450,000원" />
-              <MiniStat label="이번 달 지출" value="27,890,000원" />
-              <MiniStat label="오늘 할 일" value="3개" />
+          <Screen
+            title="메인 대시보드"
+            subtitle={`${account.nickname}님의 현재 선택 사업장 현황입니다.`}
+            actions={<button className="ghost dashboard-customize-button" onClick={() => setDashboardCustomizeOpen((prev) => !prev)}>{dashboardCustomizeOpen ? "편집 닫기" : "대시보드 편집"}</button>}
+          >
+            {dashboardCustomizeOpen && (
+              <section className="card dashboard-customize-panel">
+                <div className="dashboard-customize-heading">
+                  <div><small>화면 구성 설정</small><h3>사장님이 필요한 정보만 골라 보세요.</h3></div>
+                  <p>요약 카드 4개 · 메인 카드 4개 · 바로가기 6개까지 설정할 수 있습니다.</p>
+                </div>
+                <div className="dashboard-customize-groups">
+                  <DashboardOptionGroup
+                    title="요약 카드"
+                    description="매출·지출·수익처럼 매일 빠르게 확인할 수치"
+                    maxCount={4}
+                    selected={dashboardSummaryCards}
+                    options={dashboardSummaryOptionLabels}
+                    onToggle={(key) => toggleLimitedDashboardSelection(setDashboardSummaryCards, key, 4, "요약 카드")}
+                  />
+                  <DashboardOptionGroup
+                    title="메인 카드"
+                    description="진단, 실행 계획, 폐기 등 상세 운영 정보"
+                    maxCount={4}
+                    selected={dashboardWidgets}
+                    options={dashboardMainOptionLabels}
+                    onToggle={(key) => toggleLimitedDashboardSelection(setDashboardWidgets, key, 4, "메인 카드")}
+                  />
+                  <DashboardOptionGroup
+                    title="주요 화면 바로가기"
+                    description="자주 이동하는 관리 화면"
+                    maxCount={6}
+                    selected={dashboardQuickLinks}
+                    options={dashboardQuickLinkOptions.map((item) => [item.id, item.label])}
+                    onToggle={(key) => toggleLimitedDashboardSelection(setDashboardQuickLinks, key, 6, "주요 화면 바로가기")}
+                  />
+                </div>
+              </section>
+            )}
+
+            <div className="dashboard-kpis dashboard-summary-grid" style={{ "--summary-count": Math.max(1, dashboardSummaryCards.length) }}>
+              {dashboardSummaryCards.map((key) => {
+                const item = dashboardSummaryData[key];
+                if (!item) return null;
+                return (
+                  <div className={`mini-stat dashboard-summary-stat ${item.tone}`} key={key}>
+                    <small>{item.label}</small><b>{item.value}</b><span>{item.change}</span>
+                  </div>
+                );
+              })}
             </div>
 
-            <div className="grid two">
-              <section className="card">
-                <h3>최근 AI 진단</h3>
-                <InfoTable rows={[
-                  ["진단일", "2025.05.02"],
-                  ["진단 목적", "매출 감소"],
-                  ["종합 점수", "72점"],
-                  ["한줄평", "매출은 증가했지만 수익성 개선이 필요합니다."],
-                ]} />
-                <button className="ghost" onClick={() => go("diagnosis-result")}>진단 결과 보기</button>
-              </section>
+            <div className={`dashboard-widget-grid ${dashboardWidgets.length === 1 ? "single-widget" : ""} ${dashboardWidgets.length > 1 && dashboardWidgets.length % 2 === 1 ? "odd-widgets" : ""}`}>
+              {dashboardWidgets.includes("diagnosis") && (
+                <section className="card dashboard-widget-card">
+                  <div className="section-heading-row"><div><small>최근 AI 진단</small><h3>수익성 개선이 필요합니다.</h3></div><span className="score-pill">72점</span></div>
+                  <InfoTable rows={[["진단일", "2026.06.08"], ["진단 목적", "매출 감소"], ["우선 확인", "원가율·폐기 금액"]]} />
+                  <button className="ghost" onClick={() => { setSelectedHistoryDiagnosis(null); go("diagnosis-result"); }}>진단 결과 보기</button>
+                </section>
+              )}
 
-              <section className="card">
-                <h3>오늘 할 일</h3>
-                {recommendedTasksSeed.slice(0, 3).map((task) => (
-                  <label className="check-row" key={task.id}>
-                    <input type="checkbox" />
-                    <span>{task.title}</span>
-                  </label>
-                ))}
-                <button className="ghost" onClick={() => go("plan-detail")}>실행 계획 보기</button>
-              </section>
+              {dashboardWidgets.includes("todayTasks") && (
+                <section className="card dashboard-widget-card dashboard-today-card">
+                  <div className="section-heading-row"><div><small>진행 중인 실행 계획</small><h3>오늘 할 일</h3></div><span className="today-progress">{completedTaskIds.filter((id) => dashboardTodayTasks.some((task) => task.id === id)).length}/{dashboardTodayTasks.length} 완료</span></div>
+                  <div className="dashboard-task-list">
+                    {dashboardTodayTasks.map((task) => {
+                      const completed = completedTaskIds.includes(task.id);
+                      return (
+                        <article className={completed ? "completed" : ""} key={task.id}>
+                          <button className="task-check-button" onClick={() => toggleComplete(task.id)} aria-label={`${task.title} 완료 상태 변경`}>{completed ? "✓" : ""}</button>
+                          <time>{task.time}</time>
+                          <div><b>{task.title}</b><small>{task.source}</small></div>
+                          <span className={`priority-badge ${task.priority === "높음" ? "high" : "medium"}`}>{task.priority}</span>
+                        </article>
+                      );
+                    })}
+                  </div>
+                  <button className="ghost" onClick={() => go("plan-detail")}>실행 계획 전체 보기</button>
+                </section>
+              )}
+
+              {dashboardWidgets.includes("cashflow") && (
+                <section className="card dashboard-widget-card">
+                  <div className="section-heading-row"><div><small>이번 달 손익</small><h3>순이익 10,560,000원</h3></div><span className="positive-text">+2.7%</span></div>
+                  <div className="compact-comparison-list"><span><small>매출</small><b>38,450,000원</b></span><span><small>지출</small><b>27,890,000원</b></span><span><small>원가율</small><b>33.8%</b></span></div>
+                  <button className="ghost" onClick={() => go("ledger-main")}>장부 요약 보기</button>
+                </section>
+              )}
+
+              {dashboardWidgets.includes("waste") && (
+                <section className="card dashboard-widget-card compact-dashboard-widget">
+                  <div><small>이번 달 폐기 현황</small><h3>3건 · 41,900원</h3><p>지난달보다 폐기 금액이 8.4% 감소했습니다.</p></div>
+                  <button className="ghost" onClick={() => go("waste-stats")}>폐기 분석 보기</button>
+                </section>
+              )}
+
+              {dashboardWidgets.includes("topProducts") && (
+                <section className="card dashboard-widget-card">
+                  <div className="section-heading-row"><div><small>판매 상위 상품</small><h3>이번 달 TOP 3</h3></div><span className="tag green">POS 기준</span></div>
+                  <div className="ranked-product-list"><span><b>1</b>아메리카노<strong>8,640,000원</strong></span><span><b>2</b>카페라떼<strong>6,320,000원</strong></span><span><b>3</b>바닐라 크림 라떼<strong>4,180,000원</strong></span></div>
+                  <button className="ghost" onClick={() => go("product-list")}>상품 관리 보기</button>
+                </section>
+              )}
+
+              {dashboardWidgets.includes("integration") && (
+                <section className="card dashboard-widget-card">
+                  <div className="section-heading-row"><div><small>데이터 연동 상태</small><h3>최근 연동 정상</h3></div><span className="tag green">완료</span></div>
+                  <InfoTable rows={[["POS", "오늘 09:05 반영"], ["배달앱 파일", "6월 10일 검증 완료"], ["미처리 데이터", "0건"]]} />
+                  <button className="ghost" onClick={() => go("integration-history")}>연동 이력 보기</button>
+                </section>
+              )}
+
+              {dashboardWidgets.includes("subscription") && (
+                <section className="card dashboard-widget-card compact-dashboard-widget">
+                  <div><small>구독 현황</small><h3>{subscription.plan}</h3><p>{subscription.endDate}까지 이용할 수 있습니다.</p></div>
+                  <button className="ghost" onClick={() => go("subscription-detail")}>구독 관리</button>
+                </section>
+              )}
             </div>
 
-            <section className="card">
-              <h3>주요 화면 바로가기</h3>
-              <div className="quick-link-grid">
-                <button onClick={() => go("diagnosis-start")}>AI 진단 요청</button>
-                <button onClick={() => go("plan-generate")}>실행 계획 생성</button>
-                <button onClick={() => go("market")}>상권 분석</button>
-                <button onClick={() => go("ledger-main")}>장부 관리</button>
+            <section className="card dashboard-quick-links-card">
+              <div className="section-heading-row"><h3>주요 화면 바로가기</h3><small>최대 6개</small></div>
+              <div className="quick-link-grid dashboard-quick-link-grid">
+                {dashboardQuickLinks.map((id) => {
+                  const item = dashboardQuickLinkOptions.find((option) => option.id === id);
+                  if (!item) return null;
+                  return <button key={id} onClick={() => go(id)}><b>{item.label}</b><small>{item.description}</small></button>;
+                })}
               </div>
             </section>
           </Screen>
@@ -1577,6 +1833,7 @@ function App() {
                 <h3>개인정보 조회</h3>
                 <InfoTable rows={[
                   ["이름", account.name],
+                  ["닉네임", account.nickname],
                   ["이메일", account.email],
                   ["연락처", account.phone],
                   ["마케팅 수신", account.marketingConsent ? "동의" : "미동의"],
@@ -1586,13 +1843,16 @@ function App() {
                 <h3>개인정보 수정</h3>
                 <label className="label">이름</label>
                 <input value={account.name} onChange={(e) => setAccount((prev) => ({ ...prev, name: e.target.value }))} />
+                <label className="label">닉네임</label>
+                <input value={account.nickname} maxLength={12} onChange={(e) => setAccount((prev) => ({ ...prev, nickname: e.target.value }))} />
+                <small className="field-help">대시보드와 커뮤니티에서 실명 대신 표시됩니다.</small>
                 <label className="label">연락처</label>
                 <input value={account.phone} onChange={(e) => setAccount((prev) => ({ ...prev, phone: e.target.value }))} />
                 <label className="check-row">
                   <input type="checkbox" checked={account.marketingConsent} onChange={(e) => setAccount((prev) => ({ ...prev, marketingConsent: e.target.checked }))} />
                   <span>마케팅 정보 수신 동의</span>
                 </label>
-                <button className="primary" onClick={() => alert("개인정보가 수정되었습니다.")}>저장</button>
+                <button className="primary" onClick={() => { localStorage.setItem("restore-nickname", account.nickname.trim() || "리본사장"); alert("개인정보가 수정되었습니다."); }}>저장</button>
               </section>
             </div>
           </Screen>
@@ -1684,17 +1944,12 @@ function App() {
               <div className="business-card-grid">
                 {businesses.map((item) => (
                   <article className={`business-card ${selectedBusinessId === item.id ? "selected" : ""}`} key={item.id}>
-                    <div className="business-card-top">
-                      <span className="tag green">{item.status}</span>
-                      {item.representative && <span className="representative-badge">대표 사업장</span>}
-                    </div>
-                    <h3>{item.name}</h3>
-                    <p>{item.category}</p>
-                    <p>{item.address}</p>
-                    <small>{item.registrationNumber}</small>
+                    <div className="business-card-top"><span className="tag green">{item.status}</span>{item.representative && <span className="representative-badge">대표 사업장</span>}</div>
+                    <h3>{item.name}</h3><p>{item.category}</p><p>{item.address}</p><small>{item.registrationNumber}</small>
+                    {item.snsUrl ? <a className="business-sns-link" href={item.snsUrl} target="_blank" rel="noreferrer">홍보 SNS 열기 ↗</a> : <span className="business-sns-empty">등록된 홍보 SNS가 없습니다.</span>}
                     <div className="button-row">
                       <button className="ghost" onClick={() => { setSelectedBusinessId(item.id); go("business-detail"); }}>정보 수정</button>
-                      <button className="primary" onClick={() => setSelectedBusinessId(item.id)}>현재 사업장으로 선택</button>
+                      <button className="primary" disabled={selectedBusinessId === item.id} onClick={() => selectBusiness(item.id)}>{selectedBusinessId === item.id ? "현재 사업장" : "현재 사업장으로 선택"}</button>
                     </div>
                   </article>
                 ))}
@@ -1704,72 +1959,53 @@ function App() {
         )}
 
         {page === "business-register" && (
-          <Screen title="사업장 등록" subtitle="사업장 기본 정보와 운영 정보를 등록합니다.">
+          <Screen title="사업장 등록" subtitle="사업장 기본 정보와 운영 정보, 홍보용 SNS를 등록합니다.">
             <div className="grid two">
               <section className="card">
                 <h3>기본 정보</h3>
-                <label className="label">사업장명</label><input defaultValue="새 사업장" />
-                <label className="label">사업자등록번호</label>
-                <div className="inline-form"><input defaultValue="345-67-89012" /><button className="ghost" onClick={() => alert("사용 가능한 사업자등록번호입니다.")}>중복 확인</button></div>
-                <label className="label">업종</label><select><option>커피전문점</option><option>음식점</option><option>소매업</option></select>
-                <label className="label">주소</label><input defaultValue="서울특별시 성동구" />
+                <label className="label">사업장명</label><input value={newBusinessForm.name} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, name: event.target.value }))} />
+                <label className="label">사업자등록번호</label><div className="inline-form"><input value={newBusinessForm.registrationNumber} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, registrationNumber: event.target.value }))} /><button className="ghost" onClick={() => alert("사용 가능한 사업자등록번호입니다.")}>중복 확인</button></div>
+                <label className="label">업종</label><select value={newBusinessForm.category} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, category: event.target.value }))}><option>커피전문점</option><option>음식점</option><option>소매업</option><option>미용업</option></select>
+                <label className="label">주소</label><input value={newBusinessForm.address} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, address: event.target.value }))} />
+                <label className="label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={newBusinessForm.snsUrl} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, snsUrl: event.target.value }))} placeholder="https://www.instagram.com/store" />
+                <small className="field-help">인스타그램, 블로그, 스마트플레이스 등 고객에게 공개할 링크를 입력합니다.</small>
               </section>
               <section className="card">
-                <h3>운영 정보</h3>
-                <label className="label">개업일</label><input type="date" defaultValue="2025-01-01" />
-                <label className="label">운영 방식</label><select><option>오프라인 매장</option><option>온라인 병행</option></select>
-                <label className="label">영업 요일</label><input defaultValue="월~일" />
-                <label className="label">영업 시간</label><input defaultValue="09:00 ~ 22:00" />
-                <label className="label">직원 수</label><input type="number" defaultValue="4" />
+                <h3>운영 정보</h3><label className="label">개업일</label><input type="date" defaultValue="2025-01-01" /><label className="label">운영 방식</label><select><option>오프라인 매장</option><option>온라인 병행</option></select><label className="label">영업 요일</label><input defaultValue="월~일" /><label className="label">영업 시간</label><input defaultValue="09:00 ~ 22:00" /><label className="label">직원 수</label><input type="number" defaultValue="4" />
               </section>
             </div>
             <FooterActions><button className="ghost" onClick={() => go("business-list")}>취소</button><button className="primary" onClick={() => {
-                const newBusiness = {
-                  id: `BIZ-${String(businesses.length + 1).padStart(3, "0")}`,
-                  name: "새 사업장",
-                  registrationNumber: "345-67-89012",
-                  category: "커피전문점",
-                  address: "서울특별시 성동구",
-                  status: "운영 중",
-                  representative: false,
-                };
-                setBusinesses((prev) => [...prev, newBusiness]);
-                setSelectedBusinessId(newBusiness.id);
-                showMessage("사업장이 등록되었습니다.");
-                go("business-list");
-              }}>사업장 등록</button></FooterActions>
+              if (!newBusinessForm.name.trim() || !newBusinessForm.registrationNumber.trim()) return showMessage("사업장명과 사업자등록번호를 입력하세요.");
+              const newBusiness = { id: `BIZ-${String(businesses.length + 1).padStart(3, "0")}`, ...newBusinessForm, status: "운영 중", representative: false };
+              setBusinesses((prev) => [...prev, newBusiness]); setSelectedBusinessId(newBusiness.id); setNewBusinessForm({ name: "새 사업장", registrationNumber: "", category: "커피전문점", address: "", snsUrl: "" }); showMessage("사업장이 등록되었습니다."); go("business-list");
+            }}>사업장 등록</button></FooterActions>
           </Screen>
         )}
 
         {page === "business-detail" && (
-          <Screen title="사업장 정보 수정" subtitle="선택한 사업장의 기본 정보와 운영 정보를 수정합니다.">
+          <Screen title="사업장 정보 수정" subtitle="선택한 사업장의 기본 정보와 홍보용 SNS를 수정합니다.">
             <section className="card">
-              <InfoTable rows={[
-                ["사업장명", businesses.find((item) => item.id === selectedBusinessId)?.name || "-"],
-                ["사업자등록번호", businesses.find((item) => item.id === selectedBusinessId)?.registrationNumber || "-"],
-                ["업종", businesses.find((item) => item.id === selectedBusinessId)?.category || "-"],
-                ["상태", businesses.find((item) => item.id === selectedBusinessId)?.status || "-"],
-              ]} />
-              <label className="label">주소</label><input defaultValue={businesses.find((item) => item.id === selectedBusinessId)?.address || ""} />
-              <label className="label">영업 시간</label><input defaultValue="09:00 ~ 22:00" />
-              <div className="button-row">
-                <button className="ghost" onClick={() => {
-                  setBusinesses((prev) => prev.map((item) => ({ ...item, representative: item.id === selectedBusinessId })));
-                  showMessage("대표 사업장으로 지정되었습니다.");
-                }}>대표 사업장 지정</button>
-                <button className="primary" onClick={() => { showMessage("사업장 정보가 수정되었습니다."); go("business-list"); }}>저장</button>
-              </div>
+              {(() => {
+                const selected = businesses.find((item) => item.id === selectedBusinessId);
+                if (!selected) return <p>사업장을 선택하세요.</p>;
+                return <>
+                  <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종", selected.category], ["상태", selected.status]]} />
+                  <label className="label">주소</label><input value={selected.address} onChange={(event) => setBusinesses((prev) => prev.map((item) => item.id === selected.id ? { ...item, address: event.target.value } : item))} />
+                  <label className="label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={selected.snsUrl || ""} onChange={(event) => setBusinesses((prev) => prev.map((item) => item.id === selected.id ? { ...item, snsUrl: event.target.value } : item))} placeholder="https://" />
+                  {selected.snsUrl && <a className="business-sns-link preview" href={selected.snsUrl} target="_blank" rel="noreferrer">등록 링크 미리보기 ↗</a>}
+                  <label className="label">영업 시간</label><input defaultValue="09:00 ~ 22:00" />
+                  <div className="button-row"><button className="ghost" onClick={() => { setBusinesses((prev) => prev.map((item) => ({ ...item, representative: item.id === selectedBusinessId }))); showMessage("대표 사업장으로 지정되었습니다."); }}>대표 사업장 지정</button><button className="primary" onClick={() => { showMessage("사업장 정보가 수정되었습니다."); go("business-list"); }}>저장</button></div>
+                </>;
+              })()}
             </section>
           </Screen>
         )}
 
-
-
         {page === "ledger-main" && (
           <Screen title="장부 메인" subtitle="기간별 매출과 지출을 통합 조회하고 이전 기간과 비교합니다.">
             <section className="card ledger-filter-bar">
-              <input type="date" defaultValue="2025-05-01" />
-              <input type="date" defaultValue="2025-05-10" />
+              <input type="date" defaultValue="2026-06-01" />
+              <input type="date" defaultValue="2026-06-30" />
               <select><option>전체 거래</option><option>매출</option><option>지출</option></select>
               <select><option>전체 채널</option><option>오프라인</option><option>배달앱</option><option>스마트스토어</option><option>예약 플랫폼</option></select>
               <button className="primary" onClick={() => showMessage("선택한 조건으로 장부를 조회했습니다.")}>조회</button>
@@ -1784,9 +2020,9 @@ function App() {
 
             <div className="grid two">
               <section className="card">
-                <div className="section-heading-row"><h3>매출 요약</h3><button className="primary" onClick={() => go("sales-input")}>일일 장부 입력</button></div>
+                <div className="section-heading-row"><h3>매출 요약</h3><button className="primary" onClick={() => go("ledger-entry")}>장부 입력·내역</button></div>
                 <div className="ledger-chart">
-                  {[62,74,58,82,69,91,76].map((height,index)=><div key={index}><span style={{height:`${height}%`}}/><small>05.{String(index+4).padStart(2,"0")}</small></div>)}
+                  {[62,74,58,82,69,91,76].map((height,index)=><div key={index}><span style={{height:`${height}%`}}/><small>06.{String(index+6).padStart(2,"0")}</small></div>)}
                 </div>
                 <p className="ledger-summary-line positive-text">이전 기간보다 평균 매출이 8.4% 증가했습니다.</p>
               </section>
@@ -1800,10 +2036,51 @@ function App() {
             </div>
 
             <section className="card">
-              <div className="section-heading-row"><h3>최근 장부</h3><span className="muted">캘린더에서 이전 장부를 선택할 수 있습니다.</span></div>
+              <div className="section-heading-row"><h3>최근 장부</h3><button className="ghost" onClick={() => go("ledger-entry")}>전체 입력·내역 보기</button></div>
               <div className="responsive-data-table">
-                <div className="data-row ledger-row data-head"><span>날짜</span><span>총매출</span><span>총지출</span><span>순이익</span><span>메모</span><span></span></div>
-                {ledgerEntries.map((item)=><div className="data-row ledger-row" key={item.id}><span>{item.date}</span><span>{item.sales.toLocaleString()}원</span><span>{item.expense.toLocaleString()}원</span><span className="positive-text">{(item.sales-item.expense).toLocaleString()}원</span><span>{item.memo}</span><button className="ghost small" onClick={()=>{setSelectedLedgerId(item.id);go("ledger-detail")}}>상세</button></div>)}
+                <div className="data-row ledger-row data-head"><span>날짜</span><span>총매출</span><span>총지출</span><span>순이익</span><span>메모</span><span>입력 방식</span><span></span></div>
+                {ledgerEntries.map((item)=><div className="data-row ledger-row" key={item.id}><span>{item.date}</span><span>{item.sales.toLocaleString()}원</span><span>{item.expense.toLocaleString()}원</span><span className="positive-text">{(item.sales-item.expense).toLocaleString()}원</span><span>{item.memo}</span><span className={`source-tag ${item.source?.includes("POS") ? "pos" : "manual"}`}>{item.source || "직접 입력"}</span><button className="ghost small" onClick={()=>{setSelectedLedgerId(item.id);go("ledger-detail")}}>상세</button></div>)}
+              </div>
+            </section>
+          </Screen>
+        )}
+
+        {page === "ledger-entry" && (
+          <Screen title="장부 입력·내역" subtitle="매출과 지출을 한곳에서 입력하고 월·주·일 기준으로 나누어 확인합니다.">
+            <section className="card ledger-entry-toolbar">
+              <div className="ledger-view-modes">
+                {["월", "주", "일"].map((mode) => <button key={mode} className={ledgerViewMode === mode ? "active" : ""} onClick={() => setLedgerMode(mode)}>{mode}별</button>)}
+              </div>
+              <div className="ledger-date-range">
+                <input type="date" value={ledgerPeriod.start} onChange={(event) => setLedgerPeriod((prev) => ({ ...prev, start: event.target.value }))} />
+                <span>~</span>
+                <input type="date" value={ledgerPeriod.end} min={ledgerPeriod.start} onChange={(event) => setLedgerPeriod((prev) => ({ ...prev, end: event.target.value }))} />
+                <button className="ghost" onClick={() => showMessage(`${ledgerPeriod.start}부터 ${ledgerPeriod.end}까지 조회했습니다.`)}>조회</button>
+              </div>
+              <div className="button-row ledger-input-actions">
+                <button className="ghost" onClick={() => go("expense-input")}>지출 입력</button>
+                <button className="primary" onClick={() => go("sales-input")}>매출 입력</button>
+              </div>
+            </section>
+
+            <section className="dashboard-kpis">
+              <MiniStat label="조회 매출" value={`${filteredLedgerTransactions.filter((item) => item.type === "매출").reduce((sum, item) => sum + item.amount, 0).toLocaleString()}원`} />
+              <MiniStat label="조회 지출" value={`${filteredLedgerTransactions.filter((item) => item.type === "지출").reduce((sum, item) => sum + item.amount, 0).toLocaleString()}원`} />
+              <MiniStat label="순이익" value={`${(filteredLedgerTransactions.filter((item) => item.type === "매출").reduce((sum, item) => sum + item.amount, 0) - filteredLedgerTransactions.filter((item) => item.type === "지출").reduce((sum, item) => sum + item.amount, 0)).toLocaleString()}원`} />
+              <MiniStat label="내역 건수" value={`${filteredLedgerTransactions.length}건`} />
+            </section>
+
+            <section className="card ledger-entry-card">
+              <div className="ledger-tabs">
+                {["통합", "매출", "지출"].map((tab) => <button key={tab} className={ledgerTab === tab ? "active" : ""} onClick={() => setLedgerTab(tab)}>{tab} 내역</button>)}
+              </div>
+              <div className="responsive-data-table">
+                <div className="data-row ledger-transaction-row data-head"><span>날짜</span><span>구분</span><span>항목</span><span>금액</span><span>메모</span><span>입력 방식</span><span></span></div>
+                {filteredLedgerTransactions.length === 0 ? <div className="empty-management-state">선택한 기간에 조회되는 장부 내역이 없습니다.</div> : filteredLedgerTransactions.map((item) => (
+                  <div className="data-row ledger-transaction-row" key={item.id}>
+                    <span>{item.date}</span><span><b className={`ledger-type ${item.type === "매출" ? "sales" : "expense"}`}>{item.type}</b></span><span>{item.category}</span><span className={item.type === "매출" ? "positive-text" : "negative-text"}>{item.type === "매출" ? "+" : "-"}{item.amount.toLocaleString()}원</span><span>{item.memo}</span><span className={`source-tag ${item.source?.includes("POS") ? "pos" : "manual"}`}>{item.source}</span><button className="ghost small" onClick={() => { setSelectedLedgerId(item.entryId); go("ledger-detail"); }}>상세</button>
+                  </div>
+                ))}
               </div>
             </section>
           </Screen>
@@ -1811,20 +2088,34 @@ function App() {
 
         {page === "sales-input" && (
           <Screen title="매출 입력" subtitle="판매채널과 결제수단을 선택하고 일일 매출을 입력합니다.">
-            <SalesInputForm onCancel={() => go("ledger-main")} onNext={(data) => {
-              setLedgerEntries((prev)=>[{id:`LED-${String(prev.length+1).padStart(3,"0")}`,date:data.date,sales:Number(data.totalSales),expense:0,memo:data.memo},...prev]);
-              go("expense-input");
-            }}/>
+            <SalesInputForm
+              onCancel={() => go("ledger-entry")}
+              onNext={(data) => {
+                const id = `LED-${Date.now()}`;
+                setLedgerEntries((prev)=>[{id,date:data.date,sales:Number(data.totalSales),expense:0,memo:data.memo,source:"직접 입력"},...prev]);
+                setSelectedLedgerId(id);
+                go("expense-input");
+              }}
+              onSaveOnly={(data) => {
+                const id = `LED-${Date.now()}`;
+                setLedgerEntries((prev)=>[{id,date:data.date,sales:Number(data.totalSales),expense:0,memo:data.memo,source:"직접 입력"},...prev]);
+                setSelectedLedgerId(id);
+                go("ledger-entry");
+              }}
+            />
           </Screen>
         )}
 
         {page === "expense-input" && (
           <Screen title="지출 입력" subtitle="지출 카테고리와 고정·변동 유형을 선택하고 반복 지출을 설정합니다.">
-            <ExpenseInputForm onCancel={() => go("ledger-main")} onSave={(data)=>{
-              setLedgerEntries((prev)=>prev.map((item,index)=>index===0?{...item,expense:Number(data.amount)}:item));
-              setSelectedLedgerId(ledgerEntries[0]?.id || "LED-001");
-              go("ledger-detail");
-            }}/>
+            <ExpenseInputForm
+              onCancel={() => go("ledger-entry")}
+              onNoExpense={() => go("ledger-entry")}
+              onSave={(data)=>{
+                setLedgerEntries((prev)=>prev.map((item)=>item.id===selectedLedgerId?{...item,expense:Number(data.amount)}:item));
+                go("ledger-entry");
+              }}
+            />
           </Screen>
         )}
 
@@ -1850,7 +2141,7 @@ function App() {
                 <div className="ledger-detail-filters"><select><option>전체 카테고리</option><option>재료비</option><option>광고비</option></select><select><option>전체 유형</option><option>고정비</option><option>변동비</option></select></div>
                 <AdminSimpleTable rows={[["재료비","변동비","원두 및 우유 입고","486,000원"],["광고비","변동비","배달앱 프로모션","150,000원"],["인건비","고정비","일일 인건비","150,000원"]]}/>
               </section>
-              <FooterActions><button className="ghost" onClick={()=>go("ledger-main")}>장부 메인으로</button><button className="danger-button" onClick={()=>{if(window.confirm("장부 전체를 삭제하면 AI 진단에 혼선이 생길 수 있습니다. 삭제하시겠습니까?")){showMessage("삭제 사유 입력 후 삭제되는 테스트입니다.")}}}>장부 전체 삭제</button></FooterActions>
+              <FooterActions><button className="ghost" onClick={()=>go("ledger-entry")}>장부 입력·내역으로</button><button className="danger-button" onClick={()=>{if(window.confirm("장부 전체를 삭제하면 AI 진단에 혼선이 생길 수 있습니다. 삭제하시겠습니까?")){showMessage("삭제 사유 입력 후 삭제되는 테스트입니다.")}}}>장부 전체 삭제</button></FooterActions>
             </Screen>
           );
         })()}
@@ -1858,7 +2149,9 @@ function App() {
         {page === "integration-main" && (
           <Screen title="데이터 연동" subtitle="POS, 배달앱, 정산 파일 데이터를 장부와 연결합니다.">
             <div className="integration-card-grid">
-              {[ ["배달앱 연동","주문, 취소, 메뉴 판매량, 광고비, 정산 데이터를 연결합니다.","delivery-link"], ["정산 파일 업로드","배달앱 정산 이미지에서 표준 컬럼을 추출합니다.","delivery-upload"], ["연동 이력","최근 연동 상태와 반영 기간을 확인합니다.","integration-history"] ].map(([title,desc,target])=><article className="integration-card" key={title}><span>연동</span><h3>{title}</h3><p>{desc}</p><button className="primary" onClick={()=>go(target)}>열기</button></article>)}
+              <article className="integration-card featured"><span>자동 연동</span><h3>배달앱 계정 연결</h3><p>한 번 연결하면 주문·취소·광고비·정산 데이터를 정기적으로 가져옵니다.</p><ul><li>반복 업로드 불필요</li><li>계정 동의와 로그인 필요</li></ul><button className="primary" onClick={()=>go("delivery-link")}>자동 연동 시작</button></article>
+              <article className="integration-card"><span>직접 업로드</span><h3>정산 파일 업로드</h3><p>배달앱에서 내려받은 정산 이미지나 파일을 직접 등록합니다.</p><ul><li>필요할 때만 업로드</li><li>업로드 전 데이터 검증</li></ul><button className="primary" onClick={()=>go("delivery-upload")}>파일 업로드</button></article>
+              <article className="integration-card"><span>이력</span><h3>연동 이력</h3><p>연동 방식, 반영 기간, 처리 상태를 확인합니다.</p><button className="ghost" onClick={()=>go("integration-history")}>이력 확인</button></article>
             </div>
           </Screen>
         )}
@@ -1917,34 +2210,53 @@ function App() {
         )}
 
         {page === "product-list" && (
-          <Screen title="상품·메뉴 목록" subtitle="가격, 원가, 마진율, 판매 상태를 관리합니다.">
-            <section className="dashboard-kpis">
+          <Screen title="상품 관리" subtitle="상품 가격, 원가, 마진과 판매 상태를 한 화면에서 관리합니다.">
+            <div className="page-action-header">
+              <div />
+              <div className="button-row">
+                <button className="ghost" onClick={() => setCategoryModalOpen(true)}>카테고리 관리</button>
+                <button className="primary" onClick={() => setProductModal({ open: true, mode: "create", productId: null })}>상품 등록</button>
+              </div>
+            </div>
+
+            <section className="summary-card-grid five-cards">
               <MiniStat label="전체 상품" value={`${products.length}개`} />
-              <MiniStat label="판매중" value={`${products.filter((p) => p.status === "판매중").length}개`} />
-              <MiniStat label="평균 마진율" value={`${(products.reduce((s,p)=>s+p.marginRate,0)/products.length).toFixed(1)}%`} />
+              <MiniStat label="판매중인 상품" value={`${products.filter((p) => p.status === "판매중").length}개`} />
+              <MiniStat label="중단 상품" value={`${products.filter((p) => p.status === "판매중지").length}개`} />
+              <MiniStat label="평균 마진율" value={`${products.length ? (products.reduce((sum, p) => sum + p.marginRate, 0) / products.length).toFixed(1) : 0}%`} />
               <MiniStat label="목표 마진율" value={`${targetMarginRate}%`} />
             </section>
-            <section className="card product-toolbar">
-              <input placeholder="상품명 검색" />
-              <select><option>전체 카테고리</option><option>커피</option><option>디저트</option><option>시즌 메뉴</option></select>
-              <select><option>전체 상태</option><option>판매중</option><option>판매중지</option></select>
-              <button className="primary" onClick={() => go("product-register")}>상품 등록</button>
+
+            <section className="card management-filter-row">
+              <input value={productKeyword} onChange={(e) => { setProductKeyword(e.target.value); setProductPage(1); }} placeholder="상품명 검색" />
+              <select value={productCategoryFilter} onChange={(e) => { setProductCategoryFilter(e.target.value); setProductPage(1); }}>
+                <option>전체</option>
+                {productCategories.map((category) => <option key={category}>{category}</option>)}
+              </select>
+              <select value={productStatusFilter} onChange={(e) => { setProductStatusFilter(e.target.value); setProductPage(1); }}>
+                <option>전체</option><option>판매중</option><option>판매중지</option>
+              </select>
             </section>
-            <section className="card">
-              <div className="responsive-data-table">
-                <div className="data-row data-head"><span>상품명</span><span>카테고리</span><span>판매가</span><span>원가</span><span>마진율</span><span>상태</span><span></span></div>
-                {products.map((p) => (
-                  <div className="data-row" key={p.id}>
-                    <span><b>{p.name}</b><small>{p.id}</small></span>
-                    <span>{p.category}</span>
-                    <span>{p.salePrice.toLocaleString()}원</span>
-                    <span>{p.costPrice.toLocaleString()}원</span>
-                    <span className={p.marginRate < targetMarginRate ? "negative-text" : "positive-text"}>{p.marginRate}%</span>
-                    <button className={`status-toggle ${p.status === "판매중" ? "on" : ""}`} onClick={() => setProducts(prev => prev.map(item => item.id === p.id ? {...item, status:item.status==="판매중"?"판매중지":"판매중"} : item))}>{p.status}</button>
-                    <button className="ghost small" onClick={() => { setSelectedProductId(p.id); go("product-detail"); }}>수정</button>
-                  </div>
-                ))}
+
+            <section className="card responsive-data-table">
+              <div className="management-table product-management-table table-head">
+                <span>상품명</span><span>카테고리</span><span>판매가</span><span>원가</span><span>마진율</span><span>마진액</span><span>상태</span><span>관리</span>
               </div>
+              {filteredProducts.length === 0 ? (
+                <div className="empty-management-state">조회된 상품이 없습니다.</div>
+              ) : filteredProducts.map((product) => (
+                <div className="management-table product-management-table" key={product.id}>
+                  <span><b>{product.name}</b><small>{product.id}</small></span>
+                  <span>{product.category}</span>
+                  <span>{product.salePrice.toLocaleString()}원</span>
+                  <span>{product.costPrice.toLocaleString()}원</span>
+                  <span className={product.marginRate < targetMarginRate ? "negative-text" : "positive-text"}>{product.marginRate}%</span>
+                  <span>{(product.salePrice - product.costPrice).toLocaleString()}원</span>
+                  <span><button className={`status-toggle ${product.status === "판매중" ? "on" : ""}`} onClick={() => setProducts((prev) => prev.map((item) => item.id === product.id ? { ...item, status: item.status === "판매중" ? "판매중지" : "판매중" } : item))}>{product.status}</button></span>
+                  <span className="table-actions"><button className="ghost small" onClick={() => setProductModal({ open: true, mode: "edit", productId: product.id })}>수정</button><button className="danger-text-button" onClick={() => { if (window.confirm(`${product.name} 상품을 삭제하시겠습니까?`)) setProducts((prev) => prev.filter((item) => item.id !== product.id)); }}>삭제</button></span>
+                </div>
+              ))}
+              <Pagination page={productPage} onChange={setProductPage} />
             </section>
           </Screen>
         )}
@@ -1995,13 +2307,14 @@ function App() {
           <Screen title="목표 마진 관리" subtitle="목표 마진율과 상품별 권장 판매가를 확인합니다.">
             <section className="card margin-setting-card">
               <div><h3>사업장 목표 마진율</h3><p>AI 진단과 적정 판매가 계산 기준입니다.</p></div>
-              <div className="margin-input-row"><input type="number" min="0" max="100" value={targetMarginRate} onChange={e=>setTargetMarginRate(Number(e.target.value))}/><span>%</span><button className="primary" onClick={() => {
-                if (targetMarginRate < 0 || targetMarginRate > 100) {
-                  showMessage("목표 마진율은 0% 이상 100% 이하로 입력하세요.");
+              <div className="margin-input-row"><input type="number" min="0" max="90" value={targetMarginRate} onChange={e=>setTargetMarginRate(Math.min(90, Math.max(0, Number(e.target.value) || 0)))}/><span>%</span><button className="primary" onClick={() => {
+                if (targetMarginRate < 0 || targetMarginRate > 90) {
+                  showMessage("목표 마진율은 0% 이상 90% 이하로 입력하세요.");
                   return;
                 }
                 showMessage("목표 마진율이 저장되었습니다.");
               }}>저장</button></div>
+              <small className="field-help">현실적인 판매가 계산을 위해 목표 마진율은 최대 90%까지만 설정할 수 있습니다.</small>
             </section>
             <section className="card responsive-data-table">
               <div className="data-row data-head five"><span>상품</span><span>원가</span><span>현재 판매가</span><span>현재 마진율</span><span>권장 판매가</span></div>
@@ -2014,16 +2327,43 @@ function App() {
         )}
 
         {page === "waste-list" && (
-          <Screen title="폐기 내역 조회" subtitle="기간별 폐기 내역과 비용을 확인합니다.">
-            <section className="dashboard-kpis">
-              <MiniStat label="이번 달 폐기 비용" value="41,900원" />
-              <MiniStat label="등록 건수" value={`${wasteHistory.length}건`} />
-              <MiniStat label="최다 폐기 품목" value="우유" />
-              <MiniStat label="전월 대비" value="+12.5%" />
+          <Screen title="폐기 관리" subtitle="폐기 내역, 비용과 사유를 한 화면에서 관리합니다.">
+            <div className="page-action-header">
+              <div />
+              <div className="button-row">
+                <button className="ghost" onClick={() => setWasteReasonModalOpen(true)}>폐기 사유 관리</button>
+                <button className="primary" onClick={() => setWasteModal({ open: true, mode: "create", wasteId: null })}>폐기 등록</button>
+              </div>
+            </div>
+
+            <section className="summary-card-grid three-cards">
+              <MiniStat label="총 폐기 건수" value={`${wasteHistory.length}건`} />
+              <MiniStat label="총 폐기 수량" value={`${wasteHistory.reduce((sum, waste) => sum + Number(waste.quantity || 0), 0).toLocaleString()}`} />
+              <MiniStat label="총 폐기 금액" value={`${wasteHistory.reduce((sum, waste) => sum + Number(waste.cost || 0), 0).toLocaleString()}원`} />
             </section>
+
+            <section className="card management-filter-row waste-filter-row">
+              <input type="date" value={wasteStartDate} onChange={(e) => { setWasteStartDate(e.target.value); setWastePage(1); }} />
+              <input type="date" value={wasteEndDate} onChange={(e) => { setWasteEndDate(e.target.value); setWastePage(1); }} />
+              <select value={wasteReasonFilter} onChange={(e) => { setWasteReasonFilter(e.target.value); setWastePage(1); }}>
+                <option>전체</option>{wasteReasons.map((reason) => <option key={reason}>{reason}</option>)}
+              </select>
+              <input value={wasteKeyword} onChange={(e) => { setWasteKeyword(e.target.value); setWastePage(1); }} placeholder="품목명 검색" />
+            </section>
+
             <section className="card responsive-data-table">
-              <div className="data-row data-head"><span>날짜</span><span>품목</span><span>수량</span><span>사유</span><span>비용</span><span>상태</span><span></span></div>
-              {wasteHistory.map(w => <div className="data-row" key={w.id}><span>{w.date}</span><span>{w.item}</span><span>{w.quantity}{w.unit}</span><span>{w.reason}</span><span>{w.cost.toLocaleString()}원</span><span>{w.status}</span><button className="ghost small" onClick={() => w.status==="승인 완료"?alert("승인된 데이터는 수정할 수 없습니다."):alert("수정 화면 예시입니다.")}>수정</button></div>)}
+              <div className="management-table waste-management-table table-head">
+                <span>일자</span><span>품목명</span><span>수량</span><span>단위 원가</span><span>폐기 금액</span><span>사유</span><span>관리</span>
+              </div>
+              {filteredWasteHistory.length === 0 ? (
+                <div className="empty-management-state">조회된 폐기 내역이 없습니다.</div>
+              ) : filteredWasteHistory.map((waste) => (
+                <div className="management-table waste-management-table" key={waste.id}>
+                  <span>{waste.date}</span><span><b>{waste.item}</b></span><span>{waste.quantity}{waste.unit}</span><span>{Math.round(waste.cost / Math.max(1, waste.quantity)).toLocaleString()}원</span><span>{waste.cost.toLocaleString()}원</span><span>{waste.reason}</span>
+                  <span className="table-actions"><button className="ghost small" onClick={() => waste.status === "승인 완료" ? showMessage("승인된 폐기 내역은 수정할 수 없습니다.") : setWasteModal({ open: true, mode: "edit", wasteId: waste.id })}>수정</button><button className="danger-text-button" onClick={() => { if (window.confirm(`${waste.item} 폐기 내역을 삭제하시겠습니까?`)) setWasteHistory((prev) => prev.filter((item) => item.id !== waste.id)); }}>삭제</button></span>
+                </div>
+              ))}
+              <Pagination page={wastePage} onChange={setWastePage} />
             </section>
           </Screen>
         )}
@@ -2044,7 +2384,7 @@ function App() {
               <section className="card">
                 <h3>AI 폐기 분석</h3>
                 <div className="analysis-alert high"><b>고위험 품목: 딸기</b><p>최근 4주 연속 폐기되었으며 판매량 대비 발주량이 높습니다.</p></div>
-                <div className="analysis-alert"><b>재고 거래 추천</b><p>폐기 가능성이 높은 바닐라 시럽을 거래 게시글로 등록해 보세요.</p><button className="ghost" onClick={() => go("trade-register")}>게시글 작성</button></div>
+                <div className="analysis-alert"><b>재고 거래 추천</b><p>폐기 가능성이 높은 바닐라 시럽을 거래 게시글로 등록해 보세요.</p><button className="ghost" onClick={() => { window.location.href = "/community"; }}>재고 거래 커뮤니티로 이동</button></div>
               </section>
             </div>
           </Screen>
@@ -2237,6 +2577,58 @@ function App() {
         )}
       </main>
 
+      {productModal.open && (
+        <div className="modal-backdrop" onMouseDown={() => setProductModal({ open: false, mode: "create", productId: null })}>
+          <section className="crud-modal wide-modal" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="crud-modal-header"><div><small>상품 관리</small><h2>{productModal.mode === "create" ? "상품 등록" : "상품 수정"}</h2></div><button onClick={() => setProductModal({ open: false, mode: "create", productId: null })}>×</button></div>
+            <div className="crud-modal-body">
+              <ProductEditor
+                initialProduct={productModal.mode === "edit" ? products.find((item) => item.id === productModal.productId) : undefined}
+                targetMarginRate={targetMarginRate}
+                onCancel={() => setProductModal({ open: false, mode: "create", productId: null })}
+                onSave={(item) => {
+                  if (productModal.mode === "create") setProducts((prev) => [...prev, { ...item, id: `PROD-${String(prev.length + 1).padStart(3, "0")}` }]);
+                  else setProducts((prev) => prev.map((product) => product.id === productModal.productId ? { ...product, ...item } : product));
+                  setProductModal({ open: false, mode: "create", productId: null });
+                }}
+              />
+            </div>
+          </section>
+        </div>
+      )}
+
+      {categoryModalOpen && (
+        <div className="modal-backdrop" onMouseDown={() => setCategoryModalOpen(false)}>
+          <CategoryManager categories={productCategories} products={products} onChange={setProductCategories} onClose={() => setCategoryModalOpen(false)} />
+        </div>
+      )}
+
+      {wasteModal.open && (
+        <div className="modal-backdrop" onMouseDown={() => setWasteModal({ open: false, mode: "create", wasteId: null })}>
+          <section className="crud-modal wide-modal" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="crud-modal-header"><div><small>폐기 관리</small><h2>{wasteModal.mode === "create" ? "폐기 등록" : "폐기 수정"}</h2></div><button onClick={() => setWasteModal({ open: false, mode: "create", wasteId: null })}>×</button></div>
+            <div className="crud-modal-body">
+              <WasteEditor
+                initialWaste={wasteModal.mode === "edit" ? wasteHistory.find((item) => item.id === wasteModal.wasteId) : undefined}
+                reasons={wasteReasons}
+                onCancel={() => setWasteModal({ open: false, mode: "create", wasteId: null })}
+                onSave={(item) => {
+                  if (wasteModal.mode === "create") setWasteHistory((prev) => [{ ...item, id: `WASTE-${String(prev.length + 1).padStart(3, "0")}` }, ...prev]);
+                  else setWasteHistory((prev) => prev.map((waste) => waste.id === wasteModal.wasteId ? { ...waste, ...item } : waste));
+                  setWasteModal({ open: false, mode: "create", wasteId: null });
+                }}
+              />
+            </div>
+          </section>
+        </div>
+      )}
+
+      {wasteReasonModalOpen && (
+        <div className="modal-backdrop" onMouseDown={() => setWasteReasonModalOpen(false)}>
+          <ReasonManager reasons={wasteReasons} wasteHistory={wasteHistory} onChange={setWasteReasons} onClose={() => setWasteReasonModalOpen(false)} />
+        </div>
+      )}
+
       {assignmentModal.open && (
         <div className="modal-backdrop" onMouseDown={closeAssignmentModal}>
           <section className="assignment-modal" onMouseDown={(event) => event.stopPropagation()}>
@@ -2320,14 +2712,65 @@ function App() {
 
 
 
-function SalesInputForm({ onCancel, onNext }) {
+function SalesInputForm({ onCancel, onNext, onSaveOnly }) {
   const [form, setForm] = useState({ date:"2025-05-11", totalSales:1850000, channel:"오프라인", payment:"카드", category:"커피", product:"아메리카노", productSales:920000, memo:"" });
-  return <div className="grid two"><section className="card"><h3>일일 매출</h3><label className="label">날짜</label><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/><label className="label">총매출</label><input type="number" value={form.totalSales} onChange={e=>setForm({...form,totalSales:e.target.value})}/><label className="label">판매채널</label><div className="chip-row">{["오프라인","배달앱","스마트스토어","예약 플랫폼"].map(channel=><button type="button" className={`chip ${form.channel===channel?"active":""}`} key={channel} onClick={()=>setForm({...form,channel})}>{channel}</button>)}</div><label className="label">결제수단</label><select value={form.payment} onChange={e=>setForm({...form,payment:e.target.value})}><option>카드</option><option>현금</option><option>계좌이체</option><option>플랫폼 정산</option></select><label className="label">메모</label><textarea value={form.memo} onChange={e=>setForm({...form,memo:e.target.value})}/></section><section className="card"><div className="section-heading-row"><h3>상품별 상세 매출</h3><button className="ghost" onClick={()=>window.alert("상품 입력 행이 추가되는 테스트입니다.")}>상품 추가</button></div><label className="label">상품 카테고리</label><select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>커피</option><option>디저트</option><option>상품</option><option>직접 추가</option></select><label className="label">상품명</label><input value={form.product} onChange={e=>setForm({...form,product:e.target.value})}/><label className="label">상품 판매액</label><input type="number" value={form.productSales} onChange={e=>setForm({...form,productSales:e.target.value})}/>{Number(form.totalSales)!==Number(form.productSales)&&<div className="analysis-alert high"><b>총매출과 상품 판매 합계가 일치하지 않습니다.</b><p>AI 진단 데이터에 혼선이 생길 수 있으니 다시 확인하세요.</p></div>}<FooterActions><button className="ghost" onClick={onCancel}>취소</button><button className="primary" onClick={()=>{if(Number(form.totalSales)<=0)return window.alert("총매출을 입력하세요.");onNext(form)}}>다음: 지출 입력</button></FooterActions></section></div>;
+  return <div className="grid two"><section className="card"><h3>일일 매출</h3><label className="label">날짜</label><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/><label className="label">총매출</label><input type="number" value={form.totalSales} onChange={e=>setForm({...form,totalSales:e.target.value})}/><label className="label">판매채널</label><div className="chip-row">{["오프라인","배달앱","스마트스토어","예약 플랫폼"].map(channel=><button type="button" className={`chip ${form.channel===channel?"active":""}`} key={channel} onClick={()=>setForm({...form,channel})}>{channel}</button>)}</div><label className="label">결제수단</label><select value={form.payment} onChange={e=>setForm({...form,payment:e.target.value})}><option>카드</option><option>현금</option><option>계좌이체</option><option>플랫폼 정산</option></select><label className="label">메모</label><textarea value={form.memo} onChange={e=>setForm({...form,memo:e.target.value})}/></section><section className="card"><div className="section-heading-row"><h3>상품별 상세 매출</h3><button className="ghost" onClick={()=>window.alert("상품 입력 행이 추가되는 테스트입니다.")}>상품 추가</button></div><label className="label">상품 카테고리</label><select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>커피</option><option>디저트</option><option>상품</option><option>직접 추가</option></select><label className="label">상품명</label><input value={form.product} onChange={e=>setForm({...form,product:e.target.value})}/><label className="label">상품 판매액</label><input type="number" value={form.productSales} onChange={e=>setForm({...form,productSales:e.target.value})}/>{Number(form.totalSales)!==Number(form.productSales)&&<div className="analysis-alert high"><b>총매출과 상품 판매 합계가 일치하지 않습니다.</b><p>AI 진단 데이터에 혼선이 생길 수 있으니 다시 확인하세요.</p></div>}<FooterActions><button className="ghost" onClick={onCancel}>취소</button><button className="ghost" onClick={()=>{if(Number(form.totalSales)<=0)return window.alert("총매출을 입력하세요.");onSaveOnly(form)}}>매출만 저장하고 완료</button><button className="primary" onClick={()=>{if(Number(form.totalSales)<=0)return window.alert("총매출을 입력하세요.");onNext(form)}}>저장 후 지출 입력</button></FooterActions></section></div>;
 }
 
-function ExpenseInputForm({ onCancel, onSave }) {
+function ExpenseInputForm({ onCancel, onSave, onNoExpense }) {
   const [form,setForm]=useState({date:"2025-05-11",amount:620000,category:"재료비",costType:"변동비",memo:"",recurring:false,recurringName:"우유 정기 발주",frequency:2,startDate:"2025-05-11",endDate:"2025-06-30"});
-  return <div className="grid two"><section className="card"><h3>지출 기본 정보</h3><label className="label">날짜</label><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/><label className="label">지출 금액</label><input type="number" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/><label className="label">지출 카테고리</label><select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>임대료</option><option>인건비</option><option>재료비</option><option>광고비</option><option>수수료</option><option>직접 추가</option></select><label className="label">비용 유형</label><div className="chip-row">{["고정비","변동비"].map(type=><button type="button" className={`chip ${form.costType===type?"active":""}`} key={type} onClick={()=>setForm({...form,costType:type})}>{type}</button>)}</div><label className="label">메모</label><textarea value={form.memo} onChange={e=>setForm({...form,memo:e.target.value})}/></section><section className="card"><label className="check-row"><input type="checkbox" checked={form.recurring} onChange={e=>setForm({...form,recurring:e.target.checked})}/>반복 지출로 등록</label>{form.recurring&&<div className="recurring-box"><label className="label">추가 지출명</label><input value={form.recurringName} onChange={e=>setForm({...form,recurringName:e.target.value})}/><label className="label">일주일 반복 횟수</label><input type="number" value={form.frequency} onChange={e=>setForm({...form,frequency:e.target.value})}/><div className="form-grid"><label>시작일<input type="date" value={form.startDate} onChange={e=>setForm({...form,startDate:e.target.value})}/></label><label>종료일<input type="date" value={form.endDate} onChange={e=>setForm({...form,endDate:e.target.value})}/></label></div></div>}<FooterActions><button className="ghost" onClick={onCancel}>취소</button><button className="primary" onClick={()=>{if(Number(form.amount)<=0)return window.alert("지출 금액을 입력하세요.");onSave(form)}}>저장하고 장부 상세 보기</button></FooterActions></section></div>;
+  return <div className="grid two"><section className="card"><h3>지출 기본 정보</h3><label className="label">날짜</label><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/><label className="label">지출 금액</label><input type="number" value={form.amount} onChange={e=>setForm({...form,amount:e.target.value})}/><label className="label">지출 카테고리</label><select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}><option>임대료</option><option>인건비</option><option>재료비</option><option>광고비</option><option>수수료</option><option>직접 추가</option></select><label className="label">비용 유형</label><div className="chip-row">{["고정비","변동비"].map(type=><button type="button" className={`chip ${form.costType===type?"active":""}`} key={type} onClick={()=>setForm({...form,costType:type})}>{type}</button>)}</div><label className="label">메모</label><textarea value={form.memo} onChange={e=>setForm({...form,memo:e.target.value})}/></section><section className="card"><label className="check-row"><input type="checkbox" checked={form.recurring} onChange={e=>setForm({...form,recurring:e.target.checked})}/>반복 지출로 등록</label>{form.recurring&&<div className="recurring-box"><label className="label">추가 지출명</label><input value={form.recurringName} onChange={e=>setForm({...form,recurringName:e.target.value})}/><label className="label">일주일 반복 횟수</label><input type="number" value={form.frequency} onChange={e=>setForm({...form,frequency:e.target.value})}/><div className="form-grid"><label>시작일<input type="date" value={form.startDate} onChange={e=>setForm({...form,startDate:e.target.value})}/></label><label>종료일<input type="date" value={form.endDate} onChange={e=>setForm({...form,endDate:e.target.value})}/></label></div></div>}<FooterActions><button className="ghost" onClick={onCancel}>취소</button><button className="ghost" onClick={onNoExpense}>오늘 지출 없음</button><button className="primary" onClick={()=>{if(Number(form.amount)<=0)return window.alert("지출 금액을 입력하세요.");onSave(form)}}>지출 저장</button></FooterActions></section></div>;
+}
+
+function LedgerActionTable({ rows, onEdit }) {
+  return (
+    <div className="ledger-action-table">
+      {rows.map((row, index) => (
+        <div className="ledger-action-row" key={`${row.join("-")}-${index}`}>
+          <div className="ledger-action-values">{row.map((cell, i) => <span key={i}>{cell}</span>)}</div>
+          <div className="ledger-row-actions">
+            <button onClick={() => window.alert("상세 내역을 확인하는 테스트입니다.")}>상세</button>
+            <button onClick={onEdit}>수정</button>
+            <button className="danger" onClick={() => { if (window.confirm("삭제하면 AI 진단 데이터에 영향을 줄 수 있습니다. 삭제하시겠습니까?")) window.alert("선택 항목이 삭제되었습니다."); }}>삭제</button>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Pagination({ page, onChange }) {
+  return (
+    <div className="pagination-buttons">
+      {[1, 2, 3].map((number) => <button key={number} className={page === number ? "active" : ""} onClick={() => onChange(number)}>{number}</button>)}
+    </div>
+  );
+}
+
+function CategoryManager({ categories, products, onChange, onClose }) {
+  const [newCategory, setNewCategory] = useState("");
+  return (
+    <section className="crud-modal compact-modal" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="crud-modal-header"><div><small>상품 관리</small><h2>카테고리 관리</h2></div><button onClick={onClose}>×</button></div>
+      <div className="crud-modal-body">
+        <div className="inline-create-row"><input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} placeholder="새 카테고리명"/><button className="primary" onClick={() => { const value = newCategory.trim(); if (!value) return alert("카테고리명을 입력하세요."); if (categories.includes(value)) return alert("이미 존재하는 카테고리입니다."); onChange([...categories, value]); setNewCategory(""); }}>추가</button></div>
+        <div className="modal-list">{categories.map((category) => { const count = products.filter((product) => product.category === category).length; return <div className="modal-list-row" key={category}><div><b>{category}</b><small>사용 중인 상품 {count}개</small></div><button className="danger-text-button" onClick={() => count ? alert("사용 중인 카테고리는 삭제할 수 없습니다.") : onChange(categories.filter((item) => item !== category))}>삭제</button></div>; })}</div>
+      </div>
+    </section>
+  );
+}
+
+function ReasonManager({ reasons, wasteHistory, onChange, onClose }) {
+  const [newReason, setNewReason] = useState("");
+  return (
+    <section className="crud-modal compact-modal" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="crud-modal-header"><div><small>폐기 관리</small><h2>폐기 사유 관리</h2></div><button onClick={onClose}>×</button></div>
+      <div className="crud-modal-body">
+        <div className="inline-create-row"><input value={newReason} onChange={(e) => setNewReason(e.target.value)} placeholder="새 폐기 사유"/><button className="primary" onClick={() => { const value = newReason.trim(); if (!value) return alert("폐기 사유를 입력하세요."); if (reasons.includes(value)) return alert("이미 존재하는 폐기 사유입니다."); onChange([...reasons, value]); setNewReason(""); }}>추가</button></div>
+        <div className="modal-list">{reasons.map((reason) => { const count = wasteHistory.filter((waste) => waste.reason === reason).length; return <div className="modal-list-row" key={reason}><div><b>{reason}</b><small>사용 중인 내역 {count}건</small></div><button className="danger-text-button" onClick={() => count ? alert("사용 중인 폐기 사유는 삭제할 수 없습니다.") : onChange(reasons.filter((item) => item !== reason))}>삭제</button></div>; })}</div>
+      </div>
+    </section>
+  );
 }
 
 function ProductEditor({ initialProduct, targetMarginRate, onCancel, onSave }) {
@@ -2387,10 +2830,18 @@ function ProductEditor({ initialProduct, targetMarginRate, onCancel, onSave }) {
   );
 }
 
-function WasteEditor({ onCancel, onSave }) {
-  const [form,setForm]=useState({date:"2025-05-10",item:"우유",quantity:2,unit:"L",unitCost:2900,reason:"유통기한 만료",status:"수정 가능"});
+function WasteEditor({ initialWaste, reasons = ["유통기한 만료", "파손", "품질 저하", "판매 부진"], onCancel, onSave }) {
+  const [form,setForm]=useState({
+    date: initialWaste?.date || "2025-05-10",
+    item: initialWaste?.item || "우유",
+    quantity: initialWaste?.quantity || 2,
+    unit: initialWaste?.unit || "L",
+    unitCost: initialWaste ? Math.round(initialWaste.cost / Math.max(1, initialWaste.quantity)) : 2900,
+    reason: initialWaste?.reason || reasons[0],
+    status: initialWaste?.status || "수정 가능"
+  });
   const cost=(Number(form.quantity)||0)*(Number(form.unitCost)||0);
-  return <div className="grid two"><section className="card"><label className="label">폐기일</label><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/><label className="label">품목</label><input value={form.item} onChange={e=>setForm({...form,item:e.target.value})}/><div className="form-grid"><label>수량<input type="number" value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/></label><label>단위<select value={form.unit} onChange={e=>setForm({...form,unit:e.target.value})}><option>L</option><option>개</option><option>팩</option><option>병</option></select></label></div><label className="label">단위 원가</label><input type="number" value={form.unitCost} onChange={e=>setForm({...form,unitCost:e.target.value})}/><label className="label">사유</label><select value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})}><option>유통기한 만료</option><option>파손</option><option>품질 저하</option><option>판매 부진</option></select></section><section className="card"><h3>폐기 비용</h3><div className="waste-cost-result"><small>{form.quantity}{form.unit} × {Number(form.unitCost).toLocaleString()}원</small><strong>{cost.toLocaleString()}원</strong></div><FooterActions><button className="ghost" onClick={onCancel}>취소</button><button className="primary" onClick={()=>onSave({...form,quantity:Number(form.quantity),cost})}>등록</button></FooterActions></section></div>;
+  return <div className="grid two"><section className="card"><label className="label">폐기일</label><input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/><label className="label">품목</label><input value={form.item} onChange={e=>setForm({...form,item:e.target.value})}/><div className="form-grid"><label>수량<input type="number" value={form.quantity} onChange={e=>setForm({...form,quantity:e.target.value})}/></label><label>단위<select value={form.unit} onChange={e=>setForm({...form,unit:e.target.value})}><option>L</option><option>개</option><option>팩</option><option>병</option></select></label></div><label className="label">단위 원가</label><input type="number" value={form.unitCost} onChange={e=>setForm({...form,unitCost:e.target.value})}/><label className="label">사유</label><select value={form.reason} onChange={e=>setForm({...form,reason:e.target.value})}>{reasons.map((reason) => <option key={reason}>{reason}</option>)}</select></section><section className="card"><h3>폐기 비용</h3><div className="waste-cost-result"><small>{form.quantity}{form.unit} × {Number(form.unitCost).toLocaleString()}원</small><strong>{cost.toLocaleString()}원</strong></div><FooterActions><button className="ghost" onClick={onCancel}>취소</button><button className="primary" onClick={()=>onSave({...form,quantity:Number(form.quantity),cost})}>등록</button></FooterActions></section></div>;
 }
 
 
@@ -2455,12 +2906,34 @@ function AdminSimpleTable({ rows }) {
   );
 }
 
-function Screen({ title, subtitle, children }) {
+function DashboardOptionGroup({ title, description, maxCount, selected, options, onToggle }) {
   return (
-    <div className="screen">
-      <div className="screen-title">
-        <h1>{title}</h1>
-        <p>{subtitle}</p>
+    <section className="dashboard-option-group">
+      <div className="dashboard-option-group-head">
+        <div><b>{title}</b><small>{description}</small></div>
+        <span>{selected.length}/{maxCount}</span>
+      </div>
+      <div className="dashboard-option-list">
+        {options.map(([key, label]) => (
+          <label key={key} className={selected.includes(key) ? "selected" : ""}>
+            <input type="checkbox" checked={selected.includes(key)} onChange={() => onToggle(key)} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Screen({ title, subtitle, actions, className = "", children }) {
+  return (
+    <div className={`screen ${className}`.trim()}>
+      <div className="screen-title-row">
+        <div className="screen-title">
+          <h1>{title}</h1>
+          <p>{subtitle}</p>
+        </div>
+        {actions && <div className="screen-title-actions">{actions}</div>}
       </div>
       {children}
     </div>
@@ -2974,7 +3447,7 @@ function PlanHistoryList({ items, onOpen }) {
           <span>{item.format}</span>
           <span>{item.status}</span>
           <span>{item.progress}%</span>
-          <button className="ghost small" onClick={onOpen}>상세 보기</button>
+          <button className="ghost small" onClick={() => onOpen(item)}>상세 보기</button>
         </div>
       ))}
     </div>

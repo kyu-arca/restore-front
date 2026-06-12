@@ -13,12 +13,24 @@ import RestoreFullPrototype from "./RestoreFullPrototype";
 import CommunityPage from "./CommunityPage";
 import AdminPage from "./AdminPage";
 import POSPage from "./POSPage";
+import SupportPage from "./SupportPage";
+import GuidePage from "./GuidePage";
 
 function RoleProtectedRoute({ role, children }) {
   const isLoggedIn = localStorage.getItem("restore-demo-login") === "true";
   const currentRole = localStorage.getItem("restore-demo-role");
 
   if (!isLoggedIn || currentRole !== role) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return children;
+}
+
+function AuthenticatedRoute({ children }) {
+  const isLoggedIn = localStorage.getItem("restore-demo-login") === "true";
+
+  if (!isLoggedIn) {
     return <Navigate to="/login" replace />;
   }
 
@@ -57,6 +69,9 @@ export default function AppRouter() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/password-reset" element={<PasswordResetPage />} />
+        <Route path="/support" element={<SupportPage initialTab="inquiry" />} />
+        <Route path="/notices" element={<SupportPage initialTab="notices" />} />
+        <Route path="/guide" element={<GuidePage />} />
 
         <Route
           path="/terms"
@@ -79,9 +94,9 @@ export default function AppRouter() {
         <Route
           path="/community/*"
           element={
-            <RoleProtectedRoute role="owner">
+            <AuthenticatedRoute>
               <CommunityPage />
-            </RoleProtectedRoute>
+            </AuthenticatedRoute>
           }
         />
 
