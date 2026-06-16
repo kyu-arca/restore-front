@@ -17,9 +17,9 @@ const memberSeed = [
 ];
 
 const businessSeed = [
-  { id: "BIZ-001", name: "리본카페 연남점", owner: "김사장", category: "카페", status: "운영 중", snsUrl:"https://instagram.com/ribboncafe" },
-  { id: "BIZ-002", name: "리본카페 건대점", owner: "김사장", category: "카페", status: "운영 중", snsUrl:"https://instagram.com/ribboncafe_k" },
-  { id: "BIZ-003", name: "서울꽃집", owner: "이사장", category: "화훼업", status: "운영 중", snsUrl:"https://instagram.com/seoulflower" },
+  { id: "BIZ-001", name: "리본카페 연남점", owner: "김사장", category: "카페", status: "운영 중", snsUrl:"https://restoreai.store" },
+  { id: "BIZ-002", name: "리본카페 건대점", owner: "김사장", category: "카페", status: "운영 중", snsUrl:"https://restoreai.store" },
+  { id: "BIZ-003", name: "서울꽃집", owner: "이사장", category: "화훼업", status: "운영 중", snsUrl:"https://restoreai.store" },
 ];
 
 const diagnosisSeed = [

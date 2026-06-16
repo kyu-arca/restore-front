@@ -372,7 +372,7 @@ const businessListSeed = [
     status: "운영 중",
     representative: true,
     usesPos: true,
-    snsUrl: "https://www.instagram.com/restore.cafe",
+    snsUrl: "https://restoreai.store",
   },
   {
     id: "BIZ-002",
@@ -383,7 +383,7 @@ const businessListSeed = [
     status: "운영 중",
     representative: false,
     usesPos: false,
-    snsUrl: "https://www.instagram.com/restore.kondae",
+    snsUrl: "https://restoreai.store",
   },
 ];
 
@@ -2274,7 +2274,7 @@ function App() {
                 </select>
                 <small className="field-help">사업장 등록 시 선택한 POS 사용 여부에 따라 매출 입력 방식이 제한됩니다.</small>
                 <div className="form-grid"><label>영업 요일<input defaultValue="월~일" /></label><label>영업 시간<input defaultValue="09:00 ~ 22:00" /></label></div>
-                <label className="label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={newBusinessForm.snsUrl} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, snsUrl: event.target.value }))} placeholder="https://www.instagram.com/store" />
+                <label className="label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={newBusinessForm.snsUrl} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, snsUrl: event.target.value }))} placeholder="https://restoreai.store" />
                 <small className="field-help">인스타그램, 블로그, 스마트플레이스 등 고객에게 공개할 링크를 입력합니다.</small>
               </section>
             </div>
