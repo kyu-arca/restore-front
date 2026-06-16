@@ -58,7 +58,7 @@ export default function LandingPage() {
 
           <div className="hero-preview">
             <div className="preview-window">
-              <div className="preview-topbar"><span className="preview-logo">re:store</span><span>리본카페 성수점</span></div>
+              <div className="preview-topbar"><span className="preview-logo">re:store</span><span>리본카페 연남점</span></div>
               <div className="preview-content">
                 <aside>
                   <span className="active">대시보드</span><span>장부</span><span>AI 진단</span><span>실행 계획</span><span>상권 분석</span>
@@ -117,13 +117,13 @@ export default function LandingPage() {
           <div className="benefit-list">
             <article><b>근거 중심 분석</b><p>입력된 데이터 범위 안에서 분석하고, 없는 수치를 임의로 만들지 않도록 요청합니다.</p></article>
             <article><b>선택한 형식으로 한 번만 생성</b><p>진단 요청 단계에서 고른 1주 또는 2주 단위로 계획을 생성하고 생성 후 조건은 고정합니다.</p></article>
-            <article><b>비회원 고객센터·문의</b><p>가입 전에도 이용 방법과 공지사항을 확인하고, 이메일과 조회용 비밀번호로 문의를 남길 수 있습니다.</p></article>
+            <article><b>비회원 고객센터</b><p>가입 전에도 이용 방법과 공지사항을 확인하고, 이메일과 조회용 비밀번호로 문의를 남길 수 있습니다.</p></article>
           </div>
         </section>
 
         <section className="landing-trust-section">
           <article><span>01</span><div><h3>기능별 이용 방법</h3><p>장부, 진단, 실행 계획, 상권 분석, 커뮤니티 사용법을 별도 안내 화면에서 확인합니다.</p></div><button onClick={() => navigate("/guide")}>확인하기</button></article>
-          <article><span>02</span><div><h3>고객센터·문의</h3><p>회원과 비회원 모두 문의를 남길 수 있으며, 비회원은 이메일과 조회용 비밀번호로 답변 상태를 확인합니다.</p></div><button onClick={() => navigate("/support")}>문의하기</button></article>
+          <article><span>02</span><div><h3>고객센터</h3><p>회원과 비회원 모두 문의를 남길 수 있으며, 비회원은 이메일과 조회용 비밀번호로 답변 상태를 확인합니다.</p></div><button onClick={() => navigate("/support")}>문의하기</button></article>
         </section>
 
         <section className="landing-cta"><div><span>지금 시작해 보세요</span><h2>우리 가게 데이터를 실제 행동으로 바꿔보세요.</h2></div><button className="landing-primary large" onClick={() => navigate("/signup")}>무료로 시작하기</button></section>
@@ -132,7 +132,7 @@ export default function LandingPage() {
       <footer className="landing-footer">
         <div><b>re:store</b><p>소상공인을 위한 경영 관리 서비스</p></div>
         <div className="footer-links">
-          <button onClick={() => navigate("/guide")}>이용 방법</button><button onClick={() => navigate("/notices")}>공지사항</button><button onClick={() => navigate("/support")}>고객센터·문의</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
+          <button onClick={() => navigate("/guide")}>이용 방법</button><button onClick={() => navigate("/notices")}>공지사항</button><button onClick={() => navigate("/support")}>고객센터</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
         </div>
       </footer>
     </div>
