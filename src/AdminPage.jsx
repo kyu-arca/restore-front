@@ -17,9 +17,9 @@ const memberSeed = [
 ];
 
 const businessSeed = [
-  { id: "BIZ-001", name: "리본카페 성수점", owner: "김사장", category: "커피전문점", status: "운영 중", snsUrl:"https://restoreai.store/" },
-  { id: "BIZ-002", name: "리본카페 건대점", owner: "김사장", category: "커피전문점", status: "운영 중", snsUrl:"https://restoreai.store/" },
-  { id: "BIZ-003", name: "서울꽃집", owner: "이사장", category: "화훼업", status: "운영 중", snsUrl:"https://restoreai.store/" },
+  { id: "BIZ-001", name: "리본카페 연남점", owner: "김사장", category: "카페", status: "운영 중", snsUrl:"https://instagram.com/ribboncafe" },
+  { id: "BIZ-002", name: "리본카페 건대점", owner: "김사장", category: "카페", status: "운영 중", snsUrl:"https://instagram.com/ribboncafe_k" },
+  { id: "BIZ-003", name: "서울꽃집", owner: "이사장", category: "화훼업", status: "운영 중", snsUrl:"https://instagram.com/seoulflower" },
 ];
 
 const diagnosisSeed = [
@@ -41,7 +41,7 @@ const subscriptionRows = [
   { id:"SUB-001", member:"리본사장", plan:"12개월", amount:299000, status:"구독중", start:"2025.12.01", end:"2026.11.30", retained:"7개월" },
   { id:"SUB-002", member:"꽃길대표", plan:"6개월", amount:159000, status:"구독중", start:"2026.02.15", end:"2026.08.14", retained:"4개월" },
   { id:"SUB-003", member:"살롱봄", plan:"3개월", amount:79000, status:"만료", start:"2026.01.01", end:"2026.03.31", retained:"3개월" },
-  { id:"SUB-004", member:"성수밥상", plan:"1개월", amount:29000, status:"구독중", start:"2026.06.01", end:"2026.06.30", retained:"1개월" },
+  { id:"SUB-004", member:"연남밥상", plan:"1개월", amount:29000, status:"구독중", start:"2026.06.01", end:"2026.06.30", retained:"1개월" },
   { id:"SUB-005", member:"문구사장", plan:"6개월", amount:159000, status:"구독취소", start:"2026.03.10", end:"2026.05.19", retained:"2.3개월" },
 ];
 
@@ -137,7 +137,7 @@ export default function AdminPage() {
       </aside>
 
       <main className="admin-main">
-        <header className="admin-topbar"><div><b>서비스 운영 관리자</b><small>운영 데이터, 공개 콘텐츠와 사용자 활동을 관리합니다.</small></div><div className="admin-top-actions"><button onClick={() => navigate("/support")}>고객센터·문의 보기</button><button onClick={() => navigate("/community")}>커뮤니티 보기</button></div></header>
+        <header className="admin-topbar"><div><b>서비스 운영 관리자</b><small>운영 데이터, 공개 콘텐츠와 사용자 활동을 관리합니다.</small></div><div className="admin-top-actions"><button onClick={() => navigate("/support")}>고객센터 보기</button><button onClick={() => navigate("/community")}>커뮤니티 보기</button></div></header>
 
         <div className="admin-content">
           {page === "dashboard" && <>

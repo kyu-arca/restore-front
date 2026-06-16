@@ -129,11 +129,11 @@ export const publicApiCatalog = [
 
 export const marketAnalysisPreview = {
   location: {
-    legalDong: "서울특별시 성동구 성수동2가",
+    legalDong: "서울특별시 마포구 연남동",
     legalDongCode: "1120011500",
     adminDong: "성수2가3동",
     adminDongCode: "1120069000",
-    commercialArea: "성수역 골목상권",
+    commercialArea: "홍대입구역 골목상권",
     commercialAreaCode: "2110008",
     category: "커피·음료",
     categoryCode: "CS100010",
@@ -169,16 +169,16 @@ export const marketAnalysisPreview = {
     ["폐업 점포", "3개", "폐업률 7.1%"],
   ],
   property: [
-    { label: "상업용 임대가격지수", value: "101.8", change: "전 분기 +0.6%", note: "성동구 참고 지표" },
+    { label: "상업용 임대가격지수", value: "101.8", change: "전 분기 +0.6%", note: "마포구 참고 지표" },
     { label: "공실률 참고", value: "6.2%", change: "전 분기 -0.4%p", note: "세부 상가가 아닌 지역 통계" },
     { label: "투자수익률 참고", value: "1.42%", change: "분기 기준", note: "시장 흐름 참고용" },
   ],
   stores: [
-    { name: "카페 온더웨이", category: "커피전문점", distance: "120m", address: "성동구 연무장길 47", type: "일반", status: "영업중" },
-    { name: "디어모먼트 성수점", category: "커피전문점", distance: "210m", address: "성동구 성수이로18길 21", type: "일반", status: "영업중" },
-    { name: "모어댄커피", category: "커피전문점", distance: "350m", address: "성동구 성수이로22길 37", type: "일반", status: "영업중" },
-    { name: "브랜드커피 성수", category: "커피전문점", distance: "480m", address: "성동구 성수동2가 315-75", type: "프랜차이즈", status: "영업중" },
-    { name: "스튜디오카페", category: "커피전문점", distance: "720m", address: "성동구 아차산로 96", type: "일반", status: "영업중" },
+    { name: "카페 온더웨이", category: "카페", distance: "120m", address: "마포구 경의선숲길 47", type: "일반", status: "영업중" },
+    { name: "디어모먼트 성수점", category: "카페", distance: "210m", address: "마포구 성수이로18길 21", type: "일반", status: "영업중" },
+    { name: "모어댄커피", category: "카페", distance: "350m", address: "마포구 성수이로22길 37", type: "일반", status: "영업중" },
+    { name: "브랜드커피 성수", category: "카페", distance: "480m", address: "마포구 연남동 315-75", type: "프랜차이즈", status: "영업중" },
+    { name: "스튜디오카페", category: "카페", distance: "720m", address: "마포구 아차산로 96", type: "일반", status: "영업중" },
   ],
   updatedAt: "2026.06.11",
   searchedAt: "2026.06.12 13:40",

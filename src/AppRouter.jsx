@@ -12,7 +12,6 @@ import PasswordResetPage from "./PasswordResetPage";
 import RestoreFullPrototype from "./RestoreFullPrototype";
 import CommunityPage from "./CommunityPage";
 import AdminPage from "./AdminPage";
-import POSPage from "./POSPage";
 import SupportPage from "./SupportPage";
 import GuidePage from "./GuidePage";
 
@@ -105,15 +104,6 @@ export default function AppRouter() {
           element={
             <RoleProtectedRoute role="admin">
               <AdminPage />
-            </RoleProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/pos/*"
-          element={
-            <RoleProtectedRoute role="owner">
-              <POSPage />
             </RoleProtectedRoute>
           }
         />

@@ -5,7 +5,7 @@ const NAV_ITEMS = [
   { key: "features", label: "주요 기능", path: "/#features" },
   { key: "guide", label: "이용 방법", path: "/guide" },
   { key: "notices", label: "공지사항", path: "/notices" },
-  { key: "support", label: "고객센터·문의", path: "/support" },
+  { key: "support", label: "고객센터", path: "/support" },
 ];
 
 export default function PublicHeader({ activePage = "" }) {

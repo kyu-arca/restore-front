@@ -12,10 +12,10 @@ import "./SupportPage.css";
 
 const FAQS = [
   ["회원가입 전에도 문의할 수 있나요?", "네. 비회원도 답변 받을 이메일과 문의 조회용 비밀번호를 설정해 문의를 남길 수 있습니다."],
-  ["비회원 문의 답변은 어디에서 확인하나요?", "고객센터·문의의 ‘내 문의’에서 문의할 때 입력한 이메일과 조회용 비밀번호를 입력하면 상태와 답변을 확인할 수 있습니다."],
+  ["비회원 문의 답변은 어디에서 확인하나요?", "고객센터의 ‘내 문의’에서 문의할 때 입력한 이메일과 조회용 비밀번호를 입력하면 상태와 답변을 확인할 수 있습니다."],
   ["회원 문의는 어떻게 조회하나요?", "로그인 회원은 별도 비밀번호 입력 없이 현재 계정의 문의 내역을 확인할 수 있습니다."],
   ["사업장 데이터는 다른 사용자에게 공개되나요?", "장부·진단·실행 계획은 개인 관리 화면에만 표시합니다. 커뮤니티에는 사용자가 직접 작성한 닉네임과 게시글 정보만 노출합니다."],
-  ["커뮤니티는 비회원도 볼 수 있나요?", "아니요. 커뮤니티는 로그인한 사용자만 접근할 수 있습니다. 공지사항과 고객센터·문의는 로그인 없이 이용할 수 있습니다."],
+  ["커뮤니티는 비회원도 볼 수 있나요?", "아니요. 커뮤니티는 로그인한 사용자만 접근할 수 있습니다. 공지사항과 고객센터는 로그인 없이 이용할 수 있습니다."],
 ];
 
 const SUPPORT_MENU = [
@@ -131,7 +131,7 @@ export default function SupportPage({ initialTab = "inquiry" }) {
           <section className="support-card notice-board">
             <div className="support-card-title">
               <div><small>공지사항</small><h2>전체 {notices.length}건</h2></div>
-              <button onClick={() => navigate("/support")}>고객센터·문의</button>
+              <button onClick={() => navigate("/support")}>고객센터</button>
             </div>
             <div className="notice-list">
               {[...notices].sort((a, b) => Number(b.pinned) - Number(a.pinned)).map((notice) => (
@@ -157,7 +157,7 @@ export default function SupportPage({ initialTab = "inquiry" }) {
       <main className="support-main">
         <section className="support-hero support-hero-row">
           <div>
-            <span>re:store 고객센터·문의</span>
+            <span>re:store 고객센터</span>
             <h1>{activeMenu.label}</h1>
             <p>{activeMenu.description} 회원과 비회원 모두 이용할 수 있습니다.</p>
           </div>
@@ -167,10 +167,10 @@ export default function SupportPage({ initialTab = "inquiry" }) {
         </section>
 
         <div className="support-layout">
-          <aside className="support-local-nav" aria-label="고객센터·문의 메뉴">
+          <aside className="support-local-nav" aria-label="고객센터 메뉴">
             <div className="support-local-title">
               <small>{loggedIn ? `${nickname}님` : "비회원 이용"}</small>
-              <b>고객센터·문의</b>
+              <b>고객센터</b>
             </div>
             {SUPPORT_MENU.map((item) => (
               <button
