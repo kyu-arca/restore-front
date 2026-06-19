@@ -1,28 +1,35 @@
 import { Link, useNavigate } from "react-router";
 import { useState } from "react";
 import "./AuthPages.css";
+import { ownerAccountsSeed } from "./data/restoreMockData";
 
-const TEST_ACCOUNTS = {
-  owner: {
-    label: "사장님",
+const TEST_ACCOUNTS = [
+  ...ownerAccountsSeed.map((owner, index) => ({
+    role: "owner",
+    accountId: owner.id,
+    label: `${owner.nickname} 사장님`,
     idLabel: "이메일",
-    id: "kimsajang@restoreai.store",
-    password: "password123!",
+    id: owner.email,
+    password: index === 0 ? "password123!" : "1234",
     route: "/app",
-  },
-  admin: {
+    description: `${owner.community.mainBusiness} · ${owner.businessIds.length}개 사업장`,
+  })),
+  {
+    role: "admin",
+    accountId: "ADMIN",
     label: "관리자",
     idLabel: "관리자 ID",
     id: "admin",
     password: "1234",
     route: "/admin",
+    description: "관리자 화면 확인용 계정",
   },
-};
+];
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const [loginId, setLoginId] = useState(TEST_ACCOUNTS.owner.id);
-  const [password, setPassword] = useState(TEST_ACCOUNTS.owner.password);
+  const [loginId, setLoginId] = useState(TEST_ACCOUNTS[0].id);
+  const [password, setPassword] = useState(TEST_ACCOUNTS[0].password);
   const [error, setError] = useState("");
 
   const fillAccount = (account) => {
@@ -34,34 +41,35 @@ export default function LoginPage() {
   const handleLogin = (event) => {
     event.preventDefault();
 
-    const matchedEntry = Object.entries(TEST_ACCOUNTS).find(
-      ([, account]) =>
-        loginId.trim() === account.id && password === account.password
+    const matchedAccount = TEST_ACCOUNTS.find(
+      (account) => loginId.trim() === account.id && password === account.password
     );
 
-    if (!matchedEntry) {
+    if (!matchedAccount) {
       setError("아이디 또는 비밀번호가 일치하지 않습니다.");
       return;
     }
 
-    const [role, account] = matchedEntry;
-
     localStorage.setItem("restore-demo-login", "true");
-    localStorage.setItem("restore-demo-role", role);
-    if (role === "owner" && !localStorage.getItem("restore-nickname")) {
-      localStorage.setItem("restore-nickname", "리본사장");
+    localStorage.setItem("restore-demo-role", matchedAccount.role);
+    if (matchedAccount.role === "owner") {
+      const owner = ownerAccountsSeed.find((item) => item.id === matchedAccount.accountId) || ownerAccountsSeed[0];
+      localStorage.setItem("restore-account-id", owner.id);
+      localStorage.setItem("restore-nickname", owner.nickname);
+      localStorage.setItem("restore-business-id", owner.defaultBusinessId);
     }
 
-    navigate(account.route, { replace: true });
+    navigate(matchedAccount.route, { replace: true });
   };
 
   const handleSocialLogin = (provider) => {
     localStorage.setItem("restore-demo-login", "true");
     localStorage.setItem("restore-demo-role", "owner");
     localStorage.setItem("restore-demo-provider", provider);
-    if (!localStorage.getItem("restore-nickname")) {
-      localStorage.setItem("restore-nickname", "리본사장");
-    }
+    const owner = ownerAccountsSeed[0];
+    localStorage.setItem("restore-account-id", owner.id);
+    localStorage.setItem("restore-nickname", owner.nickname);
+    localStorage.setItem("restore-business-id", owner.defaultBusinessId);
     navigate("/app", { replace: true });
   };
 
@@ -77,11 +85,11 @@ export default function LoginPage() {
         </p>
 
         <section className="test-accounts-grid">
-          {Object.values(TEST_ACCOUNTS).map((account) => (
+          {TEST_ACCOUNTS.map((account) => (
             <article className="test-account-card compact" key={account.label}>
               <div>
-                <span>{account.label} 테스트 계정</span>
-                <small>{account.label} 화면 확인용 계정입니다.</small>
+                <span>{account.label} 계정으로 체험</span>
+                <small>{account.description}</small>
               </div>
               <dl>
                 <div><dt>{account.idLabel}</dt><dd>{account.id}</dd></div>

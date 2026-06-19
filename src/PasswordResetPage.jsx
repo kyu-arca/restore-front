@@ -8,7 +8,7 @@ export default function PasswordResetPage() {
   const [message, setMessage] = useState("");
 
   const sendCode = () => {
-    setMessage("인증번호를 발송했습니다. 테스트 인증번호는 123456입니다.");
+    setMessage("인증번호를 발송했습니다. 데모 환경에서는 123456을 입력해 주세요.");
     setStep(2);
   };
 

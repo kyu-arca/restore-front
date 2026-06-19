@@ -1,0 +1,623 @@
+/* v82 - 참고용.zip UserHeader/sidebar 기준 헤더·아이콘·폰트 정렬
+   확인 기준: 참고용.zip/src/UserHeader.jsx, sidebar.jsx, sidebar.css
+   - Material Symbols Outlined ligature 사용
+   - bg #fbf9f5, border #d7ccc8, top accent #bcaaa4
+   - RE:STORE 로고는 따뜻한 브라운 계열 + 작은 점 장식
+*/
+:root {
+  --ref-cream: #fbf9f5;
+  --ref-card: #fffdf8;
+  --ref-line: #d7ccc8;
+  --ref-topline: #bcaaa4;
+  --ref-ink: #2b1613;
+  --ref-brown: #5d4037;
+  --ref-wood: #79542e;
+  --ref-green: #4e6548;
+}
+
+body,
+.restore-app,
+.community-page,
+.public-header,
+.app-header {
+  font-family: "Noto Sans KR", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+}
+
+.material-symbols-outlined,
+.material-symbols-rounded {
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  white-space: nowrap !important;
+  word-wrap: normal !important;
+  direction: ltr !important;
+  font-feature-settings: "liga" !important;
+  -webkit-font-feature-settings: "liga" !important;
+  -webkit-font-smoothing: antialiased !important;
+  text-rendering: optimizeLegibility !important;
+  overflow: hidden !important;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 auto !important;
+}
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined" !important;
+  font-weight: normal !important;
+  font-style: normal !important;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+}
+
+.material-symbols-rounded {
+  font-family: "Material Symbols Rounded" !important;
+  font-weight: normal !important;
+  font-style: normal !important;
+  font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
+}
+
+/* 사장님 관리 화면 헤더: 참고용 UserHeader.jsx 톤 */
+.restore-app .app-header.topbar,
+.restore-app .app-header {
+  position: sticky !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 110 !important;
+  min-height: 64px !important;
+  height: 64px !important;
+  padding: 0 24px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 18px !important;
+  border-top: 3px solid var(--ref-topline) !important;
+  border-bottom: 1px solid var(--ref-line) !important;
+  background: rgba(251, 249, 245, .97) !important;
+  box-shadow: 0 6px 16px rgba(43, 22, 19, .055) !important;
+  backdrop-filter: blur(12px) !important;
+}
+
+.restore-app .header-left-zone,
+.restore-app .header-right-zone {
+  display: flex !important;
+  align-items: center !important;
+  min-width: 0 !important;
+  gap: 16px !important;
+}
+
+.restore-app .header-right-zone {
+  justify-content: flex-end !important;
+  margin-left: auto !important;
+}
+
+.restore-app .header-menu-button,
+.community-header-v80 .community-menu-button,
+.restore-app .header-icon-button {
+  width: 40px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: rgba(43, 22, 19, .78) !important;
+  box-shadow: none !important;
+}
+
+.restore-app .header-menu-button:hover,
+.restore-app .header-menu-button.active,
+.community-header-v80 .community-menu-button:hover,
+.community-header-v80 .community-menu-button.active,
+.restore-app .header-icon-button:hover {
+  transform: none !important;
+  background: rgba(43, 22, 19, .055) !important;
+  color: var(--ref-ink) !important;
+  box-shadow: none !important;
+}
+
+.restore-app .header-menu-button .material-symbols-outlined,
+.restore-app .header-icon-button .material-symbols-outlined,
+.community-header-v80 .community-menu-button .material-symbols-outlined {
+  font-size: 24px !important;
+}
+
+.restore-app .header-logo-button,
+.public-header .public-logo,
+.community-header-v80 .community-logo {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  min-height: 40px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+.restore-app .header-logo-text,
+.public-header .public-logo b,
+.community-header-v80 .community-logo b {
+  font-family: Georgia, "Times New Roman", "Noto Serif KR", serif !important;
+  font-size: 21px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  letter-spacing: .02em !important;
+  color: var(--ref-brown) !important;
+  text-transform: uppercase !important;
+}
+
+.restore-app .header-logo-button::after,
+.public-header .public-logo::after,
+.community-header-v80 .community-logo::after {
+  content: "" !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+  background: var(--ref-wood) !important;
+  transform: translateY(3px) !important;
+  flex: 0 0 auto !important;
+}
+
+.restore-app .header-primary-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-left: 8px !important;
+}
+
+.restore-app .header-action-button,
+.community-header-v80 .community-return-button {
+  min-height: 36px !important;
+  padding: 8px 12px !important;
+  border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: rgba(43, 22, 19, .68) !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  box-shadow: none !important;
+}
+
+.restore-app .header-action-button:hover,
+.community-header-v80 .community-return-button:hover {
+  transform: none !important;
+  background: rgba(43, 22, 19, .055) !important;
+  color: var(--ref-ink) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.restore-app .header-business-summary-wrap {
+  position: relative !important;
+  min-width: 220px !important;
+  max-width: 280px !important;
+}
+
+.restore-app .header-business-summary {
+  min-height: 42px !important;
+  width: 100% !important;
+  padding: 6px 10px 6px 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  border: 1px solid var(--ref-line) !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: var(--ref-ink) !important;
+  box-shadow: none !important;
+}
+
+.restore-app .header-business-summary:hover {
+  transform: none !important;
+  background: rgba(255, 255, 255, .78) !important;
+  box-shadow: none !important;
+}
+
+.restore-app .header-business-text {
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 0 !important;
+  line-height: 1.2 !important;
+}
+
+.restore-app .header-business-text small {
+  font-size: 8px !important;
+  font-weight: 900 !important;
+  letter-spacing: .08em !important;
+  color: rgba(43, 22, 19, .42) !important;
+  text-transform: uppercase !important;
+}
+
+.restore-app .header-business-text b {
+  max-width: 190px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  color: var(--ref-ink) !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+}
+
+.restore-app .header-business-chevron {
+  font-size: 20px !important;
+  color: rgba(43, 22, 19, .42) !important;
+  transition: transform .16s ease !important;
+}
+.restore-app .header-business-chevron.open { transform: rotate(180deg) !important; }
+
+.restore-app .header-business-menu,
+.restore-app .header-profile-menu,
+.restore-app .header-notification-popover,
+.community-menu-popover {
+  border: 1px solid var(--ref-line) !important;
+  border-radius: 14px !important;
+  background: var(--ref-cream) !important;
+  box-shadow: 0 18px 44px rgba(43, 22, 19, .13) !important;
+  color: var(--ref-ink) !important;
+}
+
+.restore-app .header-profile-wrap,
+.restore-app .header-notification-wrap {
+  position: relative !important;
+}
+
+.restore-app .header-bell-button {
+  position: relative !important;
+  border-radius: 999px !important;
+}
+
+.restore-app .header-alert-dot {
+  top: 8px !important;
+  right: 8px !important;
+  width: 8px !important;
+  height: 8px !important;
+  background: #ef4444 !important;
+  border: 1px solid var(--ref-cream) !important;
+}
+
+.restore-app .header-profile-button.reference-avatar-button {
+  width: 38px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 !important;
+  border: 1px solid var(--ref-topline) !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+  background: #fff !important;
+  box-shadow: 0 1px 4px rgba(43, 22, 19, .07) !important;
+}
+
+.restore-app .reference-user-avatar {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block !important;
+}
+
+.restore-app .header-profile-menu {
+  width: 248px !important;
+  padding: 12px !important;
+}
+
+.restore-app .header-profile-menu .profile-menu-head {
+  border-bottom: 1px solid rgba(215, 204, 200, .62) !important;
+  padding: 4px 2px 12px !important;
+  margin-bottom: 8px !important;
+}
+
+.restore-app .header-profile-menu .profile-menu-head b {
+  font-size: 14px !important;
+  color: var(--ref-ink) !important;
+}
+
+.restore-app .header-profile-menu .profile-menu-head small {
+  display: block !important;
+  margin-top: 2px !important;
+  color: rgba(43, 22, 19, .52) !important;
+  font-size: 12px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.restore-app .header-profile-menu > button {
+  min-height: 38px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  padding: 9px 10px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--ref-ink) !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  text-align: left !important;
+}
+
+.restore-app .header-profile-menu > button:hover {
+  background: rgba(43, 22, 19, .055) !important;
+  color: var(--ref-ink) !important;
+}
+
+.restore-app .header-profile-menu > button .material-symbols-outlined {
+  width: 18px !important;
+  height: 18px !important;
+  font-size: 18px !important;
+  color: var(--ref-wood) !important;
+}
+
+.restore-app .header-profile-menu > button.logout,
+.restore-app .header-profile-menu > button.logout .material-symbols-outlined {
+  color: #dc2626 !important;
+}
+
+.restore-app .profile-menu-account-list {
+  display: grid !important;
+  gap: 4px !important;
+  padding: 4px 0 8px !important;
+}
+.restore-app .profile-menu-account-list > small {
+  padding: 3px 2px !important;
+  color: rgba(43, 22, 19, .48) !important;
+  font-size: 10px !important;
+  font-weight: 900 !important;
+}
+.restore-app .profile-menu-account-list button {
+  min-height: 36px !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: rgba(43, 22, 19, .7) !important;
+  padding: 8px 10px !important;
+}
+.restore-app .profile-menu-account-list button.selected {
+  background: rgba(78, 101, 72, .10) !important;
+  color: var(--ref-green) !important;
+}
+
+/* 공개 헤더: 비로그인/로그인 랜딩 모두 햄버거 없음 + 중앙 메뉴 유지 */
+.public-header.public-header-v80 {
+  min-height: 64px !important;
+  height: 64px !important;
+  border-top: 3px solid var(--ref-topline) !important;
+  border-bottom: 1px solid var(--ref-line) !important;
+  background: rgba(251, 249, 245, .97) !important;
+  box-shadow: 0 6px 16px rgba(43, 22, 19, .055) !important;
+  overflow: visible !important;
+}
+
+.public-header-v80 .public-header-inner {
+  min-height: 64px !important;
+  height: 64px !important;
+  display: grid !important;
+  grid-template-columns: minmax(150px, 1fr) minmax(280px, auto) minmax(190px, 1fr) !important;
+  align-items: center !important;
+  padding: 0 24px !important;
+  gap: 16px !important;
+}
+
+.public-header-v80 .public-left-zone,
+.public-header-v80 .public-header-actions {
+  height: 64px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+.public-header-v80 .public-header-actions { justify-content: flex-end !important; }
+
+.public-header-v80 .public-menu-button,
+.public-header-v80 .public-community-shortcut { display: none !important; }
+
+.public-header-v80 .public-nav {
+  justify-self: center !important;
+  max-width: 100% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  padding: 3px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+
+.public-header-v80 .public-nav button {
+  min-height: 36px !important;
+  padding: 8px 11px !important;
+  border-radius: 9px !important;
+  color: rgba(43, 22, 19, .68) !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+}
+.public-header-v80 .public-nav button:hover,
+.public-header-v80 .public-nav button.active {
+  background: rgba(43, 22, 19, .055) !important;
+  color: var(--ref-ink) !important;
+}
+
+.public-header-v80 .public-action {
+  min-height: 38px !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+}
+.public-header-v80 .public-action.ghost {
+  border: 1px solid var(--ref-line) !important;
+  background: #fff !important;
+  color: var(--ref-brown) !important;
+}
+.public-header-v80 .public-action.primary {
+  border: 1px solid var(--ref-wood) !important;
+  background: var(--ref-wood) !important;
+  color: #fffdf8 !important;
+  box-shadow: 0 8px 18px rgba(121, 84, 46, .14) !important;
+}
+
+/* 커뮤니티 헤더: 관리 화면 톤과 같은 재질, 햄버거는 탭 목록만 열림 */
+.community-header-v80 {
+  min-height: 64px !important;
+  height: 64px !important;
+  border-top: 3px solid var(--ref-topline) !important;
+  border-bottom: 1px solid var(--ref-line) !important;
+  background: rgba(251, 249, 245, .97) !important;
+  box-shadow: 0 6px 16px rgba(43, 22, 19, .055) !important;
+  overflow: visible !important;
+}
+.community-header-v80 .community-header-inner {
+  min-height: 64px !important;
+  height: 64px !important;
+  display: grid !important;
+  grid-template-columns: minmax(260px, auto) minmax(280px, 1fr) auto !important;
+  align-items: center !important;
+  gap: 16px !important;
+  padding: 0 24px !important;
+}
+.community-header-v80 .community-left-zone,
+.community-header-v80 .community-profile-button {
+  height: 64px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+.community-header-v80 .community-header-tabs {
+  justify-self: center !important;
+  display: inline-flex !important;
+  gap: 2px !important;
+  padding: 3px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+.community-header-v80 .community-header-tabs button,
+.community-menu-popover button {
+  min-height: 36px !important;
+  padding: 8px 11px !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: rgba(43, 22, 19, .68) !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+  cursor: pointer !important;
+}
+.community-header-v80 .community-header-tabs button:hover,
+.community-header-v80 .community-header-tabs button.active,
+.community-menu-popover button:hover,
+.community-menu-popover button.active {
+  background: rgba(78, 101, 72, .10) !important;
+  color: var(--ref-green) !important;
+}
+.community-header-v80 .community-profile-button {
+  min-height: 38px !important;
+  height: 38px !important;
+  padding: 0 12px 0 4px !important;
+  border: 1px solid var(--ref-line) !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: var(--ref-ink) !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+}
+.community-header-v80 .community-profile-avatar {
+  width: 30px !important;
+  height: 30px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border-radius: 999px !important;
+  background: rgba(78, 101, 72, .12) !important;
+  color: var(--ref-green) !important;
+}
+.community-menu-popover {
+  top: calc(100% + 8px) !important;
+  left: 24px !important;
+  width: 238px !important;
+  padding: 8px !important;
+  display: grid !important;
+  gap: 4px !important;
+  z-index: 120 !important;
+}
+
+/* 참고용 sidebar.css 색상 변수에 맞춘 사이드바 질감 */
+.restore-app .sidebar {
+  top: 64px !important;
+  width: 252px !important;
+  min-width: 252px !important;
+  padding: 14px 12px 20px !important;
+  border-right: 1px solid var(--ref-line) !important;
+  background: rgba(251, 249, 245, .98) !important;
+  box-shadow: 10px 0 28px rgba(43, 22, 19, .08) !important;
+}
+.restore-app .brand-row .brand {
+  font-family: Georgia, "Times New Roman", "Noto Serif KR", serif !important;
+  color: var(--ref-brown) !important;
+  text-transform: uppercase !important;
+  letter-spacing: .02em !important;
+}
+.restore-app .nav-item,
+.restore-app .nav-parent {
+  color: rgba(45, 36, 30, .82) !important;
+  border-radius: 10px !important;
+}
+.restore-app .nav-item:hover,
+.restore-app .nav-parent:hover,
+.restore-app .sidebar-subitem:hover {
+  background: rgba(43, 22, 19, .04) !important;
+  color: var(--ref-ink) !important;
+}
+.restore-app .nav-item.active,
+.restore-app .sidebar-group.active > .nav-parent {
+  background: rgba(78, 101, 72, .10) !important;
+  color: var(--ref-green) !important;
+  border-color: var(--ref-green) !important;
+}
+
+@media (max-width: 1100px) {
+  .public-header-v80 .public-header-inner {
+    height: auto !important;
+    min-height: 64px !important;
+    grid-template-columns: 1fr auto !important;
+    grid-template-areas: "left actions" "nav nav" !important;
+    padding: 10px 18px !important;
+  }
+  .public-header-v80 { height: auto !important; }
+  .public-header-v80 .public-left-zone { grid-area: left !important; height: auto !important; }
+  .public-header-v80 .public-nav { grid-area: nav !important; justify-self: start !important; overflow-x: auto !important; max-width: calc(100vw - 36px) !important; }
+  .public-header-v80 .public-header-actions { grid-area: actions !important; height: auto !important; }
+
+  .restore-app .app-header { height: auto !important; min-height: 64px !important; padding: 10px 16px !important; flex-wrap: wrap !important; }
+  .restore-app .header-left-zone,
+  .restore-app .header-right-zone { width: 100% !important; }
+  .restore-app .header-right-zone { justify-content: flex-start !important; overflow-x: auto !important; }
+  .restore-app .sidebar { top: 92px !important; }
+}
+
+@media (max-width: 760px) {
+  .public-header-v80 .public-header-inner,
+  .community-header-v80 .community-header-inner {
+    grid-template-columns: 1fr !important;
+    grid-template-areas: none !important;
+    height: auto !important;
+    min-height: 64px !important;
+    gap: 10px !important;
+    padding: 12px 14px !important;
+  }
+  .public-header-v80,
+  .community-header-v80 { height: auto !important; }
+  .public-header-v80 .public-header-actions,
+  .community-header-v80 .community-profile-button { justify-content: flex-start !important; height: auto !important; }
+  .public-header-v80 .public-nav,
+  .community-header-v80 .community-header-tabs { justify-self: start !important; max-width: calc(100vw - 28px) !important; overflow-x: auto !important; }
+  .community-menu-popover { left: 14px !important; }
+}

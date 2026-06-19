@@ -1,0 +1,285 @@
+/* v85 - 요청 범위만 보정: 커뮤니티 헤더, 커뮤니티 본문 탭 위치, 과확장된 관리 화면 본문 폭 복구 */
+
+/* v84에서 넓게 풀었던 관리 화면 본문을 다시 적당한 최대폭으로 제한한다. */
+.restore-app .screen {
+  width: min(1280px, calc(100% - 64px)) !important;
+  max-width: 1280px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+.restore-app .dashboard-reference-screen {
+  width: min(1280px, calc(100% - 64px)) !important;
+  max-width: 1280px !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-grid,
+.restore-app .dashboard-reference-screen .dashboard-widget-grid {
+  width: 100% !important;
+}
+
+@media (max-width: 900px) {
+  .restore-app .screen,
+  .restore-app .dashboard-reference-screen {
+    width: calc(100% - 32px) !important;
+  }
+}
+
+/* 커뮤니티에만 적용되는 헤더 정리. 게시판 이동 탭은 헤더 밖의 .community-section-nav에 둔다. */
+.community-page .community-header-v85 {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--rs-owner-header-height-v84, 92px);
+  min-height: var(--rs-owner-header-height-v84, 92px);
+  border-bottom: 1px solid rgba(215, 204, 200, 0.9);
+  background: rgba(255, 253, 248, 0.97);
+  box-shadow: 0 8px 22px rgba(45, 36, 30, 0.055);
+  backdrop-filter: blur(14px);
+}
+
+.community-page .community-header-inner-v85 {
+  width: 100%;
+  height: 100%;
+  padding: 0 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.community-page .community-left-zone-v85 {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.community-page .community-menu-button {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: rgba(43, 22, 19, 0.78);
+  cursor: pointer;
+}
+
+.community-page .community-menu-button:hover {
+  background: rgba(121, 84, 46, 0.08);
+  color: #2b1613;
+}
+
+.community-page .community-menu-button .material-symbols-outlined {
+  font-size: 27px;
+  line-height: 1;
+}
+
+.community-page .community-logo-v85 {
+  min-height: 52px;
+  padding: 0 8px 0 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: transparent;
+  color: #5d4037;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.community-page .community-logo-v85 b {
+  font-family: "Noto Sans KR", "Space Grotesk", system-ui, sans-serif;
+  font-size: 28px;
+  font-weight: 950;
+  letter-spacing: -0.055em;
+  line-height: 1;
+  color: #5d4037;
+}
+
+.community-page .community-logo-v85::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #79542e;
+  transform: translateY(7px);
+}
+
+.community-page .community-return-button {
+  min-height: 46px;
+  height: 46px;
+  padding: 0 18px;
+  border: 1px solid rgba(215, 204, 200, 0.9);
+  border-radius: 14px;
+  background: #fffdf8;
+  color: rgba(43, 22, 19, 0.74);
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.community-page .community-return-button:hover {
+  background: rgba(121, 84, 46, 0.07);
+  color: #2b1613;
+}
+
+.community-page .community-profile-button-v85 {
+  margin-left: auto;
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 6px;
+  border: 1px solid rgba(215, 204, 200, 0.95);
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #2b1613;
+  font-size: 14px;
+  font-weight: 900;
+  box-shadow: 0 4px 14px rgba(43, 22, 19, 0.06);
+}
+
+.community-page .community-profile-avatar {
+  width: 42px;
+  height: 42px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #f2eee7;
+  color: #5d4037;
+  font-weight: 950;
+}
+
+/* 이전 v80에서 헤더 안에 있던 탭/팝오버가 남아도 보이지 않도록 커뮤니티 페이지 내부에서만 제한한다. */
+.community-page .community-header-tabs,
+.community-page .community-menu-popover {
+  display: none !important;
+}
+
+.community-page .community-section-nav-v85 {
+  position: sticky;
+  top: var(--rs-owner-header-height-v84, 92px);
+  z-index: 35;
+  padding: 12px 28px;
+  border-bottom: 1px solid rgba(215, 204, 200, 0.68);
+  background: rgba(246, 241, 232, 0.94);
+  backdrop-filter: blur(12px);
+}
+
+.community-page .community-section-nav-v85 > div {
+  width: min(1180px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 5px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  border: 1px solid rgba(215, 204, 200, 0.88);
+  border-radius: 16px;
+  background: #fffdf8;
+}
+
+.community-page .community-section-nav-v85 button {
+  min-height: 38px;
+  padding: 0 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(43, 22, 19, 0.68);
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.community-page .community-section-nav-v85 button.active {
+  background: rgba(78, 101, 72, 0.12);
+  color: #4e6548;
+}
+
+.community-page .community-section-nav-v85 b {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #79542e;
+  color: #fffdf8;
+  font-size: 11px;
+}
+
+/* 커뮤니티 내용도 지나치게 가로로 늘어나지 않도록 커뮤니티 내부에서만 폭을 제한한다. */
+.community-page .community-hero-copy,
+.community-page .community-container {
+  width: min(1180px, calc(100% - 48px));
+  max-width: 1180px;
+}
+
+.community-page .compact-community-hero {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.community-page .community-post-list.full-width,
+.community-page .trade-community-list,
+.community-page .messenger-layout,
+.community-page .my-posts-community {
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .community-page .community-header-v85 {
+    height: auto;
+    min-height: 92px;
+  }
+
+  .community-page .community-header-inner-v85 {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+
+  .community-page .community-left-zone-v85 {
+    width: 100%;
+    gap: 12px;
+  }
+
+  .community-page .community-logo-v85 b {
+    font-size: 25px;
+  }
+
+  .community-page .community-return-button {
+    margin-left: auto;
+    padding: 0 12px;
+    font-size: 13px;
+  }
+
+  .community-page .community-profile-button-v85 {
+    margin-left: 0;
+  }
+
+  .community-page .community-section-nav-v85 {
+    top: 92px;
+    padding: 10px 16px;
+  }
+
+  .community-page .community-section-nav-v85 > div,
+  .community-page .community-hero-copy,
+  .community-page .community-container {
+    width: calc(100% - 32px);
+  }
+}

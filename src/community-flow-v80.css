@@ -1,0 +1,396 @@
+/* v80 커뮤니티/공개 헤더 구조 보정 */
+.public-header-v80,
+.community-header-v80 {
+  min-height: 72px !important;
+  height: 72px !important;
+  border-top: 0 !important;
+  overflow: visible !important;
+}
+
+.public-header-v80 .public-header-inner {
+  min-height: 72px !important;
+  height: 72px !important;
+  grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr) !important;
+  padding: 0 30px !important;
+  gap: 18px !important;
+}
+
+.public-header-v80 .public-left-zone,
+.public-header-v80 .public-header-actions,
+.community-header-v80 .community-left-zone,
+.community-header-v80 .community-profile-button {
+  height: 72px !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.public-header-v80 .public-logo,
+.community-header-v80 .community-logo {
+  min-height: auto !important;
+  height: auto !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.public-header-v80 .public-nav {
+  justify-self: center !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 5px !important;
+  max-width: 100% !important;
+  overflow: visible !important;
+}
+
+.public-header-v80 .public-nav button,
+.public-header-v80 .public-action,
+.community-header-v80 button {
+  white-space: nowrap !important;
+}
+
+.public-header-v80 .public-menu-button,
+.public-header-v80 .public-community-shortcut {
+  display: none !important;
+}
+
+.public-header-v80 .public-action {
+  height: 46px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 18px !important;
+}
+
+.community-header-v80 .community-header-inner {
+  min-height: 72px !important;
+  height: 72px !important;
+  display: grid !important;
+  grid-template-columns: minmax(260px, auto) 1fr auto !important;
+  align-items: center !important;
+  gap: 18px !important;
+  padding: 0 30px !important;
+}
+
+.community-header-v80 .community-menu-button {
+  width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border: 1px solid #d9c9bb !important;
+  border-radius: 14px !important;
+  background: #fffdfa !important;
+  color: #765243 !important;
+}
+
+.community-header-v80 .community-header-tabs {
+  justify-self: center;
+  display: inline-flex;
+  gap: 8px;
+  padding: 5px;
+  border: 1px solid rgba(215,204,200,.75);
+  border-radius: 16px;
+  background: rgba(253,250,243,.9);
+}
+
+.community-header-v80 .community-header-tabs button,
+.community-menu-popover button {
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  padding: 9px 12px;
+  color: #67564a;
+  font: inherit;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.community-header-v80 .community-header-tabs button.active,
+.community-menu-popover button.active {
+  background: #e9f1e5;
+  color: #4f6d4c;
+}
+
+.community-menu-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 28px;
+  z-index: 80;
+  width: 240px;
+  padding: 10px;
+  border: 1px solid #ddcfc2;
+  border-radius: 18px;
+  background: #fffdfa;
+  box-shadow: 0 18px 48px rgba(45,36,30,.16);
+  display: grid;
+  gap: 6px;
+}
+
+.community-menu-popover button {
+  text-align: left;
+}
+
+.community-section-nav {
+  display: none !important;
+}
+
+/* 커뮤니티 리스트/필터 */
+.free-board-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.community-write-button,
+.community-filter-bar button,
+.trade-card-actions button,
+.detail-action-row button,
+.community-post-footer button {
+  border: 1px solid #d7c6b6;
+  border-radius: 12px;
+  background: #fffdfa;
+  color: #5d4037;
+  font-weight: 900;
+  padding: 9px 13px;
+  cursor: pointer;
+}
+
+.clean-checkbox-tabs {
+  width: fit-content;
+}
+
+.clean-checkbox-tabs label {
+  position: relative;
+}
+
+.clean-checkbox-tabs input[type="checkbox"] {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  width: 17px !important;
+  height: 17px !important;
+  flex: 0 0 17px !important;
+  border: 1.5px solid #9f9185 !important;
+  border-radius: 5px !important;
+  background: #fff !important;
+  margin: 0 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  vertical-align: middle !important;
+}
+
+.clean-checkbox-tabs input[type="checkbox"]:checked {
+  background: #58714f !important;
+  border-color: #58714f !important;
+}
+
+.clean-checkbox-tabs input[type="checkbox"]:checked::after {
+  content: "✓" !important;
+  color: white !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+  font-weight: 900 !important;
+}
+
+.card-list-v80 {
+  display: grid;
+  gap: 14px;
+}
+
+.list-card-v80,
+.trade-card-v80 {
+  padding: 18px !important;
+}
+
+.right-image-card,
+.trade-card-content,
+.free-detail-layout {
+  display: grid !important;
+  grid-template-columns: 1fr 148px !important;
+  gap: 18px !important;
+  align-items: start !important;
+}
+
+.community-image-slot.right-image-slot {
+  width: 148px !important;
+  height: 112px !important;
+  justify-self: end !important;
+  grid-column: auto !important;
+}
+
+.community-image-slot.right-image-slot.compact {
+  width: 132px !important;
+  height: 104px !important;
+}
+
+.community-image-slot.empty {
+  opacity: .16 !important;
+}
+
+.v80-footer {
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  margin-top: 14px !important;
+}
+
+.v80-footer span {
+  margin-right: 0 !important;
+}
+
+.v80-footer .like-button {
+  margin-left: auto;
+}
+
+.trade-card-v80 {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 12px !important;
+}
+
+.trade-card-v80 .trade-card-actions.compact-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: flex-end !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.trade-card-v80 .trade-card-actions.compact-actions button {
+  min-width: 92px;
+}
+
+.clean-detail-v80 {
+  margin-top: 4px !important;
+}
+
+/* 상세/작성 페이지 */
+.community-write-page-main,
+.community-detail-main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 34px 24px 72px;
+}
+
+.community-write-page,
+.free-detail-page {
+  padding: 28px !important;
+}
+
+.write-page-head,
+.detail-page-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.write-page-head h1,
+.free-detail-page h1 {
+  margin: 4px 0 8px;
+  color: #2c201b;
+}
+
+.community-write-panel.page-mode {
+  box-shadow: none !important;
+}
+
+.free-detail-body p {
+  margin-top: 22px;
+  color: #594c44;
+  line-height: 1.8;
+  font-size: 15px;
+}
+
+.detail-like-row {
+  justify-content: flex-start !important;
+  align-items: center;
+}
+
+.detail-like-row .like-button {
+  margin-left: auto;
+}
+
+/* 내가 작성한 글 */
+.my-posts-v80 {
+  padding: 22px !important;
+}
+
+.owned-list-v80 article,
+.my-posts-v80 .application-list article {
+  display: grid !important;
+  grid-template-columns: 1fr auto auto auto !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 14px !important;
+  border: 1px solid #eadfd4 !important;
+  border-radius: 14px !important;
+  background: #fffdfa !important;
+}
+
+.owned-list-v80 select,
+.owned-list-v80 button,
+.my-posts-v80 .application-list button {
+  min-height: 36px;
+  border: 1px solid #d7c6b6;
+  border-radius: 11px;
+  background: #fff;
+  padding: 0 11px;
+  font: inherit;
+  font-weight: 900;
+  color: #5d4037;
+}
+
+/* 공지/혜택 배경 혼자 튀는 문제 보정 */
+.support-page,
+.public-board-page,
+.landing-page {
+  background: #f5f1e9 !important;
+}
+
+.support-hero,
+.public-board-hero,
+.support-card,
+.public-board-card,
+.feature-card,
+.workflow-card,
+.landing-notice-list button,
+.benefit-list article,
+.landing-trust-section article {
+  background: #fffdfa !important;
+  border-color: #ddcfc2 !important;
+  box-shadow: 6px 8px 0 rgba(101,127,91,.06) !important;
+}
+
+@media (max-width: 920px) {
+  .public-header-v80 .public-header-inner,
+  .community-header-v80 .community-header-inner {
+    grid-template-columns: 1fr auto !important;
+    height: auto !important;
+    min-height: 72px !important;
+    padding: 10px 18px !important;
+  }
+  .public-header-v80 .public-nav,
+  .community-header-v80 .community-header-tabs {
+    grid-column: 1 / -1;
+    justify-self: stretch !important;
+    overflow-x: auto !important;
+  }
+  .right-image-card,
+  .trade-card-content,
+  .free-detail-layout {
+    grid-template-columns: 1fr !important;
+  }
+  .community-image-slot.right-image-slot {
+    width: 100% !important;
+    height: 180px !important;
+    justify-self: stretch !important;
+  }
+  .owned-list-v80 article,
+  .my-posts-v80 .application-list article {
+    grid-template-columns: 1fr !important;
+  }
+}

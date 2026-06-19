@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from "react-router";
 import PublicHeader from "./PublicHeader";
 import {
   defaultInquiries,
-  defaultNotices,
   ensureSharedContent,
   readStoredList,
   writeStoredList,
@@ -14,9 +13,12 @@ const FAQS = [
   ["회원가입 전에도 문의할 수 있나요?", "네. 비회원도 답변 받을 이메일과 문의 조회용 비밀번호를 설정해 문의를 남길 수 있습니다."],
   ["비회원 문의 답변은 어디에서 확인하나요?", "고객센터의 ‘내 문의’에서 문의할 때 입력한 이메일과 조회용 비밀번호를 입력하면 상태와 답변을 확인할 수 있습니다."],
   ["회원 문의는 어떻게 조회하나요?", "로그인 회원은 별도 비밀번호 입력 없이 현재 계정의 문의 내역을 확인할 수 있습니다."],
+  ["기능 사용 방법은 어디에서 확인하나요?", "관리 화면의 오른쪽 상단 ? 버튼을 누르면 현재 보고 있는 화면에 맞는 사용 방법이 열립니다."],
   ["사업장 데이터는 다른 사용자에게 공개되나요?", "장부·진단·실행 계획은 개인 관리 화면에만 표시합니다. 커뮤니티에는 사용자가 직접 작성한 닉네임과 게시글 정보만 노출합니다."],
-  ["커뮤니티는 비회원도 볼 수 있나요?", "아니요. 커뮤니티는 로그인한 사용자만 접근할 수 있습니다. 공지사항과 고객센터는 로그인 없이 이용할 수 있습니다."],
+  ["커뮤니티는 비회원도 볼 수 있나요?", "아니요. 커뮤니티는 로그인한 사용자만 접근할 수 있습니다. 공지사항과 고객센터는 로그인 없이 이용할 수 있고, 정부 지원 혜택은 로그인한 사장님 화면에서 확인할 수 있습니다."],
 ];
+
+
 
 const SUPPORT_MENU = [
   { key: "write", label: "문의 남기기", description: "새 문의를 작성합니다." },
@@ -28,17 +30,15 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   ensureSharedContent();
   const navigate = useNavigate();
   const location = useLocation();
-  const isNoticesPage = initialTab === "notices";
+  const normalizedInitialTab = ["write", "faq", "mine"].includes(initialTab) ? initialTab : "write";
   const fromCommunity = new URLSearchParams(location.search).get("from") === "community";
   const loggedIn = localStorage.getItem("restore-demo-login") === "true";
   const role = localStorage.getItem("restore-demo-role");
   const nickname = localStorage.getItem("restore-nickname") || "리본사장";
   const memberEmail = localStorage.getItem("restore-owner-email") || "kimsajang@restoreai.store";
 
-  const [supportSection, setSupportSection] = useState("write");
-  const [notices] = useState(() => readStoredList("restore-notices", defaultNotices));
+  const [supportSection, setSupportSection] = useState(normalizedInitialTab);
   const [inquiries, setInquiries] = useState(() => readStoredList("restore-inquiries", defaultInquiries));
-  const [selectedNotice, setSelectedNotice] = useState(null);
   const [lookupReady, setLookupReady] = useState(false);
   const [lookupMessage, setLookupMessage] = useState("");
   const [lookup, setLookup] = useState({ email: "", password: "" });
@@ -117,38 +117,6 @@ export default function SupportPage({ initialTab = "inquiry" }) {
     setLookupMessage(matched ? "문의 내역을 확인했습니다." : "일치하는 문의가 없습니다. 이메일과 비밀번호를 확인하세요.");
   };
 
-  if (isNoticesPage) {
-    return (
-      <div className="support-page">
-        <PublicHeader activePage="notices" />
-        <main className="support-main">
-          <section className="support-hero">
-            <span>re:store 공지사항</span>
-            <h1>서비스 운영 소식을 확인하세요.</h1>
-            <p>공지사항은 로그인 여부와 관계없이 확인할 수 있습니다.</p>
-          </section>
-
-          <section className="support-card notice-board">
-            <div className="support-card-title">
-              <div><small>공지사항</small><h2>전체 {notices.length}건</h2></div>
-              <button onClick={() => navigate("/support")}>고객센터</button>
-            </div>
-            <div className="notice-list">
-              {[...notices].sort((a, b) => Number(b.pinned) - Number(a.pinned)).map((notice) => (
-                <button key={notice.id} onClick={() => setSelectedNotice(notice)}>
-                  <span>{notice.pinned ? "중요" : notice.scope}</span>
-                  <div><b>{notice.title}</b><small>{notice.createdAt} · 노출 {notice.period}</small></div>
-                  <em>보기 ›</em>
-                </button>
-              ))}
-            </div>
-          </section>
-        </main>
-        {selectedNotice && <NoticeModal notice={selectedNotice} onClose={() => setSelectedNotice(null)} />}
-      </div>
-    );
-  }
-
   const activeMenu = SUPPORT_MENU.find((item) => item.key === supportSection) || SUPPORT_MENU[0];
 
   return (
@@ -198,7 +166,7 @@ export default function SupportPage({ initialTab = "inquiry" }) {
                 <form className="support-form" onSubmit={submitInquiry}>
                   <label>문의 유형
                     <select value={form.type} onChange={(event) => setForm({ ...form, type: event.target.value })}>
-                      <option>가입 전 문의</option><option>서비스 이용</option><option>결제·구독</option><option>장부·데이터 연동</option><option>AI 진단</option><option>커뮤니티 신고</option><option>기타</option>
+                      <option>가입 전 문의</option><option>서비스 이용</option><option>포인트·결제</option><option>장부·데이터 연동</option><option>AI 진단</option><option>커뮤니티 신고</option><option>기타</option>
                     </select>
                   </label>
                   <label>답변 받을 이메일
@@ -270,20 +238,6 @@ export default function SupportPage({ initialTab = "inquiry" }) {
           </section>
         </div>
       </main>
-    </div>
-  );
-}
-
-function NoticeModal({ notice, onClose }) {
-  return (
-    <div className="support-modal-backdrop" onMouseDown={onClose}>
-      <article className="support-modal" onMouseDown={(event) => event.stopPropagation()}>
-        <div><span>{notice.pinned ? "중요 공지" : notice.scope}</span><button onClick={onClose}>×</button></div>
-        <h2>{notice.title}</h2>
-        <small>{notice.createdAt} · {notice.period}</small>
-        <p>{notice.content}</p>
-        <button className="support-modal-confirm" onClick={onClose}>확인</button>
-      </article>
     </div>
   );
 }
