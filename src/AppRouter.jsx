@@ -13,7 +13,7 @@ import RestoreFullPrototype from "./RestoreFullPrototype";
 import CommunityPage from "./CommunityPage";
 import AdminPage from "./AdminPage";
 import SupportPage from "./SupportPage";
-import PublicBoardPage from "./PublicBoardPage";
+import GuidePage from "./GuidePage";
 
 function RoleProtectedRoute({ role, children }) {
   const isLoggedIn = localStorage.getItem("restore-demo-login") === "true";
@@ -68,16 +68,15 @@ export default function AppRouter() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/signup" element={<SignupPage />} />
         <Route path="/password-reset" element={<PasswordResetPage />} />
-        <Route path="/support" element={<SupportPage initialTab="write" />} />
-        <Route path="/notices" element={<PublicBoardPage type="notices" />} />
-        <Route path="/benefits" element={<PublicBoardPage type="benefits" />} />
-        <Route path="/guide" element={<Navigate to="/support" replace />} />
+        <Route path="/support" element={<SupportPage initialTab="inquiry" />} />
+        <Route path="/notices" element={<SupportPage initialTab="notices" />} />
+        <Route path="/guide" element={<GuidePage />} />
 
         <Route
           path="/terms"
           element={
             <SimpleDocumentPage title="서비스 이용약관">
-              <p>re:store 서비스 이용과 관련된 기본 약관을 안내합니다.</p>
+              <p>서비스 이용약관 테스트 화면입니다.</p>
             </SimpleDocumentPage>
           }
         />
@@ -86,7 +85,7 @@ export default function AppRouter() {
           path="/privacy"
           element={
             <SimpleDocumentPage title="개인정보 처리방침">
-              <p>re:store의 개인정보 수집, 이용, 보관 기준을 안내합니다.</p>
+              <p>개인정보 처리방침 테스트 화면입니다.</p>
             </SimpleDocumentPage>
           }
         />

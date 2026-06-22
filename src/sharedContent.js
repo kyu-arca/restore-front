@@ -36,7 +36,7 @@ export const defaultBenefits = [
     region: "서울",
     period: "2026.06.01 ~ 2026.07.15",
     status: "접수 중",
-    link: "https://example.com/support/digital",
+    link: "https://restoreai.store",
     summary: "온라인 판매·경영 관리 도구 도입 비용 일부를 지원하는 예시 공고입니다.",
   },
   {
@@ -46,7 +46,7 @@ export const defaultBenefits = [
     region: "서울 마포구",
     period: "2026.06.10 ~ 2026.06.28",
     status: "마감 임박",
-    link: "https://example.com/support/local",
+    link: "https://restoreai.store",
     summary: "상권 환경 개선과 홍보 콘텐츠 제작을 지원하는 예시 공고입니다.",
   },
   {
@@ -56,7 +56,7 @@ export const defaultBenefits = [
     region: "전국",
     period: "2026.01.01 ~ 예산 소진 시",
     status: "접수 중",
-    link: "https://example.com/support/insurance",
+    link: "https://restoreai.store",
     summary: "고용보험 가입 소상공인의 보험료 일부를 지원하는 예시 공고입니다.",
   },
 ];
