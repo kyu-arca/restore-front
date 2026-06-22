@@ -1,0 +1,904 @@
+
+.modal-footer {
+  padding: 16px 26px 22px;
+  display: flex;
+  justify-content: flex-end;
+  border-top: 1px solid #edf0ec;
+}
+
+.history-filter-row {
+  display: grid;
+  grid-template-columns: 1fr 220px 160px;
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .history-filter-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* v3: 별도 진단 이력 화면 / 주차별 실행 계획 */
+.history-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 18px;
+}
+.history-side-card {
+  background: linear-gradient(180deg, #f7fbf7, #ffffff);
+  border: 1px solid #dfe8df;
+  border-radius: 18px;
+  padding: 28px 22px;
+  text-align: center;
+  align-self: start;
+}
+.history-side-card p { color: #667085; line-height: 1.7; }
+.history-illustration {
+  width: 84px; height: 84px; border-radius: 50%; margin: 0 auto 18px;
+  display: grid; place-items: center; background: #e6f3e9; color: #2f7d45;
+  font-size: 38px; font-weight: 900;
+}
+.history-main-card { min-width: 0; }
+.history-list-header { display: flex; justify-content: space-between; margin-bottom: 10px; color: #667085; }
+.diagnosis-history-cards { display: grid; }
+.diagnosis-history-row {
+  display: grid;
+  grid-template-columns: 135px 180px 100px 80px minmax(220px, 1fr) 100px 96px;
+  gap: 14px; align-items: center; padding: 18px 10px; border-bottom: 1px solid #edf0ec;
+}
+.diagnosis-history-row > div { display: flex; flex-direction: column; gap: 7px; }
+.diagnosis-history-row small { color: #7b8493; }
+.history-summary p { margin: 0; line-height: 1.5; }
+.history-score { font-size: 25px; color: #2f7d45; }
+.saved-status { color: #2f7d45; background: #eaf3ec; border-radius: 999px; padding: 6px 9px; font-size: 12px; font-weight: 800; width: fit-content; }
+.section-heading-row { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; }
+.plan-format-badge { padding: 8px 12px; border-radius: 999px; background: #f2edff; color: #6746b5; font-weight: 800; white-space: nowrap; }
+.week-accordion-list { display: grid; gap: 12px; }
+.week-accordion { border: 1px solid #dde3dc; border-radius: 15px; overflow: hidden; background: #fff; }
+.week-accordion-header {
+  width: 100%; border: 0; background: #fbfcfa; padding: 16px 18px; display: flex;
+  justify-content: space-between; align-items: center; text-align: left; cursor: pointer;
+}
+.week-accordion-header > span:first-child { display: flex; align-items: center; gap: 14px; }
+.week-accordion-header b { font-size: 17px; }
+.week-accordion-header small { color: #667085; }
+.week-count { color: #6746b5; font-weight: 800; font-size: 13px; }
+.date-board { display: grid; grid-template-columns: repeat(7, minmax(115px, 1fr)); border-top: 1px solid #e5e9e4; overflow-x: auto; }
+.date-board.two-week { grid-template-columns: repeat(7, minmax(115px, 1fr)); }
+.date-cell {
+  min-height: 150px; background: #fff; border: 0; border-right: 1px solid #edf0ec;
+  border-bottom: 1px solid #edf0ec; padding: 12px; text-align: left; cursor: pointer;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.date-cell:hover { background: #faf8ff; }
+.date-cell > b { font-size: 13px; }
+.date-add { margin: auto; color: #9aa2af; font-size: 13px; align-self: center; }
+.date-task { border: 1px solid #ded5fb; background: #f5f1ff; color: #5f43a5; border-radius: 9px; padding: 8px; font-size: 12px; line-height: 1.35; }
+.date-task small { display: block; color: #8a72c6; margin-bottom: 3px; }
+.selected-task-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.week-task-table { border-top: 1px solid #e7ebe6; }
+.week-task-row { display: grid; grid-template-columns: 2fr .8fr 1fr 1fr; gap: 14px; padding: 14px 16px; align-items: center; border-bottom: 1px solid #edf0ec; }
+.week-task-row.head { background: #f7f9f6; font-weight: 800; color: #596274; }
+.week-task-row > span:first-child { display: flex; flex-direction: column; gap: 4px; }
+.week-task-row small { color: #7a8492; }
+.week-empty { padding: 24px; text-align: center; color: #8b94a1; }
+.complete-control { display: flex; gap: 8px; align-items: center; font-weight: 700; }
+
+@media (max-width: 1180px) {
+  .history-layout { grid-template-columns: 1fr; }
+  .diagnosis-history-row { grid-template-columns: repeat(3, 1fr); }
+  .history-summary { grid-column: span 2; }
+}
+@media (max-width: 760px) {
+  .selected-task-grid { grid-template-columns: 1fr; }
+  .week-task-row { grid-template-columns: 1fr; }
+  .week-task-row.head { display: none; }
+  .diagnosis-history-row { grid-template-columns: 1fr 1fr; }
+  .history-summary { grid-column: span 2; }
+}
+
+
+/* v4: AI 진단 결과 화면 이력 제거 / 진단 이력 전용 화면 안정화 */
+.history-filter-row {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 180px 160px 160px;
+  gap: 12px;
+  align-items: center;
+}
+
+.history-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px 28px;
+  margin-bottom: 18px;
+  border: 1px solid #dfe8df;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #f3f9f4 0%, #ffffff 70%);
+}
+
+.history-intro h2 {
+  margin: 12px 0 8px;
+  font-size: 23px;
+}
+
+.history-intro p {
+  margin: 0;
+  color: #667085;
+  line-height: 1.65;
+}
+
+.history-main-card {
+  width: 100%;
+  min-width: 0;
+}
+
+.history-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+  color: #667085;
+}
+
+.diagnosis-history-cards {
+  display: grid;
+  gap: 12px;
+}
+
+.diagnosis-history-card {
+  border: 1px solid #e3e7e2;
+  border-radius: 16px;
+  background: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.diagnosis-history-card:hover {
+  border-color: #cfdccf;
+  box-shadow: 0 8px 22px rgba(31, 41, 51, 0.06);
+}
+
+.history-card-top {
+  min-height: 52px;
+  padding: 11px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #edf0ec;
+  background: #fbfcfa;
+}
+
+.history-card-top > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-created-label {
+  color: #7b8493;
+}
+
+.history-card-content {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) 118px;
+  gap: 20px;
+  align-items: center;
+  padding: 20px 18px;
+}
+
+.history-score-box {
+  min-height: 108px;
+  border-right: 1px solid #edf0ec;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.history-score-box small,
+.history-score-box span {
+  color: #7b8493;
+  font-size: 12px;
+}
+
+.history-score-box strong {
+  margin: 3px 0;
+  color: #2f7d45;
+  font-size: 34px;
+  line-height: 1;
+}
+
+.history-card-main {
+  min-width: 0;
+}
+
+.history-card-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+  color: #667085;
+  font-size: 13px;
+}
+
+.history-card-main h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.history-card-main p {
+  margin: 0;
+  max-width: 760px;
+  color: #667085;
+  line-height: 1.6;
+  font-size: 14px;
+}
+
+.history-detail-button {
+  width: 100%;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+@media (max-width: 1050px) {
+  .history-filter-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .history-card-content {
+    grid-template-columns: 94px minmax(0, 1fr);
+  }
+
+  .history-detail-button {
+    grid-column: 1 / -1;
+    width: auto;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 700px) {
+  .history-filter-row {
+    grid-template-columns: 1fr;
+  }
+
+  .history-intro {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .history-card-content {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .history-score-box {
+    min-height: auto;
+    padding-bottom: 14px;
+    border-right: 0;
+    border-bottom: 1px solid #edf0ec;
+  }
+
+  .history-detail-button {
+    width: 100%;
+  }
+}
+
+
+/* v5: 실행 계획 생성 - 주차별 AI 추천 할 일 아코디언 */
+.week-task-accordions {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.week-task-accordion {
+  border: 1px solid #e1e6df;
+  border-radius: 16px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.week-task-accordion-header {
+  width: 100%;
+  border: 0;
+  background: #fbfcfa;
+  padding: 16px 18px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.week-task-accordion-header:hover {
+  background: #f5f9f5;
+}
+
+.week-task-heading {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.week-number-badge {
+  flex: 0 0 auto;
+  min-width: 70px;
+  padding: 8px 11px;
+  border-radius: 999px;
+  background: #eaf3ec;
+  color: #2f7d45;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+}
+
+.week-task-heading > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.week-task-heading b {
+  font-size: 15px;
+}
+
+.week-task-heading small {
+  color: #6b7280;
+}
+
+.week-task-header-status {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: #667085;
+  font-size: 13px;
+}
+
+.week-task-header-status strong {
+  color: #2f7d45;
+}
+
+.week-task-accordion-body {
+  padding: 14px 16px 16px;
+  border-top: 1px solid #edf0ec;
+}
+
+.week-task-accordion-body .task-row:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 760px) {
+  .week-task-accordion-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .week-task-header-status {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .week-task-heading {
+    align-items: flex-start;
+  }
+}
+
+
+/* v6: 주차별 추천 항목 4개 표시 */
+.week-task-accordion-body .task-list {
+  gap: 8px;
+}
+
+.week-task-accordion-body .task-row {
+  min-height: 72px;
+}
+
+
+/* v7: 날짜를 누르면 할 일 선택 모달 표시 */
+.date-cell {
+  min-height: 190px;
+  padding: 14px 10px;
+  border: 0;
+  border-right: 1px solid #e8ece7;
+  border-bottom: 1px solid #e8ece7;
+  background: #ffffff;
+  text-align: left;
+}
+
+.date-cell > b {
+  display: block;
+  margin-bottom: 12px;
+}
+
+.date-cell-task-list {
+  display: grid;
+  gap: 7px;
+  min-height: 92px;
+}
+
+.date-task.selectable {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 9px 29px 9px 9px;
+}
+
+.date-task.selectable span {
+  line-height: 1.35;
+}
+
+.date-task-remove {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: #7258b8;
+  cursor: pointer;
+}
+
+.date-add-button {
+  width: 100%;
+  margin-top: 10px;
+  border: 1px dashed #cfd6cd;
+  border-radius: 10px;
+  padding: 10px 8px;
+  background: #fbfcfa;
+  color: #727b89;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.date-add-button:hover {
+  border-color: #7a55c7;
+  background: #faf8ff;
+  color: #6746b5;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.46);
+}
+
+.assignment-modal {
+  width: min(760px, 100%);
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 30px 90px rgba(15, 23, 42, 0.25);
+}
+
+.assignment-modal-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 24px 18px;
+  border-bottom: 1px solid #edf0ec;
+}
+
+.assignment-modal-header small {
+  color: #2f7d45;
+  font-weight: 900;
+}
+
+.assignment-modal-header h2 {
+  margin: 4px 0 6px;
+}
+
+.assignment-modal-header p {
+  margin: 0;
+  color: #667085;
+}
+
+.modal-close {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border: 1px solid #dfe4dd;
+  border-radius: 50%;
+  background: #fff;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.assignment-task-options {
+  display: grid;
+  gap: 10px;
+  padding: 18px 24px;
+  overflow-y: auto;
+}
+
+.assignment-task-option {
+  display: grid;
+  grid-template-columns: 24px 95px minmax(0, 1fr) 64px;
+  gap: 12px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid #e2e7e0;
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.assignment-task-option.selected {
+  border-color: #7a55c7;
+  background: #faf8ff;
+  box-shadow: inset 0 0 0 1px #7a55c7;
+}
+
+.assignment-task-option > div {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.assignment-task-option small {
+  color: #667085;
+}
+
+.assignment-task-option em {
+  color: #2f7d45;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.assignment-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid #edf0ec;
+  background: #fbfcfa;
+}
+
+@media (max-width: 760px) {
+  .assignment-task-option {
+    grid-template-columns: 24px 1fr;
+  }
+
+  .assignment-task-option .tag,
+  .assignment-task-option .priority {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+
+/* v8: 선택한 날짜의 주차에 해당하는 할 일만 표시 */
+.assignment-week-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 16px 24px 0;
+  padding: 13px 14px;
+  border: 1px solid #dfe8df;
+  border-radius: 14px;
+  background: #f5faf6;
+}
+
+.assignment-week-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.assignment-week-summary b {
+  font-size: 14px;
+}
+
+.assignment-week-summary small {
+  color: #667085;
+}
+
+
+/* v9: 흐름 명확화 및 저장 전 검증 */
+.selection-warning-card,
+.placement-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.selection-warning-card {
+  border-color: #f2cf8f;
+  background: #fffbf2;
+}
+
+.selection-warning-card h3,
+.placement-summary h3 {
+  margin-bottom: 6px;
+}
+
+.selection-warning-card p,
+.placement-summary p {
+  margin: 0;
+  color: #667085;
+}
+
+.warning-badge {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #fff1cc;
+  color: #9a5b00;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.placement-summary.has-warning {
+  border-color: #f2cf8f;
+  background: #fffcf5;
+}
+
+.week-goal {
+  display: block;
+  margin-top: 5px;
+  color: #2f7d45;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.diagnosis-modal-sections {
+  display: grid;
+  gap: 16px;
+}
+
+.diagnosis-detail-meta {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.diagnosis-detail-meta span {
+  padding: 12px;
+  border: 1px solid #e3e7e2;
+  border-radius: 12px;
+  background: #fbfcfa;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #667085;
+}
+
+.diagnosis-detail-meta b {
+  color: #1f2933;
+}
+
+.diagnosis-modal-sections section {
+  padding: 16px;
+  border: 1px solid #e3e7e2;
+  border-radius: 14px;
+}
+
+.diagnosis-modal-sections section h3 {
+  margin: 0 0 10px;
+}
+
+.diagnosis-modal-sections section p {
+  margin: 0;
+  white-space: pre-line;
+  line-height: 1.75;
+}
+
+.diagnosis-modal-sections .data-caution {
+  background: #f8faf7;
+}
+
+@media (max-width: 760px) {
+  .selection-warning-card,
+  .placement-summary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .diagnosis-detail-meta {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* v10: 공통·계정·사업장·관리자 화면 */
+.sidebar-submenus {
+  margin-top: 10px;
+}
+
+.submenu-panel {
+  margin: 0 8px 10px 22px;
+  padding: 8px;
+  border-left: 1px solid #dce5db;
+  display: grid;
+  gap: 3px;
+}
+
+.submenu-panel button {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  padding: 9px 10px;
+  text-align: left;
+  color: #526172;
+  cursor: pointer;
+}
+
+.submenu-panel button:hover {
+  background: #eef6ef;
+  color: #2f7d45;
+}
+
+.dashboard-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.quick-link-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.quick-link-grid button {
+  min-height: 92px;
+  border: 1px solid #dfe5dc;
+  border-radius: 15px;
+  background: #f8fbf8;
+  color: #2f7d45;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.narrow-form {
+  max-width: 620px;
+}
+
+.narrow-form .primary {
+  margin-top: 18px;
+}
+
+.social-list {
+  display: grid;
+  gap: 12px;
+}
+
+.social-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  border: 1px solid #e3e7e2;
+  border-radius: 14px;
+}
+
+.social-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tab-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.tab-row button {
+  border: 1px solid #dfe4dd;
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: #fff;
+}
+
+.tab-row button.active {
+  background: #eaf3ec;
+  color: #2f7d45;
+  border-color: #2f7d45;
+}
+
+.terms-box {
+  min-height: 320px;
+  padding: 20px;
+  border: 1px solid #e3e7e2;
+  border-radius: 14px;
+  background: #fbfcfa;
+  line-height: 1.8;
+}
+
+.danger-zone {
+  max-width: 720px;
+  border-color: #fecaca;
+  background: #fffafa;
+}
+
+.danger-button {
+  margin-top: 18px;
+  border: 0;
+  border-radius: 12px;
+  background: #dc2626;
+  color: #fff;
+  padding: 13px 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.business-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+}
+
+.business-card {
+  padding: 18px;
+  border: 1px solid #e3e7e2;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.business-card.selected {
+  border-color: #2f7d45;
+  box-shadow: inset 0 0 0 1px #2f7d45;
+}
+
+.business-card-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+.representative-badge {
+  color: #6746b5;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.inline-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.admin-toolbar {
+  display: grid;
+  grid-template-columns: 1fr 180px 150px auto;
+  gap: 10px;
+}
+
+.admin-list {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-list-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 130px 120px 130px auto;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border: 1px solid #e3e7e2;
+  border-radius: 13px;
+}

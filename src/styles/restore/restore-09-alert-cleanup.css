@@ -1,0 +1,52 @@
+/* v21: 알림 드롭다운은 읽지 않은 항목 중심으로 정리 */
+.unread-only-list {
+  display: grid !important;
+  gap: 8px !important;
+}
+
+.notification-empty-state {
+  padding: 18px 14px !important;
+  border: 1px dashed #d7e0d6 !important;
+  border-radius: 16px !important;
+  background: #f7fbf6 !important;
+  color: #223329 !important;
+  display: grid !important;
+  gap: 6px !important;
+  text-align: left !important;
+}
+
+.notification-empty-state b {
+  font-size: 14px !important;
+  font-weight: 950 !important;
+}
+
+.notification-empty-state small {
+  color: #6c7a70 !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+}
+
+.notification-popover-footer {
+  margin-top: 10px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid #edf1ea !important;
+  display: flex !important;
+  gap: 8px !important;
+}
+
+.notification-popover-footer button {
+  flex: 1 !important;
+  min-height: 38px !important;
+  border: 1px solid #dfe7dc !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #2e5f3d !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  cursor: pointer !important;
+}
+
+.notification-popover-footer button:hover {
+  background: #f3faf4 !important;
+  border-color: #c9dec8 !important;
+}
