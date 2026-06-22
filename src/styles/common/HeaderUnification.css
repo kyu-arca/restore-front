@@ -1,0 +1,231 @@
+/* v112: header logo and hamburger unification based on landing header */
+:root {
+  --restore-logo-font: 'Noto Serif KR', Georgia, 'Times New Roman', serif;
+  --restore-logo-color: #5d4037;
+  --restore-logo-dot: #79542e;
+  --restore-header-bg: #fdfaf3;
+  --restore-header-hover: rgba(121, 84, 46, 0.07);
+}
+
+.public-logo,
+.public-logo b,
+.header-logo-button,
+.header-logo-button .header-logo-text,
+.community-header-logo-v86,
+.community-header-logo-v87,
+.community-header-logo-v88,
+.community-logo-main-v87,
+.community-logo-main-v88,
+.admin-brand,
+.admin-brand-main {
+  color: var(--restore-logo-color) !important;
+  font-family: var(--restore-logo-font) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.045em !important;
+  line-height: 1 !important;
+  text-transform: uppercase !important;
+}
+
+.public-logo,
+.header-logo-button,
+.community-header-logo-v86,
+.community-header-logo-v87,
+.community-header-logo-v88,
+.admin-brand-main {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 6px !important;
+}
+
+.public-logo,
+.header-logo-button,
+.community-header-logo-v86,
+.community-header-logo-v87,
+.community-header-logo-v88 {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.public-logo,
+.public-logo b,
+.header-logo-button .header-logo-text,
+.community-logo-main-v87,
+.community-logo-main-v88,
+.admin-brand-main {
+  font-size: 24px !important;
+}
+
+.public-logo::after,
+.header-logo-button::after,
+.admin-brand::after,
+.community-header-logo-v86::after,
+.community-header-logo-v87::after,
+.community-header-logo-v88::after {
+  display: none !important;
+  content: none !important;
+}
+
+.public-logo b::after,
+.header-logo-button .header-logo-text::after,
+.community-logo-main-v87::after,
+.community-logo-main-v88::after,
+.admin-brand-main::after {
+  content: '' !important;
+  width: 6px !important;
+  height: 6px !important;
+  margin-left: 7px !important;
+  border-radius: 999px !important;
+  background: var(--restore-logo-dot) !important;
+  display: inline-block !important;
+  transform: translateY(-1px) !important;
+  box-shadow: none !important;
+}
+
+.community-logo-dot-v87,
+.community-logo-dot-v88 {
+  display: none !important;
+}
+
+.community-logo-lockup-v87,
+.community-logo-lockup-v88 {
+  display: inline-grid !important;
+  grid-template-columns: auto !important;
+  justify-items: start !important;
+  align-items: center !important;
+  gap: 2px !important;
+  line-height: 1 !important;
+}
+
+.community-logo-sub-v87,
+.community-logo-sub-v88,
+.admin-brand-sub {
+  color: rgba(93, 64, 55, 0.72) !important;
+  font-family: 'Noto Sans KR', Pretendard, system-ui, sans-serif !important;
+  font-size: 10px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.10em !important;
+  line-height: 1 !important;
+  text-transform: lowercase !important;
+}
+
+.admin-brand {
+  display: grid !important;
+  justify-items: start !important;
+  gap: 4px !important;
+  width: 100% !important;
+  padding: 0 10px 24px !important;
+  text-align: left !important;
+}
+
+.admin-brand-sub {
+  text-transform: uppercase !important;
+}
+
+.header-menu-button,
+.community-page .community-header-menu-v86,
+.community-page .community-header-menu-v88 {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  color: var(--restore-logo-color) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  margin-right: 8px !important;
+}
+
+.header-menu-button:hover,
+.header-menu-button.active,
+.community-page .community-header-menu-v86:hover,
+.community-page .community-header-menu-v88:hover,
+.community-page .community-header-menu-v88[aria-expanded="true"] {
+  border: 0 !important;
+  background: var(--restore-header-hover) !important;
+  color: var(--restore-logo-color) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.unified-hamburger-icon {
+  color: currentColor !important;
+  font-family: 'Material Symbols Outlined' !important;
+  font-size: 28px !important;
+  line-height: 1 !important;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 28 !important;
+}
+
+@media (max-width: 680px) {
+  .public-logo,
+  .public-logo b,
+  .header-logo-button .header-logo-text,
+  .community-logo-main-v87,
+  .community-logo-main-v88,
+  .admin-brand-main {
+    font-size: 22px !important;
+  }
+}
+
+
+/* v114: final landing logo lock and unified header icons */
+.public-logo,
+.public-logo b,
+.header-logo-button,
+.header-logo-button .header-logo-text,
+.community-header-logo-v86,
+.community-header-logo-v87,
+.community-header-logo-v88,
+.community-logo-main-v87,
+.community-logo-main-v88,
+.admin-brand,
+.admin-brand-main {
+  font-family: var(--restore-logo-font) !important;
+  color: var(--restore-logo-color) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.045em !important;
+  text-transform: uppercase !important;
+  line-height: 1 !important;
+}
+.public-logo,
+.public-logo b,
+.header-logo-button .header-logo-text,
+.community-logo-main-v87,
+.community-logo-main-v88,
+.admin-brand-main {
+  font-size: 24px !important;
+}
+.public-logo::after,
+.header-logo-button::after,
+.admin-brand::after,
+.community-header-logo-v86::after,
+.community-header-logo-v87::after,
+.community-header-logo-v88::after {
+  display: none !important;
+  content: none !important;
+}
+.public-logo b::after,
+.header-logo-button .header-logo-text::after,
+.community-logo-main-v87::after,
+.community-logo-main-v88::after,
+.admin-brand-main::after {
+  content: '' !important;
+  width: 6px !important;
+  height: 6px !important;
+  margin-left: 7px !important;
+  border-radius: 999px !important;
+  background: var(--restore-logo-dot) !important;
+  display: inline-block !important;
+  transform: translateY(-1px) !important;
+}
+.community-logo-sub-v87,
+.community-logo-sub-v88,
+.admin-brand-sub {
+  font-family: 'Noto Sans KR', Pretendard, system-ui, sans-serif !important;
+}
