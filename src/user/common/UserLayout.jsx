@@ -247,12 +247,14 @@ export default function UserLayout() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHelpPopupOpen(false);
     setSidebarHoverOpen(false);
   }, [page]);
 
   useEffect(() => {
     const nextTab = ledgerTabByPage[page];
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (nextTab && ledgerTab !== nextTab) setLedgerTab(nextTab);
   }, [page, ledgerTab]);
 
@@ -318,6 +320,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
 - 매출 상승 보장`,
       },
     };
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   }, [selectedHistoryDiagnosis, activeDiagnosisSummary]);
 
   const unreadNotificationCount = notifications.filter((item) => !item.read).length;
@@ -1078,4 +1081,3 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     </div>
   );
 }
-
