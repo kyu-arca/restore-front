@@ -1,0 +1,86 @@
+/* v43: item-level checklist states, diagnosis summary cards, and warm reference polish */
+.diagnosis-hero-summary-card {
+  cursor: default !important;
+  transition: none !important;
+}
+
+.diagnosis-hero-summary-card:hover {
+  transform: none !important;
+  border-color: #e3e7e2 !important;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.04) !important;
+}
+
+.diagnosis-hero-summary-card:focus-visible {
+  outline: none !important;
+}
+
+.visual-checklist-list li {
+  min-height: 34px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  background: #fdfaf3;
+  border: 1px solid rgba(215, 204, 200, .58);
+  transition: background .14s ease, border-color .14s ease, box-shadow .14s ease;
+}
+
+.visual-checklist-list li:hover {
+  background: #fff;
+  border-color: rgba(109, 76, 65, .22);
+  box-shadow: 0 8px 18px rgba(45, 36, 30, .05);
+}
+
+.visual-checklist-list li.checklist-item-done span:last-child {
+  color: #7b837d;
+  text-decoration: line-through;
+  text-decoration-color: rgba(78, 101, 72, .36);
+}
+
+.visual-checkbox {
+  border-color: #cdbfb5 !important;
+  border-radius: 6px !important;
+  background: #fffdf8 !important;
+}
+
+.visual-checkbox.checked {
+  border-color: #4e6548 !important;
+  background: #4e6548 !important;
+}
+
+.dashboard-weekly-action-card .today-progress,
+.dashboard-tracking-summary-card .tag.green,
+.week-badge {
+  background: rgba(78, 101, 72, .10) !important;
+  border-color: rgba(78, 101, 72, .22) !important;
+  color: #4e6548 !important;
+}
+
+.dashboard-routine-check-grid > div,
+.today-action-box,
+.week-execution-grid section,
+.chart-value-row span {
+  background: #fdfaf3;
+  border-color: rgba(215, 204, 200, .62);
+}
+
+.week-execution-card,
+.weekly-plan-section-card,
+.dashboard-tracking-summary-card {
+  border-color: rgba(215, 204, 200, .66);
+}
+
+.week-execution-card .week-accordion-header {
+  background: #fbf9f5;
+}
+
+.weekly-action-summary small,
+.today-action-box small,
+.week-execution-summary small,
+.tracking-timeline article span {
+  color: #4e6548 !important;
+}
+
+@media (max-width: 760px) {
+  .visual-checklist-list li {
+    padding: 8px;
+  }
+}

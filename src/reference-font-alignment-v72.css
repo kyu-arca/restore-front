@@ -1,0 +1,348 @@
+/* v72: 참고용.zip 기준 폰트/로고/사이드바 정렬
+   - 참고용의 기본 본문: Noto Sans KR
+   - 참고용의 로고: serif 계열 대문자 RE:STORE + 브라운 포인트
+   - 참고용의 사이드바: 담백한 Noto Sans KR, 얇은 브라운 라인, 그린 active */
+:root {
+  --rs72-font-body: "Noto Sans KR", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --rs72-font-logo: Georgia, "Times New Roman", "Noto Serif KR", serif;
+  --rs72-font-display: "Space Grotesk", "Noto Sans KR", system-ui, sans-serif;
+  --rs72-ink: #2d241e;
+  --rs72-wood: #5d4037;
+  --rs72-wood-2: #79542e;
+  --rs72-border: #d7ccc8;
+  --rs72-paper: #fbf9f5;
+  --rs72-paper-soft: #f8f5f0;
+  --rs72-green: #4e6548;
+  --rs72-green-soft: rgba(78, 101, 72, 0.10);
+}
+
+html,
+body,
+#root,
+.restore-app,
+.landing-page,
+.community-page,
+.support-page,
+.public-board-page,
+.auth-page,
+.admin-app {
+  font-family: var(--rs72-font-body) !important;
+  color: var(--rs72-ink) !important;
+  letter-spacing: -0.018em !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+button,
+input,
+select,
+textarea,
+table,
+th,
+td,
+label,
+p,
+small,
+li,
+a,
+b,
+strong,
+em,
+span:not(.material-symbols-rounded):not(.material-symbols-outlined) {
+  font-family: var(--rs72-font-body) !important;
+}
+
+/* Material Symbols는 폰트 오버라이드에서 제외 */
+.material-symbols-rounded {
+  font-family: "Material Symbols Rounded" !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  font-weight: normal !important;
+  font-style: normal !important;
+  line-height: 1 !important;
+  font-feature-settings: "liga" !important;
+  -webkit-font-feature-settings: "liga" !important;
+}
+
+
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined" !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+  font-weight: normal !important;
+  font-style: normal !important;
+  line-height: 1 !important;
+  font-feature-settings: "liga" !important;
+  -webkit-font-feature-settings: "liga" !important;
+  -webkit-font-smoothing: antialiased !important;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24 !important;
+}
+
+/* 제목도 본문과 같은 Noto 기반으로 통일하고, 너무 AI스럽게 튀는 Space 사용을 줄임 */
+:where(
+  .restore-app h1,
+  .restore-app h2,
+  .restore-app h3,
+  .restore-app h4,
+  .landing-page h1,
+  .landing-page h2,
+  .landing-page h3,
+  .community-page h1,
+  .community-page h2,
+  .community-page h3,
+  .support-page h1,
+  .support-page h2,
+  .support-page h3,
+  .public-board-page h1,
+  .public-board-page h2,
+  .admin-app h1,
+  .admin-app h2,
+  .admin-app h3,
+  .screen-title h1,
+  .screen-title-heading h1,
+  .dashboard-page h1,
+  .dashboard-page h2,
+  .dashboard-page h3
+) {
+  font-family: var(--rs72-font-body) !important;
+  color: var(--rs72-ink) !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.045em !important;
+  line-height: 1.25 !important;
+}
+
+/* 숫자/수치만 약간 단단하게 */
+:where(
+  .dashboard-summary-stat strong,
+  .dashboard-widget-card strong,
+  .kpi-value,
+  .metric-value,
+  .ledger-stat-card strong,
+  .plan-result-summary-card strong,
+  .admin-kpi strong
+) {
+  font-family: var(--rs72-font-display) !important;
+  letter-spacing: -0.035em !important;
+  font-weight: 900 !important;
+}
+
+/* 로고: 참고용.zip처럼 serif + 대문자 + 브라운 + 포인트 점 */
+:where(
+  .header-logo-text,
+  .public-logo b,
+  .landing-logo,
+  .auth-logo,
+  .community-logo.shared-header-logo b,
+  .community-logo.community-logo-stacked b,
+  .brand,
+  .preview-logo,
+  .admin-brand
+) {
+  font-family: var(--rs72-font-logo) !important;
+  color: var(--rs72-wood) !important;
+  font-weight: 900 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.035em !important;
+  line-height: 1 !important;
+  font-style: normal !important;
+}
+
+.header-logo-text,
+.public-logo b,
+.community-logo.shared-header-logo b,
+.community-logo.community-logo-stacked b,
+.auth-logo,
+.landing-logo,
+.brand {
+  font-size: 25px !important;
+}
+
+.admin-brand {
+  font-size: 24px !important;
+}
+
+.admin-brand span,
+.community-logo.shared-header-logo span,
+.community-logo.community-logo-stacked span {
+  font-family: var(--rs72-font-body) !important;
+  text-transform: none !important;
+  letter-spacing: .08em !important;
+  font-weight: 900 !important;
+}
+
+/* 기존 점은 유지하되 더 참고용처럼 작고 낮게 */
+.header-logo-button::after,
+.public-logo::after {
+  content: "" !important;
+  width: 6px !important;
+  height: 6px !important;
+  margin-left: 5px !important;
+  border-radius: 999px !important;
+  background: var(--rs72-wood-2) !important;
+  transform: translateY(7px) !important;
+  flex: 0 0 auto !important;
+}
+
+/* 커뮤니티 스택 로고에도 작은 점 적용 */
+.community-logo.shared-header-logo b::after,
+.community-logo.community-logo-stacked b::after,
+.auth-logo::after,
+.landing-logo::after {
+  content: "" !important;
+  display: inline-block !important;
+  width: 6px !important;
+  height: 6px !important;
+  margin-left: 6px !important;
+  border-radius: 999px !important;
+  background: var(--rs72-wood-2) !important;
+  vertical-align: baseline !important;
+  transform: translateY(1px) !important;
+}
+
+/* 헤더 안의 일반 버튼/텍스트도 참고용처럼 굵지만 과하지 않게 */
+:where(
+  .header-action-button,
+  .public-community-shortcut,
+  .community-return-button,
+  .header-business-summary,
+  .header-profile-button,
+  .public-action,
+  .public-nav button
+) {
+  font-family: var(--rs72-font-body) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.02em !important;
+}
+
+/* 사이드바 전체 폰트/색감 재정렬 */
+.sidebar {
+  background: var(--rs72-paper) !important;
+  border-right: 1px solid var(--rs72-border) !important;
+  color: var(--rs72-ink) !important;
+  font-family: var(--rs72-font-body) !important;
+}
+
+.sidebar-nav {
+  padding: 14px 14px 18px 14px !important;
+  gap: 5px !important;
+}
+
+.nav-item,
+.nav-parent {
+  min-height: 42px !important;
+  padding: 0 12px !important;
+  grid-template-columns: 22px minmax(0, 1fr) 16px !important;
+  gap: 10px !important;
+  border: 1px solid transparent !important;
+  border-left: 4px solid transparent !important;
+  border-radius: 9px !important;
+  background: transparent !important;
+  color: rgba(45, 36, 30, 0.80) !important;
+  font-family: var(--rs72-font-body) !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.022em !important;
+  box-shadow: none !important;
+}
+
+.nav-item:hover,
+.nav-parent:hover {
+  background: rgba(45, 36, 30, 0.035) !important;
+  border-color: rgba(215, 204, 200, 0.72) !important;
+  border-left-color: rgba(215, 204, 200, 0.72) !important;
+  color: var(--rs72-ink) !important;
+}
+
+.nav-item.active,
+.sidebar-group.active > .nav-parent {
+  background: var(--rs72-green-soft) !important;
+  border-color: rgba(78, 101, 72, 0.28) !important;
+  border-left-color: var(--rs72-green) !important;
+  color: var(--rs72-green) !important;
+  font-weight: 900 !important;
+  box-shadow: none !important;
+}
+
+.nav-icon.material-symbols-rounded,
+.nav-icon,
+.nav-chevron.material-symbols-rounded,
+.nav-chevron {
+  color: currentColor !important;
+  opacity: .78 !important;
+}
+
+.sidebar-group.active > .nav-parent .nav-icon,
+.nav-item.active .nav-icon,
+.sidebar-group.active > .nav-parent .nav-chevron,
+.nav-item.active .nav-chevron {
+  color: var(--rs72-green) !important;
+  opacity: 1 !important;
+}
+
+.sidebar-submenu {
+  margin: 2px 0 8px !important;
+  padding: 0 2px 0 38px !important;
+  gap: 1px !important;
+  border-left: 1px solid rgba(78, 101, 72, 0.16) !important;
+}
+
+.sidebar-subitem {
+  min-height: 29px !important;
+  padding: 0 10px !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: rgba(45, 36, 30, 0.68) !important;
+  font-family: var(--rs72-font-body) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.018em !important;
+  box-shadow: none !important;
+}
+
+.sidebar-subitem:hover {
+  background: rgba(45, 36, 30, 0.035) !important;
+  color: var(--rs72-ink) !important;
+}
+
+.sidebar-subitem.active {
+  background: transparent !important;
+  color: var(--rs72-green) !important;
+  font-weight: 900 !important;
+  box-shadow: none !important;
+}
+
+.sidebar-subitem.active::before {
+  content: "" !important;
+  display: inline-block !important;
+  width: 5px !important;
+  height: 5px !important;
+  margin-right: 7px !important;
+  border-radius: 999px !important;
+  background: var(--rs72-green) !important;
+  vertical-align: middle !important;
+}
+
+/* 닫힌/열린 상태에서도 폰트가 깨지지 않게 */
+.sidebar-collapsed .nav-item,
+.sidebar-collapsed .nav-parent,
+.sidebar-collapsed .sidebar-subitem {
+  font-family: var(--rs72-font-body) !important;
+}
+
+/* 관리자 사이드바 로고와 메뉴도 같은 방향 */
+.admin-sidebar,
+.admin-nav button {
+  font-family: var(--rs72-font-body) !important;
+}
+
+.admin-nav button {
+  color: rgba(45, 36, 30, .78) !important;
+  font-weight: 800 !important;
+}
+
+.admin-nav button.active {
+  color: var(--rs72-green) !important;
+  background: var(--rs72-green-soft) !important;
+  border-color: rgba(78, 101, 72, .25) !important;
+}

@@ -1,0 +1,1719 @@
+/* v59 dashboard reference card layout — scoped to the main dashboard only */
+.restore-app .dashboard-reference-screen {
+  --dash-paper: #fffdf8;
+  --dash-paper-soft: #fffaf4;
+  --dash-bg: #f5f1e9;
+  --dash-border: #d8c9bc;
+  --dash-border-soft: #eaded2;
+  --dash-ink: #2b1613;
+  --dash-muted: #806f64;
+  --dash-brown: #79542e;
+  --dash-brown-dark: #5d4037;
+  --dash-green: #4e6548;
+  --dash-green-soft: #e7efe3;
+  max-width: 1160px;
+  margin: 0 auto;
+}
+
+.restore-app .dashboard-reference-screen .screen-title-row {
+  align-items: center;
+  margin-bottom: 22px;
+  gap: 16px;
+}
+
+.restore-app .dashboard-reference-screen .screen-title h1 {
+  margin: 0;
+  color: var(--dash-ink);
+  font-family: "Space Grotesk", "Noto Sans KR", system-ui, sans-serif;
+  font-size: 23px;
+  font-weight: 950;
+  letter-spacing: -0.045em;
+}
+
+.restore-app .dashboard-reference-screen .screen-title p {
+  margin-top: 6px;
+  color: var(--dash-muted);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.restore-app .dashboard-reference-screen .screen-help-button {
+  width: 23px;
+  height: 23px;
+  border-color: rgba(121, 84, 46, 0.22);
+  background: #fffaf4;
+  color: var(--dash-brown);
+  box-shadow: none;
+}
+
+.restore-app .stationery-dashboard-edit,
+.restore-app .dashboard-reference-screen .dashboard-customize-button {
+  min-height: 38px;
+  padding: 0 18px !important;
+  border: 2px solid var(--dash-brown) !important;
+  border-radius: 14px !important;
+  background: #fffdf8 !important;
+  color: var(--dash-brown) !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  box-shadow: 0 6px 0 rgba(121, 84, 46, 0.14), 0 12px 20px rgba(67, 48, 38, 0.06) !important;
+}
+
+.restore-app .stationery-dashboard-edit:hover,
+.restore-app .dashboard-reference-screen .dashboard-customize-button:hover {
+  transform: translateY(-1px);
+  background: #fffaf4 !important;
+  box-shadow: 0 7px 0 rgba(121, 84, 46, 0.16), 0 14px 24px rgba(67, 48, 38, 0.09) !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-customize-panel {
+  margin-bottom: 20px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+  margin-bottom: 24px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat,
+.restore-app .dashboard-reference-screen .dashboard-widget-card,
+.restore-app .dashboard-reference-screen .dashboard-customize-panel {
+  position: relative;
+  overflow: hidden;
+  background: var(--dash-paper) !important;
+  border: 1px solid var(--dash-border) !important;
+  border-radius: 4px !important;
+  box-shadow:
+    3px 4px 0 rgba(150, 176, 132, 0.18),
+    0 12px 26px rgba(67, 48, 38, 0.08) !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat::before,
+.restore-app .dashboard-reference-screen .dashboard-widget-card::before,
+.restore-app .dashboard-reference-screen .dashboard-customize-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(215, 204, 200, 0.30) 0 10px,
+    transparent 10px 22px
+  );
+  pointer-events: none;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat:hover,
+.restore-app .dashboard-reference-screen .dashboard-widget-card:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    4px 5px 0 rgba(150, 176, 132, 0.25),
+    0 16px 30px rgba(67, 48, 38, 0.12) !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat {
+  min-height: 102px;
+  padding: 22px 18px 18px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-copy {
+  min-width: 0;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat small {
+  display: block;
+  margin-bottom: 7px;
+  color: #9b8e86 !important;
+  font-size: 12px !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.02em !important;
+  text-transform: none !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat b {
+  display: block;
+  color: var(--dash-ink) !important;
+  font-family: "Space Grotesk", "Noto Sans KR", system-ui, sans-serif;
+  font-size: clamp(17px, 1.35vw, 22px) !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.045em !important;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat span:not(.dashboard-summary-icon) {
+  display: block;
+  margin-top: 5px;
+  color: #8a7d72 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-icon {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: var(--dash-green-soft);
+  color: var(--dash-green);
+  font-size: 23px;
+  font-weight: 900;
+  border: 1px solid rgba(78, 101, 72, 0.13);
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-icon.danger {
+  background: #faebe5;
+  color: #a65d50;
+  border-color: rgba(166, 93, 80, 0.16);
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-icon.none {
+  background: #f1e4d6;
+  color: var(--dash-brown);
+  border-color: rgba(121, 84, 46, 0.14);
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-grid {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr) !important;
+  gap: 18px !important;
+  align-items: stretch;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-grid.single-widget,
+.restore-app .dashboard-reference-screen .dashboard-widget-grid.odd-widgets {
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr) !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-grid.odd-widgets > .dashboard-widget-card:last-child {
+  grid-column: auto !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card {
+  min-height: 190px;
+  padding: 24px 20px 20px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card:nth-child(1),
+.restore-app .dashboard-reference-screen .dashboard-widget-card:nth-child(2) {
+  min-height: 265px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card:nth-child(1) {
+  display: flex;
+  flex-direction: column;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card:nth-child(1) .info-table {
+  margin-top: 12px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-weekly-action-card {
+  min-height: 265px;
+}
+
+.restore-app .dashboard-reference-screen .section-heading-row {
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed #d4c4b7;
+}
+
+.restore-app .dashboard-reference-screen .section-heading-row small {
+  color: #9b8e86 !important;
+  font-size: 12px;
+  font-weight: 950;
+  letter-spacing: -0.02em;
+}
+
+.restore-app .dashboard-reference-screen .section-heading-row h3,
+.restore-app .dashboard-reference-screen .dashboard-widget-card h3 {
+  margin: 6px 0 0;
+  color: var(--dash-ink) !important;
+  font-family: "Space Grotesk", "Noto Sans KR", system-ui, sans-serif;
+  font-size: 16px !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.035em !important;
+  line-height: 1.35;
+}
+
+.restore-app .dashboard-reference-screen .score-pill,
+.restore-app .dashboard-reference-screen .tag.green,
+.restore-app .dashboard-reference-screen .today-progress,
+.restore-app .dashboard-reference-screen .week-badge {
+  border: 1px solid rgba(78, 101, 72, 0.18) !important;
+  background: var(--dash-green-soft) !important;
+  color: var(--dash-green) !important;
+  border-radius: 999px !important;
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  white-space: nowrap;
+}
+
+.restore-app .dashboard-reference-screen .score-pill.muted {
+  background: #f1e4d6 !important;
+  color: var(--dash-brown) !important;
+}
+
+.restore-app .dashboard-reference-screen .info-table,
+.restore-app .dashboard-reference-screen .compact-comparison-list,
+.restore-app .dashboard-reference-screen .ranked-product-list,
+.restore-app .dashboard-reference-screen .visual-checklist-list {
+  gap: 10px;
+}
+
+.restore-app .dashboard-reference-screen .info-table > div,
+.restore-app .dashboard-reference-screen .compact-comparison-list > span,
+.restore-app .dashboard-reference-screen .ranked-product-list > span,
+.restore-app .dashboard-reference-screen .structured-checklist-item,
+.restore-app .dashboard-reference-screen .list-row {
+  border: 1px solid var(--dash-border-soft) !important;
+  background: var(--dash-paper-soft) !important;
+  border-radius: 16px !important;
+  padding: 12px 13px !important;
+  box-shadow: none !important;
+}
+
+.restore-app .dashboard-reference-screen .info-table span,
+.restore-app .dashboard-reference-screen .compact-comparison-list small,
+.restore-app .dashboard-reference-screen .ranked-product-list span,
+.restore-app .dashboard-reference-screen .structured-checklist-item span {
+  color: #8a7d72;
+  font-weight: 800;
+}
+
+.restore-app .dashboard-reference-screen .info-table b,
+.restore-app .dashboard-reference-screen .compact-comparison-list b,
+.restore-app .dashboard-reference-screen .ranked-product-list strong {
+  color: var(--dash-ink);
+  font-weight: 950;
+}
+
+.restore-app .dashboard-reference-screen .weekly-action-summary {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 12px 0;
+  border-top: 0;
+  border-bottom: 1px dashed #d4c4b7;
+}
+
+.restore-app .dashboard-reference-screen .weekly-action-summary small,
+.restore-app .dashboard-reference-screen .today-action-box small,
+.restore-app .dashboard-reference-screen .dashboard-routine-check-grid h4 {
+  color: var(--dash-green) !important;
+  font-size: 12px;
+  font-weight: 950;
+}
+
+.restore-app .dashboard-reference-screen .weekly-action-summary b {
+  color: var(--dash-ink);
+  font-size: 15px;
+  font-weight: 950;
+}
+
+.restore-app .dashboard-reference-screen .weekly-action-summary p,
+.restore-app .dashboard-reference-screen .today-action-box p,
+.restore-app .dashboard-reference-screen .dashboard-widget-card p,
+.restore-app .dashboard-reference-screen .muted {
+  color: #7d6d63 !important;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.restore-app .dashboard-reference-screen .today-action-box {
+  border: 1px solid var(--dash-border-soft) !important;
+  background: linear-gradient(180deg, #fffdf8, #fffaf4) !important;
+  border-radius: 18px !important;
+  padding: 12px 14px !important;
+  margin-top: 12px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-routine-check-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-routine-check-grid ol {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: #5e5149;
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1.6;
+}
+
+.restore-app .dashboard-reference-screen .structured-checklist-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.restore-app .dashboard-reference-screen .structured-checklist-item {
+  min-height: 42px;
+  align-items: center;
+}
+
+.restore-app .dashboard-reference-screen .structured-checklist-item input {
+  width: 18px;
+  height: 18px;
+  accent-color: #4e6548;
+}
+
+.restore-app .dashboard-reference-screen .checklist-day-label {
+  min-width: 42px;
+  color: var(--dash-green) !important;
+  font-weight: 950 !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card button.ghost,
+.restore-app .dashboard-reference-screen .dashboard-widget-card button.primary {
+  align-self: flex-start;
+  margin-top: 12px;
+  min-height: 38px;
+  border: 2px solid var(--dash-brown) !important;
+  border-radius: 11px !important;
+  background: #fffdf8 !important;
+  color: var(--dash-brown) !important;
+  font-weight: 950 !important;
+  box-shadow: 0 5px 0 rgba(121, 84, 46, 0.13) !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card button.primary {
+  background: var(--dash-brown) !important;
+  color: #fffaf4 !important;
+}
+
+.restore-app .dashboard-reference-screen .compact-dashboard-widget {
+  min-height: 190px;
+  align-items: flex-end;
+}
+
+.restore-app .dashboard-reference-screen .compact-dashboard-widget h3 {
+  margin: 7px 0;
+}
+
+@media (max-width: 1180px) {
+  .restore-app .dashboard-reference-screen .dashboard-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-widget-grid,
+  .restore-app .dashboard-reference-screen .dashboard-widget-grid.single-widget,
+  .restore-app .dashboard-reference-screen .dashboard-widget-grid.odd-widgets {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+@media (max-width: 720px) {
+  .restore-app .dashboard-reference-screen .screen-title-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-summary-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-routine-check-grid,
+  .restore-app .dashboard-reference-screen .weekly-action-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* v60 compact correction: v59 preview was too large for the actual dashboard canvas */
+.restore-app .dashboard-reference-screen .screen-title-row {
+  padding-top: 0 !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat {
+  max-height: 112px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card > * {
+  max-width: 100%;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-routine-check-grid {
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card button.ghost,
+.restore-app .dashboard-reference-screen .dashboard-widget-card button.primary {
+  padding: 0 14px !important;
+  font-size: 12px !important;
+}
+
+@media (min-width: 1181px) {
+  .restore-app .dashboard-reference-screen .dashboard-widget-card:nth-child(n + 3) {
+    min-height: 188px;
+  }
+}
+
+/* v60 final dashboard size tuning */
+.restore-app .dashboard-reference-screen .screen-title h1 {
+  font-size: 28px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat {
+  min-height: 96px !important;
+  padding: 20px 16px 16px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card {
+  min-height: 180px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-widget-card:nth-child(1),
+.restore-app .dashboard-reference-screen .dashboard-widget-card:nth-child(2),
+.restore-app .dashboard-reference-screen .dashboard-weekly-action-card {
+  min-height: 250px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-routine-check-grid {
+  gap: 12px !important;
+}
+
+/* v63 dashboard 2x2 correction: equal compact cards + detail popup */
+.restore-app .dashboard-reference-screen.dashboard-compact-cards-screen {
+  max-width: 1120px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-main-2x2-grid,
+.restore-app .dashboard-reference-screen .dashboard-widget-grid.dashboard-main-2x2-grid,
+.restore-app .dashboard-reference-screen .dashboard-widget-grid.dashboard-main-2x2-grid.single-widget,
+.restore-app .dashboard-reference-screen .dashboard-widget-grid.dashboard-main-2x2-grid.odd-widgets {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 18px !important;
+  align-items: stretch !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card:nth-child(1),
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card:nth-child(2) {
+  min-height: 220px !important;
+  height: 220px !important;
+  padding: 26px 20px 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-summary-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 13px;
+  background: #e8efe3;
+  color: #4e6548;
+  border: 1px solid rgba(78, 101, 72, 0.18);
+  font-size: 22px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-icon.brown,
+.restore-app .dashboard-reference-screen .dashboard-card-icon.sand {
+  background: #f1e4d6;
+  color: #79542e;
+  border-color: rgba(121, 84, 46, 0.16);
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  max-width: 132px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(78, 101, 72, 0.18);
+  background: #e8efe3;
+  color: #4e6548;
+  font-size: 12px;
+  font-weight: 950;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card.brown .dashboard-card-badge,
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card.sand .dashboard-card-badge {
+  background: #f7eadb;
+  color: #79542e;
+  border-color: rgba(121, 84, 46, 0.18);
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-summary-body {
+  min-width: 0;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-summary-body small {
+  display: block;
+  color: #9b8e86 !important;
+  font-size: 12px !important;
+  font-weight: 950 !important;
+  margin-bottom: 6px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-summary-body h3 {
+  margin: 0 !important;
+  color: #2b1613 !important;
+  font-size: 17px !important;
+  line-height: 1.38 !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.04em !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-summary-body p {
+  margin: 8px 0 0 !important;
+  color: #7d6d63 !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+  font-weight: 760 !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-detail-button {
+  margin-top: 0 !important;
+  align-self: flex-start;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-tracking-strip-card {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px;
+  align-items: center;
+  padding: 24px 22px 20px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-tracking-strip-card small {
+  color: #9b8e86;
+  font-size: 12px;
+  font-weight: 950;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-tracking-strip-card h3 {
+  margin: 7px 0 6px;
+  color: #2b1613;
+  font-size: 17px;
+  font-weight: 950;
+  line-height: 1.38;
+  letter-spacing: -0.04em;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-tracking-strip-card p {
+  margin: 0;
+  color: #7d6d63;
+  font-size: 12px;
+  font-weight: 760;
+  line-height: 1.55;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-tracking-strip-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.restore-app .dashboard-detail-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  background: rgba(43, 22, 19, 0.36);
+  backdrop-filter: blur(4px);
+}
+
+.restore-app .dashboard-detail-modal-card {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: min(82vh, 760px);
+  overflow: auto;
+  padding: 34px 34px 28px;
+  background: #fffdf8;
+  border: 1px solid #d8c9bc;
+  border-radius: 8px;
+  box-shadow: 4px 5px 0 rgba(150, 176, 132, 0.24), 0 24px 70px rgba(43, 22, 19, 0.22);
+}
+
+.restore-app .dashboard-detail-modal-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, rgba(215, 204, 200, 0.36) 0 10px, transparent 10px 22px);
+  pointer-events: none;
+}
+
+.restore-app .dashboard-detail-modal-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  align-items: flex-start;
+  padding-top: 6px;
+}
+
+.restore-app .dashboard-detail-modal-header small {
+  color: #9b8e86;
+  font-size: 12px;
+  font-weight: 950;
+}
+
+.restore-app .dashboard-detail-modal-header h2 {
+  margin: 7px 0 0;
+  color: #2b1613;
+  font-size: 24px;
+  font-weight: 950;
+  line-height: 1.35;
+  letter-spacing: -0.05em;
+}
+
+.restore-app .dashboard-detail-modal-close {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #d8c9bc;
+  border-radius: 13px;
+  background: #fffaf4;
+  color: #79542e;
+  cursor: pointer;
+}
+
+.restore-app .dashboard-detail-modal-description {
+  margin: 18px 0;
+  color: #6f5f55;
+  font-size: 14px;
+  font-weight: 760;
+  line-height: 1.75;
+}
+
+.restore-app .dashboard-detail-modal-card .info-table,
+.restore-app .dashboard-detail-modal-plan {
+  margin-top: 16px;
+}
+
+.restore-app .dashboard-detail-modal-two-column {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.restore-app .dashboard-detail-modal-two-column > div {
+  border: 1px solid #eaded2;
+  background: #fffaf4;
+  border-radius: 18px;
+  padding: 15px;
+}
+
+.restore-app .dashboard-detail-modal-two-column h4 {
+  margin: 0 0 10px;
+  color: #4e6548;
+  font-size: 13px;
+  font-weight: 950;
+}
+
+.restore-app .dashboard-detail-modal-two-column ol {
+  margin: 0;
+  padding-left: 20px;
+  color: #5e5149;
+  font-size: 13px;
+  font-weight: 760;
+  line-height: 1.65;
+}
+
+.restore-app .dashboard-detail-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+@media (max-width: 900px) {
+  .restore-app .dashboard-reference-screen .dashboard-main-2x2-grid,
+  .restore-app .dashboard-reference-screen .dashboard-widget-grid.dashboard-main-2x2-grid,
+  .restore-app .dashboard-reference-screen .dashboard-widget-grid.dashboard-main-2x2-grid.single-widget,
+  .restore-app .dashboard-reference-screen .dashboard-widget-grid.dashboard-main-2x2-grid.odd-widgets {
+    grid-template-columns: 1fr !important;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-tracking-strip-card,
+  .restore-app .dashboard-detail-modal-two-column {
+    grid-template-columns: 1fr;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-tracking-strip-actions {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+}
+
+/* v64 dashboard card header placement correction */
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card:nth-child(1),
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card:nth-child(2) {
+  min-height: 190px !important;
+  height: 190px !important;
+  padding: 22px 20px 16px !important;
+  gap: 10px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-summary-top {
+  display: grid !important;
+  grid-template-columns: minmax(150px, auto) minmax(0, 1fr) !important;
+  align-items: start !important;
+  justify-content: stretch !important;
+  gap: 14px !important;
+  width: 100% !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-label-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-label-group small {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  color: #8b7668 !important;
+  font-size: 12px !important;
+  line-height: 1.2 !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.02em !important;
+  white-space: nowrap;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-meta-group {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-meta-text {
+  min-width: 0;
+  max-width: 100%;
+  color: #7d6d63 !important;
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  font-weight: 800 !important;
+  text-align: right;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-badge {
+  flex: 0 0 auto;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-summary-body small,
+.restore-app .dashboard-reference-screen .dashboard-card-summary-body p {
+  display: none !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-summary-body {
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-summary-body h3 {
+  font-size: 18px !important;
+  line-height: 1.34 !important;
+  -webkit-line-clamp: 2;
+}
+
+@media (max-width: 1080px) {
+  .restore-app .dashboard-reference-screen .dashboard-card-summary-top {
+    grid-template-columns: 1fr !important;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-card-meta-group {
+    justify-content: space-between;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-card-meta-text {
+    text-align: left;
+  }
+}
+
+/* v65 dashboard edit + inline checklist correction */
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card:nth-child(1),
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card:nth-child(2) {
+  min-height: 205px !important;
+  height: 205px !important;
+  padding: 22px 20px 16px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-summary-body h3 {
+  font-size: 16px !important;
+  -webkit-line-clamp: 1 !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-inline-checklist {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-top: 10px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-checklist-item {
+  min-width: 0;
+  min-height: 33px;
+  display: grid;
+  grid-template-columns: 16px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  padding: 7px 8px;
+  border: 1px solid #eaded2;
+  border-radius: 12px;
+  background: #fffaf4;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-checklist-item:hover {
+  background: #f8f3ea;
+  border-color: #d8c9bc;
+  transform: translateY(-1px);
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-checklist-item input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #4e6548;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-checklist-item.is-done {
+  background: #edf3e8;
+  border-color: rgba(78, 101, 72, 0.24);
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-checklist-day {
+  color: #4e6548;
+  font-size: 11px;
+  font-weight: 950;
+  white-space: nowrap;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-checklist-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #5f5148;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-checklist-item.is-done .dashboard-card-checklist-text {
+  color: #697864;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-detail-button {
+  margin-top: 4px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-tracking-strip-card {
+  position: relative;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-tracking-strip-card::after {
+  content: "편집에서 표시 여부 선택";
+  position: absolute;
+  right: 20px;
+  bottom: 10px;
+  color: #9b8e86;
+  font-size: 10px;
+  font-weight: 900;
+  opacity: 0.72;
+}
+
+@media (max-width: 980px) {
+  .restore-app .dashboard-reference-screen .dashboard-card-inline-checklist {
+    grid-template-columns: 1fr;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-main-summary-card,
+  .restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card,
+  .restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card:nth-child(1),
+  .restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card:nth-child(2) {
+    height: auto !important;
+    min-height: 205px !important;
+  }
+}
+
+/* v66 dashboard span layout: long cards can use two columns instead of forcing every card into the same small box */
+.restore-app .dashboard-reference-screen .dashboard-main-2x2-grid,
+.restore-app .dashboard-reference-screen .dashboard-widget-grid.dashboard-main-2x2-grid,
+.restore-app .dashboard-reference-screen .dashboard-widget-grid.dashboard-main-2x2-grid.single-widget,
+.restore-app .dashboard-reference-screen .dashboard-widget-grid.dashboard-main-2x2-grid.odd-widgets {
+  grid-auto-flow: dense !important;
+  grid-auto-rows: auto !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card.dashboard-card-compact,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-compact,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-compact:nth-child(1),
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-compact:nth-child(2) {
+  grid-column: span 1 !important;
+  min-height: 196px !important;
+  height: 196px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card.dashboard-card-wide,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-wide,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-wide:nth-child(1),
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-wide:nth-child(2) {
+  grid-column: span 2 !important;
+  min-height: 210px !important;
+  height: auto !important;
+  padding: 22px 22px 18px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-wide .dashboard-card-summary-top {
+  grid-template-columns: minmax(180px, auto) minmax(0, 1fr) !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-wide .dashboard-card-meta-text {
+  max-width: 520px;
+  -webkit-line-clamp: 1;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-wide .dashboard-card-summary-body {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(360px, 1.08fr);
+  align-items: start;
+  gap: 18px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-wide.dashboard-card-tracking .dashboard-card-summary-body,
+.restore-app .dashboard-reference-screen .dashboard-card-wide:not(.dashboard-card-weeklyPlan) .dashboard-card-summary-body {
+  display: block;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-wide .dashboard-card-summary-body h3 {
+  font-size: 18px !important;
+  -webkit-line-clamp: 2 !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-wide .dashboard-card-inline-checklist {
+  margin-top: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-self: stretch;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-wide .dashboard-card-checklist-item {
+  min-height: 38px;
+  padding: 8px 10px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-wide.dashboard-card-tracking .dashboard-card-summary-body h3 {
+  max-width: 840px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-wide .dashboard-card-detail-button {
+  margin-top: 8px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-compact .dashboard-card-summary-body h3 {
+  -webkit-line-clamp: 2 !important;
+}
+
+@media (max-width: 900px) {
+  .restore-app .dashboard-reference-screen .dashboard-main-summary-card.dashboard-card-wide,
+  .restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-wide,
+  .restore-app .dashboard-reference-screen .dashboard-main-summary-card.dashboard-card-compact,
+  .restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-compact {
+    grid-column: span 1 !important;
+    height: auto !important;
+    min-height: 196px !important;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-card-wide .dashboard-card-summary-body {
+    display: block;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-card-wide .dashboard-card-inline-checklist {
+    margin-top: 12px;
+    grid-template-columns: 1fr;
+  }
+}
+
+/* v67 dashboard edit modal + weighted card slot selection */
+.restore-app .dashboard-customize-modal-backdrop {
+  z-index: 9200;
+}
+
+.restore-app .dashboard-customize-modal-card {
+  width: min(900px, 100%);
+  max-height: min(86vh, 820px);
+  padding: 34px 34px 28px !important;
+}
+
+.restore-app .dashboard-customize-modal-header h2 {
+  max-width: 620px;
+}
+
+.restore-app .dashboard-customize-modal-description {
+  margin-bottom: 14px !important;
+}
+
+.restore-app .dashboard-customize-slot-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.restore-app .dashboard-customize-slot-summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #eaded2;
+  border-radius: 999px;
+  background: #fffaf4;
+  color: #7d6d63;
+  font-size: 12px;
+  font-weight: 850;
+}
+
+.restore-app .dashboard-customize-slot-summary b {
+  color: #4e6548;
+  font-weight: 950;
+}
+
+.restore-app .dashboard-customize-modal-groups,
+.restore-app .dashboard-customize-groups.dashboard-customize-modal-groups {
+  display: grid !important;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr) !important;
+  gap: 14px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group {
+  border: 1px solid #d8c9bc !important;
+  border-radius: 18px !important;
+  background: #fffaf4 !important;
+  padding: 15px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head {
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head b {
+  color: #2b1613;
+  font-size: 14px;
+  font-weight: 950;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head small {
+  color: #806f64;
+  font-size: 11px;
+  font-weight: 760;
+  line-height: 1.45;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head > span {
+  background: #e8efe3;
+  border: 1px solid rgba(78, 101, 72, 0.18);
+  color: #4e6548;
+  font-size: 11px;
+  font-weight: 950;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label {
+  min-height: 44px;
+  padding: 10px 11px !important;
+  border: 1px solid #eaded2 !important;
+  border-radius: 14px !important;
+  background: #fffdf8 !important;
+  color: #5e5149 !important;
+  font-size: 12px !important;
+  font-weight: 850 !important;
+  box-shadow: 0 5px 0 rgba(121, 84, 46, 0.06);
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.selected {
+  border-color: rgba(78, 101, 72, 0.32) !important;
+  background: #edf3e8 !important;
+  color: #4e6548 !important;
+  box-shadow: 0 5px 0 rgba(78, 101, 72, 0.08);
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list input {
+  width: 16px;
+  height: 16px;
+  accent-color: #4e6548;
+}
+
+.restore-app .dashboard-main-slot-option-list label {
+  display: grid !important;
+  grid-template-columns: 16px minmax(0, 1fr) auto !important;
+  align-items: center;
+}
+
+.restore-app .dashboard-main-slot-option-list label em {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  min-width: 42px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(121, 84, 46, 0.16);
+  background: #f1e4d6;
+  color: #79542e;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 950;
+}
+
+.restore-app .dashboard-main-slot-option-list label.selected em {
+  border-color: rgba(78, 101, 72, 0.2);
+  background: #e8efe3;
+  color: #4e6548;
+}
+
+.restore-app .dashboard-main-slot-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.restore-app .dashboard-main-slot-guide {
+  margin: 12px 0 0;
+  padding: 10px 11px;
+  border: 1px dashed #d8c9bc;
+  border-radius: 14px;
+  background: #fffdf8;
+  color: #806f64;
+  font-size: 11px;
+  font-weight: 760;
+  line-height: 1.6;
+}
+
+.restore-app .dashboard-customize-modal-actions {
+  margin-top: 18px !important;
+}
+
+@media (max-width: 760px) {
+  .restore-app .dashboard-customize-modal-groups,
+  .restore-app .dashboard-customize-groups.dashboard-customize-modal-groups {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* v68 dashboard compact edit modal + cleaner white card surface */
+.restore-app .dashboard-reference-screen .dashboard-summary-stat,
+.restore-app .dashboard-reference-screen .dashboard-widget-card,
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card {
+  background: #fffefb !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-summary-stat,
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card.dashboard-card-compact,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-compact,
+.restore-app .dashboard-reference-screen .dashboard-main-summary-card.dashboard-card-wide,
+.restore-app .dashboard-reference-screen .dashboard-widget-card.dashboard-main-summary-card.dashboard-card-wide {
+  box-shadow: 3px 4px 0 rgba(150, 176, 132, 0.16), 0 10px 22px rgba(67, 48, 38, 0.07) !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-checklist-item,
+.restore-app .dashboard-reference-screen .today-action-box,
+.restore-app .dashboard-reference-screen .info-table > div,
+.restore-app .dashboard-reference-screen .compact-comparison-list > span,
+.restore-app .dashboard-reference-screen .ranked-product-list > span,
+.restore-app .dashboard-reference-screen .structured-checklist-item,
+.restore-app .dashboard-reference-screen .list-row {
+  background: #ffffff !important;
+}
+
+.restore-app .dashboard-customize-modal-card {
+  width: min(720px, calc(100vw - 48px)) !important;
+  max-height: min(84vh, 680px) !important;
+  padding: 24px 24px 20px !important;
+  border-radius: 18px !important;
+  background: #fffefb !important;
+}
+
+.restore-app .dashboard-customize-modal-header,
+.restore-app .dashboard-detail-modal-header.dashboard-customize-modal-header {
+  align-items: center !important;
+  padding-top: 2px !important;
+}
+
+.restore-app .dashboard-customize-modal-header h2,
+.restore-app .dashboard-detail-modal-header.dashboard-customize-modal-header h2 {
+  margin-top: 3px !important;
+  font-size: 18px !important;
+  line-height: 1.28 !important;
+  letter-spacing: -0.035em !important;
+}
+
+.restore-app .dashboard-customize-modal-header small,
+.restore-app .dashboard-detail-modal-header.dashboard-customize-modal-header small {
+  font-size: 11px !important;
+}
+
+.restore-app .dashboard-detail-modal-close.dashboard-modal-x {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 10px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  background: #fffdf8 !important;
+  color: #8b7668 !important;
+  font-family: "Noto Sans KR", system-ui, sans-serif !important;
+  font-size: 26px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+}
+
+.restore-app .dashboard-detail-modal-close.dashboard-modal-x:hover {
+  background: #f8f1e8 !important;
+  color: #5d4037 !important;
+  transform: translateY(-1px);
+}
+
+.restore-app .dashboard-customize-modal-description {
+  margin: 10px 0 10px !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+}
+
+.restore-app .dashboard-customize-slot-summary {
+  gap: 6px !important;
+  margin-bottom: 10px !important;
+}
+
+.restore-app .dashboard-customize-slot-summary span {
+  min-height: 28px !important;
+  padding: 0 10px !important;
+  font-size: 11px !important;
+  background: #ffffff !important;
+}
+
+.restore-app .dashboard-customize-modal-groups,
+.restore-app .dashboard-customize-groups.dashboard-customize-modal-groups {
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group {
+  padding: 12px !important;
+  border-radius: 14px !important;
+  background: #fffaf4 !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head {
+  margin-bottom: 8px !important;
+  align-items: center !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head b {
+  font-size: 13px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head small {
+  display: none !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head > span {
+  min-height: 24px !important;
+  padding: 0 8px !important;
+  border-radius: 999px !important;
+  font-size: 10px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list,
+.restore-app .dashboard-customize-modal-card .dashboard-main-slot-option-list {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label {
+  min-height: 34px !important;
+  padding: 7px 9px !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  box-shadow: none !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.selected {
+  background: #edf3e8 !important;
+  box-shadow: inset 0 0 0 1px rgba(78, 101, 72, 0.12) !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list input {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+.restore-app .dashboard-main-slot-option-list label {
+  grid-template-columns: 14px minmax(0, 1fr) auto !important;
+  gap: 7px !important;
+}
+
+.restore-app .dashboard-main-slot-option-list label em {
+  min-height: 21px !important;
+  min-width: 34px !important;
+  padding: 0 6px !important;
+  font-size: 10px !important;
+}
+
+.restore-app .dashboard-main-slot-guide {
+  margin-top: 8px !important;
+  padding: 8px 9px !important;
+  border-radius: 10px !important;
+  background: #ffffff !important;
+  font-size: 10px !important;
+  line-height: 1.45 !important;
+}
+
+.restore-app .dashboard-customize-modal-actions {
+  margin-top: 12px !important;
+  padding-top: 12px !important;
+  border-top: 1px solid #eaded2;
+}
+
+.restore-app .dashboard-customize-modal-actions .ghost,
+.restore-app .dashboard-customize-modal-actions .primary {
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 11px !important;
+  font-size: 12px !important;
+}
+
+@media (max-width: 720px) {
+  .restore-app .dashboard-customize-modal-card .dashboard-option-list,
+  .restore-app .dashboard-customize-modal-card .dashboard-main-slot-option-list {
+    grid-template-columns: 1fr !important;
+  }
+
+  .restore-app .dashboard-customize-modal-card {
+    width: calc(100vw - 28px) !important;
+    padding: 22px 18px 18px !important;
+  }
+}
+
+/* v69 dashboard edit modal: summary left / main right, no inner scroll on desktop */
+.restore-app .dashboard-customize-modal-card {
+  width: min(980px, calc(100vw - 64px)) !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 22px 24px 18px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-detail-modal-header,
+.restore-app .dashboard-customize-modal-card .dashboard-customize-modal-header {
+  margin-bottom: 8px !important;
+}
+
+.restore-app .dashboard-customize-modal-description {
+  margin: 8px 0 8px !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+
+.restore-app .dashboard-customize-slot-summary {
+  margin-bottom: 10px !important;
+}
+
+.restore-app .dashboard-customize-modal-groups,
+.restore-app .dashboard-customize-groups.dashboard-customize-modal-groups {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  gap: 12px !important;
+  align-items: start !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group {
+  min-width: 0 !important;
+  padding: 12px !important;
+  border-radius: 14px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head {
+  margin-bottom: 8px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list,
+.restore-app .dashboard-customize-modal-card .dashboard-main-slot-option-list {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label {
+  min-height: 32px !important;
+  padding: 6px 8px !important;
+  border-radius: 9px !important;
+  font-size: 10.5px !important;
+  line-height: 1.15 !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list input {
+  width: 13px !important;
+  height: 13px !important;
+  flex: 0 0 13px !important;
+}
+
+.restore-app .dashboard-main-slot-option-list label {
+  grid-template-columns: 13px minmax(0, 1fr) auto !important;
+  gap: 6px !important;
+}
+
+.restore-app .dashboard-main-slot-option-list label em {
+  min-height: 20px !important;
+  min-width: 32px !important;
+  padding: 0 5px !important;
+  font-size: 9.5px !important;
+}
+
+.restore-app .dashboard-main-slot-guide {
+  margin-top: 7px !important;
+  padding: 7px 8px !important;
+  font-size: 9.5px !important;
+  line-height: 1.4 !important;
+}
+
+.restore-app .dashboard-customize-modal-actions {
+  margin-top: 10px !important;
+  padding-top: 10px !important;
+}
+
+.restore-app .dashboard-customize-modal-actions .ghost,
+.restore-app .dashboard-customize-modal-actions .primary {
+  min-height: 34px !important;
+  padding: 0 13px !important;
+  border-radius: 10px !important;
+}
+
+@media (max-width: 900px) {
+  .restore-app .dashboard-customize-modal-card {
+    width: calc(100vw - 28px) !important;
+    max-height: min(86vh, 680px) !important;
+    overflow: auto !important;
+  }
+
+  .restore-app .dashboard-customize-modal-groups,
+  .restore-app .dashboard-customize-groups.dashboard-customize-modal-groups {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* v70 dashboard edit modal consistency + locked summary choices */
+.restore-app .dashboard-customize-modal-card {
+  width: min(920px, calc(100vw - 40px)) !important;
+  padding: 22px 24px 18px !important;
+  border: 1px solid #d8c9bc !important;
+  box-shadow: 0 24px 70px rgba(45, 32, 24, 0.22), 3px 4px 0 rgba(150, 176, 132, 0.14) !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-customize-modal-header h2 {
+  color: #2b1613 !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-customize-slot-summary span,
+.restore-app .dashboard-customize-modal-card .dashboard-option-group,
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label,
+.restore-app .dashboard-customize-modal-card .dashboard-main-slot-guide {
+  box-sizing: border-box !important;
+}
+
+.restore-app .dashboard-customize-modal-groups,
+.restore-app .dashboard-customize-groups.dashboard-customize-modal-groups {
+  grid-template-columns: minmax(0, 0.98fr) minmax(0, 1.02fr) !important;
+  gap: 12px !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group {
+  background: #fffaf4 !important;
+  border-color: #d8c9bc !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-group-head > span {
+  min-width: 44px !important;
+  justify-content: center !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label {
+  background: #fffefb !important;
+  border-color: #eaded2 !important;
+  color: #5e5149 !important;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s ease !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label:not(.disabled):hover {
+  border-color: #cdb8a8 !important;
+  background: #fffaf4 !important;
+  transform: translateY(-1px) !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.selected {
+  border-color: rgba(78, 101, 72, 0.30) !important;
+  background: #edf3e8 !important;
+  color: #4e6548 !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.disabled,
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.locked {
+  background: #f6f1ea !important;
+  border-color: #eaded2 !important;
+  color: #b3a59a !important;
+  opacity: 0.58 !important;
+  cursor: not-allowed !important;
+  transform: none !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.disabled span,
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.locked span,
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.disabled em {
+  color: #b3a59a !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.disabled input,
+.restore-app .dashboard-customize-modal-card .dashboard-option-list label.locked input {
+  cursor: not-allowed !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-option-list input:disabled {
+  accent-color: #b3a59a !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-main-slot-option-list label em {
+  background: #f3e7d8 !important;
+  border-color: rgba(121, 84, 46, 0.16) !important;
+  color: #79542e !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-main-slot-option-list label.selected em {
+  background: #e8efe3 !important;
+  border-color: rgba(78, 101, 72, 0.22) !important;
+  color: #4e6548 !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-main-slot-option-list label.disabled em {
+  background: #f2eee8 !important;
+  border-color: #eaded2 !important;
+  color: #b3a59a !important;
+}
+
+.restore-app .dashboard-customize-modal-card .dashboard-main-slot-guide {
+  color: #7d6d63 !important;
+  background: #fffefb !important;
+}
+
+.restore-app .dashboard-customize-modal-actions {
+  justify-content: flex-end !important;
+}
+
+.restore-app .dashboard-customize-modal-actions .ghost {
+  background: #fffefb !important;
+}
+
+.restore-app .dashboard-customize-modal-actions .primary {
+  background: #79542e !important;
+  color: #fffaf4 !important;
+  border-color: #79542e !important;
+}
+
+@media (max-width: 980px) {
+  .restore-app .dashboard-customize-modal-card {
+    width: calc(100vw - 28px) !important;
+    max-height: min(88vh, 720px) !important;
+    overflow: auto !important;
+  }
+
+  .restore-app .dashboard-customize-modal-groups,
+  .restore-app .dashboard-customize-groups.dashboard-customize-modal-groups {
+    grid-template-columns: 1fr !important;
+  }
+}

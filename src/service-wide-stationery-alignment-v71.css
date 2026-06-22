@@ -1,0 +1,650 @@
+/* v71: 개인정보 수정/대시보드 기준으로 서비스 전반 카드·폼·표·모달 톤 통일
+   - 배치는 건드리지 않고 색상, 카드 질감, 내부 박스, 버튼, 입력창만 보정한다.
+   - import 순서상 마지막에 두어 화면별 CSS 위에서 최종 질감을 맞춘다. */
+:root {
+  --rs71-bg: #f5f1e9;
+  --rs71-paper: #fffdf8;
+  --rs71-paper-strong: #fffefb;
+  --rs71-paper-soft: #fbf6ef;
+  --rs71-border: #d8c9bc;
+  --rs71-border-soft: #eaded2;
+  --rs71-ink: #2b1613;
+  --rs71-brown: #79542e;
+  --rs71-brown-dark: #5d4037;
+  --rs71-muted: #806f64;
+  --rs71-green: #4e6548;
+  --rs71-green-soft: #edf3e8;
+  --rs71-offset: #eef1dd;
+  --rs71-danger: #b84d5b;
+  --rs71-warning: #a0651f;
+  --rs71-shadow: 0 14px 32px rgba(43, 22, 19, .075), 3px 4px 0 rgba(150, 176, 132, .16);
+  --rs71-shadow-soft: 0 8px 20px rgba(43, 22, 19, .055), 2px 3px 0 rgba(150, 176, 132, .12);
+}
+
+html,
+body,
+#root {
+  background: var(--rs71-bg) !important;
+}
+
+body,
+button,
+input,
+select,
+textarea {
+  font-family: "Noto Sans KR", "Space Grotesk", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif !important;
+  letter-spacing: -0.025em;
+}
+
+/* 페이지 제목 영역: 개인정보/대시보드처럼 담백하게 */
+:where(
+  .restore-app .screen-title-row,
+  .community-page .community-page-title,
+  .support-page .support-hero,
+  .public-board-page .public-board-heading,
+  .admin-app .admin-page-title,
+  .landing-page .section-heading
+) {
+  color: var(--rs71-ink) !important;
+}
+
+:where(
+  .restore-app .screen-title h1,
+  .restore-app .screen-title-heading h1,
+  .community-page h1,
+  .support-page h1,
+  .public-board-page h1,
+  .admin-app .admin-page-title h1,
+  .landing-page h1,
+  .landing-page h2
+) {
+  color: var(--rs71-ink) !important;
+  font-family: "Space Grotesk", "Noto Sans KR", sans-serif !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.052em !important;
+}
+
+:where(
+  .restore-app .screen-title p,
+  .community-page p,
+  .support-page p,
+  .public-board-page p,
+  .admin-app .admin-page-title p,
+  .landing-page p
+) {
+  color: var(--rs71-muted) !important;
+  font-weight: 650;
+}
+
+/* 메인 카드: 개인정보 수정 카드의 문구류 카드 질감 통일 */
+:where(
+  .restore-app .card,
+  .restore-app .dashboard-summary-stat,
+  .restore-app .dashboard-widget-card,
+  .restore-app .dashboard-detail-modal-card,
+  .restore-app .dashboard-customize-modal-card,
+  .restore-app .score-card,
+  .restore-app .metric,
+  .restore-app .mini-stat,
+  .restore-app .step-card,
+  .restore-app .accordion,
+  .restore-app .plan-stepper,
+  .restore-app .business-card,
+  .restore-app .subscription-plan-card,
+  .restore-app .route-block-card,
+  .restore-app .integration-card,
+  .restore-app .trade-card,
+  .restore-app .market-summary-card,
+  .restore-app .market-insight-card,
+  .restore-app .quick-link-card,
+  .restore-app .history-card,
+  .restore-app .ledger-stat-card,
+  .restore-app .ledger-detail-stat,
+  .restore-app .plan-result-summary-card,
+  .restore-app .plan-result-table-card,
+  .restore-app .plan-result-chart-card,
+  .restore-app .plan-result-side-card,
+  .restore-app .plan-result-timeline-card,
+  .restore-app .plan-result-interpretation-card,
+  .landing-page .feature-card,
+  .landing-page .workflow-card,
+  .landing-page .preview-window,
+  .landing-page .public-preview-card,
+  .landing-page .notice-preview-card,
+  .landing-page .benefit-card,
+  .landing-page .trust-card,
+  .support-page .support-card,
+  .support-page .support-panel,
+  .support-page .faq-card,
+  .support-page .guide-center-card,
+  .support-page .support-embedded-board,
+  .public-board-page article,
+  .public-board-page .public-board-card,
+  .community-page .community-post-card,
+  .community-page .community-trade-card,
+  .community-page .trade-community-card,
+  .community-page .cooperation-section,
+  .community-page .application-list article,
+  .community-page .messenger-layout,
+  .community-page .messenger-room-list,
+  .community-page .messenger-panel,
+  .community-page .benefit-community-grid article,
+  .community-page .community-modal,
+  .auth-page .auth-card,
+  .admin-app .admin-kpi,
+  .admin-app .admin-panel,
+  .admin-app .admin-toolbar,
+  .admin-app .admin-modal,
+  .admin-app .prompt-list-panel,
+  .admin-app .prompt-detail-panel,
+  .admin-app .prompt-flow-panel,
+  .admin-app .prompt-release-panel,
+  .admin-app .prompt-link-panel,
+  .admin-app .prompt-test-panel
+) {
+  position: relative !important;
+  overflow: hidden !important;
+  background: var(--rs71-paper) !important;
+  border: 1px solid var(--rs71-border) !important;
+  border-radius: 6px !important;
+  box-shadow: var(--rs71-shadow) !important;
+  color: var(--rs71-ink) !important;
+}
+
+:where(
+  .restore-app .card,
+  .restore-app .dashboard-summary-stat,
+  .restore-app .dashboard-widget-card,
+  .restore-app .score-card,
+  .restore-app .accordion,
+  .restore-app .business-card,
+  .restore-app .subscription-plan-card,
+  .restore-app .route-block-card,
+  .restore-app .plan-result-summary-card,
+  .restore-app .plan-result-table-card,
+  .restore-app .plan-result-chart-card,
+  .restore-app .plan-result-side-card,
+  .restore-app .plan-result-timeline-card,
+  .restore-app .plan-result-interpretation-card,
+  .landing-page .feature-card,
+  .landing-page .workflow-card,
+  .landing-page .public-preview-card,
+  .landing-page .notice-preview-card,
+  .landing-page .benefit-card,
+  .landing-page .trust-card,
+  .support-page .support-card,
+  .support-page .guide-center-card,
+  .public-board-page article,
+  .community-page .community-post-card,
+  .community-page .community-trade-card,
+  .community-page .trade-community-card,
+  .admin-app .admin-panel,
+  .admin-app .admin-kpi,
+  .auth-page .auth-card
+)::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 0 auto 0 !important;
+  height: 13px !important;
+  background: repeating-linear-gradient(
+    to right,
+    rgba(216, 201, 188, .82) 0,
+    rgba(216, 201, 188, .82) 10px,
+    transparent 10px,
+    transparent 20px
+  ) !important;
+  opacity: .38 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+}
+
+:where(
+  .restore-app .card,
+  .restore-app .dashboard-summary-stat,
+  .restore-app .dashboard-widget-card,
+  .restore-app .score-card,
+  .restore-app .accordion,
+  .restore-app .business-card,
+  .restore-app .subscription-plan-card,
+  .restore-app .route-block-card,
+  .landing-page .feature-card,
+  .landing-page .workflow-card,
+  .landing-page .public-preview-card,
+  .landing-page .notice-preview-card,
+  .landing-page .benefit-card,
+  .landing-page .trust-card,
+  .support-page .support-card,
+  .public-board-page article,
+  .community-page .community-post-card,
+  .community-page .community-trade-card,
+  .community-page .trade-community-card,
+  .admin-app .admin-panel,
+  .admin-app .admin-kpi,
+  .auth-page .auth-card
+) > * {
+  position: relative;
+  z-index: 1;
+}
+
+:where(
+  .restore-app .card:hover,
+  .restore-app .dashboard-summary-stat:hover,
+  .restore-app .dashboard-widget-card:hover,
+  .restore-app .business-card:hover,
+  .restore-app .subscription-plan-card:hover,
+  .restore-app .trade-card:hover,
+  .landing-page .feature-card:hover,
+  .landing-page .workflow-card:hover,
+  .landing-page .public-preview-card:hover,
+  .landing-page .notice-preview-card:hover,
+  .support-page .support-card:hover,
+  .public-board-page article:hover,
+  .community-page .community-post-card:hover,
+  .community-page .community-trade-card:hover,
+  .admin-app .admin-panel:hover
+) {
+  border-color: #c9b4a4 !important;
+  box-shadow: 0 16px 34px rgba(43, 22, 19, .09), 4px 5px 0 rgba(150, 176, 132, .18) !important;
+  transform: translateY(-1px) !important;
+}
+
+/* 카드 안쪽 정보 박스는 대시보드처럼 흰색으로 */
+:where(
+  .restore-app .info-table > div,
+  .restore-app .data-row,
+  .restore-app .policy-notice,
+  .restore-app .analysis-alert,
+  .restore-app .check-row,
+  .restore-app .recurring-box,
+  .restore-app .form-grid label,
+  .restore-app .ledger-detail-stat,
+  .restore-app .dashboard-check-item,
+  .restore-app .dashboard-modal-detail-list > div,
+  .restore-app .dashboard-modal-check-item,
+  .restore-app .dashboard-option-list label,
+  .restore-app .dashboard-main-slot-guide,
+  .restore-app .timeline-item,
+  .restore-app .tracking-flow-plan-card,
+  .restore-app .plan-result-metric,
+  .restore-app .monthly-value-card,
+  .restore-app .selected-plan-value,
+  .landing-page .preview-kpis div,
+  .landing-page .preview-panels article,
+  .support-page .inquiry-detail,
+  .support-page .guide-center-detail li,
+  .community-page .message-bubble,
+  .community-page .messenger-room-card,
+  .admin-app .prompt-body-box > div,
+  .admin-app .prompt-meta-grid,
+  .admin-app .prompt-release-box p,
+  .admin-app .prompt-flow-chain > div
+) {
+  background: var(--rs71-paper-strong) !important;
+  border: 1px solid var(--rs71-border-soft) !important;
+  border-radius: 14px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .74) !important;
+}
+
+/* 제목/숫자 강약 */
+:where(
+  .restore-app .card h2,
+  .restore-app .card h3,
+  .restore-app .dashboard-widget-card h3,
+  .restore-app .dashboard-summary-stat strong,
+  .restore-app .metric strong,
+  .restore-app .mini-stat b,
+  .restore-app .score-card strong,
+  .restore-app .section-heading-row h3,
+  .landing-page .feature-card h3,
+  .landing-page .workflow-card h3,
+  .landing-page .public-preview-card h3,
+  .support-page .support-card h2,
+  .community-page article h3,
+  .admin-app .admin-kpi strong,
+  .admin-app .admin-panel h3,
+  .auth-card h1
+) {
+  color: var(--rs71-ink) !important;
+  font-family: "Space Grotesk", "Noto Sans KR", sans-serif !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.04em !important;
+}
+
+:where(
+  .restore-app small,
+  .restore-app .muted,
+  .restore-app .card p,
+  .restore-app .info-table span,
+  .restore-app .dashboard-widget-card p,
+  .landing-page .feature-card p,
+  .landing-page .workflow-card p,
+  .support-page small,
+  .support-page p,
+  .community-page small,
+  .community-page p,
+  .admin-app small,
+  .admin-app .admin-panel p,
+  .auth-card p
+) {
+  color: var(--rs71-muted) !important;
+}
+
+/* 표/목록: 카드 안 흰색, 브라운 라인, hover 통일 */
+:where(
+  .restore-app .table,
+  .restore-app .responsive-data-table,
+  .restore-app .simple-admin-table,
+  .admin-app .prompt-table-list,
+  .admin-app .prompt-link-table,
+  .community-page .community-list,
+  .support-page .notice-list,
+  .support-page .support-faq-list details
+) {
+  background: var(--rs71-paper) !important;
+  border: 1px solid var(--rs71-border) !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+  box-shadow: var(--rs71-shadow-soft) !important;
+}
+
+:where(
+  .restore-app .tr.th,
+  .restore-app .responsive-data-table thead,
+  .admin-app .prompt-table-head,
+  .admin-app .prompt-link-table > div:first-child
+) {
+  background: #f1e7dc !important;
+  color: var(--rs71-brown-dark) !important;
+  font-weight: 950 !important;
+}
+
+:where(
+  .restore-app .tr,
+  .restore-app .responsive-data-table tbody tr,
+  .restore-app .simple-admin-row,
+  .admin-app .prompt-table-list > button,
+  .admin-app .prompt-link-table > div,
+  .support-page .notice-list > button,
+  .community-page .community-list > button
+) {
+  background: var(--rs71-paper-strong) !important;
+  border-color: var(--rs71-border-soft) !important;
+  color: var(--rs71-ink) !important;
+}
+
+:where(
+  .restore-app .tr:hover,
+  .restore-app .responsive-data-table tbody tr:hover,
+  .restore-app .simple-admin-row:hover,
+  .admin-app .prompt-table-list > button:hover,
+  .support-page .notice-list > button:hover,
+  .community-page .community-list > button:hover
+) {
+  background: #fbf2e8 !important;
+}
+
+/* 버튼: 개인정보 수정의 브라운 문구류 버튼으로 */
+:where(
+  .restore-app button,
+  .landing-page button,
+  .support-page button,
+  .public-board-page button,
+  .community-page button,
+  .auth-page button,
+  .admin-app button
+) {
+  font-weight: 900 !important;
+  letter-spacing: -0.03em !important;
+}
+
+:where(
+  .restore-app button.primary,
+  .restore-app .primary,
+  .landing-page .landing-primary,
+  .support-page .support-primary,
+  .public-board-page .public-board-primary,
+  .community-page .community-primary,
+  .auth-page .auth-primary,
+  .admin-app .admin-primary,
+  .admin-app .admin-panel button.primary
+) {
+  background: var(--rs71-brown-dark) !important;
+  border: 1px solid var(--rs71-brown-dark) !important;
+  color: #fffdf8 !important;
+  box-shadow: 0 8px 18px rgba(93, 64, 55, .18) !important;
+}
+
+:where(
+  .restore-app button.primary:hover,
+  .restore-app .primary:hover,
+  .landing-page .landing-primary:hover,
+  .support-page .support-primary:hover,
+  .public-board-page .public-board-primary:hover,
+  .community-page .community-primary:hover,
+  .auth-page .auth-primary:hover,
+  .admin-app .admin-primary:hover
+) {
+  background: #3a1c18 !important;
+  border-color: #3a1c18 !important;
+  transform: translateY(-1px) !important;
+}
+
+:where(
+  .restore-app button.ghost,
+  .restore-app .ghost,
+  .restore-app .small,
+  .landing-page .landing-ghost,
+  .support-page .support-modal-confirm,
+  .public-header .public-action,
+  .public-header .public-community-shortcut,
+  .community-page .community-return-button,
+  .community-page .community-icon-button,
+  .admin-app .prompt-heading-actions button,
+  .admin-app .prompt-detail-actions button,
+  .admin-app .prompt-release-actions button,
+  .admin-app .prompt-filter-chips button,
+  .admin-app .admin-toolbar button:not(.primary)
+) {
+  background: var(--rs71-paper-strong) !important;
+  border: 1px solid var(--rs71-border) !important;
+  color: var(--rs71-brown-dark) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 0 rgba(121, 84, 46, .10) !important;
+}
+
+:where(
+  .restore-app button.ghost:hover,
+  .restore-app .ghost:hover,
+  .landing-page .landing-ghost:hover,
+  .public-header .public-action:hover,
+  .public-header .public-community-shortcut:hover,
+  .community-page .community-return-button:hover,
+  .community-page .community-icon-button:hover,
+  .admin-app .prompt-heading-actions button:hover,
+  .admin-app .prompt-detail-actions button:hover,
+  .admin-app .prompt-release-actions button:hover,
+  .admin-app .prompt-filter-chips button:hover
+) {
+  background: #f2e6da !important;
+  border-color: #c9b4a4 !important;
+  transform: translateY(-1px) !important;
+}
+
+/* 폼: 개인정보 수정 입력창 톤 */
+:where(
+  .restore-app input,
+  .restore-app select,
+  .restore-app textarea,
+  .landing-page input,
+  .landing-page select,
+  .landing-page textarea,
+  .support-page input,
+  .support-page select,
+  .support-page textarea,
+  .public-board-page input,
+  .public-board-page select,
+  .public-board-page textarea,
+  .community-page input,
+  .community-page select,
+  .community-page textarea,
+  .auth-page input,
+  .auth-page select,
+  .auth-page textarea,
+  .admin-app input,
+  .admin-app select,
+  .admin-app textarea
+) {
+  background: var(--rs71-paper-strong) !important;
+  border: 1px solid #ded2c6 !important;
+  border-radius: 12px !important;
+  color: var(--rs71-ink) !important;
+  font-weight: 750 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .72) !important;
+}
+
+:where(
+  .restore-app input:focus,
+  .restore-app select:focus,
+  .restore-app textarea:focus,
+  .landing-page input:focus,
+  .landing-page select:focus,
+  .landing-page textarea:focus,
+  .support-page input:focus,
+  .support-page select:focus,
+  .support-page textarea:focus,
+  .public-board-page input:focus,
+  .public-board-page select:focus,
+  .public-board-page textarea:focus,
+  .community-page input:focus,
+  .community-page select:focus,
+  .community-page textarea:focus,
+  .auth-page input:focus,
+  .auth-page select:focus,
+  .auth-page textarea:focus,
+  .admin-app input:focus,
+  .admin-app select:focus,
+  .admin-app textarea:focus
+) {
+  outline: none !important;
+  border-color: var(--rs71-brown) !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 4px rgba(121, 84, 46, .10), inset 0 1px 0 rgba(255, 255, 255, .8) !important;
+}
+
+:where(.restore-app .label, .support-page label, .auth-page label, .admin-app label) {
+  color: #67564b !important;
+  font-weight: 900 !important;
+}
+
+/* 칩/배지/상태값 */
+:where(
+  .restore-app .chip,
+  .restore-app .tag,
+  .restore-app .badge,
+  .restore-app .status-badge,
+  .restore-app .score-pill,
+  .restore-app .summary-badge,
+  .restore-app .today-progress,
+  .restore-app .week-badge,
+  .landing-page .hero-label,
+  .support-page .inquiry-status,
+  .community-page .community-context-pill,
+  .admin-app .prompt-status-badge,
+  .admin-app .prompt-type-badge
+) {
+  border-radius: 999px !important;
+  border: 1px solid rgba(78, 101, 72, .20) !important;
+  background: var(--rs71-green-soft) !important;
+  color: var(--rs71-green) !important;
+  font-weight: 950 !important;
+}
+
+:where(.restore-app .chip.active, .restore-app .tag.green, .admin-app .prompt-filter-chips button.active) {
+  background: var(--rs71-green-soft) !important;
+  border-color: rgba(78, 101, 72, .30) !important;
+  color: var(--rs71-green) !important;
+}
+
+/* 모달: 개인정보 수신동의 팝업/대시보드 편집 팝업 톤으로 */
+:where(
+  .restore-app .modal-card,
+  .restore-app .dashboard-detail-modal-card,
+  .restore-app .dashboard-customize-modal-card,
+  .support-page .support-modal,
+  .community-page .community-modal,
+  .admin-app .admin-modal,
+  .auth-page .auth-card
+) {
+  background: var(--rs71-paper) !important;
+  border: 1px solid var(--rs71-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 28px 80px rgba(43, 22, 19, .24), 4px 5px 0 rgba(150, 176, 132, .15) !important;
+}
+
+:where(
+  .restore-app .modal-backdrop,
+  .restore-app .dashboard-modal-backdrop,
+  .support-page .support-modal-backdrop,
+  .community-page .community-modal-backdrop,
+  .admin-app .admin-modal-backdrop
+) {
+  background: rgba(43, 22, 19, .30) !important;
+  backdrop-filter: blur(4px) !important;
+}
+
+/* 공개/커뮤니티/관리자 헤더도 같은 표면감 */
+:where(.public-header, .landing-header, .community-header, .admin-header) {
+  background: rgba(255, 253, 248, .96) !important;
+  border-bottom: 1px solid var(--rs71-border) !important;
+  box-shadow: 0 10px 28px rgba(43, 22, 19, .055) !important;
+  color: var(--rs71-ink) !important;
+}
+
+:where(.public-logo, .landing-logo, .community-logo, .admin-brand, .header-logo-text) {
+  color: var(--rs71-brown-dark) !important;
+  font-family: "Space Grotesk", "Noto Sans KR", sans-serif !important;
+  font-weight: 950 !important;
+  letter-spacing: -0.055em !important;
+}
+
+/* 지나치게 보라/파랑이 튀는 관리자/공개 요소를 브라운·그린으로 정리 */
+:where(
+  .admin-app .admin-primary,
+  .admin-app .prompt-list-panel .admin-primary,
+  .admin-app .prompt-heading-actions .admin-primary,
+  .admin-app .prompt-release-actions .admin-primary,
+  .admin-app .prompt-test-box .admin-primary
+) {
+  background: var(--rs71-brown-dark) !important;
+  border-color: var(--rs71-brown-dark) !important;
+  color: #fffdf8 !important;
+}
+
+:where(
+  .admin-app .prompt-flow-chain > div.active,
+  .admin-app .prompt-filter-chips button.active,
+  .landing-notice-list button span,
+  .public-preview-card > span,
+  .support-page .guide-menu button.active,
+  .community-page .active
+) {
+  border-color: rgba(78, 101, 72, .32) !important;
+  background: var(--rs71-green-soft) !important;
+  color: var(--rs71-green) !important;
+}
+
+/* 스크롤 없는 컴팩트함을 유지하되 모바일에서는 안전하게 */
+@media (max-width: 760px) {
+  :where(
+    .restore-app .card,
+    .restore-app .dashboard-widget-card,
+    .restore-app .dashboard-summary-stat,
+    .landing-page .feature-card,
+    .support-page .support-card,
+    .public-board-page article,
+    .community-page .community-post-card,
+    .admin-app .admin-panel
+  ) {
+    box-shadow: 0 8px 20px rgba(43, 22, 19, .06) !important;
+  }
+}

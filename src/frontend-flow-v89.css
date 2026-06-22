@@ -1,0 +1,148 @@
+/* v89 - 커뮤니티 내가 작성한 글 상세/수정 팝업 안정화 */
+
+.community-page .owned-list-v89 {
+  position: static !important;
+  isolation: auto !important;
+}
+
+.community-page .owned-list-v89 article {
+  overflow: visible !important;
+}
+
+.owned-edit-overlay-v89 {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999 !important;
+  width: 100vw !important;
+  min-height: 100vh !important;
+  display: grid !important;
+  place-items: center !important;
+  padding: 24px !important;
+  background: rgba(43, 22, 19, 0.36) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  pointer-events: auto !important;
+}
+
+.owned-edit-dialog-v89 {
+  width: min(640px, calc(100vw - 48px)) !important;
+  max-height: calc(100vh - 80px) !important;
+  overflow: auto !important;
+  display: grid !important;
+  gap: 16px !important;
+  padding: 24px !important;
+  border: 1px solid rgba(215, 198, 182, 0.95) !important;
+  border-radius: 24px !important;
+  background: #fffdf8 !important;
+  color: #2b1613 !important;
+  box-shadow: 0 26px 70px rgba(43, 22, 19, 0.22) !important;
+  pointer-events: auto !important;
+}
+
+.owned-edit-dialog-v89 .write-panel-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+}
+
+.owned-edit-dialog-v89 .write-panel-head small {
+  display: block !important;
+  margin-bottom: 6px !important;
+  color: rgba(78, 101, 72, 0.82) !important;
+  font-weight: 950 !important;
+}
+
+.owned-edit-dialog-v89 .write-panel-head h3 {
+  margin: 0 !important;
+  color: #2b1613 !important;
+  letter-spacing: -0.045em !important;
+}
+
+.owned-edit-dialog-v89 .write-panel-head p {
+  margin: 8px 0 0 !important;
+  color: rgba(43, 22, 19, 0.55) !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+
+.owned-edit-dialog-v89 .write-panel-head button {
+  flex: 0 0 auto !important;
+  border: 1px solid rgba(215, 198, 182, 0.95) !important;
+  border-radius: 12px !important;
+  background: #fffdfa !important;
+  color: rgba(43, 22, 19, 0.72) !important;
+  font-weight: 900 !important;
+  padding: 9px 12px !important;
+  cursor: pointer !important;
+}
+
+.owned-edit-dialog-v89 label {
+  display: grid !important;
+  gap: 8px !important;
+  color: rgba(43, 22, 19, 0.68) !important;
+  font-size: 13px !important;
+  font-weight: 900 !important;
+}
+
+.owned-edit-dialog-v89 input,
+.owned-edit-dialog-v89 textarea,
+.owned-edit-dialog-v89 select {
+  width: 100% !important;
+  border: 1px solid rgba(215, 198, 182, 0.95) !important;
+  border-radius: 14px !important;
+  background: #fffdfa !important;
+  color: #2b1613 !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  outline: none !important;
+}
+
+.owned-edit-dialog-v89 input,
+.owned-edit-dialog-v89 select {
+  min-height: 46px !important;
+  padding: 0 14px !important;
+}
+
+.owned-edit-dialog-v89 textarea {
+  min-height: 160px !important;
+  padding: 14px !important;
+  resize: vertical !important;
+}
+
+.owned-edit-dialog-v89 .community-modal-actions {
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+.owned-edit-dialog-v89 .community-modal-actions button {
+  min-height: 42px !important;
+  border: 1px solid #d7c6b6 !important;
+  border-radius: 12px !important;
+  background: #fffdfa !important;
+  color: #5d4037 !important;
+  padding: 0 14px !important;
+  font-weight: 900 !important;
+  cursor: pointer !important;
+}
+
+.owned-edit-dialog-v89 .community-modal-actions .primary {
+  background: #79542e !important;
+  border-color: #79542e !important;
+  color: #fff !important;
+}
+
+@media (max-width: 720px) {
+  .owned-edit-overlay-v89 {
+    padding: 16px !important;
+    align-items: start !important;
+  }
+
+  .owned-edit-dialog-v89 {
+    width: 100% !important;
+    max-height: calc(100vh - 32px) !important;
+    padding: 20px !important;
+  }
+}
