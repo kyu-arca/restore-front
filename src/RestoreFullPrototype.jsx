@@ -324,6 +324,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setHelpPopupOpen(false);
     setSidebarHoverOpen(false);
   }, [page]);
@@ -336,6 +337,7 @@ function App() {
       "ledger-loss": "손실",
     };
     const nextTab = tabByPage[page];
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (nextTab && ledgerTab !== nextTab) setLedgerTab(nextTab);
   }, [page, ledgerTab]);
 

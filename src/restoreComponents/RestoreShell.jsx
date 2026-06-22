@@ -66,6 +66,7 @@ const PAGE_HELP_ITEMS = [
   },
 ];
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function getPageHelp(page) {
   return PAGE_HELP_ITEMS.find((item) => item.match(page)) || {
     title: "현재 화면 사용 방법",

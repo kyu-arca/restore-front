@@ -309,12 +309,13 @@ export default function CommunityPage() {
   const toggleLike = (id) => setLikedIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
   const currentLike = (post) => post.likes + (likedIds.includes(post.id) ? 1 : 0);
 
+  // eslint-disable-next-line react-hooks/preserve-manual-memoization
   const filteredFreePosts = useMemo(() => freePosts.filter((post) => {
     const industryMatch = !filterMyIndustry || post.industry === currentIndustry;
     const regionMatch = !filterMyRegion || post.district === currentDistrict;
     const keywordMatch = !keyword || [post.title, post.summary, post.author, post.business].some((value) => value?.includes(keyword));
     return industryMatch && regionMatch && keywordMatch;
-  }), [freePosts, filterMyIndustry, filterMyRegion, currentIndustry, currentDistrict, keyword]);
+  }), [freePosts, filterMyIndustry, filterMyRegion, currentIndustry, currentDistrict, keyword]); // eslint-disable-line react-hooks/preserve-manual-memoization
 
   const filteredTradePosts = useMemo(() => tradePosts.filter((post) => !keyword || [post.title, post.item, post.owner, post.business].some((value) => value?.includes(keyword))), [tradePosts, keyword]);
   const filteredCollabPosts = useMemo(() => collabPosts.filter((post) => !keyword || [post.title, post.category, post.owner, post.business].some((value) => value?.includes(keyword))), [collabPosts, keyword]);

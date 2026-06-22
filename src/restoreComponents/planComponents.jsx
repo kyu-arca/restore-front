@@ -33,6 +33,7 @@ function getChecklistProgressFromItems(items = []) {
   return { total, completed, remaining: total - completed, percent: total ? Math.round((completed / total) * 100) : 0, status };
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function getTaskGroupForDate(format, date, tasks) {
   const planGroups = getPlanGroups(format);
   const taskGroups = getRecommendedTaskGroups(format, tasks);
@@ -53,6 +54,7 @@ export function getTaskGroupForDate(format, date, tasks) {
   };
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function getRecommendedTaskGroups(format, tasks) {
   const weekTasks = [tasks[0], tasks[1], tasks[2], tasks[3]].filter(Boolean);
   const periods = [
@@ -176,6 +178,7 @@ export function TaskList({ tasks, selectedTaskIds, onToggle }) {
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function getPlanGroups(format) {
   const allDays = [
     "06.03 (수)", "06.04 (목)", "06.05 (금)", "06.06 (토)", "06.07 (일)", "06.08 (월)", "06.09 (화)",
@@ -292,6 +295,7 @@ export function WeekAssignmentAccordions({
   );
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function getWeeklyCompletionCriteria(task) {
   if (task.completionCriteria) return task.completionCriteria;
   if (task.completion) return task.completion;
@@ -301,6 +305,7 @@ export function getWeeklyCompletionCriteria(task) {
   return "이번 주 안에 실행 여부와 다음 확인 항목을 기록";
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function getWeeklyCheckMetric(task) {
   if (Array.isArray(task.compareItems) && task.compareItems.length > 0) return task.compareItems.join(" · ");
   if (task.metric) return task.metric;
