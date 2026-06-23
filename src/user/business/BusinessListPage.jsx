@@ -5,6 +5,7 @@ export default function BusinessListScreen({ ctx }) {
     businesses = [],
     selectedBusinessId,
     selectBusiness,
+    requestConfirm,
     setBusinesses,
     go,
     showMessage,
@@ -14,11 +15,17 @@ export default function BusinessListScreen({ ctx }) {
 
   const removeBusiness = (item) => {
     if (businesses.length <= 1) return;
-    if (!window.confirm(`${item.name} 사업장을 삭제하시겠습니까?`)) return;
-    const nextBusinesses = businesses.filter((biz) => biz.id !== item.id);
-    setBusinesses(nextBusinesses);
-    if (selectedBusinessId === item.id) selectBusiness(nextBusinesses[0]?.id);
-    showMessage("사업장이 삭제되었습니다.");
+    requestConfirm({
+      title: "사업장 삭제",
+      message: `${item.name} 사업장을 삭제하시겠습니까?`,
+      confirmLabel: "삭제",
+      onConfirm: () => {
+        const nextBusinesses = businesses.filter((biz) => biz.id !== item.id);
+        setBusinesses(nextBusinesses);
+        if (selectedBusinessId === item.id) selectBusiness(nextBusinesses[0]?.id);
+        showMessage("사업장이 삭제되었습니다.");
+      },
+    });
   };
 
   return (

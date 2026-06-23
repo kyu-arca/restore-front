@@ -94,14 +94,13 @@ export default function LedgerMainScreen({ ctx }) {
     ledgerViewMode,
     page,
     periodLedgerTransactions,
+    requestConfirm,
     setLedgerMode,
     setLedgerPeriod,
     setSelectedLedgerId,
     setWasteHistory,
     setWasteModal,
-    setWasteReasonModalOpen,
     showMessage,
-    wasteReasons,
   } = ctx;
 
 
@@ -201,16 +200,6 @@ export default function LedgerMainScreen({ ctx }) {
               </div>
             </section>
 
-            {ledgerTab === "손실" && (
-              <section className="card management-inline-manager">
-                <div className="section-heading-row">
-                  <div><h3>손실 사유 관리</h3><p className="muted">손실 입력 시 사용할 사유를 추가하고 관리합니다.</p></div>
-                  <button className="ghost" onClick={() => setWasteReasonModalOpen(true)}>손실 사유 추가</button>
-                </div>
-                <div className="chip-row">{wasteReasons.map((reason) => <span className="chip active" key={reason}>{reason}</span>)}</div>
-              </section>
-            )}
-
             <section className="dashboard-kpis">
               <MiniStat label="조회 매출" value={`${ledgerPeriodTotals.sales.toLocaleString()}원`} />
               <MiniStat label="조회 지출" value={`${ledgerPeriodTotals.expense.toLocaleString()}원`} />
@@ -233,7 +222,7 @@ export default function LedgerMainScreen({ ctx }) {
                 <div className="data-row ledger-transaction-row data-head"><span>날짜</span><span>구분</span><span>항목</span><span>금액</span><span>메모</span><span>입력 방식</span><span></span></div>
                 {filteredLedgerTransactions.length === 0 ? <div className="empty-management-state">선택한 기간에 조회되는 장부 내역이 없습니다.</div> : filteredLedgerTransactions.map((item) => (
                   <div className="data-row ledger-transaction-row" key={item.id}>
-                    <span>{item.date}</span><span><b className={`ledger-type ${item.type === "매출" ? "sales" : item.type === "손실" ? "loss" : "expense"}`}>{item.type}</b></span><span>{item.category}</span><span className={item.type === "매출" ? "positive-text" : "negative-text"}>{item.type === "매출" ? "+" : "-"}{item.amount.toLocaleString()}원</span><span>{item.memo}</span><span className={`source-tag ${item.source?.includes("파일") ? "pos" : "manual"}`}>{item.source}</span><span className="ledger-row-actions">{item.type === "손실" ? <><button className="ghost small" onClick={() => setWasteModal({ open: true, mode: "edit", wasteId: item.entryId })}>수정</button><button className="danger" onClick={() => { if (window.confirm("선택한 손실 내역을 삭제하시겠습니까?")) setWasteHistory((prev) => prev.filter((waste) => waste.id !== item.entryId)); }}>삭제</button></> : <button className="ghost small" onClick={() => { setSelectedLedgerId(item.entryId); go("ledger-detail"); }}>상세</button>}</span>
+                    <span>{item.date}</span><span><b className={`ledger-type ${item.type === "매출" ? "sales" : item.type === "손실" ? "loss" : "expense"}`}>{item.type}</b></span><span>{item.category}</span><span className={item.type === "매출" ? "positive-text" : "negative-text"}>{item.type === "매출" ? "+" : "-"}{item.amount.toLocaleString()}원</span><span>{item.memo}</span><span className={`source-tag ${item.source?.includes("파일") ? "pos" : "manual"}`}>{item.source}</span><span className="ledger-row-actions">{item.type === "손실" ? <><button className="ghost small" onClick={() => setWasteModal({ open: true, mode: "edit", wasteId: item.entryId })}>수정</button><button className="danger" onClick={() => requestConfirm({ title: "손실 내역 삭제", message: "선택한 손실 내역을 삭제하시겠습니까?", confirmLabel: "삭제", onConfirm: () => setWasteHistory((prev) => prev.filter((waste) => waste.id !== item.entryId)) })}>삭제</button></> : <button className="ghost small" onClick={() => { setSelectedLedgerId(item.entryId); go("ledger-detail"); }}>상세</button>}</span>
                   </div>
                 ))}
               </div>

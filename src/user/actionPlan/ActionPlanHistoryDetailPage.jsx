@@ -15,7 +15,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
   return (
     <>
         {page === "plan-history-detail" && (
-          <Screen title="계획 이력 상세" subtitle="저장 당시의 계획 조건과 실행 결과를 읽기 전용으로 확인합니다.">
+          <Screen title="계획 이력 상세" subtitle="저장 당시의 계획 조건과 실행 결과를 읽기 전용으로 확인합니다." className="plan-history-detail-screen">
             <section className="result-hero plan-history-hero">
               <div className="card grow">
                 <div className="section-heading-row"><div><span className="tag green">{selectedPlanHistory.status}</span><h2>{selectedPlanHistory.title}</h2></div><span className="plan-format-badge">{selectedPlanHistory.format}</span></div>
@@ -79,7 +79,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
             <FooterActions>
               <button className="ghost" onClick={() => go("plan-history")}>계획 이력 목록으로</button>
               <button className="ghost" onClick={() => { setSelectedHistoryDiagnosis(diagnosisHistory[0]); go("diagnosis-result"); }}>연결된 진단 보기</button>
-              {selectedPlanHistory.status === "진행 중" && <button className="primary" onClick={() => go("plan-detail")}>현재 계획 관리</button>}
+              {selectedPlanHistory.status === "진행 중" && <button className="primary" onClick={() => go("plan-detail")}>확정된 실행 조회</button>}
             </FooterActions>
           </Screen>
         )}

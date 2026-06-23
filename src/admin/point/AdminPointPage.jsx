@@ -1,3 +1,4 @@
+import { useMemo, useState } from "react";
 import {
   monthlyPointUsage,
   pointRows,
@@ -5,6 +6,14 @@ import {
 } from "./adminPointMockData";
 
 export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
+  const [pointQuery, setPointQuery] = useState("");
+  const [pointType, setPointType] = useState("전체");
+  const filteredPointRows = useMemo(() => pointRows.filter((item) => {
+    const matchesType = pointType === "전체" || item.type === pointType;
+    const text = `${item.member} ${item.type} ${item.feature} ${item.reason}`;
+    return matchesType && (!pointQuery.trim() || text.includes(pointQuery.trim()));
+  }), [pointQuery, pointType]);
+
   if (page !== "points") return null;
 
   return (
@@ -42,10 +51,20 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
         </Panel>
       </div>
 
-      <Panel title="사용자 포인트 내역">
+      <Panel title={`사용자 포인트 전체 내역 ${filteredPointRows.length}건`}>
+        <div className="admin-point-filter">
+          <input value={pointQuery} onChange={(event) => setPointQuery(event.target.value)} placeholder="사용자명, 기능, 사유 검색" />
+          <select value={pointType} onChange={(event) => setPointType(event.target.value)}>
+            <option>전체</option>
+            <option>충전</option>
+            <option>사용</option>
+            <option>환불</option>
+            <option>관리자 조정</option>
+          </select>
+        </div>
         <DataTable
-          headers={["일시", "사용자명", "구분", "포인트 수량", "사용 기능", "차감 사유", "잔여 포인트"]}
-          rows={pointRows.map((item) => [
+          headers={["일시", "사용자명", "구분", "포인트 수량", "사용 기능", "차감/처리 사유", "잔여 포인트"]}
+          rows={filteredPointRows.map((item) => [
             item.at,
             item.member,
             item.type,
@@ -63,8 +82,8 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
 function PageTitle() {
   return (
     <div className="admin-page-title">
-      <h1>포인트 관리</h1>
-      <p>사용자별 포인트 충전/사용 내역과 AI 진단 사용 횟수를 확인합니다.</p>
+      <h1>사용자 포인트 전체 내역</h1>
+      <p>사용자별 충전, 사용, 환불, 관리자 조정 내역을 전체적으로 확인합니다.</p>
     </div>
   );
 }

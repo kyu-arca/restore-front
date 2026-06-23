@@ -1,4 +1,4 @@
-import { businessListSeed } from "../business/businessMockData";
+﻿import { businessListSeed } from "../business/businessMockData";
 import { actionPlanMockByBusinessId, recommendedTasksSeed, planResultById } from "../actionPlan/actionPlanMockData";
 import { aiDiagnosisMockByBusinessId } from "../aiDiagnosis/aiDiagnosisMockData";
 import { dashboardMockByBusinessId, dashboardWeeklyTasks } from "../dashboard/dashboardMockData";
@@ -67,7 +67,7 @@ export function getOwnerWorkspaceDataset(businessId = "BIZ-001") {
       format: "4주 실행 체크리스트형",
       periodStart: "2026-06-03",
       periodEnd: "2026-06-30",
-      direction: "비용 및 폐기 확인형",
+      direction: "비용 및 손실 확인형",
     },
     planOverview: actionPlan.planOverview,
     recommendedTasks: actionPlan.recommendedTasks || recommendedTasksSeed,

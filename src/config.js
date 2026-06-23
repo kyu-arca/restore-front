@@ -48,7 +48,14 @@ export const ownerMenuConfig = [
     ],
   },
   { key: "product-list", label: "상품 관리" },
-  { key: "market", label: "상권 분석" },
+  {
+    key: "marketGroup",
+    label: "상권 분석",
+    children: [
+      { key: "market", label: "상권 분석" },
+      { key: "market-history", label: "상권분석 이력 조회" },
+    ],
+  },
   { key: "point", label: "포인트 관리" },
   { key: "account-profile", label: "마이페이지" },
 ];

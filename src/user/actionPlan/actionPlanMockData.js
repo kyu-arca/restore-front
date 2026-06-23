@@ -1,4 +1,4 @@
-export const recommendedTasksSeed = [
+﻿export const recommendedTasksSeed = [
   {
     "id": "TASK-W1",
     "category": "채널 정산 확인",
@@ -13,11 +13,11 @@ export const recommendedTasksSeed = [
     "id": "TASK-W2",
     "category": "손실 항목 확인",
     "title": "손실 출처 분리 및 세부 내역 분류",
-    "description": "폐기 손실액, 환불·보상 손실액, 분실·파손 손실액과 메뉴별 폐기수량의 발생일, 수량, 처리 상태를 분류합니다.",
+    "description": "운영 손실액, 환불·보상 손실액, 분실·파손 손실액과 메뉴별 손실수량의 발생일, 수량, 처리 상태를 분류합니다.",
     "priority": "높음",
     "expected": "손실 항목 점검표",
     "completion": "확인된 손실 항목과 미확인 여부가 메뉴 및 채널별로 매칭되어 정리되면 완료입니다.",
-    "metric": "폐기수량 · 발생일 · 손실액 · 처리 상태 · 미확인 여부"
+    "metric": "손실수량 · 발생일 · 손실액 · 처리 상태 · 미확인 여부"
   },
   {
     "id": "TASK-W3",
@@ -37,7 +37,7 @@ export const recommendedTasksSeed = [
     "priority": "중간",
     "expected": "월간 지출 정리표",
     "completion": "월간 지출 흐름 표 작성이 완료되고 미확인 항목 리스트가 명확하게 정리되면 완료입니다.",
-    "metric": "채널별 정산 지표 · 메뉴별 폐기 지표 · 손실 지표 · 취소환불 지표"
+    "metric": "채널별 정산 지표 · 메뉴별 손실 지표 · 손실 지표 · 취소환불 지표"
   }
 ];
 
@@ -47,7 +47,7 @@ export const planHistory = [
     "title": "월간 확인 계획",
     "createdAt": "2026.06.02",
     "period": "2026.06.03 ~ 2026.06.30",
-    "direction": "비용 및 폐기 확인형",
+    "direction": "비용 및 손실 확인형",
     "format": "4주 실행 체크리스트형",
     "status": "진행 중",
     "progress": 58
@@ -88,7 +88,7 @@ export const planResultById = {
   "current": {
     "title": "4주 성과 추적",
     "status": "일부 개선",
-    "summary": "실행 기간 동안 폐기 손실과 환불·보상 손실은 줄었지만, 매출 변화가 실행 계획만의 영향인지는 추가 확인이 필요합니다.",
+    "summary": "실행 기간 동안 운영 손실과 환불·보상 손실은 줄었지만, 매출 변화가 실행 계획만의 영향인지는 추가 확인이 필요합니다.",
     "period": "2026.06.03 ~ 2026.06.30",
     "baselinePeriod": "2026.03.01 ~ 2026.05.31",
     "metrics": [
@@ -117,12 +117,12 @@ export const planResultById = {
         "note": "객단가 변화는 크지 않아 단정하기 어렵습니다."
       },
       {
-        "label": "폐기 손실액",
+        "label": "운영 손실액",
         "before": "252,800원",
         "after": "184,200원",
         "change": "-68,600원",
         "tone": "good",
-        "note": "폐기 수량 기록과 발주 기준 점검 이후 손실액이 감소했습니다."
+        "note": "손실 수량 기록과 발주 기준 점검 이후 손실액이 감소했습니다."
       },
       {
         "label": "환불·보상 손실액",
@@ -149,9 +149,9 @@ export const planResultById = {
         "result": "확인 기준 개선"
       },
       {
-        "title": "폐기 손실 상위 품목",
-        "before": "크로플 폐기수량 44개가 확인되었습니다.",
-        "after": "크로플 폐기수량이 28개로 감소했습니다.",
+        "title": "운영 손실 상위 품목",
+        "before": "크로플 손실수량 44개가 확인되었습니다.",
+        "after": "크로플 손실수량이 28개로 감소했습니다.",
         "result": "개선 확인"
       },
       {
@@ -162,7 +162,7 @@ export const planResultById = {
       }
     ],
     "nextActions": [
-      "다음 달에도 폐기 손실액과 상위 폐기 품목을 같은 기준으로 확인합니다.",
+      "다음 달에도 운영 손실액과 상위 손실 품목을 같은 기준으로 확인합니다.",
       "매출 증감이 실행 계획 영향인지 확인하려면 요일·채널별 비교를 한 달 더 이어갑니다.",
       "정산 화면과 장부 지출이 다른 항목은 지출 카테고리를 세분화합니다."
     ]
@@ -170,7 +170,7 @@ export const planResultById = {
   "PLAN-002": {
     "title": "원가율 관리 실행 결과",
     "status": "개선 확인",
-    "summary": "원가율 관리 실행 이후 폐기 손실액과 저마진 품목 비중이 함께 감소했습니다.",
+    "summary": "원가율 관리 실행 이후 운영 손실액과 저마진 품목 비중이 함께 감소했습니다.",
     "period": "2026.05.05 ~ 2026.06.01",
     "baselinePeriod": "2026.04.01 ~ 2026.05.04",
     "metrics": [
@@ -183,12 +183,12 @@ export const planResultById = {
         "note": "발주 기준 조정 이후 원재료비 비중이 낮아졌습니다."
       },
       {
-        "label": "폐기 손실액",
+        "label": "운영 손실액",
         "before": "246,000원",
         "after": "172,000원",
         "change": "-74,000원",
         "tone": "good",
-        "note": "재고 회전 기준을 다시 잡은 뒤 폐기 손실이 줄었습니다."
+        "note": "재고 회전 기준을 다시 잡은 뒤 운영 손실이 줄었습니다."
       },
       {
         "label": "평균 마진율",
@@ -304,8 +304,8 @@ export const planResultById = {
     "checks": [
       {
         "title": "손실 사유 분리",
-        "before": "폐기와 파손이 함께 기록되었습니다.",
-        "after": "폐기, 파손, 환불·보상으로 나눠 기록했습니다.",
+        "before": "손실과 파손이 함께 기록되었습니다.",
+        "after": "손실, 파손, 환불·보상으로 나눠 기록했습니다.",
         "result": "확인 기준 개선"
       },
       {
@@ -854,9 +854,9 @@ export const actionPlanMockByBusinessId = {
         },
         {
           "month": "5월",
-          "planTitle": "폐기 기록 기준 정리",
-          "sourceAnalysis": "폐기수량 확인",
-          "metricName": "사유 미확인 폐기건수",
+          "planTitle": "손실 기록 기준 정리",
+          "sourceAnalysis": "손실수량 확인",
+          "metricName": "사유 미확인 손실건수",
           "before": "18건",
           "after": "9건",
           "current": "7건",
@@ -880,7 +880,7 @@ export const actionPlanMockByBusinessId = {
             }
           ],
           "status": "유지 흐름",
-          "interpretation": "기록 기준이 유지되는 흐름이 확인되지만 실제 폐기 감소의 원인은 추가 확인이 필요합니다."
+          "interpretation": "기록 기준이 유지되는 흐름이 확인되지만 실제 손실 감소의 원인은 추가 확인이 필요합니다."
         }
       ],
       "timeline": [
@@ -896,7 +896,7 @@ export const actionPlanMockByBusinessId = {
         },
         {
           "month": "5월",
-          "title": "폐기 기록 기준 정리",
+          "title": "손실 기록 기준 정리",
           "note": "손실 항목 점검"
         }
       ],
@@ -1510,12 +1510,12 @@ export const actionPlanMockByBusinessId = {
       "closedDays": [
         "월"
       ],
-      "direction": "폐기/손실 기록 기준 통일",
+      "direction": "운영 손실 기록 기준 통일",
       "mainGoal": "손실 사유와 처리 상태를 같은 기준으로 기록해 비교 가능한 데이터를 만듭니다."
     },
     "planOverview": {
       "title": "화분A·센터피스 손실 기록 실행 계획",
-      "goal": "폐기·손실 사유와 처리 상태를 같은 기준으로 입력해 비교 가능한 데이터를 만듭니다."
+      "goal": "운영 손실 사유와 처리 상태를 같은 기준으로 입력해 비교 가능한 데이터를 만듭니다."
     },
     "recommendedTasks": [
       {
@@ -1525,7 +1525,7 @@ export const actionPlanMockByBusinessId = {
         "period": "1주차",
         "category": "기록 방식",
         "title": "화분A 손실 기록 방식 일원화",
-        "description": "화분A 폐기 발생 시 사유 구분과 처리 상태를 같은 기준으로 입력합니다.",
+        "description": "화분A 손실 발생 시 사유 구분과 처리 상태를 같은 기준으로 입력합니다.",
         "priority": "높음",
         "expected": "통일된 화분A 손실 기록 양식",
         "completion": "화분A의 미확인 사유 항목 입력이 완료되면 완료입니다.",
@@ -1536,7 +1536,7 @@ export const actionPlanMockByBusinessId = {
         ],
         "weekGoal": "화분A 손실 기록 방식 일원화을 이번 주 기준으로 실행하고 기록합니다.",
         "weeklyGoal": "화분A 손실 기록 방식 일원화을 이번 주 기준으로 실행하고 기록합니다.",
-        "coreAction": "화분A 폐기 발생 시 사유 구분과 처리 상태를 같은 기준으로 입력합니다.",
+        "coreAction": "화분A 손실 발생 시 사유 구분과 처리 상태를 같은 기준으로 입력합니다.",
         "todayAction": "화분A 손실 기록 방식 일원화 상태와 관련 지표가 기록되고 있는지 확인합니다.",
         "dailyRoutines": [
           {
@@ -1603,7 +1603,7 @@ export const actionPlanMockByBusinessId = {
         "period": "2주차",
         "category": "기록 확장",
         "title": "센터피스까지 동일 양식 적용",
-        "description": "센터피스 폐기 및 손실 데이터도 화분A와 동일 양식으로 기록합니다.",
+        "description": "센터피스 운영 손실 데이터도 화분A와 동일 양식으로 기록합니다.",
         "priority": "높음",
         "expected": "화분A 및 센터피스 통합 기록부",
         "completion": "두 상품의 처리 상태 체크 기준이 일치하면 완료입니다.",
@@ -1614,7 +1614,7 @@ export const actionPlanMockByBusinessId = {
         ],
         "weekGoal": "센터피스까지 동일 양식 적용을 이번 주 기준으로 실행하고 기록합니다.",
         "weeklyGoal": "센터피스까지 동일 양식 적용을 이번 주 기준으로 실행하고 기록합니다.",
-        "coreAction": "센터피스 폐기 및 손실 데이터도 화분A와 동일 양식으로 기록합니다.",
+        "coreAction": "센터피스 운영 손실 데이터도 화분A와 동일 양식으로 기록합니다.",
         "todayAction": "센터피스까지 동일 양식 적용 상태와 관련 지표가 기록되고 있는지 확인합니다.",
         "dailyRoutines": [
           {
@@ -1764,11 +1764,11 @@ export const actionPlanMockByBusinessId = {
         "expected": "시스템 비교용 실행 이력 데이터",
         "completion": "변경 항목 체크 및 이력 확정이 완료되면 완료입니다.",
         "completionCriteria": "변경 항목 체크 및 이력 확정이 완료되면 완료입니다.",
-        "metric": "판매수량 · 입고수량 · 폐기수량 · 손실수량",
+        "metric": "판매수량 · 입고수량 · 손실수량 · 손실수량",
         "compareItems": [
           "판매수량",
           "입고수량",
-          "폐기수량",
+          "손실수량",
           "손실수량"
         ],
         "weekGoal": "실행 이력 최종 확정을 이번 주 기준으로 실행하고 기록합니다.",
@@ -1840,7 +1840,7 @@ export const actionPlanMockByBusinessId = {
         "title": "화분A·센터피스 손실 기록 실행 계획",
         "createdAt": "2026.07.01",
         "period": "2026.07.01 ~ 2026.07.28",
-        "direction": "폐기/손실 기록 기준 통일",
+        "direction": "운영 손실 기록 기준 통일",
         "format": "4주 실행 체크리스트형",
         "status": "진행 중",
         "progress": 50
@@ -1896,7 +1896,7 @@ export const actionPlanMockByBusinessId = {
       "checks": [
         {
           "title": "화분A 사유 기록",
-          "before": "폐기 사유가 미확인으로 남아 있었습니다.",
+          "before": "손실 사유가 미확인으로 남아 있었습니다.",
           "after": "사유 구분 입력을 시작했습니다.",
           "result": "확인 기준 개선"
         },
@@ -1942,7 +1942,7 @@ export const actionPlanMockByBusinessId = {
           "month": "3월",
           "planTitle": "화분A 손실 기록 방식 통일",
           "sourceAnalysis": "1차 AI 진단: 사유 미확인 손실 확인",
-          "appliedAction": "화분A 폐기 사유와 처리 상태 기준 통일",
+          "appliedAction": "화분A 손실 사유와 처리 상태 기준 통일",
           "metricName": "사유 미확인 손실건수",
           "before": "56건",
           "after": "28건",
@@ -2003,8 +2003,8 @@ export const actionPlanMockByBusinessId = {
         {
           "month": "5월",
           "planTitle": "손실 지표 월별 비교",
-          "sourceAnalysis": "판매수량·입고수량·폐기수량 대조",
-          "appliedAction": "판매/입고/폐기/손실 수량을 월별 표로 정리",
+          "sourceAnalysis": "판매수량·입고수량·손실수량 대조",
+          "appliedAction": "판매/입고/운영 손실 수량을 월별 표로 정리",
           "metricName": "비교 가능 상품수",
           "before": "2개",
           "after": "4개",
@@ -2046,12 +2046,12 @@ export const actionPlanMockByBusinessId = {
         {
           "month": "5월",
           "title": "손실 지표 월별 비교",
-          "note": "판매·입고·폐기수량 대조"
+          "note": "판매·입고·손실수량 대조"
         }
       ],
       "nextActions": [
         "4주차까지 기록 기준을 유지합니다.",
-        "실행 완료 후 판매수량 대비 폐기·손실수량을 다시 비교합니다."
+        "실행 완료 후 판매수량 대비 손실수량을 다시 비교합니다."
       ],
       "trackingInterpretation": "관련 지표가 실행 이후에도 일부 유지되는 흐름이 확인됩니다. 다만 여러 실행 계획이 함께 진행되었기 때문에 특정 계획의 단독 효과로 단정하지 않습니다."
     }

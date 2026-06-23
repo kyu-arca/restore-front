@@ -52,7 +52,7 @@ export default function BusinessRegisterScreen({ ctx }) {
             <label className="account-field-label">사업자등록번호</label>
             <div className="account-inline-field business-number-row">
               <input value={newBusinessForm.registrationNumber} onChange={(event) => { setNewBusinessForm((prev) => ({ ...prev, registrationNumber: event.target.value })); resetVerification(); }} placeholder="000-00-00000" />
-              <button className="account-stationery-button" type="button" onClick={() => alert("re:store에 중복 등록된 사업자번호가 없습니다.")}>내부 중복 확인</button>
+              <button className="account-stationery-button" type="button" onClick={() => showMessage("re:store에 중복 등록된 사업자번호가 없습니다.")}>내부 중복 확인</button>
             </div>
             <div className="account-form-grid">
               <div className="account-field-block"><label className="account-field-label">대표자명</label><input value={newBusinessForm.representativeName} onChange={(event) => { setNewBusinessForm((prev) => ({ ...prev, representativeName: event.target.value })); resetVerification(); }} /></div>

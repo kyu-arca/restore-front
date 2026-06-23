@@ -6,12 +6,12 @@
 src/
 ├─ App.jsx              # 앱 최상위 컴포넌트
 ├─ router.jsx           # URL 라우터
-├─ config.jsx           # 라우터 경로, 사용자/관리자/커뮤니티/공개 메뉴 설정
-├─ atoms.jsx            # 여러 화면에서 같이 쓰는 공통 UI 조각
+├─ config.js            # 라우터 경로, 사용자/관리자/커뮤니티/공개 메뉴 설정
 ├─ main.jsx             # React 진입점
 ├─ index.css            # 전체 공통 CSS 진입점
 ├─ assets/              # 이미지, SVG
-├─ common/              # 공통 API 클라이언트, 공통 UI 데이터
+├─ atoms/               # 여러 화면에서 같이 쓰는 공통 UI 조각
+├─ common/              # 공통 API, 세션, 저장소, 공통 UI 데이터
 ├─ landing/             # 랜딩, 로그인, 회원가입, 공지사항, 혜택, 고객센터
 ├─ user/                # 사용자/사장님 관리화면
 ├─ admin/               # 관리자 화면
@@ -26,9 +26,12 @@ src/
 사용자 관리화면                  → user/
 관리자 화면                      → admin/
 커뮤니티                         → community/
-공통 UI                          → atoms.jsx
+공통 UI                          → atoms/
 공통 API 요청                    → common/apiClient.js
-메뉴/라우터 경로                 → config.jsx
+로그인/세션 상태                 → common/authSession.js
+브라우저 저장소                  → common/storage.js
+CRUD API 공통 팩토리              → common/resourceApi.js
+메뉴/라우터 경로                 → config.js
 CSS                              → styles/
 ```
 
@@ -44,3 +47,21 @@ user/product/productApi.js
 ```
 
 API 연결 후 해당 화면에서 mock import를 제거하면 그 기능만 DB 데이터로 전환할 수 있습니다.
+
+관리자 화면에서만 쓰는 테이블, 모달, 에디터 컴포넌트는 `admin/common/AdminPageComponents.jsx`에 모았습니다.
+`admin/AdminPage.jsx`는 관리자 화면 상태와 페이지 흐름만 담당합니다.
+
+## 현재 mock 유지 방식
+
+아직 백엔드가 붙기 전이므로 화면 데이터는 `*MockData.js`와 일부 localStorage 기반 공유 데이터로 유지합니다.
+다만 직접 `localStorage`를 여러 화면에서 만지지 않도록 세션/저장소 접근은 아래 파일로 모았습니다.
+
+```text
+common/authSession.js   # 로그인 여부, role, 현재 계정/사업장, 토큰 저장 위치
+common/storage.js       # localStorage read/write/remove 래퍼
+common/apiClient.js     # VITE_API_BASE_URL, query params, Authorization 헤더 처리
+common/resourceApi.js   # list/get/create/update/delete 공통 API 팩토리
+```
+
+백엔드 연결 시에는 `.env`에 `VITE_API_BASE_URL`을 넣고, 화면별 `*Api.js`의 `BASE_PATH`만 실제 API 경로에 맞추면 됩니다.
+mock을 계속 보여줘야 하는 화면은 `common/resourceApi.js`의 `fetchWithMockFallback(apiCall, fallback)`을 사용하면 API 실패 시 기존 mock 데이터로 내려갈 수 있습니다.

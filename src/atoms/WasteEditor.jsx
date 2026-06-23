@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { notifyUser } from "../common/uiFeedback";
 import DateField from "./DateField";
 import FooterActions from "./FooterActions";
 import todayInputValue from "./todayInputValue";
@@ -19,12 +20,12 @@ export default function WasteEditor({ initialWaste, reasons = [], onAddReason, o
     },
   });
   const submit = (form) => {
-    if (!form.item.trim()) return window.alert("손실 품목을 입력하세요.");
+    if (!form.item.trim()) return notifyUser("손실 품목을 입력하세요.");
     onSave?.({ ...initialWaste, ...form, item: form.item.trim(), quantity: toNumber(form.quantity), cost: toNumber(form.cost) });
   };
   const addReason = () => {
     const value = newReason.trim();
-    if (!value) return window.alert("추가할 손실 사유를 입력하세요.");
+    if (!value) return notifyUser("추가할 손실 사유를 입력하세요.");
     onAddReason?.(value);
     setNewReason("");
   };

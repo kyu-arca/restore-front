@@ -127,6 +127,13 @@ export const publicApiCatalog = [
   },
 ];
 
+export const marketQuarterOptions = [
+  { id: "recent-1q", label: "최근 1분기", quarters: 1, latestQuarter: "2025년 4분기", periodLabel: "2025년 4분기", description: "최신 제공 분기 1개" },
+  { id: "recent-2q", label: "최근 2분기", quarters: 2, latestQuarter: "2025년 4분기", periodLabel: "2025년 3분기 ~ 2025년 4분기", description: "최신 제공 분기 기준 최근 2개 분기" },
+  { id: "recent-3q", label: "최근 3분기", quarters: 3, latestQuarter: "2025년 4분기", periodLabel: "2025년 2분기 ~ 2025년 4분기", description: "최신 제공 분기 기준 최근 3개 분기" },
+  { id: "recent-4q", label: "최근 4분기", quarters: 4, latestQuarter: "2025년 4분기", periodLabel: "2025년 1분기 ~ 2025년 4분기", description: "최신 제공 분기 기준 최근 4개 분기" },
+];
+
 export const marketAnalysisPreview = {
   location: {
     legalDong: "서울특별시 마포구 연남동",
@@ -241,9 +248,10 @@ export const marketBenchmarkPreview = {
     closingStores: 1,
     nearestCompetitorDistance: 120,
     periods: {
-      "최근 1개월": { benchmarkLabel: "2026년 1분기 최신 공개값", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
-      "최근 3개월": { benchmarkLabel: "2026년 1분기", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
-      "최근 6개월": { benchmarkLabel: "최근 2개 분기 평균", monthlySalesPerStore: 29400000, averageTicket: 7980, weekdaySalesShare: 71, weekendSalesShare: 29, lunchSalesShare: 23, eveningSalesShare: 21 },
+      "최근 1분기": { benchmarkLabel: "2025년 4분기", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
+      "최근 2분기": { benchmarkLabel: "2025년 3분기 ~ 2025년 4분기", monthlySalesPerStore: 29400000, averageTicket: 7980, weekdaySalesShare: 71, weekendSalesShare: 29, lunchSalesShare: 23, eveningSalesShare: 21 },
+      "최근 3분기": { benchmarkLabel: "2025년 2분기 ~ 2025년 4분기", monthlySalesPerStore: 28680000, averageTicket: 7910, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 23, eveningSalesShare: 20 },
+      "최근 4분기": { benchmarkLabel: "2025년 1분기 ~ 2025년 4분기", monthlySalesPerStore: 28150000, averageTicket: 7860, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 22, eveningSalesShare: 20 },
     },
   },
   "1km": {
@@ -253,9 +261,10 @@ export const marketBenchmarkPreview = {
     closingStores: 3,
     nearestCompetitorDistance: 120,
     periods: {
-      "최근 1개월": { benchmarkLabel: "2026년 1분기 최신 공개값", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
-      "최근 3개월": { benchmarkLabel: "2026년 1분기", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
-      "최근 6개월": { benchmarkLabel: "최근 2개 분기 평균", monthlySalesPerStore: 29400000, averageTicket: 7980, weekdaySalesShare: 71, weekendSalesShare: 29, lunchSalesShare: 23, eveningSalesShare: 21 },
+      "최근 1분기": { benchmarkLabel: "2025년 4분기", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
+      "최근 2분기": { benchmarkLabel: "2025년 3분기 ~ 2025년 4분기", monthlySalesPerStore: 29400000, averageTicket: 7980, weekdaySalesShare: 71, weekendSalesShare: 29, lunchSalesShare: 23, eveningSalesShare: 21 },
+      "최근 3분기": { benchmarkLabel: "2025년 2분기 ~ 2025년 4분기", monthlySalesPerStore: 28680000, averageTicket: 7910, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 23, eveningSalesShare: 20 },
+      "최근 4분기": { benchmarkLabel: "2025년 1분기 ~ 2025년 4분기", monthlySalesPerStore: 28150000, averageTicket: 7860, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 22, eveningSalesShare: 20 },
     },
   },
   "2km": {
@@ -265,9 +274,10 @@ export const marketBenchmarkPreview = {
     closingStores: 8,
     nearestCompetitorDistance: 120,
     periods: {
-      "최근 1개월": { benchmarkLabel: "2026년 1분기 최신 공개값", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
-      "최근 3개월": { benchmarkLabel: "2026년 1분기", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
-      "최근 6개월": { benchmarkLabel: "최근 2개 분기 평균", monthlySalesPerStore: 29400000, averageTicket: 7980, weekdaySalesShare: 71, weekendSalesShare: 29, lunchSalesShare: 23, eveningSalesShare: 21 },
+      "최근 1분기": { benchmarkLabel: "2025년 4분기", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
+      "최근 2분기": { benchmarkLabel: "2025년 3분기 ~ 2025년 4분기", monthlySalesPerStore: 29400000, averageTicket: 7980, weekdaySalesShare: 71, weekendSalesShare: 29, lunchSalesShare: 23, eveningSalesShare: 21 },
+      "최근 3분기": { benchmarkLabel: "2025년 2분기 ~ 2025년 4분기", monthlySalesPerStore: 28680000, averageTicket: 7910, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 23, eveningSalesShare: 20 },
+      "최근 4분기": { benchmarkLabel: "2025년 1분기 ~ 2025년 4분기", monthlySalesPerStore: 28150000, averageTicket: 7860, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 22, eveningSalesShare: 20 },
     },
   },
 };
@@ -282,7 +292,7 @@ export const frontendApiContract = {
   marketAnalysis: {
     method: "GET",
     path: "/api/market-analysis",
-    request: ["businessId", "radius", "period"],
+    request: ["businessId", "radius", "quarterCount", "latestQuarter"],
     response: ["location", "businessMetrics", "benchmarks", "comparisons", "sales", "population", "stores", "property", "sources", "partialFailure"],
   },
 };

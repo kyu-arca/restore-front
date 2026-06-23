@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+﻿import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { AppIcon, MiniLineChart } from "../../atoms";
 import { dashboardCashflowTrend, dashboardFallbackRoutines, dashboardMainSlotWeights, dashboardStaticRows, dashboardSummaryIconMap, dashboardTrackingTrend } from "./dashboardUiData";
@@ -117,7 +117,7 @@ export default function DashboardScreen({ ctx }) {
     },
     waste: {
       eyebrow: "이번 달 손실 현황",
-      title: "폐기 손실 3건 · 41,900원",
+      title: "운영 손실 3건 · 41,900원",
       description: "장부 손실 기준으로 지난달보다 8.4% 감소했습니다. 손실 원인은 상세 내역에서 확인합니다.",
       actionLabel: "손실 내역 보기",
       onAction: () => {
@@ -223,7 +223,7 @@ export default function DashboardScreen({ ctx }) {
       tone: "sand",
       badge: "-8.4%",
       eyebrow: "이번 달 손실 현황",
-      title: "폐기 손실 3건 · 41,900원",
+      title: "운영 손실 3건 · 41,900원",
       description: "손실 내역과 사유별 비중은 상세 팝업에서 확인합니다.",
       onOpen: () => setDashboardDetailModal("waste"),
     });

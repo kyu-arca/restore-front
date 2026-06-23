@@ -312,7 +312,7 @@ export default function PlanResultScreen({ ctx }) {
       </section>
 
       <FooterActions>
-        <button className="ghost" onClick={() => go("plan-detail")}>현재 실행 조회로 돌아가기</button>
+        <button className="ghost" onClick={() => go("plan-detail")}>확정된 실행 조회로 돌아가기</button>
         <button className="primary" onClick={() => go("diagnosis-start")}>다시 AI 진단하기</button>
       </FooterActions>
     </Screen>
