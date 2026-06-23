@@ -84,7 +84,7 @@ export const publicNavConfig = [
   { key: "support", label: "고객센터", path: "/support" },
 ];
 
-export const ownerPublicNavConfig = [
+export const userPublicNavConfig = [
   { key: "features", label: "주요 기능", path: "/#features" },
   { key: "notices", label: "공지사항", path: "/notices" },
   { key: "benefits", label: "정부 지원 혜택", path: "/benefits" },

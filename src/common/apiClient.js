@@ -1,70 +1,219 @@
+import ky from "ky";
+
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || "";
-const ACCESS_TOKEN_KEY = "restore-access-token";
+const DEFAULT_CSRF_HEADER = "X-XSRF-TOKEN";
+const CSRF_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
-function buildUrl(path, params) {
-  const origin = typeof window === "undefined" ? "http://localhost" : window.location.origin;
-  const url = new URL(`${API_BASE_URL}${path}`, origin);
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-    if (value === undefined || value === null || value === "") return;
-    if (Array.isArray(value)) {
-      value.forEach((item) => url.searchParams.append(key, item));
-      return;
-    }
-    url.searchParams.set(key, value);
-  });
-
-  return url.toString();
+function normalizeOptions(options = {}) {
+  const { params, ...kyOptions } = options;
+  if (params) {
+    kyOptions.searchParams = params;
+  }
+  return kyOptions;
 }
 
-function readAccessToken() {
-  if (typeof window === "undefined") return "";
-  return window.localStorage.getItem(ACCESS_TOKEN_KEY) || "";
+function needsCsrfToken(method) {
+  return CSRF_METHODS.has(String(method || "GET").toUpperCase());
 }
 
-async function request(path, options = {}) {
-  if (!API_BASE_URL) {
-    throw new Error("API base URL is not configured. Mock data should be used instead.");
-  }
-
-  const { params, headers, body, ...fetchOptions } = options;
-  const accessToken = readAccessToken();
-  const response = await fetch(buildUrl(path, params), {
-    credentials: "include",
-    ...fetchOptions,
-    headers: {
-      ...(body instanceof FormData ? {} : { "Content-Type": "application/json" }),
-      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-      ...(headers || {}),
-    },
-    body: body instanceof FormData || typeof body === "string" ? body : body === undefined ? undefined : JSON.stringify(body),
-  });
-
-  if (!response.ok) {
-    const message = await response.text().catch(() => "");
-    throw new Error(message || `API request failed: ${response.status}`);
-  }
-
+async function parseResponse(response) {
   if (response.status === 204) return null;
 
   const contentType = response.headers.get("content-type") || "";
-  return contentType.includes("application/json") ? response.json() : response.text();
+  if (contentType.includes("application/json")) {
+    return response.json();
+  }
+
+  return response.text();
 }
 
-export const apiClient = {
-  get: (path, options) => request(path, { method: "GET", ...options }),
-  post: (path, body, options) => request(path, { method: "POST", body, ...options }),
-  put: (path, body, options) => request(path, { method: "PUT", body, ...options }),
-  patch: (path, body, options) => request(path, { method: "PATCH", body, ...options }),
-  delete: (path, options) => request(path, { method: "DELETE", ...options }),
-};
+function readAccessToken(tokenOrResponse) {
+  if (typeof tokenOrResponse === "string") return tokenOrResponse;
+  if (typeof tokenOrResponse?.accessToken === "string") return tokenOrResponse.accessToken;
+  return null;
+}
+
+export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
+  const prefix = String(baseUrl || "").replace(/\/+$/, "");
+  let accessToken = null;
+  let csrfToken = null;
+  let csrfHeaderName = DEFAULT_CSRF_HEADER;
+  let refreshPromise = null;
+
+  const kyOptions = {
+    credentials: "include",
+    retry: {
+      limit: 1,
+      statusCodes: [],
+    },
+  };
+
+  if (prefix) {
+    kyOptions.prefix = prefix;
+  }
+
+  if (fetch) {
+    kyOptions.fetch = fetch;
+  }
+
+  const csrfClient = ky.create({
+    ...kyOptions,
+    retry: { limit: 0 },
+  });
+
+  async function ensureApiConfigured() {
+    if (!prefix) {
+      throw new Error("API base URL is not configured. Mock data should be used instead.");
+    }
+  }
+
+  async function ensureCsrfToken() {
+    await ensureApiConfigured();
+    if (csrfToken) return csrfToken;
+
+    const response = await csrfClient.get("auth/csrf").json();
+    csrfHeaderName = response?.headerName || DEFAULT_CSRF_HEADER;
+    csrfToken = response?.token || null;
+
+    if (!csrfToken) {
+      throw new Error("CSRF token response did not include a token.");
+    }
+
+    return csrfToken;
+  }
+
+  function setAccessToken(tokenOrResponse) {
+    accessToken = readAccessToken(tokenOrResponse);
+    return accessToken;
+  }
+
+  function getAccessToken() {
+    return accessToken;
+  }
+
+  function clearAccessToken() {
+    accessToken = null;
+  }
+
+  function resetSession() {
+    accessToken = null;
+    csrfToken = null;
+    csrfHeaderName = DEFAULT_CSRF_HEADER;
+    refreshPromise = null;
+  }
+
+  async function refreshAccessToken() {
+    await ensureApiConfigured();
+    if (refreshPromise) return refreshPromise;
+
+    refreshPromise = client
+      .post("auth/refresh", {
+        context: { skipAuth: true, skipAuthRefresh: true },
+      })
+      .then(parseResponse)
+      .then((tokenResponse) => {
+        const token = setAccessToken(tokenResponse);
+        if (!token) {
+          throw new Error("Refresh response did not include an access token.");
+        }
+        return token;
+      })
+      .catch((error) => {
+        clearAccessToken();
+        throw error;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+
+    return refreshPromise;
+  }
+
+  const client = ky.create({
+    ...kyOptions,
+    hooks: {
+      beforeRequest: [
+        async ({ request, options }) => {
+          if (!options.context?.skipAuth && accessToken) {
+            request.headers.set("Authorization", `Bearer ${accessToken}`);
+          }
+
+          if (needsCsrfToken(request.method)) {
+            const token = await ensureCsrfToken();
+            request.headers.set(csrfHeaderName, token);
+          }
+        },
+      ],
+      afterResponse: [
+        async ({ request, response, options, retryCount }) => {
+          if (
+            response.status !== 401 ||
+            retryCount > 0 ||
+            options.context?.skipAuthRefresh
+          ) {
+            return;
+          }
+
+          const token = await refreshAccessToken();
+          const headers = new Headers(request.headers);
+          headers.set("Authorization", `Bearer ${token}`);
+
+          return ky.retry({
+            request: new Request(request, { headers }),
+            code: "ACCESS_TOKEN_REFRESHED",
+          });
+        },
+      ],
+    },
+  });
+
+  async function request(path, options = {}) {
+    await ensureApiConfigured();
+    const response = await client(String(path || "").replace(/^\/+/, ""), normalizeOptions(options));
+    return parseResponse(response);
+  }
+
+  return {
+    get: (path, options) => request(path, { method: "GET", ...options }),
+    post: (path, body, options) =>
+      request(path, { method: "POST", ...(body === undefined ? {} : { json: body }), ...options }),
+    put: (path, body, options) =>
+      request(path, { method: "PUT", ...(body === undefined ? {} : { json: body }), ...options }),
+    patch: (path, body, options) =>
+      request(path, { method: "PATCH", ...(body === undefined ? {} : { json: body }), ...options }),
+    delete: (path, options) => request(path, { method: "DELETE", ...options }),
+    clearAccessToken,
+    getAccessToken,
+    refreshAccessToken,
+    resetSession,
+    setAccessToken,
+  };
+}
+
+export const apiClient = createApiClient();
 
 export function isApiConnected() {
   return Boolean(API_BASE_URL);
 }
 
-export function getApiBaseUrl() {
-  return API_BASE_URL;
+export function setAccessToken(tokenOrResponse) {
+  return apiClient.setAccessToken(tokenOrResponse);
+}
+
+export function getAccessToken() {
+  return apiClient.getAccessToken();
+}
+
+export function clearAccessToken() {
+  return apiClient.clearAccessToken();
+}
+
+export function refreshAccessToken() {
+  return apiClient.refreshAccessToken();
+}
+
+export function resetApiSession() {
+  return apiClient.resetSession();
 }
 
 export default apiClient;

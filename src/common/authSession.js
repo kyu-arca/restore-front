@@ -4,11 +4,11 @@ export const AUTH_STORAGE_KEYS = {
   accessToken: "restore-access-token",
   accountId: "restore-account-id",
   businessId: "restore-business-id",
-  demoLogin: "restore-demo-login",
-  demoProvider: "restore-demo-provider",
+  mockLogin: "restore-mock-login",
+  mockProvider: "restore-mock-provider",
   nickname: "restore-nickname",
   ownerEmail: "restore-owner-email",
-  role: "restore-demo-role",
+  role: "restore-mock-role",
 };
 
 export function getAuthSession() {
@@ -19,10 +19,10 @@ export function getAuthSession() {
     accessToken,
     accountId: readStorage(AUTH_STORAGE_KEYS.accountId),
     businessId: readStorage(AUTH_STORAGE_KEYS.businessId),
-    isLoggedIn: Boolean(accessToken) || readStorage(AUTH_STORAGE_KEYS.demoLogin) === "true",
+    isLoggedIn: Boolean(accessToken) || readStorage(AUTH_STORAGE_KEYS.mockLogin) === "true",
     nickname: readStorage(AUTH_STORAGE_KEYS.nickname),
     ownerEmail: readStorage(AUTH_STORAGE_KEYS.ownerEmail),
-    provider: readStorage(AUTH_STORAGE_KEYS.demoProvider),
+    provider: readStorage(AUTH_STORAGE_KEYS.mockProvider),
     role,
   };
 }
@@ -38,9 +38,9 @@ export function setAuthSession({ accessToken, accountId, businessId, nickname, o
   if (businessId) writeStorage(AUTH_STORAGE_KEYS.businessId, businessId);
   if (nickname) writeStorage(AUTH_STORAGE_KEYS.nickname, nickname);
   if (ownerEmail) writeStorage(AUTH_STORAGE_KEYS.ownerEmail, ownerEmail);
-  if (provider) writeStorage(AUTH_STORAGE_KEYS.demoProvider, provider);
+  if (provider) writeStorage(AUTH_STORAGE_KEYS.mockProvider, provider);
   if (role) writeStorage(AUTH_STORAGE_KEYS.role, role);
-  writeStorage(AUTH_STORAGE_KEYS.demoLogin, "true");
+  writeStorage(AUTH_STORAGE_KEYS.mockLogin, "true");
 }
 
 export function clearAuthSession() {
