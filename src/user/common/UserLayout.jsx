@@ -71,7 +71,6 @@ import {
   getOwnerWorkspaceDataset,
   ownerWorkspaceMockByBusinessId,
   ledgerPeriodRanges,
-  ledgerTabByPage,
   ownerWorkspaceNavItems,
 } from "./ownerWorkspaceMockData";
 
@@ -264,22 +263,10 @@ export default function UserLayout() {
     return () => window.removeEventListener("restore:toggle-page-help", openCurrentPageHelp);
   }, []);
 
-  useEffect(() => {
-    setHelpPopupOpen(false);
-    setSidebarHoverOpen(false);
-  }, [page]);
-
-  useEffect(() => {
-    const nextTab = ledgerTabByPage[page];
-    if (nextTab && ledgerTab !== nextTab) setLedgerTab(nextTab);
-  }, [page, ledgerTab]);
-
   const diagnosisPeriodPreview = getDiagnosisPeriodPreview(diagnosisPeriod, diagnosisCustomPeriod);
 
-  const activeDiagnosis = useMemo(() => {
-    if (!selectedHistoryDiagnosis) return activeDiagnosisSummary;
-
-    return {
+  const activeDiagnosis = selectedHistoryDiagnosis
+    ? {
       ...activeDiagnosisSummary,
       id: selectedHistoryDiagnosis.id,
       score: selectedHistoryDiagnosis.score,
@@ -335,8 +322,8 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
 - 단독 효과 단정
 - 매출 상승 보장`,
       },
-    };
-  }, [selectedHistoryDiagnosis, activeDiagnosisSummary]);
+    }
+    : activeDiagnosisSummary;
 
   const unreadNotificationCount = notifications.filter((item) => !item.read).length;
   const activeRecommendedTasks = activeBusinessData.recommendedTasks || recommendedTasksSeed;
@@ -560,6 +547,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     setChatPopupOpen(false);
     setNoticePopupOpen(false);
     setHelpPopupOpen(false);
+    setSidebarHoverOpen(false);
   };
   const goLedger = (next, tab) => {
     setLedgerTab(tab);
@@ -570,6 +558,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     setChatPopupOpen(false);
     setNoticePopupOpen(false);
     setHelpPopupOpen(false);
+    setSidebarHoverOpen(false);
   };
 
   const showMessage = (message) => setToastMessage(message);

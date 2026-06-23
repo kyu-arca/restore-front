@@ -10,6 +10,8 @@ function toAllowedStatus(status = "") {
   return "판단 보류";
 }
 
+const EMPTY_PLAN_RESULT = {};
+
 function MiniLineChart({ title, plans = [], selectedPlanId, onSelectPlan }) {
   const normalizedPlans = plans.map((plan, planIndex) => {
     const safeChartData = Array.isArray(plan.chartData) && plan.chartData.length > 0 ? plan.chartData : [{ month: "-", value: 0 }];
@@ -193,7 +195,7 @@ export default function PlanResultScreen({ ctx }) {
     planOverview,
   } = ctx;
 
-  const resultData = currentPlanResult || {};
+  const resultData = currentPlanResult || EMPTY_PLAN_RESULT;
   const normalizedPlans = useMemo(() => {
     const sourcePlans = resultData.recentTrackingPlans || resultData.relatedTrackingPlans || buildFallbackTrackingPlans(resultData, planOverview);
     return sourcePlans.slice(0, 3).map((item, index) => ({

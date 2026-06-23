@@ -1,10 +1,10 @@
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { notifyUser } from "../common/uiFeedback";
 import FooterActions from "./FooterActions";
 import toNumber from "./toNumber";
 
 export default function ProductEditor({ initialProduct, targetMarginRate = 65, onSave, onCancel }) {
-  const { register, handleSubmit, watch } = useForm({
+  const { register, handleSubmit, control } = useForm({
     defaultValues: {
       name: initialProduct?.name || "",
       category: initialProduct?.category || "커피",
@@ -14,8 +14,10 @@ export default function ProductEditor({ initialProduct, targetMarginRate = 65, o
     },
   });
 
-  const salePrice = toNumber(watch("salePrice"));
-  const costPrice = toNumber(watch("costPrice"));
+  const watchedSalePrice = useWatch({ control, name: "salePrice" });
+  const watchedCostPrice = useWatch({ control, name: "costPrice" });
+  const salePrice = toNumber(watchedSalePrice);
+  const costPrice = toNumber(watchedCostPrice);
   const marginRate = salePrice > 0 ? Math.round(((salePrice - costPrice) / salePrice) * 1000) / 10 : 0;
   const recommendedPrice = targetMarginRate < 100 ? Math.ceil((costPrice / (1 - targetMarginRate / 100)) / 100) * 100 : salePrice;
 
