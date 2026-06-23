@@ -28,7 +28,7 @@ export default function PlanHistoryScreen({ ctx }) {
               <button className="primary" onClick={() => showMessage("선택한 조건으로 계획 이력을 조회했습니다.")}>조회</button>
             </section>
             <section className="card">
-              <div className="section-heading-row"><div><h3>저장된 실행 계획</h3><p className="muted">완료된 계획은 상세 보기에서 실행 전후 변화까지 확인할 수 있습니다.</p></div>{savedPlan && <button className="ghost" onClick={() => go("plan-detail")}>현재 계획 보기</button>}</div>
+              <div className="section-heading-row"><div><h3>저장된 실행 계획</h3><p className="muted">완료된 계획은 상세 보기에서 실행 전후 변화까지 확인할 수 있습니다.</p></div>{savedPlan && <button className="ghost" onClick={() => go("plan-detail")}>확정된 실행 조회</button>}</div>
               <PlanHistoryList items={planHistory.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))} onOpen={(item) => { setSelectedPlanHistoryId(item.id); go("plan-history-detail"); }} />
             </section>
           </Screen>

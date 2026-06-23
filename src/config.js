@@ -48,7 +48,14 @@ export const ownerMenuConfig = [
     ],
   },
   { key: "product-list", label: "상품 관리" },
-  { key: "market", label: "상권 분석" },
+  {
+    key: "marketGroup",
+    label: "상권 분석",
+    children: [
+      { key: "market", label: "상권 분석" },
+      { key: "market-history", label: "상권분석 이력 조회" },
+    ],
+  },
   { key: "point", label: "포인트 관리" },
   { key: "account-profile", label: "마이페이지" },
 ];
@@ -77,7 +84,7 @@ export const publicNavConfig = [
   { key: "support", label: "고객센터", path: "/support" },
 ];
 
-export const ownerPublicNavConfig = [
+export const userPublicNavConfig = [
   { key: "features", label: "주요 기능", path: "/#features" },
   { key: "notices", label: "공지사항", path: "/notices" },
   { key: "benefits", label: "정부 지원 혜택", path: "/benefits" },

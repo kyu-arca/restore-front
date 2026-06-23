@@ -1,18 +1,19 @@
 import { useState } from "react";
+import { notifyUser } from "../common/uiFeedback";
 import FooterActions from "./FooterActions";
 
 export default function CategoryManager({ categories = [], products = [], onChange, onClose }) {
   const [newCategory, setNewCategory] = useState("");
   const addCategory = () => {
     const value = newCategory.trim();
-    if (!value) return window.alert("추가할 카테고리를 입력하세요.");
-    if (categories.includes(value)) return window.alert("이미 등록된 카테고리입니다.");
+    if (!value) return notifyUser("추가할 카테고리를 입력하세요.");
+    if (categories.includes(value)) return notifyUser("이미 등록된 카테고리입니다.");
     onChange?.([...categories, value]);
     setNewCategory("");
   };
   const removeCategory = (category) => {
     const used = products.some((product) => product.category === category);
-    if (used) return window.alert("사용 중인 카테고리는 삭제할 수 없습니다.");
+    if (used) return notifyUser("사용 중인 카테고리는 삭제할 수 없습니다.");
     onChange?.(categories.filter((item) => item !== category));
   };
 

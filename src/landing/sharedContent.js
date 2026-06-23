@@ -1,3 +1,5 @@
+import { readJsonStorage, readStorage, writeJsonStorage } from "../common/storage";
+
 export const defaultNotices = [
   {
     id: "NOT-001",
@@ -81,7 +83,6 @@ export const defaultInquiries = [
     content: "도입 검토 중인데 요금제와 데이터 연동 범위를 알고 싶습니다.",
     writer: "비회원",
     email: "visitor@restoreai.store",
-    accessPassword: "visitor1234",
     member: false,
     status: "접수",
     createdAt: "2026.06.11 09:05",
@@ -90,31 +91,23 @@ export const defaultInquiries = [
 ];
 
 export function readStoredList(key, fallback) {
-  if (typeof window === "undefined") return fallback;
-  try {
-    const raw = window.localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : fallback;
-  } catch {
-    return fallback;
-  }
+  const parsed = readJsonStorage(key, fallback);
+  return Array.isArray(parsed) ? parsed : fallback;
 }
 
 export function writeStoredList(key, value) {
-  if (typeof window === "undefined") return;
-  window.localStorage.setItem(key, JSON.stringify(value));
+  writeJsonStorage(key, value);
 }
 
 export function ensureSharedContent() {
   if (typeof window === "undefined") return;
-  if (!window.localStorage.getItem("restore-notices")) {
+  if (!readStorage("restore-notices")) {
     writeStoredList("restore-notices", defaultNotices);
   }
-  if (!window.localStorage.getItem("restore-benefits")) {
+  if (!readStorage("restore-benefits")) {
     writeStoredList("restore-benefits", defaultBenefits);
   }
-  if (!window.localStorage.getItem("restore-inquiries")) {
+  if (!readStorage("restore-inquiries")) {
     writeStoredList("restore-inquiries", defaultInquiries);
   }
 }

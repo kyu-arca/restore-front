@@ -1,4 +1,4 @@
-export const dashboardWeeklyTasks = [
+﻿export const dashboardWeeklyTasks = [
   {
     "id": "TASK-W1",
     "title": "계산 기준 수립 및 채널별 기록 정리",
@@ -87,7 +87,7 @@ export const dashboardMainOptionLabels = [
   ],
   [
     "waste",
-    "폐기 현황"
+    "손실 현황"
   ],
   [
     "topProducts",
@@ -112,8 +112,8 @@ export const dashboardQuickLinkOptions = [
   },
   {
     "id": "plan-detail",
-    "label": "현재 실행 조회",
-    "description": "진행 중인 체크리스트 확인"
+    "label": "확정된 실행 조회",
+    "description": "확정된 계획 상세 확인"
   },
   {
     "id": "market",
@@ -133,7 +133,7 @@ export const dashboardQuickLinkOptions = [
   {
     "id": "ledger-loss",
     "label": "손실 입력·내역",
-    "description": "폐기 등 손실을 장부에서 관리"
+    "description": "운영 손실을 장부에서 관리"
   },
   {
     "id": "product-list",
@@ -188,7 +188,7 @@ export const dashboardMockByBusinessId = {
       "wasteAmount": {
         "label": "손실 입력 금액",
         "value": "252,800원",
-        "change": "폐기 손실액",
+        "change": "운영 손실액",
         "tone": "danger"
       },
       "diagnosisScore": {
@@ -235,7 +235,7 @@ export const dashboardMockByBusinessId = {
       "wasteAmount": {
         "label": "손실 입력 금액",
         "value": "148,000원",
-        "change": "제과 폐기",
+        "change": "제과 손실",
         "tone": "danger"
       },
       "diagnosisScore": {
@@ -280,7 +280,7 @@ export const dashboardMockByBusinessId = {
         "tone": "danger"
       },
       "wasteAmount": {
-        "label": "폐기 손실액",
+        "label": "운영 손실액",
         "value": "722,400원",
         "change": "별도 입력",
         "tone": "danger"
@@ -696,4 +696,3 @@ export const dashboardMockByBusinessId = {
     ]
   }
 };
-

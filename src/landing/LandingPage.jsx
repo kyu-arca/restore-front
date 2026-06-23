@@ -4,12 +4,12 @@ import { defaultNotices, ensureSharedContent, readStoredList } from "./sharedCon
 import PublicHeader from "./PublicHeader";
 import "../styles/landing/LandingPage.css";
 import { landingFeatureCards } from "./landingMockData";
+import { useAuth } from "@/auth/auth-context";
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const loggedIn = localStorage.getItem("restore-demo-login") === "true";
-  const role = localStorage.getItem("restore-demo-role");
-  const isOwner = loggedIn && role === "owner";
+  const { hasRole, isAuthenticated: loggedIn } = useAuth();
+  const isUser = loggedIn && hasRole("user");
   ensureSharedContent();
   const notices = useMemo(
     () => readStoredList("restore-notices", defaultNotices).slice(0, 3),
@@ -111,13 +111,13 @@ export default function LandingPage() {
           <div className="benefit-list">
             <article><b>근거 중심 분석</b><p>입력된 데이터 범위 안에서 분석하고, 없는 수치를 임의로 만들지 않도록 요청합니다.</p></article>
             <article><b>선택한 형식으로 한 번만 생성</b><p>AI 진단 결과를 바탕으로 4주 실행 체크리스트를 생성하고, 생성 후 주차 구조는 고정합니다.</p></article>
-            <article><b>비회원 고객센터</b><p>가입 전에도 공지사항과 정부 지원 혜택을 확인하고, 이메일과 조회용 비밀번호로 문의를 남길 수 있습니다.</p></article>
+            <article><b>비회원 고객센터</b><p>가입 전에도 공지사항과 정부 지원 혜택을 확인하고, 이메일로 문의하고 답변을 받을 수 있습니다.</p></article>
           </div>
         </section>
 
         <section className="landing-trust-section">
           <article><span>01</span><div><h3>화면별 도움말</h3><p>관리 화면의 ? 버튼으로 현재 화면에 맞는 사용 방법을 바로 확인합니다.</p></div><button onClick={() => navigate("/support")}>문의하기</button></article>
-          <article><span>02</span><div><h3>고객센터</h3><p>회원과 비회원 모두 문의를 남길 수 있으며, 비회원은 이메일과 조회용 비밀번호로 답변 상태를 확인합니다.</p></div><button onClick={() => navigate("/support")}>문의하기</button></article>
+          <article><span>02</span><div><h3>고객센터</h3><p>회원과 비회원 모두 문의를 남길 수 있으며, 비회원은 입력한 이메일로 답변을 받습니다.</p></div><button onClick={() => navigate("/support")}>문의하기</button></article>
         </section>
 
         <section className="landing-cta"><div><span>지금 시작해 보세요</span><h2>우리 가게 데이터를 실제 행동으로 바꿔보세요.</h2></div><button className="landing-primary large" onClick={() => navigate("/signup")}>무료로 시작하기</button></section>
@@ -126,7 +126,7 @@ export default function LandingPage() {
       <footer className="landing-footer">
         <div><b>re:store</b><p>소상공인을 위한 경영 관리 서비스</p></div>
         <div className="footer-links">
-          <button onClick={() => navigate("/notices")}>공지사항</button>{isOwner && <button onClick={() => navigate("/benefits")}>정부 지원 혜택</button>}<button onClick={() => navigate("/support")}>고객센터</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
+          <button onClick={() => navigate("/notices")}>공지사항</button>{isUser && <button onClick={() => navigate("/benefits")}>정부 지원 혜택</button>}<button onClick={() => navigate("/support")}>고객센터</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
         </div>
       </footer>
     </div>

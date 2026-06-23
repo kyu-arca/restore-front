@@ -1,7 +1,9 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ownerAccountsSeed } from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
+import { readStorage, removeStorage } from "../common/storage";
+import { useAuth } from "@/auth/auth-context";
 
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems } from "./communityMockData";
 import CommunityHeader from "./common/CommunityHeader";
@@ -16,18 +18,21 @@ import CommunityWritePage from "./write/CommunityWritePage";
 
 export default function CommunityPage() {
   const navigate = useNavigate();
-  const loggedIn = localStorage.getItem("restore-demo-login") === "true";
-  const role = localStorage.getItem("restore-demo-role");
-  const currentOwnerId = localStorage.getItem("restore-account-id") || ownerAccountsSeed[0].id;
+  const auth = useAuth();
+  const loggedIn = auth.isAuthenticated;
+  const currentOwnerId =
+    (auth.hasRole("user") && auth.member?.memberId) ||
+    readStorage("restore-account-id") ||
+    ownerAccountsSeed[0].id;
   const currentOwner = ownerAccountsSeed.find((item) => item.id === currentOwnerId) || ownerAccountsSeed[0];
-  const nickname = localStorage.getItem("restore-nickname") || currentOwner.nickname;
+  const nickname = auth.member?.nickname || readStorage("restore-nickname") || currentOwner.nickname;
   const currentIndustry = currentOwner.community.industry;
   const currentDistrict = currentOwner.community.district;
   const currentDong = currentOwner.community.dong;
   const currentBusinessName = currentOwner.community.mainBusiness;
 
   const [activeTab, setActiveTab] = useState(() => {
-    const stored = localStorage.getItem("restore-community-tab");
+    const stored = readStorage("restore-community-tab");
     return tabItems.some(([key]) => key === stored) ? stored : "free";
   });
   const [keyword, setKeyword] = useState("");
@@ -46,8 +51,8 @@ export default function CommunityPage() {
   const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [draft, setDraft] = useState("");
 
-  const requireOwner = (callback) => {
-    if (!loggedIn || role !== "owner") {
+  const requireUser = (callback) => {
+    if (!loggedIn || !auth.hasRole("user")) {
       alert("사장님 로그인 후 이용할 수 있습니다.");
       navigate("/login");
       return;
@@ -56,7 +61,7 @@ export default function CommunityPage() {
   };
 
   const changeTab = (tab) => {
-    localStorage.removeItem("restore-community-tab");
+    removeStorage("restore-community-tab");
     setActiveTab(tab);
     setExpanded(null);
     setFreeDetailId(null);
@@ -67,19 +72,17 @@ export default function CommunityPage() {
   const toggleLike = (id) => setLikedIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
   const currentLike = (post) => post.likes + (likedIds.includes(post.id) ? 1 : 0);
 
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization
-  const filteredFreePosts = useMemo(() => freePosts.filter((post) => {
+  const filteredFreePosts = freePosts.filter((post) => {
     const industryMatch = !filterMyIndustry || post.industry === currentIndustry;
     const regionMatch = !filterMyRegion || post.district === currentDistrict;
     const keywordMatch = !keyword || [post.title, post.summary, post.author, post.business].some((value) => value?.includes(keyword));
     return industryMatch && regionMatch && keywordMatch;
-  // eslint-disable-next-line react-hooks/preserve-manual-memoization
-  }), [freePosts, filterMyIndustry, filterMyRegion, currentIndustry, currentDistrict, keyword]);
+  });
 
-  const filteredTradePosts = useMemo(() => tradePosts.filter((post) => !keyword || [post.title, post.item, post.owner, post.business].some((value) => value?.includes(keyword))), [tradePosts, keyword]);
-  const filteredCollabPosts = useMemo(() => collabPosts.filter((post) => !keyword || [post.title, post.category, post.owner, post.business].some((value) => value?.includes(keyword))), [collabPosts, keyword]);
+  const filteredTradePosts = tradePosts.filter((post) => !keyword || [post.title, post.item, post.owner, post.business].some((value) => value?.includes(keyword)));
+  const filteredCollabPosts = collabPosts.filter((post) => !keyword || [post.title, post.category, post.owner, post.business].some((value) => value?.includes(keyword)));
 
-  const openInquiryChat = (kind, target) => requireOwner(() => {
+  const openInquiryChat = (kind, target) => requireUser(() => {
     if ((target.owner || target.author) === nickname) {
       setActiveTab("applications");
       setMyPostTab(kind === "협업" ? "collab" : "trade");
@@ -229,7 +232,7 @@ export default function CommunityPage() {
               currentLike={currentLike}
               toggleLike={toggleLike}
               openDetail={setFreeDetailId}
-              openWrite={() => requireOwner(() => setWriteMode("free"))}
+              openWrite={() => requireUser(() => setWriteMode("free"))}
             />
           )}
 
@@ -240,7 +243,7 @@ export default function CommunityPage() {
               nickname={nickname}
               setExpanded={setExpanded}
               openInquiryChat={openInquiryChat}
-              openWrite={() => requireOwner(() => setWriteMode("trade"))}
+              openWrite={() => requireUser(() => setWriteMode("trade"))}
             />
           )}
 
@@ -251,7 +254,7 @@ export default function CommunityPage() {
               nickname={nickname}
               setExpanded={setExpanded}
               openInquiryChat={openInquiryChat}
-              openWrite={() => requireOwner(() => setWriteMode("collab"))}
+              openWrite={() => requireUser(() => setWriteMode("collab"))}
             />
           )}
 

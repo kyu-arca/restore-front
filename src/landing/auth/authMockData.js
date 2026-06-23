@@ -4,7 +4,7 @@ export { ownerAccountsSeed };
 
 export const loginTestAccounts = [
   ...ownerAccountsSeed.map((owner, index) => ({
-    role: "owner",
+    role: "user",
     accountId: owner.id,
     label: `${owner.nickname} 사장님`,
     idLabel: "이메일",
@@ -24,4 +24,3 @@ export const loginTestAccounts = [
     description: "관리자 화면 확인용 계정",
   },
 ];
-

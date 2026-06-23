@@ -1,4 +1,4 @@
-export const notificationSeed = [
+﻿export const notificationSeed = [
   {
     "id": "ALARM-001",
     "title": "이번 주 실행 항목 2건이 진행 중입니다.",
@@ -9,8 +9,8 @@ export const notificationSeed = [
   },
   {
     "id": "ALARM-002",
-    "title": "폐기 손실액이 지난주보다 증가했습니다.",
-    "description": "우유와 디저트 품목의 폐기 원인을 장부에서 확인해 보세요.",
+    "title": "운영 손실액이 지난주보다 증가했습니다.",
+    "description": "우유와 디저트 품목의 손실 원인을 장부에서 확인해 보세요.",
     "time": "1시간 전",
     "page": "ledger-loss",
     "read": false
@@ -38,8 +38,8 @@ export const notificationMockByBusinessId = {
       },
       {
         "id": "ALARM-002",
-        "title": "폐기 손실액이 지난주보다 증가했습니다.",
-        "description": "우유와 디저트 품목의 폐기 원인을 장부에서 확인해 보세요.",
+        "title": "운영 손실액이 지난주보다 증가했습니다.",
+        "description": "우유와 디저트 품목의 손실 원인을 장부에서 확인해 보세요.",
         "time": "1시간 전",
         "page": "ledger-loss",
         "read": false

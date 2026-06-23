@@ -1,17 +1,31 @@
-import apiClient, { isApiConnected } from "../../common/apiClient";
-
-const BASE_PATH = "/auth";
-
-export function canUseAuthApi() {
-  return isApiConnected();
-}
+import apiClient from "../../common/apiClient";
 
 export const authApi = {
-  list: (params) => apiClient.get(BASE_PATH, { params }),
-  getById: (id) => apiClient.get(`${BASE_PATH}/${id}`),
-  create: (payload) => apiClient.post(BASE_PATH, payload),
-  update: (id, payload) => apiClient.put(`${BASE_PATH}/${id}`, payload),
-  remove: (id) => apiClient.delete(`${BASE_PATH}/${id}`),
+  async login(credentials) {
+    const tokenResponse = await apiClient.post("/auth/login", credentials, {
+      context: { skipAuth: true, skipAuthRefresh: true },
+    });
+    apiClient.setAccessToken(tokenResponse);
+    return tokenResponse;
+  },
+
+  refresh() {
+    return apiClient.refreshAccessToken();
+  },
+
+  async logout() {
+    try {
+      await apiClient.post("/auth/logout", undefined, {
+        context: { skipAuth: true, skipAuthRefresh: true },
+      });
+    } finally {
+      apiClient.resetSession();
+    }
+  },
+
+  getCurrentMember() {
+    return apiClient.get("/members/me");
+  },
 };
 
 export default authApi;

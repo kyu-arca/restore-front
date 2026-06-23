@@ -9,6 +9,7 @@ import PlanResultScreen from "../actionPlan/ActionPlanResultPage";
 import PlanHistoryScreen from "../actionPlan/ActionPlanHistoryPage";
 import PlanHistoryDetailScreen from "../actionPlan/ActionPlanHistoryDetailPage";
 import MarketScreen from "../market/MarketPage";
+import MarketHistoryScreen from "../market/MarketHistoryPage";
 import DashboardScreen from "../dashboard/DashboardPage";
 import AccountProfileScreen from "../mypage/MyPageProfilePage";
 import AccountWithdrawScreen from "../mypage/MyPageWithdrawPage";
@@ -57,6 +58,7 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       <PlanHistoryScreen ctx={screenContext} />
       <PlanHistoryDetailScreen ctx={screenContext} />
       <MarketScreen ctx={screenContext} />
+      <MarketHistoryScreen ctx={screenContext} />
       <DashboardScreen ctx={screenContext} />
       <AccountProfileScreen ctx={screenContext} />
       <AccountWithdrawScreen ctx={screenContext} />

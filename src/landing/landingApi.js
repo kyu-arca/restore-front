@@ -1,17 +1,12 @@
-import apiClient, { isApiConnected } from "../common/apiClient";
+﻿import { canUseResourceApi, createResourceApi } from "../common/resourceApi";
 
 const BASE_PATH = "/landing";
 
 export function canUseLandingApi() {
-  return isApiConnected();
+  return canUseResourceApi();
 }
 
-export const landingApi = {
-  list: (params) => apiClient.get(BASE_PATH, { params }),
-  getById: (id) => apiClient.get(`${BASE_PATH}/${id}`),
-  create: (payload) => apiClient.post(BASE_PATH, payload),
-  update: (id, payload) => apiClient.put(`${BASE_PATH}/${id}`, payload),
-  remove: (id) => apiClient.delete(`${BASE_PATH}/${id}`),
-};
+export const landingApi = createResourceApi(BASE_PATH);
 
 export default landingApi;
+

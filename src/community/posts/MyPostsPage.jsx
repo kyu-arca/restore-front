@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { myPostsSeed, myPostsStatusOptions, myPostsTabs } from "./myPostsMockData";
+import { writeStorage } from "../../common/storage";
 
 export default function MyPostsScreen({ ctx }) {
   const { page, Screen } = ctx;
@@ -10,7 +11,7 @@ export default function MyPostsScreen({ ctx }) {
   const updateStatus = (id, status) => setItems((prev) => ({ ...prev, [tab]: prev[tab].map((item) => item.id === id ? { ...item, status } : item) }));
   const openItem = (item) => {
     if (tab === 'free') {
-      localStorage.setItem('restore-community-tab', 'free');
+      writeStorage('restore-community-tab', 'free');
       window.location.href = '/community';
       return;
     }

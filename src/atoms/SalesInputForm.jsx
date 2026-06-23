@@ -1,4 +1,5 @@
 import { Controller, useForm } from "react-hook-form";
+import { notifyUser } from "../common/uiFeedback";
 import DateField from "./DateField";
 import FooterActions from "./FooterActions";
 import todayInputValue from "./todayInputValue";
@@ -17,7 +18,7 @@ export default function SalesInputForm({ onCancel, onNext, onSaveOnly }) {
   };
   const run = (callback) => {
     const { error, payload } = validatePayload();
-    if (error) return window.alert(error);
+    if (error) return notifyUser(error);
     callback?.(payload);
   };
 

@@ -161,8 +161,7 @@ body { margin: 0; }
 
 .support-form { display: grid; gap: 13px; }
 
-.support-form label,
-.guest-lookup-form label {
+.support-form label {
   display: grid;
   gap: 7px;
   color: #475569;
@@ -172,8 +171,7 @@ body { margin: 0; }
 
 .support-form input,
 .support-form select,
-.support-form textarea,
-.guest-lookup-form input {
+.support-form textarea {
   width: 100%;
   border: 1px solid #dce3da;
   border-radius: 11px;
@@ -185,8 +183,7 @@ body { margin: 0; }
 .support-form input:disabled { background: #f4f6f3; color: #667085; }
 .support-form textarea { min-height: 170px; resize: vertical; }
 
-.support-form > button,
-.guest-lookup-form > button {
+.support-form > button {
   border: 0;
   border-radius: 11px;
   padding: 14px;
@@ -196,11 +193,14 @@ body { margin: 0; }
   cursor: pointer;
 }
 
-.support-field-help {
-  color: #8a93a0;
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.5;
+.support-submit-message {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 10px;
+  background: #eaf3ec;
+  color: #246b3a;
+  font-size: 12px;
+  font-weight: 800;
 }
 
 .faq-board,
@@ -217,32 +217,6 @@ body { margin: 0; }
 
 .support-faq-list summary { cursor: pointer; font-weight: 800; }
 .support-faq-list p { margin: 12px 0 0; color: #667085; line-height: 1.7; }
-
-.guest-lookup-form {
-  margin: 4px 0 16px;
-  padding: 16px;
-  display: grid;
-  grid-template-columns: 1fr 1fr auto;
-  gap: 10px;
-  align-items: end;
-  border: 1px solid #e4e8e2;
-  border-radius: 14px;
-  background: #f8faf7;
-}
-
-.guest-lookup-form > button { padding: 12px 15px; white-space: nowrap; }
-
-.lookup-message {
-  margin: 0 0 14px;
-  padding: 11px 13px;
-  border-radius: 10px;
-  background: #fff3dc;
-  color: #8a5b0a;
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.lookup-message.success { background: #eaf3ec; color: #246b3a; }
 
 .inquiry-detail-list { display: grid; gap: 10px; }
 
@@ -382,8 +356,6 @@ body { margin: 0; }
   .support-local-title,
   .support-local-note { grid-column: 1 / -1; }
   .guide-menu { grid-template-columns: repeat(2, 1fr); }
-  .guest-lookup-form { grid-template-columns: 1fr 1fr; }
-  .guest-lookup-form > button { grid-column: 1 / -1; }
 }
 
 @media (max-width: 620px) {
@@ -392,9 +364,7 @@ body { margin: 0; }
   .support-local-nav { grid-template-columns: 1fr; }
   .support-local-title,
   .support-local-note { grid-column: auto; }
-  .guide-menu,
-  .guest-lookup-form { grid-template-columns: 1fr; }
-  .guest-lookup-form > button { grid-column: auto; }
+  .guide-menu { grid-template-columns: 1fr; }
   .notice-list > button { grid-template-columns: 1fr; }
   .notice-list em { display: none; }
   .support-card { padding: 18px; }
