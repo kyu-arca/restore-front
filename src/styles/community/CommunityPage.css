@@ -701,3 +701,140 @@
 
 /* ==== community-06-alert-cleanup.css ==== */
 /* v21: 커뮤니티 알림은 새 문의와 읽지 않은 메시지만 표시 */
+
+/* 커뮤니티 홈페이지 CSS */
+/* 가운데 고정 영역 */
+.community-center-wrap {
+  max-width: 1100px;   /* 네이버 카페 느낌의 고정 너비 */
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+/* 사이드바 + 게시판 2컬럼 */
+.community-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+/* 사이드바 */
+.community-sidebar {
+  width: 200px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 72px; /* 헤더 높이에 맞게 조정 */
+  height: calc(100vh - 72px);
+  overflow-y: auto;
+}
+
+.sidebar-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.sidebar-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #1a1a1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.sidebar-profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sidebar-nickname {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-joined,
+.sidebar-business,
+.sidebar-region {
+  font-size: 12px;
+  color: #888;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-business {
+  color: #555;
+  font-weight: 500;
+}
+
+.sidebar-divider {
+  border: none;
+  border-top: 1px solid #ebebeb;
+  margin: 0 16px;
+}
+
+/* 사이드바 게시판 */
+.sidebar-section {
+  padding: 12px 0;
+}
+
+.sidebar-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #222;
+  padding: 6px 16px 8px;
+}
+
+.sidebar-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sidebar-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 16px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: #333;
+}
+
+.sidebar-menu-item:hover {
+  background: #f5f5f5;
+}
+
+.sidebar-menu-item.active {
+  font-weight: 700;
+  color: #1a1a1a;
+  background: #f0f0f0;
+}
+
+.sidebar-menu-icon {
+  font-size: 11px;
+  color: #aaa;
+  flex-shrink: 0;
+}
+
+/* 우측 게시판 */
+.community-main {
+  flex: 1;
+  min-width: 0;
+}

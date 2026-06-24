@@ -1,56 +1,81 @@
+const boardMenus = [
+  { key: "free", label: "자유게시판" },
+  { key: "trade", label: "재고거래게시판" },
+  { key: "collab", label: "협업게시판" },
+];
+
+const myActivityMenus = [
+  { key: "my-posts", label: "작성글" },
+  { key: "my-comments", label: "작성댓글" },
+  { key: "my-commented", label: "댓글단 글" },
+  { key: "my-liked", label: "좋아요한 글" },
+];
+
 export default function CommunitySidebar({
   selectedMenu,
   setSelectedMenu,
   nickname,
   currentIndustry,
   currentDistrict,
+  currentBusinessName,
+  joinedAt,
 }) {
   return (
     <aside className="community-sidebar">
 
-      <div className="profile-card">
-        <h3>{nickname}</h3>
-        <p>{currentIndustry}</p>
-        <p>{currentDistrict}</p>
-      </div>
-
-      <div className="sidebar-menu">
-
-        <button
-          className={selectedMenu === "info" ? "active" : ""}
-          onClick={() => setSelectedMenu("info")}
-        >
-          사용자 정보
-        </button>
-
-        <div className="menu-group">
-          <div className="menu-title">
-            활동 내역
-          </div>
-
-          <button
-            className={selectedMenu === "free" ? "active" : ""}
-            onClick={() => setSelectedMenu("free")}
-          >
-            자유게시판
-          </button>
-
-          <button
-            className={selectedMenu === "collab" ? "active" : ""}
-            onClick={() => setSelectedMenu("collab")}
-          >
-            협업게시판
-          </button>
-
-          <button
-            className={selectedMenu === "trade" ? "active" : ""}
-            onClick={() => setSelectedMenu("trade")}
-          >
-            재고거래게시판
-          </button>
+      {/* 프로필 카드 */}
+      <div className="sidebar-profile-card">
+        <div className="sidebar-avatar">
+          <span>{nickname?.[0] ?? "U"}</span>
         </div>
-
+        <div className="sidebar-profile-info">
+          <strong className="sidebar-nickname">{nickname}</strong>
+          <span className="sidebar-joined">{joinedAt ?? "2024.11.26"}</span>
+          <span className="sidebar-business">{currentBusinessName}</span>
+          <span className="sidebar-region">{currentIndustry} · {currentDistrict}</span>
+        </div>
       </div>
+
+      <hr className="sidebar-divider" />
+
+      {/* 게시판 */}
+      <div className="sidebar-section">
+        <div className="sidebar-section-title">★ 게시판</div>
+        <ul className="sidebar-menu-list">
+          {boardMenus.map(({ key, label }) => (
+            <li key={key}>
+              <button
+                className={`sidebar-menu-item ${selectedMenu === key ? "active" : ""}`}
+                onClick={() => setSelectedMenu(key)}
+              >
+                <span className="sidebar-menu-icon">▣</span>
+                <span className="sidebar-menu-label">{label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <hr className="sidebar-divider" />
+
+      {/* 내 활동 */}
+      <div className="sidebar-section">
+        <div className="sidebar-section-title">내 활동</div>
+        <ul className="sidebar-menu-list">
+          {myActivityMenus.map(({ key, label }) => (
+            <li key={key}>
+              <button
+                className={`sidebar-menu-item ${selectedMenu === key ? "active" : ""}`}
+                onClick={() => setSelectedMenu(key)}
+              >
+                <span className="sidebar-menu-icon">▣</span>
+                <span className="sidebar-menu-label">{label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
     </aside>
   );
 }
