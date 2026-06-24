@@ -1,5 +1,3 @@
-@import url("https://unpkg.com/open-props@1.7.20/open-props.min.css");
-
 /* ==== theme-reference-alignment.css ==== */
 /* v48: 참고용 프론트 톤에 맞춘 최종 테마 보정
    - 베이지/아이보리 배경
@@ -1285,9 +1283,9 @@ body { overflow-x: hidden !important; }
 }
 
 
-/* ==== open-props-card-polish.css ==== */
-/* v56: Open Props 기반 카드/버튼 질감 보정
-   - 외부 CDN은 디자인 토큰만 가져오고, 실제 톤은 re:store 베이지/브라운/그린에 맞춰 오버라이드한다.
+/* ==== card-polish.css ==== */
+/* v56: 로컬 토큰 기반 카드/버튼 질감 보정
+   - 실제 톤은 re:store 베이지/브라운/그린에 맞춰 오버라이드한다.
    - 레이아웃은 변경하지 않고 카드·표·버튼·입력 요소의 질감만 정리한다. */
 :root {
   --rs-op-paper: #f6f1e8;
@@ -1303,8 +1301,8 @@ body { overflow-x: hidden !important; }
   --rs-op-green: #4e6548;
   --rs-op-green-soft: #e7f0df;
   --rs-op-brown-soft: #f0e3d2;
-  --rs-op-radius-card: var(--radius-4, 24px);
-  --rs-op-radius-control: var(--radius-3, 16px);
+  --rs-op-radius-card: 2rem;
+  --rs-op-radius-control: 1rem;
   --rs-op-shadow-card: 0 1px 1px rgba(45, 34, 27, 0.04), 0 14px 34px rgba(45, 34, 27, 0.075);
   --rs-op-shadow-card-hover: 0 2px 4px rgba(45, 34, 27, 0.05), 0 20px 42px rgba(45, 34, 27, 0.11);
   --rs-op-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.68);
@@ -1441,7 +1439,7 @@ body {
   .plan-result-side-card,
   .ledger-detail-stat-card
 ) {
-  transition: transform var(--ease-3, 180ms ease), border-color var(--ease-3, 180ms ease), box-shadow var(--ease-3, 180ms ease), background var(--ease-3, 180ms ease) !important;
+  transition: transform cubic-bezier(.25,0,.3,1), border-color cubic-bezier(.25,0,.3,1), box-shadow cubic-bezier(.25,0,.3,1), background cubic-bezier(.25,0,.3,1) !important;
 }
 
 :where(
@@ -1544,7 +1542,7 @@ body {
 
 :where(.nav-item, .sidebar-nav-item, .sidebar-link, .community-nav-item) {
   border-radius: 16px !important;
-  transition: background var(--ease-3, 180ms ease), color var(--ease-3, 180ms ease), transform var(--ease-3, 180ms ease), box-shadow var(--ease-3, 180ms ease) !important;
+  transition: background cubic-bezier(.25,0,.3,1), color cubic-bezier(.25,0,.3,1), transform cubic-bezier(.25,0,.3,1), box-shadow cubic-bezier(.25,0,.3,1) !important;
 }
 
 :where(.nav-item:hover, .sidebar-nav-item:hover, .sidebar-link:hover, .community-nav-item:hover) {
