@@ -1,15 +1,19 @@
-import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import { ownerAccountsSeed } from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
 import { readStorage, removeStorage } from "../common/storage";
+import {
+  getCommunityPathForActivity,
+  getCommunityPathForTab,
+  getCommunityStateFromPath,
+  getCommunityWritePath,
+} from "../common/internalRoutes";
 import { useAuth } from "@/auth/auth-context";
 
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems } from "./communityMockData";
-import CommunityHeader from "./common/CommunityHeader";
 import { makeRoom } from "./common";
-import CommunitySidebar from "./common/CommunitySidebar";
-import FreeBoardPage from "./free/FreeBoardPage";
+import CommunityLayoutFrame from "./common/CommunityLayoutFrame";
 import FreeDetailPage from "./free/FreeDetailPage";
 import TradeBoardPage from "./trade/TradeBoardPage";
 import CollaborationBoardPage from "./collab/CollaborationBoardPage";
@@ -19,6 +23,8 @@ import CommunityWritePage from "./write/CommunityWritePage";
 
 export default function CommunityPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const routeState = getCommunityStateFromPath(location.pathname);
   const auth = useAuth();
   const loggedIn = auth.isAuthenticated;
   const currentOwnerId =
@@ -33,24 +39,40 @@ export default function CommunityPage() {
   const currentBusinessName = currentOwner.community.mainBusiness;
 
   const [activeTab, setActiveTab] = useState(() => {
+    if (routeState?.activeTab) return routeState.activeTab;
     const stored = readStorage("restore-community-tab");
     return tabItems.some(([key]) => key === stored) ? stored : "free";
   });
   const [keyword, setKeyword] = useState("");
-  const [filterMyIndustry, setFilterMyIndustry] = useState(false);
-  const [filterMyRegion, setFilterMyRegion] = useState(false);
+  const [filterMyIndustry] = useState(false);
+  const [filterMyRegion] = useState(false);
   const [freePosts, setFreePosts] = useState(initialFreePosts);
   const [tradePosts, setTradePosts] = useState(initialTradePosts);
   const [collabPosts, setCollabPosts] = useState(initialCollabPosts);
-  const [expanded, setExpanded] = useState(null);
-  const [freeDetailId, setFreeDetailId] = useState(null);
+  const [expanded, setExpanded] = useState(() => routeState?.expandedId || null);
+  const [freeDetailId, setFreeDetailId] = useState(() => routeState?.freeDetailId || null);
   const [likedIds, setLikedIds] = useState([]);
-  const [writeMode, setWriteMode] = useState(null);
-  const [myPostTab, setMyPostTab] = useState("free");
+  const [writeMode, setWriteMode] = useState(() => routeState?.writeMode || null);
+  const [myPostTab, setMyPostTab] = useState(() => routeState?.myPostTab || "free");
   const [chatFilter, setChatFilter] = useState("전체");
   const [rooms, setRooms] = useState([]);
   const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [draft, setDraft] = useState("");
+
+  useEffect(() => {
+    const nextState = getCommunityStateFromPath(location.pathname);
+    if (!nextState) {
+      navigate("/community/free", { replace: true });
+      return;
+    }
+
+    setActiveTab(nextState.activeTab);
+    setWriteMode(nextState.writeMode);
+    setFreeDetailId(nextState.freeDetailId);
+    setExpanded(nextState.expandedId);
+    if (nextState.myPostTab) setMyPostTab(nextState.myPostTab);
+    setKeyword("");
+  }, [location.pathname, navigate]);
 
   const requireUser = (callback) => {
     if (!loggedIn || !auth.hasRole("user")) {
@@ -63,27 +85,34 @@ export default function CommunityPage() {
 
   const changeTab = (tab) => {
     removeStorage("restore-community-tab");
-    setActiveTab(tab);
     setExpanded(null);
     setFreeDetailId(null);
     setKeyword("");
     setWriteMode(null);
 
-    // 내 활동 서브탭 처리
     const activityMap = {
       "my-posts": "free",
-      "my-comments": "comments",
-      "my-commented": "commented",
-      "my-liked": "liked",
+      "my-comments": "free",
+      "my-commented": "free",
+      "my-liked": "free",
     };
 
     if (activityMap[tab]) {
       setActiveTab("applications");
       setMyPostTab(activityMap[tab]);
-    } else {
-      setActiveTab(tab);
+      navigate(getCommunityPathForActivity(activityMap[tab]));
+      return;
     }
+
+    const nextTab = tab === "collaboration" ? "collab" : tab;
+    setActiveTab(nextTab);
+    navigate(getCommunityPathForTab(nextTab));
   };
+
+  const openWrite = (mode) => requireUser(() => {
+    setWriteMode(mode);
+    navigate(getCommunityWritePath(mode));
+  });
 
   const toggleLike = (id) => setLikedIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
   const currentLike = (post) => post.likes + (likedIds.includes(post.id) ? 1 : 0);
@@ -98,7 +127,6 @@ export default function CommunityPage() {
   const filteredTradePosts = tradePosts.filter((post) => !keyword || [post.title, post.item, post.owner, post.business].some((value) => value?.includes(keyword)));
   const filteredCollabPosts = collabPosts.filter((post) => !keyword || [post.title, post.category, post.owner, post.business].some((value) => value?.includes(keyword)));
 
-  // 전체글 합치기
   const allPosts = [
     ...freePosts.map((p) => ({ ...p, boardType: "free", boardLabel: "자유", author: p.author })),
     ...tradePosts.map((p) => ({ ...p, boardType: "trade", boardLabel: "거래", title: p.title, author: p.owner, views: 0, likes: 0, comments: [] })),
@@ -111,6 +139,7 @@ export default function CommunityPage() {
     if ((target.owner || target.author) === nickname) {
       setActiveTab("applications");
       setMyPostTab(kind === "협업" ? "collab" : "trade");
+      navigate(getCommunityPathForActivity(kind === "협업" ? "collab" : "trade"));
       alert("내가 작성한 글입니다. 내가 작성한 글 목록에서 상태를 변경하세요.");
       return;
     }
@@ -126,6 +155,7 @@ export default function CommunityPage() {
       if (kind === "협업") setCollabPosts((prev) => prev.map((item) => item.id === target.id ? { ...item, inquiries: (item.inquiries || 0) + 1 } : item));
     }
     setActiveTab("messages");
+    navigate("/community/messages");
   });
 
   const sendMessage = (event) => {
@@ -149,17 +179,19 @@ export default function CommunityPage() {
     if (writeMode === "trade") {
       setTradePosts((prev) => [{ id: `TRADE-${Date.now()}`, type: form.type, title: form.title, item: form.item || "미입력", quantity: form.quantity || "협의", price: form.price || "협의", status: "모집 중", distanceKm: 0, owner: nickname, business: currentBusinessName, place: currentDong, createdAt: "방금", description: form.content, inquiries: 0, image: form.image }, ...prev]);
       setActiveTab("trade");
+      navigate("/community/trade");
     } else if (writeMode === "collab") {
       setCollabPosts((prev) => [{ id: `COLLAB-${Date.now()}`, category: form.category, title: form.title, role: form.role || "협의", period: "일정 협의", place: form.place || currentDistrict, owner: nickname, business: currentBusinessName, status: "모집 중", inquiries: 0, description: form.content }, ...prev]);
       setActiveTab("collab");
+      navigate("/community/collab");
     } else {
       setFreePosts((prev) => [{ id: `FREE-${Date.now()}`, board: "자유글", industry: currentIndustry, district: currentDistrict, dong: currentDong, title: form.title, author: nickname, business: currentBusinessName, createdAt: "방금", summary: form.content, content: form.content, likes: 0, views: 0, comments: [], image: form.image }, ...prev]);
       setActiveTab("free");
+      navigate("/community/free");
     }
     setWriteMode(null);
   };
 
-  // activeTab이 applications일 때는 myPostTab 기반 키를 역매핑해서 넘겨줌
   const reverseActivityMap = {
     free: "my-posts",
     comments: "my-comments",
@@ -189,205 +221,49 @@ export default function CommunityPage() {
   const freeDetailPost = freePosts.find((post) => post.id === freeDetailId);
 
   const headerProps = { nickname, currentBusinessName, navigate, activeTab, onTabChange: changeTab };
+  const defaultSidebarProps = { selectedMenu: activeTab, setSelectedMenu: changeTab, nickname, currentIndustry, currentDistrict };
 
   if (writeMode) {
     return (
-      <div className="community-page community-flow-page v80">
-        <CommunityHeader {...headerProps} />
-        <div className="community-center-wrap">
-          <div className="community-layout">
-            <CommunitySidebar
-              selectedMenu={activeTab}
-              setSelectedMenu={changeTab}
-              nickname={nickname}
-              currentIndustry={currentIndustry}
-              currentDistrict={currentDistrict}
-              currentBusinessName={currentBusinessName}
-              joinedAt={currentOwner.joinedAt} 
-            />
-            <main className="community-main">
-              <CommunityWritePage
-                mode={writeMode}
-                nickname={nickname}
-                currentBusinessName={currentBusinessName}
-                currentDistrict={currentDistrict}
-                onSubmit={addPost}
-                onCancel={() => setWriteMode(null)}
-              />
-            </main>
-          </div>
-        </div>
-      </div>
+      <CommunityLayoutFrame
+        headerProps={headerProps}
+        sidebarProps={{ ...defaultSidebarProps, currentBusinessName, joinedAt: currentOwner.joinedAt }}
+      >
+        <CommunityWritePage
+          mode={writeMode}
+          nickname={nickname}
+          currentBusinessName={currentBusinessName}
+          currentDistrict={currentDistrict}
+          onSubmit={addPost}
+          onCancel={() => navigate(getCommunityPathForTab(activeTab || "free"))}
+        />
+      </CommunityLayoutFrame>
     );
   }
 
   if (freeDetailId) {
     return (
-      <div className="community-page community-flow-page v80">
-        <CommunityHeader {...headerProps} />
-        <div className="community-center-wrap">
-          <div className="community-layout">
-            <CommunitySidebar
-              selectedMenu={
-                activeTab === "applications"
-                  ? reverseActivityMap[myPostTab] ?? "applications"
-                  : activeTab
-              }
-              setSelectedMenu={changeTab}
-              nickname={nickname}
-              currentIndustry={currentIndustry}
-              currentDistrict={currentDistrict}
-            />
-            <main className="community-main">
-              <FreeDetailPage
-                post={freeDetailPost}
-                liked={likedIds.includes(freeDetailId)}
-                likeCount={freeDetailPost ? currentLike(freeDetailPost) : 0}
-                onLike={() => toggleLike(freeDetailId)}
-                onBack={() => setFreeDetailId(null)}
-                canEdit={freeDetailPost?.author === nickname || myFreePosts.some((post) => post.id === freeDetailId)}
-                onUpdate={updateFreePost}
-              />
-            </main>
-          </div>
-        </div>
-      </div>
+      <CommunityLayoutFrame
+        headerProps={headerProps}
+        sidebarProps={{
+          ...defaultSidebarProps,
+          selectedMenu: activeTab === "applications" ? reverseActivityMap[myPostTab] ?? "applications" : activeTab,
+        }}
+      >
+        <FreeDetailPage
+          post={freeDetailPost}
+          liked={likedIds.includes(freeDetailId)}
+          likeCount={freeDetailPost ? currentLike(freeDetailPost) : 0}
+          onLike={() => toggleLike(freeDetailId)}
+          onBack={() => navigate("/community/free")}
+          canEdit={freeDetailPost?.author === nickname || myFreePosts.some((post) => post.id === freeDetailId)}
+          onUpdate={updateFreePost}
+        />
+      </CommunityLayoutFrame>
     );
   }
 
-  return (
-  <div className="community-page community-flow-page v80">
-    <CommunityHeader {...headerProps} />
-
-    <div className="community-center-wrap">
-      <div className="community-banner">
-        <img src="/community-banner.png" alt="RE:STORE 커뮤니티 배너" className="community-banner-img"/>
-      </div>
-
-      <div className="community-layout">
-
-        {/* 좌측 사이드바 */}
-        <CommunitySidebar
-          selectedMenu={activeTab}
-          setSelectedMenu={changeTab}
-          nickname={nickname}
-          currentIndustry={currentIndustry}
-          currentDistrict={currentDistrict}
-        />
-
-        {/* 우측 게시판 영역 */}
-        <main className="community-main">
-        {/* 게시판 상단 헤더 */}
-          <div className="board-header">
-            <h2 className="board-title">
-              {activeTab === "all" ? "전체글보기" : tabItems.find(([key]) => key === activeTab)?.[1]}
-            </h2>
-            <span className="board-post-count">
-              {activeTab === "all" ? allPosts.length : filteredFreePosts.length}개의 글
-            </span>
-            {!["applications", "messages"].includes(activeTab) && (
-              <div className="board-search">
-                <input
-                  value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
-                  placeholder="검색"
-                />
-                <button type="button">검색</button>
-              </div>
-            )}
-          </div>
-
-          {/* 게시판 테이블 */}
-          {(activeTab === "free" || activeTab === "all") && (
-            <div style={{position: "relative"}}>
-              <table className="board-table">
-                <thead>
-                  <tr>
-                    <th className="col-title">제목</th>
-                    <th className="col-author">작성자</th>
-                    <th className="col-date">작성일</th>
-                    <th className="col-views">조회</th>
-                    <th className="col-likes">좋아요</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {displayPosts.map((post) => (
-                    <tr
-                      key={post.id}
-                      className="board-row"
-                      onClick={() => {
-                        if (post.boardType === "trade") { changeTab("trade"); setExpanded(post.id); }
-                        else if (post.boardType === "collab") { changeTab("collab"); setExpanded(post.id); }
-                        else setFreeDetailId(post.id);
-                      }}
-                    >
-                      <td className="col-title">
-                        {activeTab === "all" && (
-                          <span className={`board-label board-label-${post.boardType}`}>
-                            {post.boardLabel}
-                          </span>
-                        )}
-                        <span className="board-row-title">{post.title}</span>
-                        {post.comments?.length > 0 && (
-                          <span className="board-comment-count">[{post.comments.length}]</span>
-                        )}
-                      </td>
-                      <td className="col-author">{post.author}</td>
-                      <td className="col-date">{post.createdAt}</td>
-                      <td className="col-views">{post.views ?? 0}</td>
-                      <td className="col-likes">{currentLike(post)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              {/* 글쓰기 버튼 */}
-              <div className="board-write-wrap">
-                <button className="board-write-btn" onClick={() => requireUser(() => setWriteMode("free"))} type="button">
-                  <span className="material-symbols-outlined" style={{ fontSize: "16px", verticalAlign: "middle" }}>border_color</span>
-                  글 쓰기
-                </button>
-              </div>
-            </div>
-          )}
-          {activeTab === "trade" && (
-            <TradeBoardPage
-              posts={filteredTradePosts}
-              expanded={expanded}
-              nickname={nickname}
-              setExpanded={setExpanded}
-              openInquiryChat={openInquiryChat}
-              openWrite={() => requireUser(() => setWriteMode("trade"))}
-            />
-          )}
-          {activeTab === "collab" && (
-            <CollaborationBoardPage
-              posts={filteredCollabPosts}
-              expanded={expanded}
-              nickname={nickname}
-              setExpanded={setExpanded}
-              openInquiryChat={openInquiryChat}
-              openWrite={() => requireUser(() => setWriteMode("collab"))}
-            />
-          )}
-          {activeTab === "applications" && (
-            <CommunityMyPostsPage
-              myPostTab={myPostTab}
-              setMyPostTab={setMyPostTab}
-              myFreePosts={myFreePosts}
-              myTradePosts={myTradePosts}
-              myCollabPosts={myCollabPosts}
-              openFreePost={(id) => { setActiveTab("free"); setFreeDetailId(id); }}
-              updateOwnedStatus={updateOwnedStatus}
-              updateOwnedPost={updateOwnedPost}
-            />
-          )}
-        </main>
-
-      </div>
-    </div>
-
-    {/* 플로팅 채팅 항상 렌더링 */}
+  const floatingChat = (
     <FloatingChat
       rooms={rooms}
       visibleRooms={visibleRooms}
@@ -403,6 +279,109 @@ export default function CommunityPage() {
       sendMessage={sendMessage}
       unreadCount={rooms.length}
     />
-  </div>
+  );
+
+  return (
+    <CommunityLayoutFrame headerProps={headerProps} sidebarProps={defaultSidebarProps} showBanner floatingChat={floatingChat}>
+      <div className="board-header">
+        <h2 className="board-title">
+          {activeTab === "all" ? "전체글보기" : tabItems.find(([key]) => key === activeTab)?.[1]}
+        </h2>
+        <span className="board-post-count">
+          {activeTab === "all" ? allPosts.length : filteredFreePosts.length}개의 글
+        </span>
+        {!["applications", "messages"].includes(activeTab) && (
+          <div className="board-search">
+            <input value={keyword} onChange={(e) => setKeyword(e.target.value)} placeholder="검색" />
+            <button type="button">검색</button>
+          </div>
+        )}
+      </div>
+
+      {(activeTab === "free" || activeTab === "all") && (
+        <div style={{ position: "relative" }}>
+          <table className="board-table">
+            <thead>
+              <tr>
+                <th className="col-title">제목</th>
+                <th className="col-author">작성자</th>
+                <th className="col-date">작성일</th>
+                <th className="col-views">조회</th>
+                <th className="col-likes">좋아요</th>
+              </tr>
+            </thead>
+            <tbody>
+              {displayPosts.map((post) => (
+                <tr
+                  key={post.id}
+                  className="board-row"
+                  onClick={() => {
+                    if (post.boardType === "trade") { setExpanded(post.id); navigate(`/community/trade/${post.id}`); }
+                    else if (post.boardType === "collab") { setExpanded(post.id); navigate(`/community/collab/${post.id}`); }
+                    else navigate(`/community/free/${post.id}`);
+                  }}
+                >
+                  <td className="col-title">
+                    {activeTab === "all" && (
+                      <span className={`board-label board-label-${post.boardType}`}>
+                        {post.boardLabel}
+                      </span>
+                    )}
+                    <span className="board-row-title">{post.title}</span>
+                    {post.comments?.length > 0 && (
+                      <span className="board-comment-count">[{post.comments.length}]</span>
+                    )}
+                  </td>
+                  <td className="col-author">{post.author}</td>
+                  <td className="col-date">{post.createdAt}</td>
+                  <td className="col-views">{post.views ?? 0}</td>
+                  <td className="col-likes">{currentLike(post)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="board-write-wrap">
+            <button className="board-write-btn" onClick={() => openWrite("free")} type="button">
+              <span className="material-symbols-outlined" style={{ fontSize: "16px", verticalAlign: "middle" }}>border_color</span>
+              글 쓰기
+            </button>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "trade" && (
+        <TradeBoardPage
+          posts={filteredTradePosts}
+          expanded={expanded}
+          nickname={nickname}
+          setExpanded={setExpanded}
+          openInquiryChat={openInquiryChat}
+          openWrite={() => openWrite("trade")}
+        />
+      )}
+      {activeTab === "collab" && (
+        <CollaborationBoardPage
+          posts={filteredCollabPosts}
+          expanded={expanded}
+          nickname={nickname}
+          setExpanded={setExpanded}
+          openInquiryChat={openInquiryChat}
+          openWrite={() => openWrite("collab")}
+        />
+      )}
+      {activeTab === "applications" && (
+        <CommunityMyPostsPage
+          myPostTab={myPostTab}
+          setMyPostTab={(tab) => { setMyPostTab(tab); navigate(getCommunityPathForActivity(tab)); }}
+          myFreePosts={myFreePosts}
+          myTradePosts={myTradePosts}
+          myCollabPosts={myCollabPosts}
+          openFreePost={(id) => navigate(`/community/free/${id}`)}
+          updateOwnedStatus={updateOwnedStatus}
+          updateOwnedPost={updateOwnedPost}
+        />
+      )}
+    </CommunityLayoutFrame>
   );
 }
