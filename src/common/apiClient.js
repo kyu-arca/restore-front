@@ -1,6 +1,20 @@
 import ky from "ky";
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || "";
+const LOCAL_API_PORT = "8080";
+const LOCAL_API_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+function resolveApiBaseUrl(configuredBaseUrl) {
+  const baseUrl = String(configuredBaseUrl || "").trim();
+  if (baseUrl) return baseUrl;
+
+  if (typeof window === "undefined" || !LOCAL_API_HOSTS.has(window.location.hostname)) {
+    return "";
+  }
+
+  return `${window.location.protocol}//${window.location.hostname}:${LOCAL_API_PORT}`;
+}
+
+const API_BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_BASE_URL);
 const CSRF_COOKIE_NAME = "XSRF-TOKEN";
 const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 const CSRF_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
