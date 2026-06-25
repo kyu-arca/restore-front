@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 import {
   defaultBenefits,
   defaultInquiries,
@@ -10,18 +10,14 @@ import {
 } from "../landing/sharedContent";
 import "../styles/admin/AdminPage.css";
 import AdminPointPage from "./point/AdminPointPage";
-import { AppIcon } from "../atoms";
 import { clearAuthSession } from "../common/authSession";
+import { getAdminPageFromPath, getAdminPathForPage } from "../common/internalRoutes";
 import {
   AdminPromptManagement,
-  BenefitEditor,
   DataTable,
-  InquiryEditor,
   Kpi,
-  NoticeEditor,
   PageTitle,
   Panel,
-  PromptEditor,
   SimpleRows,
   Toolbar,
 } from "./common/AdminPageComponents";
@@ -37,15 +33,19 @@ import {
 import { pointRows, pointSummary } from "./point/adminPointMockData";
 import AdminNoticePage from "./notice/AdminNoticesPage";
 import AdminBenefitsPage from "./benefit/AdminBenefitsPage";
+import AdminLayoutShell from "./common/AdminLayoutShell";
+import AdminPageModals from "./common/AdminPageModals";
 import { supportFaqs } from "../landing/support/supportMockData";
 
 export default function AdminPage() {
   ensureSharedContent();
   const navigate = useNavigate();
-  const [page, setPage] = useState("dashboard");
+  const location = useLocation();
+  const page = getAdminPageFromPath(location.pathname) || "dashboard";
   const [query, setQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberBusinessId, setSelectedMemberBusinessId] = useState(null);
+  const [selectedBusiness, setSelectedBusiness] = useState(null);
   const [notices, setNotices] = useState(() => readStoredList("restore-notices", defaultNotices));
   const [faqs, setFaqs] = useState(() => {
     const saved = localStorage.getItem("restore-faqs");
@@ -70,6 +70,23 @@ export default function AdminPage() {
   const filteredMembers = useMemo(() => memberSeed.filter((item) =>
     !query || item.name.includes(query) || item.nickname.includes(query) || item.email.includes(query)
   ), [query]);
+
+  const filteredBusinesses = useMemo(() => businessSeed.filter((item) =>
+    !query || item.name.includes(query) || item.owner.includes(query)
+  ), [query]);
+
+  useEffect(() => {
+    const nextPage = getAdminPageFromPath(location.pathname);
+    if (!nextPage) {
+      navigate(getAdminPathForPage("dashboard"), { replace: true });
+      return;
+    }
+  }, [location.pathname, navigate]);
+
+  const goAdmin = (next, options = {}) => {
+    setQuery("");
+    navigate(getAdminPathForPage(next), options);
+  };
 
   const logout = () => {
     clearAuthSession();
@@ -163,22 +180,34 @@ export default function AdminPage() {
     setBoardItems((items) => items.map((item) => item.id === id ? { ...item, status, action } : item));
   };
 
+  const modals = (
+    <AdminPageModals
+      answerInquiry={answerInquiry}
+      contentModal={contentModal}
+      saveBenefit={saveBenefit}
+      saveNotice={saveNotice}
+      savePromptTemplate={savePromptTemplate}
+      selectedBusiness={selectedBusiness}
+      selectedInquiry={selectedInquiry}
+      setContentModal={setContentModal}
+      setSelectedBusiness={setSelectedBusiness}
+      setSelectedInquiry={setSelectedInquiry}
+    />
+  );
+
   return (
-    <div className="admin-app">
-      <aside className="admin-sidebar">
-        <button className="admin-brand" onClick={() => setPage("dashboard")}><span className="admin-brand-main">RE:STORE</span><span className="admin-brand-sub">ADMIN</span></button>
-        <nav className="admin-nav">{menuItems.map(([key, label, icon]) => <button key={key} className={page === key ? "active" : ""} onClick={() => { setPage(key); setQuery(""); }}><AppIcon name={icon} className="admin-nav-icon" size={20} />{label}</button>)}</nav>
-        <div className="admin-sidebar-bottom"><div><b>관리자</b><small>admin</small></div><button onClick={logout}>로그아웃</button></div>
-      </aside>
-
-      <main className="admin-main">
-        <header className="admin-topbar"><div><b>서비스 운영 관리자</b><small>운영 데이터, 공개 콘텐츠와 사용자 활동을 관리합니다.</small></div><div className="admin-top-actions"><button className="admin-icon-button admin-bell-button" aria-label="관리자 알림" type="button"><AppIcon name="notifications" size={24} /><span className="header-alert-dot" aria-hidden="true" /></button><button onClick={() => navigate("/support")}>고객센터 보기</button><button onClick={() => navigate("/community")}>커뮤니티 보기</button></div></header>
-
-        <div className="admin-content">
+    <AdminLayoutShell
+      goAdmin={goAdmin}
+      logout={logout}
+      menuItems={menuItems}
+      modals={modals}
+      navigate={navigate}
+      page={page}
+    >
           {page === "dashboard" && <>
             <PageTitle title="관리자 대시보드" subtitle="서비스 운영과 구독 현황을 한눈에 확인합니다." />
             <section className="admin-kpis six"><Kpi label="전체 회원" value="1,248명" note="이번 달 +84명" /><Kpi label="등록 사업장" value="1,536개" note="운영 중 1,492개" /><Kpi label="누적 충전" value={`${(pointSummary.totalCharged/10000).toLocaleString()}만원`} note="포인트 충전액" /><Kpi label="AI 진단 사용" value={`${pointSummary.diagnosisCount.toLocaleString()}회`} note="포인트 차감 기준" /><Kpi label="진단 차감 포인트" value={`${(pointSummary.usedForDiagnosis/10000).toLocaleString()}만원`} note="AI 진단 사용액" /><Kpi label="문의 처리 대기" value={`${inquiries.filter((item) => item.status !== "답변 완료").length}건`} note="우선 확인 필요" /></section>
-            <div className="admin-grid two"><Panel title="최근 가입 회원"><SimpleRows rows={memberSeed.map((member) => [member.nickname, member.email, member.status])} /></Panel><Panel title="운영 바로가기"><div className="admin-quick-grid"><button onClick={() => setPage("notices")}>공지 등록</button><button onClick={() => setPage("benefits")}>지원 혜택 등록</button><button onClick={() => setPage("prompts")}>프롬프트 관리</button><button onClick={() => setPage("inquiries")}>문의 답변</button><button onClick={() => setPage("points")}>포인트 내역 확인</button></div></Panel></div>
+            <div className="admin-grid two"><Panel title="최근 가입 회원"><SimpleRows rows={memberSeed.map((member) => [member.nickname, member.email, member.status])} /></Panel><Panel title="운영 바로가기"><div className="admin-quick-grid"><button onClick={() => goAdmin("notices")}>공지 등록</button><button onClick={() => goAdmin("benefits")}>지원 혜택 등록</button><button onClick={() => goAdmin("prompts")}>프롬프트 관리</button><button onClick={() => goAdmin("inquiries")}>문의 답변</button><button onClick={() => goAdmin("points")}>포인트 내역 확인</button></div></Panel></div>
           </>}
 
           {page === "members" && <>
@@ -227,6 +256,10 @@ export default function AdminPage() {
               </div>
             </Panel>
           </>}
+
+          {page === "businesses" && <><PageTitle title="사업장 관리" subtitle="등록된 사업장과 홍보용 SNS 정보를 확인합니다." /><Toolbar value={query} onChange={setQuery} placeholder="사업장명 또는 대표자 검색" /><Panel title={`사업장 목록 ${filteredBusinesses.length}건`}><div className="admin-list">{filteredBusinesses.map((item) => <div className="admin-list-row" key={item.id}><div><b>{item.name}</b><small>{item.id}</small></div><span>{item.owner}</span><span>{item.category}</span><span>{item.status}</span><button onClick={() => setSelectedBusiness(item)}>상세 조회</button></div>)}</div></Panel></>}
+
+          {page === "diagnoses" && <><PageTitle title="AI 진단 관리" subtitle="진단 이력과 AI 응답 점수를 조회합니다." /><Toolbar value={query} onChange={setQuery} placeholder="사업장 번호 또는 회원명 검색" /><Panel title="AI 진단 이력"><DataTable headers={["진단 ID", "생성일", "사업장", "회원", "목적", "AI 점수", "프롬프트"]} rows={diagnosisSeed.filter((item) => !query || item.business.includes(query) || item.owner.includes(query)).map((item) => [item.id, item.createdAt, item.business, item.owner, item.purpose, `${item.score}점`, item.version])} /></Panel></>}
 
           {page === "prompts" && <AdminPromptManagement
             promptTemplates={promptTemplates}
@@ -287,12 +320,6 @@ export default function AdminPage() {
               </div>
             </Panel>
           </>}
-        </div>
-      </main>
-      {contentModal?.type === "notice" && <NoticeEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveNotice} />}
-      {contentModal?.type === "benefit" && <BenefitEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveBenefit} />}
-      {contentModal?.type === "prompt" && <PromptEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={savePromptTemplate} />}
-      {selectedInquiry && <InquiryEditor item={selectedInquiry} onClose={() => setSelectedInquiry(null)} onSave={answerInquiry} />}
-    </div>
+    </AdminLayoutShell>
   );
 }
