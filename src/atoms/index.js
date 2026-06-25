@@ -20,7 +20,7 @@ export { default as PlanHistoryList } from "./PlanHistoryList";
 export { default as PlanStepper } from "./PlanStepper";
 export { default as ProductEditor } from "./ProductEditor";
 export { default as ReasonManager } from "./ReasonManager";
-export { default as SalesInputForm } from "./SalesInputForm";
+// export { default as SalesInputForm } from "./SalesInputForm";
 export { default as Screen } from "./Screen";
 export { default as SidebarGroup } from "./SidebarGroup";
 export { default as SidebarSectionLabel } from "./SidebarSectionLabel";
