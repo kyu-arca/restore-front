@@ -1,4 +1,5 @@
 import { useForm } from "react-hook-form";
+import { notifyUser } from "../common/uiFeedback";
 import FooterActions from "./FooterActions";
 import toNumber from "./toNumber";
 
@@ -19,7 +20,7 @@ export default function ProductEditor({ initialProduct, targetMarginRate = 65, o
   const recommendedPrice = targetMarginRate < 100 ? Math.ceil((costPrice / (1 - targetMarginRate / 100)) / 100) * 100 : salePrice;
 
   const submit = (form) => {
-    if (!form.name.trim()) return window.alert("상품명을 입력하세요.");
+    if (!form.name.trim()) return notifyUser("상품명을 입력하세요.");
     onSave?.({
       ...initialProduct,
       ...form,

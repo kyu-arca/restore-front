@@ -1,6 +1,6 @@
 /* v112: header logo and hamburger unification based on landing header */
 :root {
-  --restore-logo-font: 'Noto Serif KR', Georgia, 'Times New Roman', serif;
+  --restore-logo-font: 'Space Grotesk', 'Noto Sans KR', system-ui, sans-serif;
   --restore-logo-color: #5d4037;
   --restore-logo-dot: #79542e;
   --restore-header-bg: #fdfaf3;
@@ -21,7 +21,7 @@
   color: var(--restore-logo-color) !important;
   font-family: var(--restore-logo-font) !important;
   font-weight: 900 !important;
-  letter-spacing: 0.045em !important;
+  letter-spacing: -0.04em !important;
   line-height: 1 !important;
   text-transform: uppercase !important;
 }
@@ -72,13 +72,13 @@
 .community-logo-main-v88::after,
 .admin-brand-main::after {
   content: '' !important;
-  width: 6px !important;
-  height: 6px !important;
-  margin-left: 7px !important;
+  width: 7px !important;
+  height: 7px !important;
+  margin-left: 5px !important;
   border-radius: 999px !important;
   background: var(--restore-logo-dot) !important;
   display: inline-block !important;
-  transform: translateY(-1px) !important;
+  transform: translateY(2px) !important;
   box-shadow: none !important;
 }
 
@@ -189,7 +189,7 @@
   font-family: var(--restore-logo-font) !important;
   color: var(--restore-logo-color) !important;
   font-weight: 900 !important;
-  letter-spacing: 0.045em !important;
+  letter-spacing: -0.04em !important;
   text-transform: uppercase !important;
   line-height: 1 !important;
 }
@@ -216,13 +216,13 @@
 .community-logo-main-v88::after,
 .admin-brand-main::after {
   content: '' !important;
-  width: 6px !important;
-  height: 6px !important;
-  margin-left: 7px !important;
+  width: 7px !important;
+  height: 7px !important;
+  margin-left: 5px !important;
   border-radius: 999px !important;
   background: var(--restore-logo-dot) !important;
   display: inline-block !important;
-  transform: translateY(-1px) !important;
+  transform: translateY(2px) !important;
 }
 .community-logo-sub-v87,
 .community-logo-sub-v88,

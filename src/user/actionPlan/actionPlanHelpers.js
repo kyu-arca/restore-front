@@ -1,4 +1,4 @@
-import {
+﻿import {
   buildFallbackChecklist,
   defaultChecklistWeekdays,
   planCalendarDays,
@@ -85,7 +85,7 @@ export function getPlanGroups(format) {
 export function getWeeklyCompletionCriteria(task) {
   if (task.completionCriteria) return task.completionCriteria;
   if (task.completion) return task.completion;
-  if (task.title.includes("폐기") || task.category.includes("재고")) return "폐기 손실 상위 품목과 처리 상태를 정리";
+  if (task.title.includes("손실") || task.category.includes("재고")) return "운영 손실 상위 품목과 처리 상태를 정리";
   if (task.title.includes("원가") || task.title.includes("저수익")) return "확인 대상 상품과 기준 수치를 기록";
   if (task.category.includes("분석")) return "확인 지표를 장부에 기록";
   return "이번 주 안에 실행 여부와 다음 확인 항목을 기록";
@@ -94,7 +94,7 @@ export function getWeeklyCompletionCriteria(task) {
 export function getWeeklyCheckMetric(task) {
   if (Array.isArray(task.compareItems) && task.compareItems.length > 0) return task.compareItems.join(" · ");
   if (task.metric) return task.metric;
-  if (task.title.includes("폐기") || task.category.includes("재고")) return "폐기 손실액 · 폐기 수량";
+  if (task.title.includes("손실") || task.category.includes("재고")) return "운영 손실액 · 손실 수량";
   if (task.title.includes("원가") || task.title.includes("저수익")) return "상품별 판매액";
   return task.expected;
 }

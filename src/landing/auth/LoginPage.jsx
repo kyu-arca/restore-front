@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router";
 import { useState } from "react";
 import "../../styles/landing/AuthPages.css";
 import { loginTestAccounts, ownerAccountsSeed } from "./authMockData";
+import { setAuthSession } from "../../common/authSession";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -27,26 +28,31 @@ export default function LoginPage() {
       return;
     }
 
-    localStorage.setItem("restore-demo-login", "true");
-    localStorage.setItem("restore-demo-role", matchedAccount.role);
+    const session = { role: matchedAccount.role };
     if (matchedAccount.role === "owner") {
       const owner = ownerAccountsSeed.find((item) => item.id === matchedAccount.accountId) || ownerAccountsSeed[0];
-      localStorage.setItem("restore-account-id", owner.id);
-      localStorage.setItem("restore-nickname", owner.nickname);
-      localStorage.setItem("restore-business-id", owner.defaultBusinessId);
+      Object.assign(session, {
+        accountId: owner.id,
+        businessId: owner.defaultBusinessId,
+        nickname: owner.nickname,
+        ownerEmail: owner.email,
+      });
     }
+    setAuthSession(session);
 
     navigate(matchedAccount.route, { replace: true });
   };
 
   const handleSocialLogin = (provider) => {
-    localStorage.setItem("restore-demo-login", "true");
-    localStorage.setItem("restore-demo-role", "owner");
-    localStorage.setItem("restore-demo-provider", provider);
     const owner = ownerAccountsSeed[0];
-    localStorage.setItem("restore-account-id", owner.id);
-    localStorage.setItem("restore-nickname", owner.nickname);
-    localStorage.setItem("restore-business-id", owner.defaultBusinessId);
+    setAuthSession({
+      accountId: owner.id,
+      businessId: owner.defaultBusinessId,
+      nickname: owner.nickname,
+      ownerEmail: owner.email,
+      provider,
+      role: "owner",
+    });
     navigate("/app", { replace: true });
   };
 

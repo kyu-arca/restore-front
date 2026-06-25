@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { AppIcon } from "../../atoms";
+import { writeStorage } from "../../common/storage";
 
 export default function UserHeader({
   account,
@@ -35,7 +36,7 @@ export default function UserHeader({
               <span className="header-logo-text">RE:STORE</span>
             </button>
             <div className="header-primary-actions">
-              <button className="header-action-button" onClick={() => { localStorage.setItem("restore-community-tab", "free"); window.location.href = "/community"; }}>커뮤니티 가기</button>
+              <button className="header-action-button" onClick={() => { writeStorage("restore-community-tab", "free"); window.location.href = "/community"; }}>커뮤니티 가기</button>
             </div>
           </div>
           <div className="header-right-zone">
@@ -59,7 +60,17 @@ export default function UserHeader({
                     ) : unreadNotifications.map((item) => (
                       <button key={item.id} className="unread" onClick={() => openNotification(item)}>
                         <span className="notification-dot" />
-                        <span><b>{item.title}</b><small>{item.description}</small><time>{item.time}</time></span>
+                        <span>
+                          {/* 🔽 알림 한눈에 보기 개선을 위한 카테고리 태그 영역 추가 */}
+                          {item.category && (
+                            <span className="notification-category-badge">
+                              {item.category}
+                            </span>
+                          )}
+                          <b>{item.title}</b>
+                          <small>{item.description}</small>
+                          <time>{item.time}</time>
+                        </span>
                       </button>
                     ))}
                   </div>

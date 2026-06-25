@@ -8,6 +8,7 @@ export default function LedgerDetailScreen({ ctx }) {
     goSalesInput,
     ledgerEntries,
     page,
+    requestConfirm,
     selectedLedgerId,
     showMessage,
   } = ctx;
@@ -36,7 +37,7 @@ export default function LedgerDetailScreen({ ctx }) {
                 <div className="ledger-detail-filters"><select><option>전체 카테고리</option><option>재료비</option><option>광고비</option></select><select><option>전체 유형</option><option>고정비</option><option>변동비</option></select></div>
                 <AdminSimpleTable rows={[["재료비","변동비","원두 및 우유 입고","486,000원"],["광고비","변동비","배달앱 프로모션","150,000원"],["인건비","고정비","일일 인건비","150,000원"]]}/>
               </section>
-              <FooterActions><button className="ghost" onClick={()=>goLedger("ledger-sales", "매출")}>매출 입력·내역으로</button><button className="danger-button" onClick={()=>{if(window.confirm("장부 전체를 삭제하면 AI 진단에 혼선이 생길 수 있습니다. 삭제하시겠습니까?")){showMessage("삭제 사유 입력 후 삭제됩니다.")}}}>장부 전체 삭제</button></FooterActions>
+              <FooterActions><button className="ghost" onClick={()=>goLedger("ledger-sales", "매출")}>매출 입력·내역으로</button><button className="danger-button" onClick={() => requestConfirm({ title: "장부 전체 삭제", message: "장부 전체를 삭제하면 AI 진단에 혼선이 생길 수 있습니다. 삭제하시겠습니까?", confirmLabel: "삭제", onConfirm: () => showMessage("삭제 사유 입력 후 삭제됩니다.") })}>장부 전체 삭제</button></FooterActions>
             </Screen>
           );
         })()}

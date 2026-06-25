@@ -9,7 +9,7 @@ export default function ProductCategoryScreen({ ctx }) {
             <div className="grid two">
               <section className="card">
                 <h3>카테고리</h3>
-                {["커피","논커피","디저트","시즌 메뉴"].map(c => <div className="management-row" key={c}><b>{c}</b><button className="ghost small" onClick={() => alert("사용 중인 카테고리는 삭제할 수 없습니다.")}>삭제</button></div>)}
+                {["커피","논커피","디저트","시즌 메뉴"].map(c => <div className="management-row" key={c}><b>{c}</b><button className="ghost small" onClick={() => showMessage("사용 중인 카테고리는 삭제할 수 없습니다.")}>삭제</button></div>)}
               </section>
               <section className="card">
                 <h3>상품 옵션</h3>

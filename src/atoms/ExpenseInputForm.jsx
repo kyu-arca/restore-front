@@ -1,4 +1,5 @@
 import { Controller, useForm } from "react-hook-form";
+import { notifyUser } from "../common/uiFeedback";
 import DateField from "./DateField";
 import FooterActions from "./FooterActions";
 import todayInputValue from "./todayInputValue";
@@ -9,7 +10,7 @@ export default function ExpenseInputForm({ categories = [], onCancel, onNoExpens
     defaultValues: { date: todayInputValue(), category: categories[0] || "재료비", type: "변동비", amount: "", memo: "" },
   });
   const submit = (form) => {
-    if (toNumber(form.amount) <= 0) return window.alert("지출 금액을 입력하세요.");
+    if (toNumber(form.amount) <= 0) return notifyUser("지출 금액을 입력하세요.");
     onSave?.({ ...form, amount: toNumber(form.amount) });
   };
 

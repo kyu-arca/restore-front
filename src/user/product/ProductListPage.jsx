@@ -11,6 +11,7 @@ export default function ProductListScreen({ ctx }) {
     productPage,
     productStatusFilter,
     products,
+    requestConfirm,
     setCategoryModalOpen,
     setProductCategoryFilter,
     setProductKeyword,
@@ -67,7 +68,7 @@ export default function ProductListScreen({ ctx }) {
                   <span className={product.marginRate < targetMarginRate ? "negative-text" : "positive-text"}>{product.marginRate}%</span>
                   <span>{(product.salePrice - product.costPrice).toLocaleString()}원</span>
                   <span><button className={`status-toggle ${product.status === "판매 중" ? "on" : ""}`} onClick={() => setProducts((prev) => prev.map((item) => item.id === product.id ? { ...item, status: item.status === "판매 중" ? "판매 중지" : "판매 중" } : item))}>{product.status}</button></span>
-                  <span className="table-actions"><button className="ghost small" onClick={() => setProductModal({ open: true, mode: "edit", productId: product.id })}>수정</button><button className="danger-text-button" onClick={() => { if (window.confirm(`${product.name} 상품을 삭제하시겠습니까?`)) setProducts((prev) => prev.filter((item) => item.id !== product.id)); }}>삭제</button></span>
+                  <span className="table-actions"><button className="ghost small" onClick={() => setProductModal({ open: true, mode: "edit", productId: product.id })}>수정</button><button className="danger-text-button" onClick={() => requestConfirm({ title: "상품 삭제", message: `${product.name} 상품을 삭제하시겠습니까?`, confirmLabel: "삭제", onConfirm: () => setProducts((prev) => prev.filter((item) => item.id !== product.id)) })}>삭제</button></span>
                 </div>
               ))}
               <Pagination page={productPage} onChange={setProductPage} />

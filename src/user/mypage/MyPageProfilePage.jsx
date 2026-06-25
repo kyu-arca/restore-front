@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { writeStorage } from "../../common/storage";
 import { mypageStatusMessage } from "./mypageUiData";
 
 const TEST_PASSWORDS = new Set(["password", "restore1234!", "1234"]);
@@ -90,7 +91,7 @@ export default function AccountProfileScreen({ ctx }) {
       return;
     }
 
-    localStorage.setItem("restore-nickname", account.nickname.trim() || "리본사장");
+    writeStorage("restore-nickname", account.nickname.trim() || "리본사장");
     setSaveStatus("개인정보 수정 내용이 저장되었습니다.");
     showMessage?.("개인정보가 수정되었습니다.");
   };

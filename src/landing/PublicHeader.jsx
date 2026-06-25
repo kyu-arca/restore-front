@@ -1,13 +1,13 @@
 import { useLocation, useNavigate } from "react-router";
 import "../styles/landing/PublicHeader.css";
 import { ownerPublicNavConfig, publicNavConfig } from "../config";
+import { getAuthSession } from "../common/authSession";
 
 export default function PublicHeader({ activePage = "" }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const loggedIn = localStorage.getItem("restore-demo-login") === "true";
-  const role = localStorage.getItem("restore-demo-role");
-  const navItems = loggedIn && role === "owner" ? ownerPublicNavConfig : publicNavConfig;
+  const { isLoggedIn, role } = getAuthSession();
+  const navItems = isLoggedIn && role === "owner" ? ownerPublicNavConfig : publicNavConfig;
 
   const move = (item) => {
     if (item.key === "features" && location.pathname === "/") {
@@ -19,7 +19,7 @@ export default function PublicHeader({ activePage = "" }) {
   };
 
   const moveToAccount = () => {
-    if (!loggedIn) {
+    if (!isLoggedIn) {
       navigate("/login");
       return;
     }
@@ -48,9 +48,9 @@ export default function PublicHeader({ activePage = "" }) {
         </nav>
 
         <div className="public-header-actions shared-header-right">
-          {!loggedIn && <button className="public-action ghost" onClick={() => navigate("/login")}>로그인</button>}
+          {!isLoggedIn && <button className="public-action ghost" onClick={() => navigate("/login")}>로그인</button>}
           <button className="public-action primary" onClick={moveToAccount}>
-            {loggedIn ? (role === "admin" ? "관리자 화면" : "내 관리 화면") : "무료로 시작하기"}
+            {isLoggedIn ? (role === "admin" ? "관리자 화면" : "내 관리 화면") : "무료로 시작하기"}
           </button>
         </div>
       </div>

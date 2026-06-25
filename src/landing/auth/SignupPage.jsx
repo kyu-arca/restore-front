@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import "../../styles/landing/AuthPages.css";
+import { writeStorage } from "../../common/storage";
 
 export default function SignupPage() {
   const navigate = useNavigate();
@@ -15,7 +16,7 @@ export default function SignupPage() {
     if (trimmedNickname.length < 2 || trimmedNickname.length > 12) {
       return alert("닉네임은 2~12자로 입력하세요.");
     }
-    localStorage.setItem("restore-nickname", trimmedNickname);
+    writeStorage("restore-nickname", trimmedNickname);
     alert("회원가입이 완료되었습니다.");
     navigate("/login");
   };

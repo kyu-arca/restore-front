@@ -1,18 +1,19 @@
 import { useState } from "react";
+import { notifyUser } from "../common/uiFeedback";
 import FooterActions from "./FooterActions";
 
 export default function ReasonManager({ reasons = [], wasteHistory = [], onChange, onClose }) {
   const [newReason, setNewReason] = useState("");
   const addReason = () => {
     const value = newReason.trim();
-    if (!value) return window.alert("추가할 손실 사유를 입력하세요.");
-    if (reasons.includes(value)) return window.alert("이미 등록된 손실 사유입니다.");
+    if (!value) return notifyUser("추가할 손실 사유를 입력하세요.");
+    if (reasons.includes(value)) return notifyUser("이미 등록된 손실 사유입니다.");
     onChange?.([...reasons, value]);
     setNewReason("");
   };
   const removeReason = (reason) => {
     const used = wasteHistory.some((item) => item.reason === reason);
-    if (used) return window.alert("사용 중인 손실 사유는 삭제할 수 없습니다.");
+    if (used) return notifyUser("사용 중인 손실 사유는 삭제할 수 없습니다.");
     onChange?.(reasons.filter((item) => item !== reason));
   };
 

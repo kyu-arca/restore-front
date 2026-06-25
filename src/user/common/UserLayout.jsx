@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import "../../styles/user/MainLayout.css";
-import { businessPerformancePreview, frontendApiContract, marketBenchmarkPreview, publicApiCatalog } from "./publicApiCatalog";
+import { businessPerformancePreview, frontendApiContract, marketBenchmarkPreview, marketQuarterOptions, publicApiCatalog } from "./publicApiCatalog";
 import { accountProfile } from "../mypage/mypageMockData";
 import { ownerAccountsSeed, business, businessListSeed } from "../business/businessMockData";
 import { businessPerformanceByBusinessId } from "../performance/performanceMockData";
@@ -61,6 +61,8 @@ import UserSidebar from "./UserSidebar";
 import { getPageHelp } from "./pageHelp";
 import OwnerWorkspaceScreens from "./UserScreens";
 import { buildFallbackChecklist, defaultChecklistWeekdays } from "../actionPlan/actionPlanUiData";
+import { clearAuthSession, getAuthSession, setSelectedAccount, setSelectedBusinessId as storeSelectedBusinessId } from "../../common/authSession";
+import { readStorage, removeStorage } from "../../common/storage";
 import {
   defaultExpenseCategories,
   defaultProductCategories,
@@ -83,8 +85,8 @@ import {
  */
 
 function consumeRequestedPage() {
-  const requested = localStorage.getItem("restore-open-page");
-  if (requested) localStorage.removeItem("restore-open-page");
+  const requested = readStorage("restore-open-page");
+  if (requested) removeStorage("restore-open-page");
   return requested || "dashboard";
 }
 
@@ -95,9 +97,10 @@ function getInitialWorkflow(businessId) {
 
 export default function UserLayout() {
   const [page, setPage] = useState(() => consumeRequestedPage());
-  const initialOwnerId = localStorage.getItem("restore-account-id") || ownerAccountsSeed[0].id;
+  const initialSession = getAuthSession();
+  const initialOwnerId = initialSession.accountId || ownerAccountsSeed[0].id;
   const initialOwner = ownerAccountsSeed.find((item) => item.id === initialOwnerId) || ownerAccountsSeed[0];
-  const initialBusinessId = initialOwner.businessIds.includes(localStorage.getItem("restore-business-id")) ? localStorage.getItem("restore-business-id") : initialOwner.defaultBusinessId;
+  const initialBusinessId = initialOwner.businessIds.includes(initialSession.businessId) ? initialSession.businessId : initialOwner.defaultBusinessId;
   const initialWorkflow = getInitialWorkflow(initialBusinessId);
   const initialDataset = getOwnerWorkspaceDataset(initialBusinessId);
 
@@ -110,6 +113,7 @@ export default function UserLayout() {
     ledger: false,
     inventory: false,
     diagnosisPlan: false,
+    market: false,
     diagnosis: false,
     plan: false,
     support: false,
@@ -128,7 +132,7 @@ export default function UserLayout() {
     format: "4주 실행 체크리스트형",
     periodStart: "2026-06-03",
     periodEnd: "2026-06-30",
-    direction: "비용 및 폐기 확인형",
+    direction: "비용 및 손실 확인형",
   });
   const [tasksGenerated, setTasksGenerated] = useState(Boolean(initialWorkflow.tasksGenerated));
   const [generatedPlanConfig, setGeneratedPlanConfig] = useState(initialWorkflow.tasksGenerated || initialWorkflow.savedPlan ? { ...(initialDataset.planConfig || {}) } : null);
@@ -143,7 +147,7 @@ export default function UserLayout() {
   const [completedTaskIds, setCompletedTaskIds] = useState(initialWorkflow.completedTaskIds || []);
   const [checklistCompletionMap, setChecklistCompletionMap] = useState({});
   const [selectedOwnerId, setSelectedOwnerId] = useState(() => initialOwnerId);
-  const [account, setAccount] = useState(() => ({ ...initialOwner, nickname: localStorage.getItem("restore-nickname") || initialOwner.nickname }));
+  const [account, setAccount] = useState(() => ({ ...initialOwner, nickname: initialSession.nickname || initialOwner.nickname }));
   const [businesses, setBusinesses] = useState(() => businessListSeed.filter((item) => initialOwner.businessIds.includes(item.id)));
   const [selectedBusinessId, setSelectedBusinessId] = useState(() => initialBusinessId);
   const [businessSwitcherOpen, setBusinessSwitcherOpen] = useState(false);
@@ -168,10 +172,10 @@ export default function UserLayout() {
   const [includeMarketData, setIncludeMarketData] = useState(true);
   const [marketTab, setMarketTab] = useState("overview");
   const [marketRadius, setMarketRadius] = useState("1km");
-  const [marketPeriod, setMarketPeriod] = useState("최근 3개월");
+  const [marketPeriod, setMarketPeriod] = useState("최근 2분기");
   const [marketFavorite, setMarketFavorite] = useState(false);
   const [marketLoading, setMarketLoading] = useState(false);
-  const [marketLastQuery, setMarketLastQuery] = useState({ radius: "1km", period: "최근 3개월" });
+  const [marketLastQuery, setMarketLastQuery] = useState({ radius: "1km", period: "최근 2분기" });
   const [businessVerification, setBusinessVerification] = useState({ status: "idle", result: null });
   const [newBusinessForm, setNewBusinessForm] = useState({
     name: "새 사업장",
@@ -216,6 +220,8 @@ export default function UserLayout() {
   const [ledgerViewMode, setLedgerViewMode] = useState("월");
   const [ledgerPeriod, setLedgerPeriod] = useState({ start: "2026-06-01", end: "2026-06-30" });
   const [selectedPlanHistoryId, setSelectedPlanHistoryId] = useState("PLAN-001");
+  const [toastMessage, setToastMessage] = useState("");
+  const [confirmDialog, setConfirmDialog] = useState(null);
 
   const activeBusiness = businesses.find((item) => item.id === selectedBusinessId) || businesses[0] || business;
   const activeBusinessUsesPos = Boolean(activeBusiness?.usesPos);
@@ -224,8 +230,20 @@ export default function UserLayout() {
   const activeDiagnosisHistory = activeBusinessData.diagnosisHistory || diagnosisHistory;
 
   useEffect(() => {
-    localStorage.removeItem("restore-pos-ledger-entry");
+    removeStorage("restore-pos-ledger-entry");
   }, []);
+
+  useEffect(() => {
+    const showToast = (event) => setToastMessage(event.detail?.message || "");
+    window.addEventListener("restore:toast", showToast);
+    return () => window.removeEventListener("restore:toast", showToast);
+  }, []);
+
+  useEffect(() => {
+    if (!toastMessage) return undefined;
+    const timer = window.setTimeout(() => setToastMessage(""), 2400);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
 
   useEffect(() => {
     const openCurrentPageHelp = (event) => {
@@ -366,10 +384,14 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     remainingTasks: { label: "이번 주 남은 할 일", value: `${remainingThisWeekTodos}개`, change: savedPlan ? `${currentWeekTaskForSummary?.period || "현재 주차"} 체크리스트 기준` : "계획 생성 후 표시", tone: "none" },
   };
 
-  const activeBusinessPerformance = businessPerformanceByBusinessId[activeBusiness?.id]?.[marketLastQuery.period] || businessPerformanceByBusinessId[activeBusiness?.id]?.["최근 3개월"] || businessPerformancePreview[marketLastQuery.period] || businessPerformancePreview["최근 3개월"];
+  const marketSelectedPeriodOption = marketQuarterOptions.find((item) => item.label === marketLastQuery.period) || marketQuarterOptions[1];
+  const marketCurrentPeriodOption = marketQuarterOptions.find((item) => item.label === marketPeriod) || marketQuarterOptions[1];
+  const marketAnalysisPeriodLabel = marketSelectedPeriodOption?.periodLabel || "최신 제공 분기 기준";
+  const marketLatestQuarterLabel = marketSelectedPeriodOption?.latestQuarter || "2025년 4분기";
+  const activeBusinessPerformance = businessPerformanceByBusinessId[activeBusiness?.id]?.[marketLastQuery.period] || businessPerformanceByBusinessId[activeBusiness?.id]?.["최근 6개월"] || businessPerformanceByBusinessId[activeBusiness?.id]?.["최근 3개월"] || businessPerformancePreview[marketLastQuery.period] || businessPerformancePreview["최근 2분기"] || businessPerformancePreview["최근 6개월"] || businessPerformancePreview["최근 3개월"];
   const activeMarketGroup = marketBenchmarkPreview[marketLastQuery.radius] || marketBenchmarkPreview["1km"];
-  const activeMarketBenchmark = activeMarketGroup.periods[marketLastQuery.period] || activeMarketGroup.periods["최근 3개월"];
-  const marketPeriodMonths = marketLastQuery.period === "최근 1개월" ? 1 : marketLastQuery.period === "최근 6개월" ? 6 : 3;
+  const activeMarketBenchmark = activeMarketGroup.periods[marketLastQuery.period] || activeMarketGroup.periods["최근 2분기"] || activeMarketGroup.periods["최근 1분기"];
+  const marketPeriodMonths = (marketSelectedPeriodOption?.quarters || 2) * 3;
 
   const marketComparisonRows = useMemo(() => {
     const salesDiff = (activeBusinessPerformance.monthlySales - activeMarketBenchmark.monthlySalesPerStore) / activeMarketBenchmark.monthlySalesPerStore * 100;
@@ -380,7 +402,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     const eveningDiff = activeBusinessPerformance.eveningSalesShare - activeMarketBenchmark.eveningSalesShare;
 
     return [
-      { label: "점포당 월매출", mine: formatKoreanCurrency(activeBusinessPerformance.monthlySales), area: formatKoreanCurrency(activeMarketBenchmark.monthlySalesPerStore), diff: signedPercent(salesDiff), status: comparisonStatus(salesDiff, 3), basis: "추정매출 ÷ 영업점포 ÷ 개월" },
+      { label: "점포당 월매출", mine: formatKoreanCurrency(activeBusinessPerformance.monthlySales), area: formatKoreanCurrency(activeMarketBenchmark.monthlySalesPerStore), diff: signedPercent(salesDiff), status: comparisonStatus(salesDiff, 3), basis: "분기 추정매출 ÷ 영업점포" },
       { label: "객단가", mine: `${activeBusinessPerformance.averageTicket.toLocaleString()}원`, area: `${activeMarketBenchmark.averageTicket.toLocaleString()}원`, diff: signedPercent(ticketDiff), status: comparisonStatus(ticketDiff, 2), basis: "매출 ÷ 거래건수" },
       { label: "평일 매출 비중", mine: `${activeBusinessPerformance.weekdaySalesShare}%`, area: `${activeMarketBenchmark.weekdaySalesShare}%`, diff: signedPoint(weekdayDiff), status: comparisonStatus(weekdayDiff, 2), basis: "월~금 매출 비중" },
       { label: "주말 매출 비중", mine: `${activeBusinessPerformance.weekendSalesShare}%`, area: `${activeMarketBenchmark.weekendSalesShare}%`, diff: signedPoint(weekendDiff), status: "different", basis: "토·일 매출 비중" },
@@ -401,7 +423,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     const rentRatio = activeBusinessPerformance.rentExpense / activeBusinessPerformance.monthlySales * 100;
     return [
       { label: "원가율", value: `${activeBusinessPerformance.costRate}%`, note: "상품 원가·매출 기준", source: "내 상품·장부" },
-      { label: "폐기율", value: `${wasteRate.toFixed(2)}%`, note: "손실 금액 ÷ 매출", source: "내 폐기·장부" },
+      { label: "손실률", value: `${wasteRate.toFixed(2)}%`, note: "손실 금액 ÷ 매출", source: "내 손실·장부" },
       { label: "임차료 부담률", value: `${rentRatio.toFixed(1)}%`, note: "월 임차료 ÷ 월매출", source: "내 지출·장부" },
     ];
   }, [activeBusinessPerformance, marketPeriodMonths]);
@@ -411,12 +433,12 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     const weekday = marketComparisonRows.find((item) => item.label === "평일 매출 비중");
     const lunch = marketComparisonRows.find((item) => item.label === "점심 매출 비중");
     return [
-      { level: sales?.status === "good" ? "positive" : "attention", title: sales?.status === "good" ? "매출 규모는 업종 점포당 추정치보다 높습니다." : "매출 규모가 업종 점포당 추정치보다 낮습니다.", body: `내 가게 월평균 매출은 ${sales?.mine}, 동일 업종 점포당 추정치는 ${sales?.area}입니다. 계산식과 데이터 기준일을 함께 확인하세요.` },
+      { level: sales?.status === "good" ? "positive" : "attention", title: sales?.status === "good" ? "매출 규모는 업종 점포당 추정치보다 높습니다." : "매출 규모가 업종 점포당 추정치보다 낮습니다.", body: `분석 기준 기간은 ${marketAnalysisPeriodLabel}입니다. 내 가게 월평균 매출은 ${sales?.mine}, 동일 업종 점포당 추정치는 ${sales?.area}입니다.` },
       { level: weekday?.status === "warning" ? "attention" : "positive", title: weekday?.status === "warning" ? "평일 수요 활용이 상대적으로 약합니다." : "평일 매출 구성이 상권 흐름과 비슷합니다.", body: `평일 매출 비중 차이는 ${weekday?.diff}입니다. 직장인구가 많은 지역이므로 평일 점심·퇴근 시간대 상품 구성을 우선 확인할 수 있습니다.` },
       { level: lunch?.status === "warning" ? "attention" : "info", title: lunch?.status === "warning" ? "점심 생활인구 대비 매출 전환 여지가 있습니다." : "점심 시간대 매출 비중이 상권 기준과 유사합니다.", body: `11~14시 내 가게 매출 비중은 ${lunch?.mine}, 상권 업종 기준은 ${lunch?.area}입니다.` },
       { level: "info", title: `${marketLastQuery.radius} 안에 동일·유사 업종 ${activeMarketGroup.sameCategoryStores}개가 확인됩니다.`, body: `최근 기준 개업 ${activeMarketGroup.openingStores}개, 폐업 ${activeMarketGroup.closingStores}개이며 가장 가까운 비교 점포는 약 ${activeMarketGroup.nearestCompetitorDistance}m입니다.` },
     ];
-  }, [marketComparisonRows, marketLastQuery.radius, activeMarketGroup]);
+  }, [marketComparisonRows, marketLastQuery.radius, activeMarketGroup, marketAnalysisPeriodLabel]);
 
   const marketSummaryCards = useMemo(() => [
     { label: "점포당 월 추정매출", value: formatKoreanCurrency(activeMarketBenchmark.monthlySalesPerStore), change: activeMarketBenchmark.benchmarkLabel, tone: "up", source: "서울 추정매출·점포" },
@@ -458,9 +480,9 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
       entryId: waste.id,
       date: String(waste.date).replaceAll(".", "-").replace(/-$/, ""),
       type: "손실",
-      category: `폐기 손실 · ${waste.reason}`,
+      category: `운영 손실 · ${waste.reason}`,
       amount: Number(waste.cost || 0),
-      memo: `${waste.item} ${waste.quantity}${waste.unit} 폐기`,
+      memo: `${waste.item} ${waste.quantity}${waste.unit} 손실`,
       source: "장부 손실",
     }));
     return [...baseRows, ...lossRows].sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -550,7 +572,15 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     setHelpPopupOpen(false);
   };
 
-  const showMessage = (message) => window.alert(message);
+  const showMessage = (message) => setToastMessage(message);
+  const requestConfirm = ({
+    title = "확인이 필요합니다.",
+    message,
+    confirmLabel = "확인",
+    cancelLabel = "취소",
+    tone = "danger",
+    onConfirm,
+  }) => setConfirmDialog({ title, message, confirmLabel, cancelLabel, tone, onConfirm });
 
   const goSalesInput = () => {
     if (activeBusinessUsesPos) {
@@ -590,16 +620,12 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     window.setTimeout(() => {
       setMarketLastQuery({ radius: marketRadius, period: marketPeriod });
       setMarketLoading(false);
-      showMessage(`${marketRadius} · ${marketPeriod} 조건으로 상권 데이터를 다시 불러왔습니다.`);
+      showMessage(`${marketRadius} · ${marketPeriod} 기준으로 상권 데이터를 다시 불러왔습니다.`);
     }, 450);
   };
 
   const logout = () => {
-    localStorage.removeItem("restore-demo-login");
-    localStorage.removeItem("restore-demo-role");
-    localStorage.removeItem("restore-demo-provider");
-    localStorage.removeItem("restore-account-id");
-    localStorage.removeItem("restore-business-id");
+    clearAuthSession();
     window.location.href = "/";
   };
 
@@ -632,7 +658,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
       format: "4주 실행 체크리스트형",
       periodStart: "2026-06-03",
       periodEnd: "2026-06-30",
-      direction: "비용 및 폐기 확인형",
+      direction: "비용 및 손실 확인형",
     };
     const nextTasks = dataset.recommendedTasks || recommendedTasksSeed;
     setProducts(dataset.products || productsSeed);
@@ -665,7 +691,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     const next = businesses.find((item) => item.id === businessId);
     if (!next) return;
     setSelectedBusinessId(next.id);
-    localStorage.setItem("restore-business-id", next.id);
+    storeSelectedBusinessId(next.id);
     applyBusinessDataset(next.id);
     setBusinessSwitcherOpen(false);
     showMessage(`${next.name} 데이터로 전환했습니다.`);
@@ -680,9 +706,12 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     setAccount({ ...nextOwner });
     setBusinesses(nextBusinesses);
     setSelectedBusinessId(nextBusinessId);
-    localStorage.setItem("restore-account-id", nextOwner.id);
-    localStorage.setItem("restore-nickname", nextOwner.nickname);
-    localStorage.setItem("restore-business-id", nextBusinessId);
+    setSelectedAccount({
+      accountId: nextOwner.id,
+      businessId: nextBusinessId,
+      nickname: nextOwner.nickname,
+      ownerEmail: nextOwner.email,
+    });
     applyBusinessDataset(nextBusinessId);
     setProfileMenuOpen(false);
     setBusinessSwitcherOpen(false);
@@ -817,12 +846,13 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     latestExpenseTransactions, latestLossTransactions, latestSalesTransactions, ledgerEntries, ledgerPeriod,
     ledgerPeriodTotals, ledgerTab, ledgerTransactions, ledgerViewMode, logout, marketComparisonInsights,
     marketComparisonRows, marketComparisonSummary, marketData, marketDayComparison, marketFavorite,
-    marketInternalMetrics, marketLastQuery, marketLoading, marketPeriod, marketPeriodMonths, marketRadius,
+    marketInternalMetrics, marketLastQuery, marketLoading, marketPeriod, marketPeriodMonths, marketRadius, marketQuarterOptions, marketSelectedPeriodOption, marketCurrentPeriodOption, marketAnalysisPeriodLabel, marketLatestQuarterLabel,
     marketStoreStats, marketSummaryCards, marketTab, marketTimeOpportunity, navItems, newBusinessForm,
     noticePopupOpen, notices, noticesSeed, notificationOpen, notificationSeed, notifications, openAccordion,
     openAssignmentModal, openMenu, openNotification, ownerAccountsSeed, page, periodLedgerTransactions, planConfig, planHistory: activePlanHistory, publicApiCatalog, planOverview: activePlanOverview,
     expenseCategories, setExpenseCategories, productCategories, productCategoryFilter, productKeyword, productModal, productPage, productStatusFilter,
     products, productsSeed, profileMenuOpen, recommendedTasksSeed: activeRecommendedTasks, refreshMarketAnalysis, removeAssignment,
+    requestConfirm,
     resetPlanGeneration, saveDiagnosisResult, savedDiagnosisIds, savedPlan, selectBusiness, switchOwnerAccount, selectedOwnerId, currentPlanComplete, currentPlanProgress, currentPlanResult,
     selectedAdminBusiness, selectedAdminMember, selectedBusinessId, selectedDiagnosisDetail,
     selectedHistoryDiagnosis, selectedLedgerId, selectedPlanHistory, selectedPlanHistoryId, selectedPlanResult, selectedProductId,
@@ -1075,7 +1105,39 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
           </section>
         </div>
       )}
+
+      {confirmDialog && (
+        <div className="modal-backdrop confirm-dialog-backdrop" onMouseDown={() => setConfirmDialog(null)}>
+          <section className="crud-modal compact-modal confirm-dialog" onMouseDown={(event) => event.stopPropagation()}>
+            <div className="crud-modal-header">
+              <div>
+                <small>{confirmDialog.tone === "danger" ? "삭제 확인" : "확인"}</small>
+                <h2>{confirmDialog.title}</h2>
+              </div>
+              <button type="button" onClick={() => setConfirmDialog(null)}>×</button>
+            </div>
+            <div className="crud-modal-body">
+              <p>{confirmDialog.message}</p>
+              <div className="modal-actions">
+                <button type="button" className="ghost" onClick={() => setConfirmDialog(null)}>{confirmDialog.cancelLabel}</button>
+                <button
+                  type="button"
+                  className={confirmDialog.tone === "danger" ? "danger-button" : "primary"}
+                  onClick={() => {
+                    const next = confirmDialog;
+                    setConfirmDialog(null);
+                    next.onConfirm?.();
+                  }}
+                >
+                  {confirmDialog.confirmLabel}
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {toastMessage && <div className="restore-toast" role="status">{toastMessage}</div>}
     </div>
   );
 }
-

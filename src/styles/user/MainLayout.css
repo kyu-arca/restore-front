@@ -8075,124 +8075,6 @@ textarea {
   min-width: 0;
 }
 
-.plan-detail-screen .result-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 220px;
-  align-items: stretch;
-  gap: 18px;
-}
-
-.plan-detail-screen .result-hero .card,
-.plan-detail-screen .result-hero .score-card {
-  min-height: 0;
-}
-
-.plan-detail-screen .score-card {
-  width: auto;
-  justify-content: center;
-  text-align: left;
-}
-
-.plan-progress-grid {
-  align-items: stretch;
-}
-
-.plan-progress-grid > .card {
-  min-height: 220px;
-  display: flex;
-  flex-direction: column;
-}
-
-.plan-check-card .check-row {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-  padding: 14px 0;
-}
-
-.plan-check-card .check-row span {
-  display: block;
-  line-height: 1.55;
-  word-break: keep-all;
-}
-
-.plan-condition-card p {
-  margin: 0 0 16px;
-  color: #596274;
-  line-height: 1.7;
-}
-
-.plan-condition-card b {
-  margin-top: auto;
-  display: block;
-}
-
-.plan-condition-card small {
-  margin-top: 8px;
-}
-
-.plan-memo-card textarea {
-  flex: 1;
-  min-height: 128px;
-  max-height: 168px;
-  resize: none;
-  overflow: auto;
-}
-
-.weekly-task-table .week-task-row {
-  grid-template-columns: minmax(260px, 1.35fr) minmax(220px, 1.05fr) minmax(190px, .9fr) 128px !important;
-  align-items: start !important;
-  gap: 18px !important;
-}
-
-.weekly-task-table .week-task-row.head {
-  align-items: center !important;
-}
-
-.weekly-task-table .week-task-row > span,
-.weekly-task-table .week-task-row > label {
-  min-width: 0;
-  line-height: 1.65;
-  word-break: keep-all;
-}
-
-.weekly-task-table .week-task-row > span:first-child b {
-  display: block;
-  margin-bottom: 6px;
-  line-height: 1.45;
-}
-
-.weekly-task-table .week-task-row > span:first-child small {
-  display: block;
-  color: #697386;
-  line-height: 1.6;
-}
-
-.complete-control {
-  display: grid !important;
-  grid-template-columns: 22px minmax(0, 1fr);
-  align-items: center !important;
-  gap: 10px !important;
-  justify-content: start;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-@media (max-width: 1180px) {
-  .plan-detail-screen .result-hero {
-    grid-template-columns: 1fr;
-  }
-
-  .weekly-task-table .week-task-row {
-    grid-template-columns: 1fr !important;
-  }
-
-  .complete-control {
-    grid-template-columns: 22px auto;
-  }
-}
-
 /* ==== restore-16-feedback-plan-flow.css ==== */
 /* v40: feedback-based dashboard, diagnosis and plan flow */
 .dashboard-weekly-action-card .section-heading-row { align-items: flex-start; }
@@ -8207,10 +8089,6 @@ textarea {
 .dashboard-routine-check-grid > div { padding: 14px 16px; border-radius: 16px; background: #fff; border: 1px solid #e3eadf; }
 .dashboard-routine-check-grid h4 { margin: 0 0 10px; font-size: 15px; }
 .dashboard-routine-check-grid ol, .dashboard-routine-check-grid ul { margin: 0; padding-left: 18px; color: #4b5b6c; line-height: 1.7; }
-.plan-detail-hero-balanced { grid-template-columns: minmax(0, 1fr) 220px; align-items: stretch; }
-.plan-progress-score-card { min-height: 100%; justify-content: center; }
-.plan-progress-score-card p { margin-top: 10px; font-size: 13px; color: #607080; line-height: 1.55; }
-.weekly-plan-section-card { margin-top: 18px; }
 .weekly-checklist-plan-list { display: grid; gap: 14px; }
 .week-execution-card { border: 1px solid #dce8dc; border-radius: 20px; overflow: hidden; background: #fff; }
 .week-execution-card .week-accordion-header { background: #fbfdf8; }
@@ -8243,15 +8121,10 @@ textarea {
 .tracking-timeline article b { display:block; margin-bottom: 4px; }
 .tracking-timeline article small { color: #667789; }
 .cautious-interpretation-card p { color: #4d5d6c; line-height: 1.75; margin-bottom: 0; }
-@media (max-width: 900px) { .dashboard-routine-check-grid, .week-execution-grid, .tracking-chart-grid { grid-template-columns: 1fr; } .plan-detail-hero-balanced, .plan-tracking-screen .plan-result-hero { grid-template-columns: 1fr; } .weekly-action-summary { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .dashboard-routine-check-grid, .week-execution-grid, .tracking-chart-grid { grid-template-columns: 1fr; } .plan-tracking-screen .plan-result-hero { grid-template-columns: 1fr; } .weekly-action-summary { grid-template-columns: 1fr; } }
 
 /* v41: wording and closed-day checklist refinements */
 .closed-day-note { display: inline-flex; margin: -2px 0 8px; padding: 4px 9px; border-radius: 999px; background: #f7faf6; border: 1px solid #dfe9de; color: #667789; font-size: 12px; font-weight: 700; }
-.plan-result-locked-card { margin-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 18px; border-style: dashed; background: #fbfcf8; }
-.plan-result-locked-card h3 { margin: 8px 0 6px; }
-.plan-result-locked-card p { margin: 0; color: #5c6b78; line-height: 1.65; }
-.plan-result-locked-card button:disabled { opacity: .65; cursor: not-allowed; transform: none; }
-@media (max-width: 760px) { .plan-result-locked-card { flex-direction: column; align-items: stretch; } }
 
 
 /* v42: item-level checklist and dashboard tracking summary */
@@ -8376,7 +8249,6 @@ textarea {
 }
 
 .week-execution-card,
-.weekly-plan-section-card,
 .dashboard-tracking-summary-card {
   border-color: rgba(215, 204, 200, .66);
 }
@@ -8462,10 +8334,6 @@ textarea {
 .week-count,
 .today-progress {
   white-space: nowrap;
-}
-
-.plan-progress-score-card span {
-  word-break: keep-all;
 }
 
 .diagnosis-action-grid .diagnosis-stage-card:last-child .diagnosis-card-head span {
@@ -8809,4 +8677,1109 @@ textarea {
   text-align: left !important;
   cursor: pointer !important;
   padding: 0 !important;
+}
+
+/* v115: align user header layout to the community owner header */
+.restore-app .app-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 110 !important;
+  height: 92px !important;
+  min-height: 92px !important;
+  max-height: 92px !important;
+  padding: 0 28px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 22px !important;
+  overflow: visible !important;
+}
+
+.restore-app .header-left-zone,
+.restore-app .header-right-zone {
+  height: 92px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 18px !important;
+  min-width: 0 !important;
+}
+
+.restore-app .header-left-zone {
+  flex: 1 1 auto !important;
+  justify-content: flex-start !important;
+}
+
+.restore-app .header-right-zone {
+  flex: 0 0 auto !important;
+  justify-content: flex-end !important;
+  margin-left: auto !important;
+}
+
+.restore-app .header-menu-button,
+.restore-app .header-icon-button {
+  width: 48px !important;
+  height: 48px !important;
+  min-width: 48px !important;
+  min-height: 48px !important;
+  padding: 0 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+}
+
+.restore-app .header-logo-button {
+  min-height: 52px !important;
+  height: 52px !important;
+  padding: 0 8px 0 0 !important;
+  margin-right: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.restore-app .header-logo-text {
+  font-size: 28px !important;
+  line-height: 1 !important;
+}
+
+.restore-app .header-primary-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  margin-left: 14px !important;
+}
+
+.restore-app .header-action-button {
+  min-height: 46px !important;
+  height: 46px !important;
+  padding: 0 18px !important;
+  border-radius: 14px !important;
+  white-space: nowrap !important;
+}
+
+.restore-app .header-business-summary-wrap {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  min-width: 260px !important;
+  max-width: 320px !important;
+}
+
+.restore-app .header-business-summary {
+  width: 100% !important;
+  min-height: 56px !important;
+  height: 56px !important;
+  padding: 8px 14px 8px 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  border-radius: 14px !important;
+}
+
+.restore-app .header-business-text {
+  min-width: 0 !important;
+  display: grid !important;
+  gap: 2px !important;
+  text-align: left !important;
+}
+
+.restore-app .header-business-text b {
+  max-width: 220px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  font-size: 15px !important;
+}
+
+.restore-app .header-business-text small {
+  font-size: 10px !important;
+}
+
+.restore-app .header-profile-button {
+  width: 52px !important;
+  height: 52px !important;
+  min-width: 52px !important;
+  min-height: 52px !important;
+  padding: 0 !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border-radius: 999px !important;
+  overflow: hidden !important;
+}
+
+.restore-app .reference-user-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  object-fit: cover !important;
+}
+
+.restore-app .sidebar {
+  top: 92px !important;
+}
+
+.restore-app .sidebar-overlay-backdrop {
+  inset: 92px 0 0 0 !important;
+}
+
+@media (max-width: 1280px) {
+  .restore-app .app-header {
+    padding: 0 20px !important;
+    gap: 14px !important;
+  }
+
+  .restore-app .header-logo-text {
+    font-size: 25px !important;
+  }
+
+  .restore-app .header-business-summary-wrap {
+    min-width: 230px !important;
+    max-width: 280px !important;
+  }
+
+  .restore-app .header-action-button {
+    padding: 0 14px !important;
+    font-size: 13px !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .restore-app .app-header {
+    height: auto !important;
+    min-height: 92px !important;
+    max-height: none !important;
+    padding: 12px 16px !important;
+    flex-wrap: wrap !important;
+  }
+
+  .restore-app .header-left-zone,
+  .restore-app .header-right-zone {
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .restore-app .header-right-zone {
+    justify-content: flex-start !important;
+    margin-left: 0 !important;
+    overflow-x: auto !important;
+    padding-bottom: 2px !important;
+  }
+
+  .restore-app .header-business-summary-wrap {
+    flex: 1 1 auto !important;
+    min-width: 220px !important;
+    max-width: none !important;
+  }
+
+  .restore-app .sidebar {
+    top: 92px !important;
+  }
+}
+
+/* v116: user diagnosis and plan cards need more breathing room */
+.diagnosis-request-screen .diagnosis-readiness-card {
+  padding: 28px 26px 24px !important;
+  gap: 16px !important;
+}
+
+.diagnosis-request-screen .diagnosis-readiness-card .section-heading-row {
+  margin-bottom: 4px !important;
+  align-items: flex-start !important;
+}
+
+.diagnosis-request-screen .diagnosis-readiness-card p {
+  margin: 0 0 2px !important;
+  line-height: 1.65 !important;
+}
+
+.diagnosis-request-screen .diagnosis-readiness-card .info-table {
+  gap: 12px !important;
+  margin-top: 4px !important;
+}
+
+.diagnosis-request-screen .diagnosis-readiness-card .info-table > div {
+  min-height: 48px !important;
+  padding: 0 18px !important;
+  border: 1px solid #e2ddd4 !important;
+  border-radius: 999px !important;
+  background: #fffdf8 !important;
+  display: grid !important;
+  grid-template-columns: 104px minmax(0, 1fr) !important;
+  align-items: center !important;
+}
+
+.diagnosis-request-screen .diagnosis-readiness-card .info-table span,
+.diagnosis-request-screen .diagnosis-readiness-card .info-table b {
+  line-height: 1.4 !important;
+}
+
+.diagnosis-request-screen .diagnosis-readiness-card .full-width-button {
+  min-height: 48px !important;
+  margin-top: auto !important;
+}
+
+.diagnosis-result-screen .result-hero .diagnosis-score-preview-card {
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+
+.diagnosis-result-screen .result-hero .diagnosis-score-preview-card .score-card-more-hint {
+  margin-top: 8px !important;
+  align-self: flex-start !important;
+  position: static !important;
+}
+
+.plan-assign-screen-v83 .card,
+.plan-preview-readable-screen .card,
+.plan-history-detail-screen .card {
+  padding: 26px !important;
+}
+
+.plan-assign-screen-v83 .section-heading-row,
+.plan-preview-readable-screen .section-heading-row,
+.plan-history-detail-screen .section-heading-row {
+  align-items: flex-start !important;
+  gap: 18px !important;
+}
+
+.plan-assign-screen-v83 .info-table,
+.plan-preview-readable-screen .info-table,
+.plan-history-detail-screen .info-table {
+  gap: 14px !important;
+}
+
+.plan-assign-screen-v83 .info-table > div,
+.plan-preview-readable-screen .info-table > div,
+.plan-history-detail-screen .info-table > div {
+  min-height: 68px !important;
+  padding: 16px 18px !important;
+  align-items: center !important;
+}
+
+.plan-assign-preview-week,
+.plan-preview-readable-screen .week-execution-card {
+  border-radius: 20px !important;
+}
+
+.plan-assign-preview-week {
+  padding: 24px !important;
+}
+
+.plan-assign-week-body {
+  gap: 22px !important;
+  padding-top: 4px !important;
+}
+
+.plan-assign-week-criteria {
+  gap: 14px !important;
+}
+
+.plan-assign-week-criteria > div {
+  padding: 18px !important;
+}
+
+.weekly-routine-list {
+  gap: 12px !important;
+}
+
+.weekly-routine-list li {
+  min-height: 50px !important;
+  padding: 14px 16px 14px 44px !important;
+}
+
+.structured-checklist-list {
+  gap: 10px !important;
+}
+
+.structured-checklist-item {
+  min-height: 46px !important;
+  padding: 12px 14px !important;
+  gap: 10px !important;
+}
+
+.plan-preview-readable-screen .week-execution-body {
+  padding: 22px !important;
+  gap: 20px !important;
+}
+
+.plan-preview-readable-screen .week-execution-summary {
+  gap: 20px !important;
+  padding-bottom: 18px !important;
+}
+
+.plan-preview-readable-screen .week-execution-grid {
+  gap: 16px !important;
+}
+
+.plan-preview-readable-screen .week-execution-grid section {
+  min-height: 150px !important;
+  padding: 20px !important;
+}
+
+.plan-history-detail-screen .plan-history-hero {
+  gap: 18px !important;
+  margin-bottom: 18px !important;
+}
+
+.plan-history-detail-screen .plan-history-summary-grid {
+  gap: 16px !important;
+}
+
+.plan-history-detail-screen .plan-history-summary-grid .card {
+  min-height: 156px !important;
+}
+
+.plan-history-detail-screen .plan-result-summary-text {
+  margin: 14px 0 18px !important;
+  line-height: 1.75 !important;
+}
+
+.plan-history-detail-screen .plan-result-metric-list {
+  gap: 12px !important;
+}
+
+.plan-history-detail-screen .plan-result-metric {
+  padding: 18px !important;
+  gap: 16px !important;
+}
+
+.plan-history-detail-screen .plan-result-check-grid {
+  gap: 16px !important;
+}
+
+.plan-history-detail-screen .plan-result-check-grid article {
+  padding: 20px !important;
+}
+
+.plan-history-detail-screen .history-task-list {
+  gap: 10px !important;
+}
+
+.plan-history-detail-screen .history-task-list > div {
+  min-height: 64px !important;
+  padding: 14px 16px !important;
+  gap: 14px !important;
+}
+
+/* v117: desktop-only workspace baseline and shared feedback */
+.restore-app {
+  min-width: 1180px !important;
+}
+
+.restore-app .main {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.restore-app .screen,
+.restore-app .compact-one-page {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+.restore-app .screen {
+  padding: 28px 32px 34px !important;
+}
+
+.restore-app .compact-one-page {
+  height: auto !important;
+  min-height: calc(100vh - 92px) !important;
+  overflow: visible !important;
+}
+
+.restore-app .screen-title-row {
+  width: 100% !important;
+}
+
+.restore-app .app-header {
+  height: 92px !important;
+  min-height: 92px !important;
+  max-height: 92px !important;
+  flex-wrap: nowrap !important;
+}
+
+.restore-app .header-left-zone,
+.restore-app .header-right-zone {
+  width: auto !important;
+  height: 92px !important;
+}
+
+.restore-app .header-right-zone {
+  justify-content: flex-end !important;
+  margin-left: auto !important;
+  overflow: visible !important;
+}
+
+.restore-app .header-business-summary-wrap {
+  min-width: 260px !important;
+  max-width: 320px !important;
+}
+
+.restore-app .card,
+.restore-app .empty-state,
+.restore-app .account-sketch-card {
+  border-radius: 18px !important;
+}
+
+.restore-toast {
+  position: fixed;
+  right: 32px;
+  bottom: 28px;
+  z-index: 12000;
+  max-width: 420px;
+  padding: 14px 18px;
+  border: 1px solid rgba(47, 125, 69, .28);
+  border-radius: 14px;
+  background: #1f2a24;
+  color: #fff;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, .18);
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+.confirm-dialog-backdrop {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.confirm-dialog {
+  width: min(480px, calc(100vw - 64px)) !important;
+}
+
+.confirm-dialog .crud-modal-body p {
+  margin: 0 0 20px;
+  color: #526172;
+  line-height: 1.7;
+}
+
+.confirm-dialog .modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* v118: diagnosis score card hint alignment */
+.diagnosis-result-screen .result-hero .diagnosis-score-preview-card {
+  gap: 6px !important;
+  align-content: start !important;
+}
+
+.diagnosis-result-screen .result-hero .diagnosis-score-preview-card strong {
+  margin: 4px 0 0 !important;
+}
+
+.diagnosis-result-screen .result-hero .diagnosis-score-preview-card > span {
+  margin-bottom: 0 !important;
+}
+
+.diagnosis-result-screen .result-hero .diagnosis-score-preview-card .score-note {
+  margin-top: 0 !important;
+  line-height: 1.4 !important;
+}
+
+.diagnosis-result-screen .result-hero .diagnosis-score-preview-card .score-card-more-hint {
+  margin-top: 2px !important;
+  padding: 6px 9px !important;
+  border-radius: 999px !important;
+  background: #fff8eb !important;
+  border: 1px solid #ead8b8 !important;
+  line-height: 1.35 !important;
+  transform: translateY(-2px) !important;
+}
+
+.weekly-routine-top-card .section-heading-row {
+  align-items: center !important;
+}
+
+
+/* v115: execution plan preview completion/check metric vertical alignment */
+.plan-preview-readable-screen .week-execution-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: stretch !important;
+}
+
+.plan-preview-readable-screen .week-preview-checklist-card {
+  min-height: 244px !important;
+  height: 100%;
+}
+
+.plan-preview-readable-screen .week-preview-measure-stack {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 244px;
+  height: 100%;
+}
+
+.plan-preview-readable-screen .week-preview-measure-stack .week-preview-measure-card {
+  min-height: 0 !important;
+  height: 100%;
+  padding: 18px 20px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.plan-preview-readable-screen .week-preview-measure-card h5 {
+  margin-bottom: 8px !important;
+}
+
+.plan-preview-readable-screen .week-preview-measure-card p {
+  line-height: 1.55 !important;
+}
+
+@media (max-width: 900px) {
+  .plan-preview-readable-screen .week-execution-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .plan-preview-readable-screen .week-preview-checklist-card,
+  .plan-preview-readable-screen .week-preview-measure-stack {
+    min-height: auto !important;
+  }
+}
+
+/* v116: make plan assign use the same visual frame as plan preview */
+.plan-assign-preview-like-screen .week-execution-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  align-items: stretch !important;
+}
+
+.plan-assign-preview-like-screen .week-preview-checklist-card {
+  min-height: 244px !important;
+  height: 100%;
+}
+
+.plan-assign-preview-like-screen .week-preview-measure-stack {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  min-height: 244px;
+  height: 100%;
+}
+
+.plan-assign-preview-like-screen .week-preview-measure-stack .week-preview-measure-card {
+  min-height: 0 !important;
+  height: 100%;
+  padding: 18px 20px !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+}
+
+.week-accordion-top-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.week-accordion-top-row .week-accordion-header {
+  min-width: 0;
+}
+
+.week-assign-toggle-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 112px;
+  padding: 10px 13px;
+  border: 1px solid #dfe8dc;
+  border-radius: 14px;
+  background: #fff;
+  color: #2f7d45;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.week-assign-toggle-inline input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: #2f7d45;
+}
+
+.week-execution-card.assign-selected {
+  border-color: rgba(47, 125, 69, .28) !important;
+  background: #fbfefb !important;
+}
+
+.week-execution-card.assign-excluded {
+  opacity: .72;
+  background: #f7f8f6 !important;
+}
+
+.week-execution-card.assign-excluded .week-execution-body {
+  filter: grayscale(.18);
+}
+
+@media (max-width: 900px) {
+  .plan-assign-preview-like-screen .week-execution-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .plan-assign-preview-like-screen .week-preview-checklist-card,
+  .plan-assign-preview-like-screen .week-preview-measure-stack {
+    min-height: auto !important;
+  }
+
+  .week-accordion-top-row {
+    grid-template-columns: 1fr;
+  }
+
+  .week-assign-toggle-inline {
+    justify-content: flex-start;
+  }
+}
+
+/* v117: make plan assign top summary match plan preview top summary */
+.plan-assign-preview-like-screen .plan-summary-card {
+  padding: 26px !important;
+}
+
+.plan-assign-preview-like-screen .plan-summary-card h3 {
+  margin: 0 0 12px !important;
+}
+
+.plan-assign-preview-like-screen .plan-summary-card .info-table {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 14px !important;
+}
+
+.plan-assign-preview-like-screen .plan-summary-card .info-table > div {
+  min-height: 68px !important;
+  padding: 16px 18px !important;
+  border: 1px solid #e7e1d8 !important;
+  border-radius: 14px !important;
+  background: #fffdf7 !important;
+  display: grid !important;
+  grid-template-columns: 130px minmax(0, 1fr) !important;
+  align-items: center !important;
+  gap: 12px !important;
+}
+
+.plan-assign-preview-like-screen .plan-summary-card .info-table span,
+.plan-assign-preview-like-screen .plan-summary-card .info-table b {
+  min-width: 0 !important;
+  white-space: normal !important;
+  word-break: keep-all !important;
+  overflow-wrap: anywhere !important;
+}
+
+/* v120: market analysis quarter-based MVP period selector */
+.market-period-card {
+  display: grid;
+  gap: 16px;
+}
+
+.market-period-card .section-heading-row {
+  align-items: flex-start;
+}
+
+.market-quarter-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.market-quarter-buttons button {
+  min-height: 48px;
+  border: 1px solid #ded7cb;
+  border-radius: 14px;
+  background: #fffdf8;
+  color: #59473d;
+  font-weight: 900;
+  cursor: pointer;
+  transition: border-color .18s ease, background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+
+.market-quarter-buttons button:hover {
+  border-color: #9bb89e;
+  background: #f4faf3;
+}
+
+.market-quarter-buttons button.active {
+  border-color: #4f7f55;
+  background: #e9f4e8;
+  color: #284d31;
+  box-shadow: inset 0 0 0 1px rgba(79, 127, 85, .28);
+}
+
+.market-period-notice {
+  margin: 0;
+  padding: 13px 15px;
+  border: 1px solid #e3ddd2;
+  border-radius: 14px;
+  background: #fbfaf4;
+  color: #6f665f;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.market-selected-period {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: center;
+  padding: 15px 16px;
+  border: 1px solid #dce8dc;
+  border-radius: 16px;
+  background: #f7fbf6;
+}
+
+.market-selected-period span {
+  color: #6b756a;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.market-selected-period b {
+  color: #243328;
+  font-size: 15px;
+}
+
+.market-selected-period small {
+  grid-column: 2;
+  color: #6f786d;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.market-basis-line {
+  margin: 14px 0 0;
+  color: #365c3c;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.market-analysis-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.market-analysis-summary-card {
+  min-height: 116px;
+  padding: 17px 18px;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.market-analysis-summary-card small {
+  color: #6f756e;
+  font-weight: 900;
+}
+
+.market-analysis-summary-card b {
+  color: #201915;
+  font-size: 18px;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.market-analysis-summary-card span {
+  color: #697267;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+@media (max-width: 1200px) {
+  .market-analysis-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .market-quarter-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .market-selected-period {
+    grid-template-columns: 1fr;
+  }
+
+  .market-selected-period small {
+    grid-column: 1;
+  }
+
+  .market-analysis-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+/* v121: market analysis history sub page */
+.market-history-summary-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, .9fr);
+  gap: 22px;
+  align-items: start;
+}
+
+.market-history-summary-card h3 {
+  margin: 10px 0 6px;
+  font-size: 22px;
+}
+
+.market-history-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.market-history-summary-stats article {
+  min-height: 96px;
+  padding: 15px;
+  border: 1px solid #e3ddd2;
+  border-radius: 16px;
+  background: #fffdf8;
+}
+
+.market-history-summary-stats small,
+.market-history-summary-stats b {
+  display: block;
+}
+
+.market-history-summary-stats small {
+  color: #6f756e;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.market-history-summary-stats b {
+  margin-top: 10px;
+  color: #201915;
+  font-size: 18px;
+  line-height: 1.32;
+  word-break: keep-all;
+}
+
+.market-history-table-card {
+  display: grid;
+  gap: 16px;
+}
+
+.market-history-list {
+  border: 1px solid #e6ebe5;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #fff;
+}
+
+.market-history-row {
+  display: grid;
+  grid-template-columns: 1.08fr .7fr 1.15fr .85fr .85fr .78fr .72fr .5fr .62fr;
+  min-height: 58px;
+  align-items: center;
+  border-top: 1px solid #edf0ec;
+}
+
+.market-history-row:first-child {
+  border-top: 0;
+}
+
+.market-history-row span {
+  min-width: 0;
+  padding: 11px 12px;
+  color: #3c3833;
+  font-size: 13px;
+  line-height: 1.4;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.market-history-row.head {
+  min-height: 46px;
+  background: #f5f7f4;
+}
+
+.market-history-row.head span {
+  color: #667085;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.market-history-row b,
+.market-history-row small {
+  display: block;
+}
+
+.market-history-row small {
+  margin-top: 4px;
+  color: #8a908a;
+  font-size: 10px;
+}
+
+.market-history-row em {
+  display: inline-flex;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #e9f4e8;
+  color: #2f6f3b;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.market-history-guide-card {
+  display: grid;
+  gap: 12px;
+}
+
+@media (max-width: 1280px) {
+  .market-history-summary-card {
+    grid-template-columns: 1fr;
+  }
+
+  .market-history-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .market-history-row.head {
+    display: none;
+  }
+
+  .market-history-row span {
+    display: grid;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 760px) {
+  .market-history-summary-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .market-history-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* v122: market analysis history detail */
+.market-history-row .btn.tiny {
+  min-height: 30px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.market-history-detail-card {
+  display: grid;
+  gap: 18px;
+}
+
+.market-history-detail-card h3 {
+  margin: 8px 0 6px;
+  font-size: 22px;
+}
+
+.market-history-detail-grid,
+.market-history-detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.market-history-detail-grid article,
+.market-history-detail-metrics article {
+  min-height: 108px;
+  padding: 16px;
+  border: 1px solid #e3ddd2;
+  border-radius: 16px;
+  background: #fffdf8;
+}
+
+.market-history-detail-grid small,
+.market-history-detail-grid b,
+.market-history-detail-grid span,
+.market-history-detail-metrics small,
+.market-history-detail-metrics b,
+.market-history-detail-metrics span {
+  display: block;
+}
+
+.market-history-detail-grid small,
+.market-history-detail-metrics small {
+  color: #6f756e;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.market-history-detail-grid b,
+.market-history-detail-metrics b {
+  margin-top: 10px;
+  color: #201915;
+  font-size: 17px;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.market-history-detail-grid span,
+.market-history-detail-metrics span {
+  margin-top: 8px;
+  color: #6f756e;
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.market-history-detail-columns {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr 1fr;
+  gap: 12px;
+}
+
+.market-history-detail-columns > div {
+  padding: 16px;
+  border: 1px solid #e6ebe5;
+  border-radius: 16px;
+  background: #fbfaf6;
+}
+
+.market-history-detail-columns h4 {
+  margin: 0 0 10px;
+  color: #241c17;
+  font-size: 15px;
+}
+
+.market-history-detail-columns p,
+.market-history-detail-columns li {
+  color: #4d534d;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.market-history-detail-columns ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 1280px) {
+  .market-history-detail-grid,
+  .market-history-detail-metrics,
+  .market-history-detail-columns {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .market-history-detail-grid,
+  .market-history-detail-metrics,
+  .market-history-detail-columns {
+    grid-template-columns: 1fr;
+  }
 }
