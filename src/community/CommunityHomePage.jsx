@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { ownerAccountsSeed } from "../user/business/businessMockData";
+import { businessListSeed, ownerAccountsSeed } from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
-import { readStorage, removeStorage } from "../common/storage";
+import { clearAuthSession } from "../common/authSession";
+import { readStorage, removeStorage, writeStorage } from "../common/storage";
 import { useAuth } from "@/auth/auth-context";
 
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems } from "./communityMockData";
@@ -25,11 +26,20 @@ export default function CommunityPage() {
     readStorage("restore-account-id") ||
     ownerAccountsSeed[0].id;
   const currentOwner = ownerAccountsSeed.find((item) => item.id === currentOwnerId) || ownerAccountsSeed[0];
+  const ownerBusinesses = businessListSeed.filter((item) => currentOwner.businessIds.includes(item.id));
+  const [selectedBusinessId, setSelectedBusinessId] = useState(() => {
+    const storedBusinessId = readStorage("restore-business-id");
+    return currentOwner.businessIds.includes(storedBusinessId)
+      ? storedBusinessId
+      : currentOwner.defaultBusinessId;
+  });
+  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const currentBusiness = ownerBusinesses.find((item) => item.id === selectedBusinessId) || ownerBusinesses[0];
   const nickname = auth.member?.nickname || readStorage("restore-nickname") || currentOwner.nickname;
-  const currentIndustry = currentOwner.community.industry;
+  const currentIndustry = currentBusiness?.category || currentOwner.community.industry;
   const currentDistrict = currentOwner.community.district;
   const currentDong = currentOwner.community.dong;
-  const currentBusinessName = currentOwner.community.mainBusiness;
+  const currentBusinessName = currentBusiness?.name || currentOwner.community.mainBusiness;
 
   const [activeTab, setActiveTab] = useState(() => {
     const stored = readStorage("restore-community-tab");
@@ -212,11 +222,35 @@ export default function CommunityPage() {
           : displayPosts.length;
   const selectedSidebarMenu = activeTab === "applications" ? reverseActivityMap[myPostTab] ?? "my-posts" : activeTab;
 
-  const headerProps = { nickname, currentBusinessName, navigate, activeTab, onTabChange: changeTab };
+  const selectBusiness = (businessId) => {
+    if (!currentOwner.businessIds.includes(businessId)) return;
+    setSelectedBusinessId(businessId);
+    writeStorage("restore-business-id", businessId);
+  };
+
+  const logout = () => {
+    auth.logout().finally(() => {
+      clearAuthSession();
+      navigate("/");
+    });
+  };
+
+  const pageClassName = `community-page community-flow-page v80 ${sidebarOpen ? "" : "community-sidebar-collapsed"}`.trim();
+  const headerProps = {
+    businesses: ownerBusinesses,
+    currentBusinessName,
+    navigate,
+    nickname,
+    onLogout: logout,
+    selectBusiness,
+    selectedBusinessId,
+    setSidebarOpen,
+    sidebarOpen,
+  };
 
   if (writeMode) {
     return (
-      <div className="community-page community-flow-page v80">
+      <div className={pageClassName}>
         <CommunityHeader {...headerProps} />
         <div className="community-center-wrap">
           <div className="community-layout">
@@ -247,7 +281,7 @@ export default function CommunityPage() {
 
   if (freeDetailId) {
     return (
-      <div className="community-page community-flow-page v80">
+      <div className={pageClassName}>
         <CommunityHeader {...headerProps} />
         <div className="community-center-wrap">
           <div className="community-layout">
@@ -280,7 +314,7 @@ export default function CommunityPage() {
   }
 
   return (
-  <div className="community-page community-flow-page v80">
+  <div className={pageClassName}>
     <CommunityHeader {...headerProps} />
 
     <div className="community-center-wrap">

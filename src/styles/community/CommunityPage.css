@@ -1310,6 +1310,235 @@
   border-color: #b8a080;
 }
 
+.community-sidebar-collapsed .community-sidebar {
+  display: none;
+}
+
+.community-sidebar-collapsed .community-main {
+  border-radius: 16px;
+}
+
+.community-header .header-notification-wrap,
+.community-header .header-business-switcher,
+.community-header .header-profile-wrap {
+  position: relative;
+}
+
+.community-header .header-notification-popover,
+.community-header .header-business-menu,
+.community-header .header-profile-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 140;
+  border: 1px solid #e1e6df;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgba(15,23,42,.14);
+}
+
+.community-header .header-notification-popover {
+  width: min(380px, calc(100vw - 24px));
+  overflow: hidden;
+}
+
+.community-header .header-business-menu {
+  width: 340px;
+  max-width: calc(100vw - 32px);
+  padding: 10px;
+}
+
+.community-header .header-profile-menu {
+  width: 246px;
+  padding: 10px;
+}
+
+.community-header .notification-popover-head,
+.community-header .profile-menu-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #edf0ea;
+}
+
+.community-header .notification-popover-head b,
+.community-header .profile-menu-head b,
+.community-header .header-business-menu-title b {
+  display: block;
+  color: #1f2933;
+  font-size: 14px;
+}
+
+.community-header .notification-popover-head small,
+.community-header .profile-menu-head small,
+.community-header .header-business-menu-title small {
+  display: block;
+  margin-top: 3px;
+  color: #7b8493;
+  font-size: 11px;
+}
+
+.community-header .notification-popover-head button,
+.community-header .notification-popover-footer button,
+.community-header .header-profile-menu button,
+.community-header .header-business-menu button {
+  cursor: pointer;
+}
+
+.community-header .notification-list {
+  max-height: 330px;
+  overflow-y: auto;
+}
+
+.community-header .notification-list > button {
+  width: 100%;
+  border: 0;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  gap: 10px;
+  background: #fff;
+  text-align: left;
+}
+
+.community-header .notification-list > button:hover,
+.community-header .header-profile-menu button:hover,
+.community-header .header-business-menu button:hover {
+  background: #f4f8f4;
+}
+
+.community-header .notification-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: #2f7d45;
+}
+
+.community-header .notification-category-badge {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 4px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #eaf3ec;
+  color: #2f7d45;
+  font-size: 10px;
+  font-weight: 900;
+}
+
+.community-header .notification-list b,
+.community-header .notification-list small,
+.community-header .notification-list time {
+  display: block;
+}
+
+.community-header .notification-list small {
+  margin-top: 3px;
+  color: #738078;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.community-header .notification-list time {
+  margin-top: 3px;
+  color: #929b95;
+  font-size: 10px;
+}
+
+.community-header .notification-empty-state {
+  padding: 22px;
+  text-align: center;
+}
+
+.community-header .notification-popover-footer {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px;
+  border-top: 1px solid #edf0ea;
+}
+
+.community-header .notification-popover-footer button,
+.community-header .header-profile-menu button,
+.community-header .header-business-menu button {
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #33423a;
+  font-weight: 850;
+}
+
+.community-header .notification-popover-footer button,
+.community-header .header-profile-menu button {
+  padding: 11px 12px;
+}
+
+.community-header .header-profile-menu button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+
+.community-header .header-profile-menu button.logout {
+  color: #a33b46;
+}
+
+.community-header .header-business-menu-title {
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid #edf0ea;
+  margin-bottom: 6px;
+}
+
+.community-header .header-business-option {
+  width: 100%;
+  padding: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+  text-align: left;
+}
+
+.community-header .header-business-option span,
+.community-header .header-business-option b,
+.community-header .header-business-option small {
+  display: block;
+  min-width: 0;
+}
+
+.community-header .header-business-option small {
+  margin-top: 3px;
+  overflow: hidden;
+  color: #7b8493;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.community-header .header-business-option strong {
+  align-self: center;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eaf3ec;
+  color: #2f7d45;
+  font-size: 11px;
+}
+
+.community-header .add-business-option {
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px 12px;
+  color: #6c4ca6 !important;
+  text-align: left;
+}
+
+.community-header .header-business-chevron.open {
+  transform: rotate(180deg);
+}
+
 @media (max-width: 760px) {
   .community-page {
     overflow-x: hidden;

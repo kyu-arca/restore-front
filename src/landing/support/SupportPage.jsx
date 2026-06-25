@@ -22,15 +22,13 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   const normalizedInitialTab = ["write", "faq", "mine"].includes(initialTab) ? initialTab : "write";
   const fromCommunity = new URLSearchParams(location.search).get("from") === "community";
   const loggedIn = auth.isAuthenticated;
+  const isAdmin = auth.hasRole("admin");
   const nickname = auth.member?.nickname || localStorage.getItem("restore-nickname") || "리본사장";
   const memberEmail = auth.member?.email || localStorage.getItem("restore-owner-email") || "kimsajang@restoreai.store";
 
   const [supportSection, setSupportSection] = useState(normalizedInitialTab);
   const [inquiries, setInquiries] = useState(() => readStoredList("restore-inquiries", defaultInquiries));
   const [faqs] = useState(() => readStoredList("restore-faqs", supportFaqs));
-  const [lookupReady, setLookupReady] = useState(false);
-  const [lookupMessage, setLookupMessage] = useState("");
-  const [lookup, setLookup] = useState({ email: "" });
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [form, setForm] = useState({
     type: loggedIn ? "서비스 이용" : "가입 전 문의",
@@ -39,8 +37,11 @@ export default function SupportPage({ initialTab = "inquiry" }) {
     email: loggedIn ? memberEmail : "",
   });
   const visibleSupportMenu = useMemo(
-    () => supportMenu,
-    []
+    () => supportMenu.filter((item) => {
+      if (isAdmin) return item.key === "faq";
+      return loggedIn || item.key !== "mine";
+    }),
+    [isAdmin, loggedIn]
   );
   const faqItems = useMemo(
     () => faqs
@@ -68,15 +69,9 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   const formEmail = loggedIn ? memberEmail : form.email;
 
   const myInquiries = useMemo(() => {
-    if (!loggedIn) {
-      if (!lookupReady) return [];
-      return inquiries.filter((item) => (
-        !item.member
-        && item.email?.toLowerCase() === lookup.email.trim().toLowerCase()
-      ));
-    }
+    if (!loggedIn) return [];
     return inquiries.filter((item) => item.member && (item.writer === nickname || item.email === memberEmail));
-  }, [inquiries, loggedIn, lookup.email, lookupReady, memberEmail, nickname]);
+  }, [inquiries, loggedIn, memberEmail, nickname]);
 
   const submitInquiry = (event) => {
     event.preventDefault();
@@ -101,31 +96,12 @@ export default function SupportPage({ initialTab = "inquiry" }) {
     setInquiries(next);
     writeStoredList("restore-inquiries", next);
 
-    if (!loggedIn) {
-      setLookup({ email });
-      setLookupReady(true);
-      setLookupMessage("방금 접수한 문의를 조회했습니다.");
-    }
     setForm((prev) => ({ ...prev, title: "", content: "" }));
     setSubmissionMessage(loggedIn ? "문의가 접수되었습니다." : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.");
-    setSupportSection("mine");
-    alert(loggedIn ? "문의가 접수되었습니다." : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.");
-  };
-
-  const searchGuestInquiries = (event) => {
-    event.preventDefault();
-    if (!lookup.email.trim()) {
-      setLookupReady(false);
-      setLookupMessage("문의할 때 입력한 이메일을 입력하세요.");
-      return;
+    if (loggedIn) {
+      setSupportSection("mine");
     }
-
-    const matched = inquiries.some((item) => (
-      !item.member
-      && item.email?.toLowerCase() === lookup.email.trim().toLowerCase()
-    ));
-    setLookupReady(true);
-    setLookupMessage(matched ? "문의 내역을 확인했습니다." : "일치하는 문의가 없습니다. 이메일을 확인하세요.");
+    alert(loggedIn ? "문의가 접수되었습니다." : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.");
   };
 
   const activeMenu = visibleSupportMenu.find((item) => item.key === activeSupportSection) || visibleSupportMenu[0];
@@ -161,10 +137,12 @@ export default function SupportPage({ initialTab = "inquiry" }) {
                 <small>{item.description}</small>
               </button>
             ))}
-            <div className="support-local-note">
-              <b>{loggedIn ? "회원 문의" : "비회원 문의"}</b>
-              <p>{loggedIn ? "현재 로그인 계정으로 문의가 저장됩니다." : "입력한 이메일로 문의 답변을 받을 수 있습니다."}</p>
-            </div>
+            {!isAdmin && (
+              <div className="support-local-note">
+                <b>{loggedIn ? "회원 문의" : "비회원 문의"}</b>
+                <p>{loggedIn ? "현재 로그인 계정으로 문의가 저장됩니다." : "입력한 이메일로 문의 답변을 받을 수 있습니다."}</p>
+              </div>
+            )}
           </aside>
 
           <section className="support-content-area">
@@ -204,26 +182,15 @@ export default function SupportPage({ initialTab = "inquiry" }) {
               </section>
             )}
 
-            {activeSupportSection === "mine" && (
+            {loggedIn && activeSupportSection === "mine" && (
               <section className="support-card inquiry-board">
                 <div className="support-card-title">
                   <div><small>문의 내역</small><h2>내 문의</h2></div>
-                  <span>{loggedIn ? `${myInquiries.length}건` : lookupReady ? `${myInquiries.length}건` : "조회 전"}</span>
+                  <span>{myInquiries.length}건</span>
                 </div>
 
-                {!loggedIn && (
-                  <form className="guest-lookup-form" onSubmit={searchGuestInquiries}>
-                    <label>문의 이메일<input type="email" value={lookup.email} onChange={(event) => { setLookup({ ...lookup, email: event.target.value }); setLookupReady(false); }} placeholder="문의할 때 입력한 이메일" /></label>
-                    <button type="submit">내 문의 조회</button>
-                  </form>
-                )}
-
-                {lookupMessage && !loggedIn && <p className={`lookup-message ${myInquiries.length ? "success" : ""}`}>{lookupMessage}</p>}
-
                 <div className="inquiry-detail-list">
-                  {(!loggedIn && !lookupReady) ? (
-                    <div className="support-empty-state"><b>이메일로 문의를 조회하세요.</b><p>비회원 문의는 문의 접수 시 입력한 이메일로 확인할 수 있습니다.</p></div>
-                  ) : myInquiries.length === 0 ? (
+                  {myInquiries.length === 0 ? (
                     <div className="support-empty-state"><b>조회할 문의가 없습니다.</b><p>입력 정보를 확인하거나 새 문의를 남겨주세요.</p></div>
                   ) : myInquiries.map((item) => (
                     <details className="inquiry-detail" key={item.id}>
