@@ -84,7 +84,15 @@ function EditableOwnedList({ items, kind, onStatus, onUpdate }) {
   );
 }
 
+const activityEmptyStates = {
+  comments: ["작성댓글", "아직 작성한 댓글이 없습니다."],
+  commented: ["댓글단 글", "아직 댓글을 남긴 글이 없습니다."],
+  liked: ["좋아요한 글", "아직 좋아요한 글이 없습니다."],
+};
+
 export default function CommunityMyPostsPage({ myPostTab, setMyPostTab, myFreePosts, myTradePosts, myCollabPosts, openFreePost, updateOwnedStatus, updateOwnedPost }) {
+  const emptyState = activityEmptyStates[myPostTab];
+
   return (
     <section className="my-posts-community card my-posts-v80">
       <div className="structure-tabs">
@@ -107,6 +115,12 @@ export default function CommunityMyPostsPage({ myPostTab, setMyPostTab, myFreePo
       )}
       {myPostTab === "trade" && <EditableOwnedList items={myTradePosts} kind="trade" onStatus={updateOwnedStatus} onUpdate={updateOwnedPost} />}
       {myPostTab === "collab" && <EditableOwnedList items={myCollabPosts} kind="collab" onStatus={updateOwnedStatus} onUpdate={updateOwnedPost} />}
+      {emptyState && (
+        <div className="empty-state">
+          <h3>{emptyState[0]}</h3>
+          <p>{emptyState[1]}</p>
+        </div>
+      )}
     </section>
   );
 }

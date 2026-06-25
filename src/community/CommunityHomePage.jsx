@@ -9,7 +9,6 @@ import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWith
 import CommunityHeader from "./common/CommunityHeader";
 import { makeRoom } from "./common";
 import CommunitySidebar from "./common/CommunitySidebar";
-import FreeBoardPage from "./free/FreeBoardPage";
 import FreeDetailPage from "./free/FreeDetailPage";
 import TradeBoardPage from "./trade/TradeBoardPage";
 import CollaborationBoardPage from "./collab/CollaborationBoardPage";
@@ -37,8 +36,6 @@ export default function CommunityPage() {
     return tabItems.some(([key]) => key === stored) ? stored : "free";
   });
   const [keyword, setKeyword] = useState("");
-  const [filterMyIndustry, setFilterMyIndustry] = useState(false);
-  const [filterMyRegion, setFilterMyRegion] = useState(false);
   const [freePosts, setFreePosts] = useState(initialFreePosts);
   const [tradePosts, setTradePosts] = useState(initialTradePosts);
   const [collabPosts, setCollabPosts] = useState(initialCollabPosts);
@@ -89,10 +86,8 @@ export default function CommunityPage() {
   const currentLike = (post) => post.likes + (likedIds.includes(post.id) ? 1 : 0);
 
   const filteredFreePosts = freePosts.filter((post) => {
-    const industryMatch = !filterMyIndustry || post.industry === currentIndustry;
-    const regionMatch = !filterMyRegion || post.district === currentDistrict;
     const keywordMatch = !keyword || [post.title, post.summary, post.author, post.business].some((value) => value?.includes(keyword));
-    return industryMatch && regionMatch && keywordMatch;
+    return keywordMatch;
   });
 
   const filteredTradePosts = tradePosts.filter((post) => !keyword || [post.title, post.item, post.owner, post.business].some((value) => value?.includes(keyword)));
@@ -105,7 +100,17 @@ export default function CommunityPage() {
     ...collabPosts.map((p) => ({ ...p, boardType: "collab", boardLabel: "협업", title: p.title, author: p.owner, views: 0, likes: 0, comments: [] })),
   ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
-  const displayPosts = activeTab === "all" ? allPosts : filteredFreePosts;
+  const popularPosts = [...allPosts]
+    .sort((a, b) => ((b.likes ?? 0) + (b.views ?? 0)) - ((a.likes ?? 0) + (a.views ?? 0)))
+    .slice(0, 10);
+  const displayPosts = activeTab === "all" ? allPosts : activeTab === "popular" ? popularPosts : filteredFreePosts;
+  const boardTitle = activeTab === "all" ? "전체글보기" : activeTab === "popular" ? "인기글" : tabItems.find(([key]) => key === activeTab)?.[1];
+  const boardPostCount =
+    activeTab === "trade"
+      ? filteredTradePosts.length
+      : activeTab === "collab"
+        ? filteredCollabPosts.length
+        : displayPosts.length;
 
   const openInquiryChat = (kind, target) => requireUser(() => {
     if ((target.owner || target.author) === nickname) {
@@ -280,10 +285,10 @@ export default function CommunityPage() {
         {/* 게시판 상단 헤더 */}
           <div className="board-header">
             <h2 className="board-title">
-              {activeTab === "all" ? "전체글보기" : tabItems.find(([key]) => key === activeTab)?.[1]}
+              {boardTitle}
             </h2>
             <span className="board-post-count">
-              {activeTab === "all" ? allPosts.length : filteredFreePosts.length}개의 글
+              {boardPostCount}개의 글
             </span>
             {!["applications", "messages"].includes(activeTab) && (
               <div className="board-search">
@@ -298,7 +303,7 @@ export default function CommunityPage() {
           </div>
 
           {/* 게시판 테이블 */}
-          {(activeTab === "free" || activeTab === "all") && (
+          {(activeTab === "free" || activeTab === "all" || activeTab === "popular") && (
             <div style={{position: "relative"}}>
               <table className="board-table">
                 <thead>

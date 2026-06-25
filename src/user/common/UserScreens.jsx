@@ -124,6 +124,18 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     // 포인트 및 커뮤니티 / 상품 / 폐기
     case "points":
       return <PointManagementScreen ctx={screenContext} />;
+    case "subscription-detail":
+      return (
+        <Screen title="구독 관리" subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다.">
+          <section className="empty-state">
+            <h3>구독 관리 화면</h3>
+            <p>구독 방식 대신 포인트를 충전하고 AI 진단 이용 시 차감하는 구조입니다.</p>
+            <button className="primary" type="button" onClick={() => screenContext.go("points")}>
+              포인트 관리로 이동
+            </button>
+          </section>
+        </Screen>
+      );
     case "my-posts":
       return <MyPostsScreen ctx={screenContext} />;
     case "product-list":
