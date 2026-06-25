@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ownerAccountsSeed } from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
+import { getAuthSession } from "../common/authSession";
 import { readStorage, removeStorage } from "../common/storage";
-import { useAuth } from "@/auth/auth-context";
 
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems } from "./communityMockData";
 import CommunityHeader from "./common/CommunityHeader";
@@ -22,7 +22,7 @@ export default function CommunityPage() {
   const session = getAuthSession();
   const currentOwnerId = session.accountId || ownerAccountsSeed[0].id;
   const currentOwner = ownerAccountsSeed.find((item) => item.id === currentOwnerId) || ownerAccountsSeed[0];
-  const nickname = auth.member?.nickname || readStorage("restore-nickname") || currentOwner.nickname;
+  const nickname = session.nickname || readStorage("restore-nickname") || currentOwner.nickname;
   const currentIndustry = currentOwner.community.industry;
   const currentDistrict = currentOwner.community.district;
   const currentDong = currentOwner.community.dong;
@@ -94,7 +94,7 @@ export default function CommunityPage() {
   const filteredTradePosts = tradePosts.filter((post) => !keyword || [post.title, post.item, post.owner, post.business].some((value) => value?.includes(keyword)));
   const filteredCollabPosts = collabPosts.filter((post) => !keyword || [post.title, post.category, post.owner, post.business].some((value) => value?.includes(keyword)));
 
-  const openInquiryChat = (kind, target) => requireUser(() => {
+  const openInquiryChat = (kind, target) => requireOwner(() => {
     if ((target.owner || target.author) === nickname) {
       setActiveTab("applications");
       setMyPostTab(kind === "협업" ? "collab" : "trade");
@@ -284,7 +284,7 @@ export default function CommunityPage() {
               currentLike={currentLike}
               toggleLike={toggleLike}
               openDetail={setFreeDetailId}
-              openWrite={() => requireUser(() => setWriteMode("free"))}
+              openWrite={() => requireOwner(() => setWriteMode("free"))}
             />
           )}
           {activeTab === "trade" && (
@@ -294,7 +294,7 @@ export default function CommunityPage() {
               nickname={nickname}
               setExpanded={setExpanded}
               openInquiryChat={openInquiryChat}
-              openWrite={() => requireUser(() => setWriteMode("trade"))}
+              openWrite={() => requireOwner(() => setWriteMode("trade"))}
             />
           )}
           {activeTab === "collab" && (
@@ -304,7 +304,7 @@ export default function CommunityPage() {
               nickname={nickname}
               setExpanded={setExpanded}
               openInquiryChat={openInquiryChat}
-              openWrite={() => requireUser(() => setWriteMode("collab"))}
+              openWrite={() => requireOwner(() => setWriteMode("collab"))}
             />
           )}
           {activeTab === "applications" && (

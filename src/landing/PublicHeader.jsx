@@ -23,7 +23,7 @@ export default function PublicHeader({ activePage = "" }) {
       navigate("/login");
       return;
     }
-    navigate(hasRole("admin") ? "/admin" : "/app");
+    navigate(role === "admin" ? "/admin" : "/app");
   };
 
   return (

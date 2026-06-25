@@ -126,7 +126,7 @@ export default function LandingPage() {
       <footer className="landing-footer">
         <div><b>re:store</b><p>소상공인을 위한 경영 관리 서비스</p></div>
         <div className="footer-links">
-          <button onClick={() => navigate("/notices")}>공지사항</button>{isUser && <button onClick={() => navigate("/benefits")}>정부 지원 혜택</button>}<button onClick={() => navigate("/support")}>고객센터</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
+          <button onClick={() => navigate("/notices")}>공지사항</button>{isOwner && <button onClick={() => navigate("/benefits")}>정부 지원 혜택</button>}<button onClick={() => navigate("/support")}>고객센터</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
         </div>
       </footer>
     </div>

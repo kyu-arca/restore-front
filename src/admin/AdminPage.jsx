@@ -39,7 +39,6 @@ import { pointRows, pointSummary } from "./point/adminPointMockData";
 export default function AdminPage() {
   ensureSharedContent();
   const navigate = useNavigate();
-  const { logout: logoutAuth } = useAuth();
   const [page, setPage] = useState("dashboard");
   const [query, setQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);

@@ -18,21 +18,21 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   ensureSharedContent();
   const navigate = useNavigate();
   const location = useLocation();
-  const auth = useAuth();
+  const session = getAuthSession();
   const normalizedInitialTab = ["write", "faq", "mine"].includes(initialTab) ? initialTab : "write";
   const fromCommunity = new URLSearchParams(location.search).get("from") === "community";
-  const loggedIn = auth.isAuthenticated;
-  const nickname = auth.member?.nickname || localStorage.getItem("restore-nickname") || "리본사장";
-  const memberEmail = auth.member?.email || localStorage.getItem("restore-owner-email") || "kimsajang@restoreai.store";
+  const loggedIn = session.isLoggedIn;
+  const nickname = session.nickname || localStorage.getItem("restore-nickname") || "리본사장";
+  const memberEmail = session.ownerEmail || localStorage.getItem("restore-owner-email") || "kimsajang@restoreai.store";
 
   const [supportSection, setSupportSection] = useState(normalizedInitialTab);
   const [inquiries, setInquiries] = useState(() => readStoredList("restore-inquiries", defaultInquiries));
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [form, setForm] = useState({
-    type: session.isLoggedIn ? "서비스 이용" : "가입 전 문의",
+    type: loggedIn ? "서비스 이용" : "가입 전 문의",
     title: "",
     content: "",
-    email: session.isLoggedIn ? memberEmail : "",
+    email: loggedIn ? memberEmail : "",
     password: "",
   });
   const activeSupportSection = !loggedIn && supportSection === "mine" ? "write" : supportSection;
@@ -44,16 +44,9 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   const formEmail = loggedIn ? memberEmail : form.email;
 
   const myInquiries = useMemo(() => {
-    if (session.isLoggedIn) {
-      return inquiries.filter((item) => item.member && (item.writer === nickname || item.email === memberEmail));
-    }
-    if (!lookupReady) return [];
-    return inquiries.filter((item) => (
-      !item.member
-      && item.email?.toLowerCase() === lookup.email.trim().toLowerCase()
-      && item.accessPassword === lookup.password
-    ));
-  }, [inquiries, session.isLoggedIn, lookupReady, lookup.email, lookup.password, memberEmail, nickname]);
+    if (!loggedIn) return [];
+    return inquiries.filter((item) => item.member && (item.writer === nickname || item.email === memberEmail));
+  }, [inquiries, loggedIn, memberEmail, nickname]);
 
   const submitInquiry = (event) => {
     event.preventDefault();
@@ -62,20 +55,14 @@ export default function SupportPage({ initialTab = "inquiry" }) {
       alert("이메일, 제목과 문의 내용을 모두 입력하세요.");
       return;
     }
-    if (!session.isLoggedIn && form.password.trim().length < 4) {
-      alert("비회원 문의 조회용 비밀번호를 4자 이상 입력하세요.");
-      return;
-    }
-
     const newInquiry = {
       id: `INQ-${String(Date.now()).slice(-6)}`,
       type: formType,
       title: form.title.trim(),
       content: form.content.trim(),
-      writer: session.isLoggedIn ? nickname : "비회원",
+      writer: loggedIn ? nickname : "비회원",
       email,
-      accessPassword: session.isLoggedIn ? "" : form.password,
-      member: session.isLoggedIn,
+      member: loggedIn,
       status: "접수",
       createdAt: format(new Date(), "yyyy. MM. dd. HH:mm", { locale: ko }),
       answer: "",
@@ -84,11 +71,6 @@ export default function SupportPage({ initialTab = "inquiry" }) {
     setInquiries(next);
     writeStoredList("restore-inquiries", next);
 
-    if (!session.isLoggedIn) {
-      setLookup({ email, password: form.password });
-      setLookupReady(true);
-      setLookupMessage("방금 접수한 문의를 조회했습니다.");
-    }
     setForm((prev) => ({ ...prev, title: "", content: "" }));
     setSubmissionMessage(loggedIn ? "문의가 접수되었습니다." : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.");
     if (loggedIn) {

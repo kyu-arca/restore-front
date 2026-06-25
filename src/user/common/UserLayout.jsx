@@ -95,7 +95,6 @@ function getInitialWorkflow(businessId) {
 }
 
 export default function UserLayout() {
-  const auth = useAuth();
   const [page, setPage] = useState(() => consumeRequestedPage());
   const initialSession = getAuthSession();
   const initialOwnerId = initialSession.accountId || ownerAccountsSeed[0].id;

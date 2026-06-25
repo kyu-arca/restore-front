@@ -29,7 +29,7 @@ function RoleProtectedRoute({ role, children }) {
 function AuthenticatedRoute({ children }) {
   const { isLoggedIn } = getAuthSession();
 
-  if (!auth.isAuthenticated) {
+  if (!isLoggedIn) {
     return <Navigate to="/login" replace />;
   }
 

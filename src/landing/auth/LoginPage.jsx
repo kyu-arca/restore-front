@@ -6,11 +6,9 @@ import { setAuthSession } from "../../common/authSession";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login, loginMock } = useAuth();
   const [loginId, setLoginId] = useState(loginTestAccounts[0].id);
   const [password, setPassword] = useState(loginTestAccounts[0].password);
   const [error, setError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
 
   const fillAccount = (account) => {
     setLoginId(account.id);
@@ -18,16 +16,15 @@ export default function LoginPage() {
     setError("");
   };
 
-  const handleLogin = async (event) => {
+  const handleLogin = (event) => {
     event.preventDefault();
 
     const matchedAccount = loginTestAccounts.find(
       (account) => loginId.trim() === account.id && password === account.password
     );
 
-    if (matchedAccount) {
-      const nextState = loginMock(matchedAccount);
-      navigate(getRouteForRole(nextState.role), { replace: true });
+    if (!matchedAccount) {
+      setError("아이디 또는 비밀번호가 일치하지 않습니다.");
       return;
     }
 
@@ -124,9 +121,7 @@ export default function LoginPage() {
             <button type="button" onClick={() => navigate("/password-reset")}>비밀번호 찾기</button>
           </div>
 
-          <button className="auth-primary" type="submit" disabled={submitting}>
-            {submitting ? "로그인 중" : "로그인"}
-          </button>
+          <button className="auth-primary" type="submit">로그인</button>
         </form>
 
         <div className="auth-divider"><span>또는 사장님 소셜 로그인</span></div>

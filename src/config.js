@@ -90,3 +90,5 @@ export const userPublicNavConfig = [
   { key: "benefits", label: "정부 지원 혜택", path: "/benefits" },
   { key: "support", label: "고객센터", path: "/support" },
 ];
+
+export const ownerPublicNavConfig = userPublicNavConfig;
