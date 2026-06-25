@@ -1003,6 +1003,29 @@
   border: 1px solid rgba(207,218,203,.86);
   border-radius: 0 16px 16px 0;   /* 사이드바와 맞닿는 좌측은 각지게 */
   box-shadow: 0 12px 32px rgba(31,42,36,.055);
+  position: relative;
+  background-color: #f6f2ea;
+}
+
+/* 상단 무늬 */
+.community-main::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      #d9d1c6 0px,
+      #d9d1c6 8px,
+      transparent 8px,
+      transparent 18px
+    );
+
+  border-radius: 0 15px 0 0;
 }
 
 .sidebar-profile-card {
