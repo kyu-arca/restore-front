@@ -1,3 +1,4 @@
+import React from "react";
 import DiagnosisStartScreen from "../aiDiagnosis/AiDiagnosisStartPage";
 import DiagnosisHistoryScreen from "../aiDiagnosis/AiDiagnosisHistoryPage";
 import DiagnosisResultScreen from "../aiDiagnosis/AiDiagnosisResultPage";
@@ -19,6 +20,7 @@ import BusinessDetailScreen from "../business/BusinessDetailPage";
 import LedgerMainScreen from "../ledger/LedgerMainPage";
 import SalesInputScreen from "../ledger/SalesInputPage";
 import ExpenseInputScreen from "../ledger/ExpenseInputPage";
+import LossInputScreen from "../ledger/LossInputPage";
 import LedgerDetailScreen from "../ledger/LedgerDetailPage";
 import PointManagementScreen from "../point/PointManagementPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
@@ -45,59 +47,132 @@ import AdminBoardScreen from "../../admin/community/AdminBoardPage";
 export default function OwnerWorkspaceScreens({ screenContext, page, navItems }) {
   const { Screen } = screenContext;
 
-  return (
-    <>
-      <DiagnosisStartScreen ctx={screenContext} />
-      <DiagnosisHistoryScreen ctx={screenContext} />
-      <DiagnosisResultScreen ctx={screenContext} />
-      <PlanGenerateScreen ctx={screenContext} />
-      <PlanAssignScreen ctx={screenContext} />
-      <PlanPreviewScreen ctx={screenContext} />
-      <PlanDetailScreen ctx={screenContext} />
-      <PlanResultScreen ctx={screenContext} />
-      <PlanHistoryScreen ctx={screenContext} />
-      <PlanHistoryDetailScreen ctx={screenContext} />
-      <MarketScreen ctx={screenContext} />
-      <MarketHistoryScreen ctx={screenContext} />
-      <DashboardScreen ctx={screenContext} />
-      <AccountProfileScreen ctx={screenContext} />
-      <AccountWithdrawScreen ctx={screenContext} />
-      <BusinessListScreen ctx={screenContext} />
-      <BusinessRegisterScreen ctx={screenContext} />
-      <BusinessDetailScreen ctx={screenContext} />
-      <LedgerMainScreen ctx={screenContext} />
-      <SalesInputScreen ctx={screenContext} />
-      <ExpenseInputScreen ctx={screenContext} />
-      <LedgerDetailScreen ctx={screenContext} />
-      <PointManagementScreen ctx={screenContext} />
-      <MyPostsScreen ctx={screenContext} />
-      <DirectChatScreen ctx={screenContext} />
-      <ProductListScreen ctx={screenContext} />
-      <ProductRegisterScreen ctx={screenContext} />
-      <ProductDetailScreen ctx={screenContext} />
-      <ProductCategoryScreen ctx={screenContext} />
-      <ProductMarginScreen ctx={screenContext} />
-      <WasteListScreen ctx={screenContext} />
-      <WasteRegisterScreen ctx={screenContext} />
-      <WasteStatsScreen ctx={screenContext} />
-      <AdminLoginScreen ctx={screenContext} />
-      <AdminDashboardScreen ctx={screenContext} />
-      <AdminMembersScreen ctx={screenContext} />
-      <AdminMemberDetailScreen ctx={screenContext} />
-      <AdminBusinessesScreen ctx={screenContext} />
-      <AdminBusinessDetailScreen ctx={screenContext} />
-      <AdminDiagnosesScreen ctx={screenContext} />
-      <AdminNoticesScreen ctx={screenContext} />
-      <AdminBenefitsScreen ctx={screenContext} />
-      <AdminBoardScreen ctx={screenContext} />
-      {["ledger", "settings"].includes(page) && (
+  // switch문을 사용하여 현재 'page' 상태값에 매칭되는 딱 하나의 화면만 return 하도록 제어합니다.
+  switch (page) {
+    case "dashboard":
+      return <DashboardScreen ctx={screenContext} />;
+      
+    case "ledger-main":
+    case "ledger-entry":
+    case "ledger-sales":
+    case "ledger-expense":
+    case "ledger-loss":
+      return <LedgerMainScreen ctx={screenContext} />;
+      
+    case "sales-input":
+      return <SalesInputScreen ctx={screenContext} />;
+      
+    case "expense-input":
+      return <ExpenseInputScreen ctx={screenContext} />;
+      
+    case "loss-input":
+      return <LossInputScreen ctx={screenContext} />;
+      
+    case "ledger-detail":
+      return <LedgerDetailScreen ctx={screenContext} />;
+
+    // AI 진단 및 실행 계획
+    case "diagnosis-start":
+      return <DiagnosisStartScreen ctx={screenContext} />;
+    case "diagnosis-history":
+      return <DiagnosisHistoryScreen ctx={screenContext} />;
+    case "diagnosis-result":
+      return <DiagnosisResultScreen ctx={screenContext} />;
+    case "plan-generate":
+      return <PlanGenerateScreen ctx={screenContext} />;
+    case "plan-assign":
+      return <PlanAssignScreen ctx={screenContext} />;
+    case "plan-preview":
+      return <PlanPreviewScreen ctx={screenContext} />;
+    case "plan-detail":
+      return <PlanDetailScreen ctx={screenContext} />;
+    case "plan-result":
+      return <PlanResultScreen ctx={screenContext} />;
+    case "plan-history":
+      return <PlanHistoryScreen ctx={screenContext} />;
+    case "plan-history-detail":
+      return <PlanHistoryDetailScreen ctx={screenContext} />;
+
+    // 마켓 및 마이페이지 / 사업장관리
+    case "market":
+      return <MarketScreen ctx={screenContext} />;
+    case "market-history":
+      return <MarketHistoryScreen ctx={screenContext} />;
+    case "account-profile":
+      return <AccountProfileScreen ctx={screenContext} />;
+    case "account-withdraw":
+      return <AccountWithdrawScreen ctx={screenContext} />;
+    case "business-list":
+      return <BusinessListScreen ctx={screenContext} />;
+    case "business-register":
+      return <BusinessRegisterScreen ctx={screenContext} />;
+    case "business-detail":
+      return <BusinessDetailScreen ctx={screenContext} />;
+
+    // 포인트 및 커뮤니티 / 상품 / 폐기
+    case "points":
+      return <PointManagementScreen ctx={screenContext} />;
+    case "my-posts":
+      return <MyPostsScreen ctx={screenContext} />;
+    case "direct-chat":
+      return <DirectChatScreen ctx={screenContext} />;
+    case "product-list":
+      return <ProductListScreen ctx={screenContext} />;
+    case "product-register":
+      return <ProductRegisterScreen ctx={screenContext} />;
+    case "product-detail":
+      return <ProductDetailScreen ctx={screenContext} />;
+    case "product-category":
+      return <ProductCategoryScreen ctx={screenContext} />;
+    case "product-margin":
+      return <ProductMarginScreen ctx={screenContext} />;
+    case "waste-list":
+      return <WasteListScreen ctx={screenContext} />;
+    case "waste-register":
+      return <WasteRegisterScreen ctx={screenContext} />;
+    case "waste-stats":
+      return <WasteStatsScreen ctx={screenContext} />;
+
+    // 어드민 전용 페이지 라우팅 분기
+    case "admin-login":
+      return <AdminLoginScreen ctx={screenContext} />;
+    case "admin-dashboard":
+      return <AdminDashboardScreen ctx={screenContext} />;
+    case "admin-members":
+      return <AdminMembersScreen ctx={screenContext} />;
+    case "admin-member-detail":
+      return <AdminMemberDetailScreen ctx={screenContext} />;
+    case "admin-businesses":
+      return <AdminBusinessesScreen ctx={screenContext} />;
+    case "admin-business-detail":
+      return <AdminBusinessDetailScreen ctx={screenContext} />;
+    case "admin-diagnoses":
+      return <AdminDiagnosesScreen ctx={screenContext} />;
+      
+    case "admin-notices":
+    case "notices":
+    case "adminNotices":
+      return <AdminNoticesScreen ctx={screenContext} />;
+      
+    case "admin-benefits":
+      return <AdminBenefitsScreen ctx={screenContext} />;
+    case "admin-board":
+      return <AdminBoardScreen ctx={screenContext} />;
+
+    // 예외 처리 및 준비 중 화면
+    case "ledger":
+    case "settings":
+      return (
         <Screen title="연결 준비 화면" subtitle="아직 세부 화면이 연결되지 않은 메뉴입니다.">
           <section className="empty-state">
-            <h3>{navItems.find((item) => item[0] === page)?.[1]} 화면</h3>
+            <h3>{navItems.find((item) => item[0] === page)?.[1] || "준비중"} 화면</h3>
             <p>현재 선택한 메뉴는 화면 연결을 준비 중입니다. 필요한 기능부터 순서대로 추가할 수 있습니다.</p>
           </section>
         </Screen>
-      )}
-    </>
-  );
+      );
+
+    // switch문에 매칭되지 않는 엉뚱한 page 값이 들어왔을 때 기본 화면 처리
+    default:
+      return <DashboardScreen ctx={screenContext} />;
+  }
 }
