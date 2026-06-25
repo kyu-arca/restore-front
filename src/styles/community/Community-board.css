@@ -1,0 +1,206 @@
+/* =========================================================
+   BOARD LIST PAGE
+   ├─ 게시판 목록
+   ├─ 게시글 테이블
+   ├─ 검색
+   ├─ 글쓰기 버튼
+   ========================================================= */
+
+/* 게시판 헤더 */
+.board-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 16px;
+  border-bottom: 2px solid #222;
+}
+
+.board-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: #111;
+}
+
+.board-post-count {
+  font-size: 13px;
+  color: #888;
+  flex: 1; 
+}
+
+/* 검색 */
+.board-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.board-search input {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  width: 180px;
+}
+
+.board-search button {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+  border-radius: 4px;
+}
+
+/* 게시글 테이블 */
+.board-table {
+  white-space: normal;
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.board-table thead tr {
+  border-bottom: 1px solid #ddd;
+}
+
+.board-table th {
+  white-space: nowrap;
+  padding: 10px 8px;
+  color: #888;
+  font-weight: 500;
+  text-align: center;
+}
+
+.board-table th.col-title {
+  text-align: left;
+}
+
+.board-table td {
+  white-space: nowrap;
+  padding: 11px 8px;
+  text-align: center;
+  color: #555;
+  vertical-align: middle;
+}
+
+.board-row {
+  border-bottom: 1px solid #f0f0f0;
+  cursor: pointer;
+}
+
+.board-row:hover {
+  background: #fafafa;
+}
+
+.board-row-title {
+  color: #222;
+  font-size: 13px;
+}
+
+.board-row:hover .board-row-title {
+  text-decoration: underline;
+}
+
+/* 협업 게시판 */
+.board-row-detail td {
+  padding: 0;
+  background: #f7f9f6;
+  border-bottom: 1px solid #e8ede6;
+}
+
+.board-row-detail-inner {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.board-comment-count {
+  margin-left: 4px;
+  color: #e05;   /* 기존 포인트 컬러로 교체 */
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* 컬럼 */
+.col-title {
+  white-space: normal;
+  text-align: left !important;
+  width: 60%;
+}
+
+.col-author {
+  width: 12%;
+}
+
+.col-date {
+  width: 16%;
+}
+
+.col-views {
+  width: 10%;
+}
+
+.col-likes {
+  width: 60px;
+  min-width: 60px;
+  color: #c33b55;
+  font-size: 12px;
+  white-space: nowrap; 
+}
+
+/* 협업 게시판 */
+.col-status {
+  width: 80px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 게시판 라벨 */
+.board-label {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.board-label-free {
+  background: #eaf3ec;
+  color: #246b3a;
+}
+
+.board-label-trade {
+  background: #f2edff;
+  color: #6746b5;
+}
+
+.board-label-collab {
+  background: #eef4ff;
+  color: #315e9b;
+}
+
+/* 글쓰기 버튼 */
+.board-write-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.board-write-btn {
+  padding: 7px 16px;
+  border: 1.5px solid #c8b89a;
+  border-radius: 999px;
+  background: #fdf8f2;
+  color: #5c4a32;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease;
+}
+
+.board-write-btn:hover {
+  background: #f5ede0;
+  border-color: #b8a080;
+}

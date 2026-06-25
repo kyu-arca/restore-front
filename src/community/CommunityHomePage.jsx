@@ -2,6 +2,11 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import { ownerAccountsSeed } from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
+import "../styles/community/Community-layout.css"; 
+import "../styles/community/Community-board.css";    
+import "../styles/community/Community-chat.css";    
+import "../styles/community/Community-detail.css"; 
+import "../styles/community/Community-write.css";   
 import { readStorage, removeStorage } from "../common/storage";
 import { useAuth } from "@/auth/auth-context";
 
@@ -362,11 +367,12 @@ export default function CommunityPage() {
           {activeTab === "collab" && (
             <CollaborationBoardPage
               posts={filteredCollabPosts}
-              expanded={expanded}
               nickname={nickname}
-              setExpanded={setExpanded}
               openInquiryChat={openInquiryChat}
               openWrite={() => requireUser(() => setWriteMode("collab"))}
+              likedIds={likedIds}     
+              toggleLike={toggleLike}     
+              currentLike={currentLike}   
             />
           )}
           {activeTab === "applications" && (

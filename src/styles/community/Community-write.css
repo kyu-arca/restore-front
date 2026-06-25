@@ -1,0 +1,79 @@
+/* =========================================================
+   WRITE PAGE
+   ├─ 글 작성 페이지
+   ├─ Tiptap 에디터
+   ├─ 이미지 업로드
+   ========================================================= */
+
+/* 제목 + 카테고리 */
+.write-header-row {
+  display: flex;
+  border-bottom: 1px solid #e6ddd0;
+}
+
+.write-header-row select {
+  width: 180px;
+
+  border: none;
+  border-right: 1px solid #e6ddd0;
+
+  padding: 18px;
+  background: transparent;
+}
+
+.write-header-row input {
+  flex: 1;
+
+  border: none;
+  outline: none;
+
+  padding: 18px 24px;
+
+  font-size: 20px;
+  font-weight: 600;
+
+  background: transparent;
+}
+
+/* 에디터 툴바 */
+.tiptap-toolbar {
+  display: flex;
+  gap: 8px;
+
+  padding: 12px 20px;
+
+  border-bottom: 1px solid #e6ddd0;
+}
+
+/* 버튼 */
+.tiptap-toolbar button {
+  border: 1px solid #d8cfc2;
+  background: white;
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+
+.image-btn {
+  cursor: pointer;
+}
+
+/* 본문 */
+.tiptap-content {
+  min-height: 500px;
+}
+
+.tiptap-content .ProseMirror {
+  min-height: 500px;
+  padding: 24px;
+  outline: none;
+  line-height: 1.8;
+}
+
+/* 첨부 이미지 */
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 12px auto;
+  border-radius: 12px;
+}
