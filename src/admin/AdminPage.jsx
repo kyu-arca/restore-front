@@ -41,7 +41,7 @@ export default function AdminPage() {
   ensureSharedContent();
   const navigate = useNavigate();
   const location = useLocation();
-  const [page, setPage] = useState(() => getAdminPageFromPath(location.pathname) || "dashboard");
+  const page = getAdminPageFromPath(location.pathname) || "dashboard";
   const [query, setQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberBusinessId, setSelectedMemberBusinessId] = useState(null);
@@ -81,11 +81,9 @@ export default function AdminPage() {
       navigate(getAdminPathForPage("dashboard"), { replace: true });
       return;
     }
-    setPage((prev) => (prev === nextPage ? prev : nextPage));
   }, [location.pathname, navigate]);
 
   const goAdmin = (next, options = {}) => {
-    setPage(next);
     setQuery("");
     navigate(getAdminPathForPage(next), options);
   };
