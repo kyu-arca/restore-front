@@ -1,4 +1,3 @@
-import React from "react";
 import DiagnosisStartScreen from "../aiDiagnosis/AiDiagnosisStartPage";
 import DiagnosisHistoryScreen from "../aiDiagnosis/AiDiagnosisHistoryPage";
 import DiagnosisResultScreen from "../aiDiagnosis/AiDiagnosisResultPage";
@@ -95,6 +94,16 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <PlanHistoryScreen ctx={screenContext} />;
     case "plan-history-detail":
       return <PlanHistoryDetailScreen ctx={screenContext} />;
+
+    // 성과추적
+    case "performance":
+      return <PerformancePage ctx={screenContext} />;
+    case "performance-result":
+      return <PerformanceResultPage ctx={screenContext} />;
+    case "performance-history":
+      return <PerformanceHistoryPage ctx={screenContext} />;
+    case "performance-detail":
+      return <PerformanceDetailPage ctx={screenContext} />;
 
     // 마켓 및 마이페이지 / 사업장관리
     case "market":
