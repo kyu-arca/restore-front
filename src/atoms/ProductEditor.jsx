@@ -1,4 +1,4 @@
-import { useForm, useWatch } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { notifyUser } from "../common/uiFeedback";
 import FooterActions from "./FooterActions";
 import toNumber from "./toNumber";

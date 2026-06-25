@@ -61,9 +61,8 @@ import UserSidebar from "./UserSidebar";
 import { getPageHelp } from "./pageHelp";
 import OwnerWorkspaceScreens from "./UserScreens";
 import { buildFallbackChecklist, defaultChecklistWeekdays } from "../actionPlan/actionPlanUiData";
-import { clearAuthSession, setSelectedAccount, setSelectedBusinessId as storeSelectedBusinessId } from "../../common/authSession";
+import { clearAuthSession, getAuthSession, setSelectedAccount, setSelectedBusinessId as storeSelectedBusinessId } from "../../common/authSession";
 import { readStorage, removeStorage } from "../../common/storage";
-import { useAuth } from "@/auth/auth-context";
 import {
   defaultExpenseCategories,
   defaultProductCategories,
@@ -98,13 +97,7 @@ function getInitialWorkflow(businessId) {
 export default function UserLayout() {
   const auth = useAuth();
   const [page, setPage] = useState(() => consumeRequestedPage());
-  const initialSession = {
-    accountId:
-      (auth.hasRole("user") && auth.member?.memberId) ||
-      readStorage("restore-account-id"),
-    businessId: readStorage("restore-business-id"),
-    nickname: auth.member?.nickname || readStorage("restore-nickname"),
-  };
+  const initialSession = getAuthSession();
   const initialOwnerId = initialSession.accountId || ownerAccountsSeed[0].id;
   const initialOwner = ownerAccountsSeed.find((item) => item.id === initialOwnerId) || ownerAccountsSeed[0];
   const initialBusinessId = initialOwner.businessIds.includes(initialSession.businessId) ? initialSession.businessId : initialOwner.defaultBusinessId;
@@ -622,10 +615,8 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
   };
 
   const logout = () => {
-    auth.logout().finally(() => {
-      clearAuthSession();
-      window.location.href = "/";
-    });
+    clearAuthSession();
+    window.location.href = "/";
   };
 
   const toggleLimitedDashboardSelection = (setter, key, maxCount, sectionLabel) => {

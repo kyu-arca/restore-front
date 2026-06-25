@@ -4,12 +4,12 @@ import { defaultNotices, ensureSharedContent, readStoredList } from "./sharedCon
 import PublicHeader from "./PublicHeader";
 import "../styles/landing/LandingPage.css";
 import { landingFeatureCards } from "./landingMockData";
-import { useAuth } from "@/auth/auth-context";
+import { getAuthSession } from "../common/authSession";
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { hasRole, isAuthenticated: loggedIn } = useAuth();
-  const isUser = loggedIn && hasRole("user");
+  const { isLoggedIn, role } = getAuthSession();
+  const isOwner = isLoggedIn && role === "owner";
   ensureSharedContent();
   const notices = useMemo(
     () => readStoredList("restore-notices", defaultNotices).slice(0, 3),

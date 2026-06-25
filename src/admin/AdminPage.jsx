@@ -11,7 +11,7 @@ import {
 import "../styles/admin/AdminPage.css";
 import AdminPointPage from "./point/AdminPointPage";
 import { AppIcon } from "../atoms";
-import { useAuth } from "@/auth/auth-context";
+import { clearAuthSession } from "../common/authSession";
 import {
   AdminPromptManagement,
   BenefitEditor,
@@ -66,9 +66,8 @@ export default function AdminPage() {
   ), [query]);
 
   const logout = () => {
-    logoutAuth().finally(() => {
-      navigate("/login", { replace: true });
-    });
+    clearAuthSession();
+    navigate("/login", { replace: true });
   };
 
   const saveNotice = (form) => {

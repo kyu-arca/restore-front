@@ -15,7 +15,6 @@ export default function PlanDetailScreen({ ctx }) {
     selectedPlanResult,
     setCompletedTaskIds,
     setGeneratedPlanConfig,
-    setSavedPlan,
     setSelectedHistoryDiagnosis,
     setSelectedTaskIds,
     setTasksGenerated,

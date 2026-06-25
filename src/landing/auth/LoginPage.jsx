@@ -1,9 +1,8 @@
 import { Link, useNavigate } from "react-router";
 import { useState } from "react";
 import "../../styles/landing/AuthPages.css";
-import { loginTestAccounts } from "./authMockData";
-import { getRouteForRole } from "@/auth/auth-state";
-import { useAuth } from "@/auth/auth-context";
+import { loginTestAccounts, ownerAccountsSeed } from "./authMockData";
+import { setAuthSession } from "../../common/authSession";
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -32,21 +31,31 @@ export default function LoginPage() {
       return;
     }
 
-    setSubmitting(true);
-    setError("");
-    try {
-      const nextState = await login({ email: loginId.trim(), password });
-      navigate(getRouteForRole(nextState.role), { replace: true });
-    } catch {
-      setError("아이디 또는 비밀번호가 일치하지 않습니다.");
-    } finally {
-      setSubmitting(false);
+    const session = { role: matchedAccount.role };
+    if (matchedAccount.role === "owner") {
+      const owner = ownerAccountsSeed.find((item) => item.id === matchedAccount.accountId) || ownerAccountsSeed[0];
+      Object.assign(session, {
+        accountId: owner.id,
+        businessId: owner.defaultBusinessId,
+        nickname: owner.nickname,
+        ownerEmail: owner.email,
+      });
     }
+    setAuthSession(session);
+
+    navigate(matchedAccount.route, { replace: true });
   };
 
   const handleSocialLogin = (provider) => {
-    localStorage.setItem("restore-mock-provider", provider);
-    loginMock(loginTestAccounts.find((account) => account.role === "user") || loginTestAccounts[0]);
+    const owner = ownerAccountsSeed[0];
+    setAuthSession({
+      accountId: owner.id,
+      businessId: owner.defaultBusinessId,
+      nickname: owner.nickname,
+      ownerEmail: owner.email,
+      provider,
+      role: "owner",
+    });
     navigate("/app", { replace: true });
   };
 

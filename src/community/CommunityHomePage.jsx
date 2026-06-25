@@ -3,9 +3,8 @@ import { useNavigate } from "react-router";
 import { businessListSeed, ownerAccountsSeed } from "../user/business/businessMockData";
 import { notificationMockByBusinessId, notificationSeed } from "../user/common/notificationMockData";
 import "../styles/community/CommunityPage.css";
-import { clearAuthSession } from "../common/authSession";
-import { readStorage, removeStorage, writeStorage } from "../common/storage";
-import { useAuth } from "@/auth/auth-context";
+import { getAuthSession } from "../common/authSession";
+import { readStorage, removeStorage } from "../common/storage";
 
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems } from "./communityMockData";
 import CommunityHeader from "./common/CommunityHeader";
@@ -25,26 +24,14 @@ function getNotifications(businessId) {
 
 export default function CommunityPage() {
   const navigate = useNavigate();
-  const auth = useAuth();
-  const loggedIn = auth.isAuthenticated;
-  const currentOwnerId =
-    (auth.hasRole("user") && auth.member?.memberId) ||
-    readStorage("restore-account-id") ||
-    ownerAccountsSeed[0].id;
+  const session = getAuthSession();
+  const currentOwnerId = session.accountId || ownerAccountsSeed[0].id;
   const currentOwner = ownerAccountsSeed.find((item) => item.id === currentOwnerId) || ownerAccountsSeed[0];
-  const ownerBusinesses = businessListSeed.filter((item) => currentOwner.businessIds.includes(item.id));
-  const storedBusinessId = readStorage("restore-business-id");
-  const initialBusinessId = currentOwner.businessIds.includes(storedBusinessId)
-    ? storedBusinessId
-    : currentOwner.defaultBusinessId;
-  const [selectedBusinessId, setSelectedBusinessId] = useState(initialBusinessId);
-  const currentBusiness = ownerBusinesses.find((item) => item.id === selectedBusinessId) || ownerBusinesses[0];
-  const [, businessDistrict, businessDong] = currentBusiness?.address?.split(/\s+/) || [];
-  const nickname = auth.member?.nickname || readStorage("restore-nickname") || currentOwner.nickname;
-  const currentIndustry = currentBusiness?.category || currentOwner.community.industry;
-  const currentDistrict = businessDistrict || currentOwner.community.district;
-  const currentDong = businessDong || currentOwner.community.dong;
-  const currentBusinessName = currentBusiness?.name || currentOwner.community.mainBusiness;
+  const nickname = session.nickname || currentOwner.nickname;
+  const currentIndustry = currentOwner.community.industry;
+  const currentDistrict = currentOwner.community.district;
+  const currentDong = currentOwner.community.dong;
+  const currentBusinessName = currentOwner.community.mainBusiness;
 
   const [activeTab, setActiveTab] = useState(() => {
     const stored = readStorage("restore-community-tab");
@@ -67,8 +54,8 @@ export default function CommunityPage() {
   const [draft, setDraft] = useState("");
   const [notifications, setNotifications] = useState(() => getNotifications(initialBusinessId));
 
-  const requireUser = (callback) => {
-    if (!loggedIn || !auth.hasRole("user")) {
+  const requireOwner = (callback) => {
+    if (!session.isLoggedIn || session.role !== "owner") {
       alert("사장님 로그인 후 이용할 수 있습니다.");
       navigate("/login");
       return;
@@ -78,6 +65,7 @@ export default function CommunityPage() {
 
   const changeTab = (tab) => {
     removeStorage("restore-community-tab");
+    setActiveTab(tab);
     setExpanded(null);
     setFreeDetailId(null);
     setKeyword("");

@@ -60,7 +60,17 @@ export default function UserHeader({
                     ) : unreadNotifications.map((item) => (
                       <button key={item.id} className="unread" onClick={() => openNotification(item)}>
                         <span className="notification-dot" />
-                        <span><b>{item.title}</b><small>{item.description}</small><time>{item.time}</time></span>
+                        <span>
+                          {/* 🔽 알림 한눈에 보기 개선을 위한 카테고리 태그 영역 추가 */}
+                          {item.category && (
+                            <span className="notification-category-badge">
+                              {item.category}
+                            </span>
+                          )}
+                          <b>{item.title}</b>
+                          <small>{item.description}</small>
+                          <time>{item.time}</time>
+                        </span>
                       </button>
                     ))}
                   </div>
