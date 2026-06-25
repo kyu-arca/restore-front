@@ -73,7 +73,7 @@ export const adminMenuConfig = [
   { key: "admin-members", label: "회원 관리" },
   { key: "admin-businesses", label: "사업장 관리" },
   { key: "admin-diagnoses", label: "AI 진단 관리" },
-  { key: "admin-notices", label: "공지사항 관리" },
+  { key: "admin-notices", label: "공지사항 & FAQ 관리" },
   { key: "admin-benefits", label: "정부 지원 혜택 관리" },
   { key: "admin-board", label: "게시판 관리" },
 ];
@@ -84,7 +84,7 @@ export const publicNavConfig = [
   { key: "support", label: "고객센터", path: "/support" },
 ];
 
-export const userPublicNavConfig = [
+export const ownerPublicNavConfig = [
   { key: "features", label: "주요 기능", path: "/#features" },
   { key: "notices", label: "공지사항", path: "/notices" },
   { key: "benefits", label: "정부 지원 혜택", path: "/benefits" },
