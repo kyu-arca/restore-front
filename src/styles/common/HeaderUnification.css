@@ -229,3 +229,66 @@
 .admin-brand-sub {
   font-family: 'Noto Sans KR', Pretendard, system-ui, sans-serif !important;
 }
+
+.public-header-v80 .public-header-inner {
+  display: flex !important;
+  justify-content: space-between !important;
+}
+
+.public-header-v80 .public-nav {
+  justify-self: center !important;
+}
+
+.public-header-v80 .public-left-zone {
+  flex: 1 1 auto !important;
+}
+
+.public-header-v80 .public-header-actions {
+  flex: 0 0 auto !important;
+  justify-self: end !important;
+  justify-content: flex-end !important;
+}
+
+@media (max-width: 760px) {
+  .public-header-v80 {
+    min-height: 166px !important;
+    height: 166px !important;
+  }
+
+  .public-header-v80 .public-header-inner {
+    display: grid !important;
+    min-height: 166px !important;
+    height: 166px !important;
+    grid-template-columns: 1fr !important;
+    grid-template-rows: 24px 50px 44px !important;
+    grid-template-areas: "left" "actions" "nav" !important;
+    align-items: start !important;
+    row-gap: 8px !important;
+    padding: 12px 16px !important;
+  }
+
+  .public-header-v80 .public-left-zone,
+  .public-header-v80 .public-nav,
+  .public-header-v80 .public-header-actions {
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .public-header-v80 .public-left-zone {
+    grid-area: left !important;
+    width: 100% !important;
+  }
+
+  .public-header-v80 .public-nav {
+    grid-area: nav !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+  }
+
+  .public-header-v80 .public-header-actions {
+    grid-area: actions !important;
+    justify-self: start !important;
+    justify-content: flex-start !important;
+    overflow-x: auto !important;
+  }
+}
