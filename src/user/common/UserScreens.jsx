@@ -22,7 +22,7 @@ import ExpenseInputScreen from "../ledger/ExpenseInputPage";
 import LedgerDetailScreen from "../ledger/LedgerDetailPage";
 import PointManagementScreen from "../point/PointManagementPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
-import DirectChatScreen from "../../community/chat/DirectChatPage";
+import FloatingChat from "../../community/chat/FloatingChatPage";
 import ProductListScreen from "../product/ProductListPage";
 import ProductRegisterScreen from "../product/ProductRegisterPage";
 import ProductDetailScreen from "../product/ProductDetailPage";

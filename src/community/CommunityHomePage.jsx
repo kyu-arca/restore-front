@@ -14,7 +14,7 @@ import FreeDetailPage from "./free/FreeDetailPage";
 import TradeBoardPage from "./trade/TradeBoardPage";
 import CollaborationBoardPage from "./collab/CollaborationBoardPage";
 import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
-import CommunityChatPage from "./chat/CommunityChatPage";
+import FloatingChat from "./chat/FloatingChatPage";
 import CommunityWritePage from "./write/CommunityWritePage";
 
 export default function CommunityPage() {
@@ -96,6 +96,15 @@ export default function CommunityPage() {
 
   const filteredTradePosts = tradePosts.filter((post) => !keyword || [post.title, post.item, post.owner, post.business].some((value) => value?.includes(keyword)));
   const filteredCollabPosts = collabPosts.filter((post) => !keyword || [post.title, post.category, post.owner, post.business].some((value) => value?.includes(keyword)));
+
+  // 전체글 합치기
+  const allPosts = [
+    ...freePosts.map((p) => ({ ...p, boardType: "free", boardLabel: "자유", author: p.author })),
+    ...tradePosts.map((p) => ({ ...p, boardType: "trade", boardLabel: "거래", title: p.title, author: p.owner, views: 0, likes: 0, comments: [] })),
+    ...collabPosts.map((p) => ({ ...p, boardType: "collab", boardLabel: "협업", title: p.title, author: p.owner, views: 0, likes: 0, comments: [] })),
+  ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+
+  const displayPosts = activeTab === "all" ? allPosts : filteredFreePosts;
 
   const openInquiryChat = (kind, target) => requireUser(() => {
     if ((target.owner || target.author) === nickname) {
@@ -250,6 +259,10 @@ export default function CommunityPage() {
     <CommunityHeader {...headerProps} />
 
     <div className="community-center-wrap">
+      <div className="community-banner">
+        <img src="/community-banner.png" alt="RE:STORE 커뮤니티 배너" className="community-banner-img"/>
+      </div>
+
       <div className="community-layout">
 
         {/* 좌측 사이드바 */}
@@ -263,32 +276,78 @@ export default function CommunityPage() {
 
         {/* 우측 게시판 영역 */}
         <main className="community-main">
-          {!["applications", "messages"].includes(activeTab) && (
-            <div className="community-search">
-              <input
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-                placeholder="제목, 작성자, 사업장 검색"
-              />
-              <button type="button">검색</button>
-            </div>
-          )}
+        {/* 게시판 상단 헤더 */}
+          <div className="board-header">
+            <h2 className="board-title">
+              {activeTab === "all" ? "전체글보기" : tabItems.find(([key]) => key === activeTab)?.[1]}
+            </h2>
+            <span className="board-post-count">
+              {activeTab === "all" ? allPosts.length : filteredFreePosts.length}개의 글
+            </span>
+            {!["applications", "messages"].includes(activeTab) && (
+              <div className="board-search">
+                <input
+                  value={keyword}
+                  onChange={(e) => setKeyword(e.target.value)}
+                  placeholder="검색"
+                />
+                <button type="button">검색</button>
+              </div>
+            )}
+          </div>
 
-          {activeTab === "free" && (
-            <FreeBoardPage
-              posts={filteredFreePosts}
-              filterMyIndustry={filterMyIndustry}
-              setFilterMyIndustry={setFilterMyIndustry}
-              filterMyRegion={filterMyRegion}
-              setFilterMyRegion={setFilterMyRegion}
-              currentIndustry={currentIndustry}
-              currentDistrict={currentDistrict}
-              likedIds={likedIds}
-              currentLike={currentLike}
-              toggleLike={toggleLike}
-              openDetail={setFreeDetailId}
-              openWrite={() => requireUser(() => setWriteMode("free"))}
-            />
+          {/* 게시판 테이블 */}
+          {(activeTab === "free" || activeTab === "all") && (
+            <div style={{position: "relative"}}>
+              <table className="board-table">
+                <thead>
+                  <tr>
+                    <th className="col-title">제목</th>
+                    <th className="col-author">작성자</th>
+                    <th className="col-date">작성일</th>
+                    <th className="col-views">조회</th>
+                    <th className="col-likes">좋아요</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {displayPosts.map((post) => (
+                    <tr
+                      key={post.id}
+                      className="board-row"
+                      onClick={() => {
+                        if (post.boardType === "trade") { changeTab("trade"); setExpanded(post.id); }
+                        else if (post.boardType === "collab") { changeTab("collab"); setExpanded(post.id); }
+                        else setFreeDetailId(post.id);
+                      }}
+                    >
+                      <td className="col-title">
+                        {activeTab === "all" && (
+                          <span className={`board-label board-label-${post.boardType}`}>
+                            {post.boardLabel}
+                          </span>
+                        )}
+                        <span className="board-row-title">{post.title}</span>
+                        {post.comments?.length > 0 && (
+                          <span className="board-comment-count">[{post.comments.length}]</span>
+                        )}
+                      </td>
+                      <td className="col-author">{post.author}</td>
+                      <td className="col-date">{post.createdAt}</td>
+                      <td className="col-views">{post.views ?? 0}</td>
+                      <td className="col-likes">{currentLike(post)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+
+              {/* 글쓰기 버튼 */}
+              <div className="board-write-wrap">
+                <button className="board-write-btn" onClick={() => requireUser(() => setWriteMode("free"))} type="button">
+                  <span className="material-symbols-outlined" style={{ fontSize: "16px", verticalAlign: "middle" }}>border_color</span>
+                  글 쓰기
+                </button>
+              </div>
+            </div>
           )}
           {activeTab === "trade" && (
             <TradeBoardPage
@@ -322,26 +381,27 @@ export default function CommunityPage() {
               updateOwnedPost={updateOwnedPost}
             />
           )}
-          {activeTab === "messages" && (
-            <CommunityChatPage
-              rooms={rooms}
-              visibleRooms={visibleRooms}
-              selectedRoom={selectedRoom}
-              selectedRoomId={selectedRoomId}
-              setSelectedRoomId={setSelectedRoomId}
-              chatFilter={chatFilter}
-              setChatFilter={setChatFilter}
-              leaveRoom={leaveRoom}
-              nickname={nickname}
-              draft={draft}
-              setDraft={setDraft}
-              sendMessage={sendMessage}
-            />
-          )}
         </main>
 
       </div>
     </div>
+
+    {/* 플로팅 채팅 항상 렌더링 */}
+    <FloatingChat
+      rooms={rooms}
+      visibleRooms={visibleRooms}
+      selectedRoom={selectedRoom}
+      selectedRoomId={selectedRoomId}
+      setSelectedRoomId={setSelectedRoomId}
+      chatFilter={chatFilter}
+      setChatFilter={setChatFilter}
+      leaveRoom={leaveRoom}
+      nickname={nickname}
+      draft={draft}
+      setDraft={setDraft}
+      sendMessage={sendMessage}
+      unreadCount={rooms.length}
+    />
   </div>
   );
 }
