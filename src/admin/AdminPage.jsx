@@ -11,7 +11,7 @@ import {
 import "../styles/admin/AdminPage.css";
 import AdminPointPage from "./point/AdminPointPage";
 import { AppIcon } from "../atoms";
-import { useAuth } from "@/auth/auth-context";
+import { clearAuthSession } from "../common/authSession";
 import {
   AdminPromptManagement,
   BenefitEditor,
@@ -36,16 +36,28 @@ import {
   adminBoardReportItems
 } from "./common/adminPageMockData";
 import { pointRows, pointSummary } from "./point/adminPointMockData";
+import AdminNoticePage from "./notice/AdminNoticesPage";
+import AdminBenefitsPage from "./benefit/AdminBenefitsPage";
+import { supportFaqs } from "../landing/support/supportMockData";
+
 export default function AdminPage() {
   ensureSharedContent();
   const navigate = useNavigate();
-  const { logout: logoutAuth } = useAuth();
   const [page, setPage] = useState("dashboard");
   const [query, setQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberBusinessId, setSelectedMemberBusinessId] = useState(null);
   const [selectedBusiness, setSelectedBusiness] = useState(null);
   const [notices, setNotices] = useState(() => readStoredList("restore-notices", defaultNotices));
+  const [faqs, setFaqs] = useState(() => {
+    const saved = localStorage.getItem("restore-faqs");
+    if (saved) return JSON.parse(saved);
+    return supportFaqs.map((item, idx) => ({
+      id: `FAQ-${100 + idx}`,
+      title: Array.isArray(item) ? item[0] : item.title,
+      content: Array.isArray(item) ? item[1] : item.content,
+    }));
+  });
   const [benefits, setBenefits] = useState(() => readStoredList("restore-benefits", defaultBenefits));
   const [inquiries, setInquiries] = useState(() => readStoredList("restore-inquiries", defaultInquiries));
   const [promptTemplates, setPromptTemplates] = useState(() => {
@@ -66,9 +78,8 @@ export default function AdminPage() {
   ), [query]);
 
   const logout = () => {
-    logoutAuth().finally(() => {
-      navigate("/login", { replace: true });
-    });
+    clearAuthSession();
+    navigate("/login", { replace: true });
   };
 
   const saveNotice = (form) => {
@@ -83,6 +94,24 @@ export default function AdminPage() {
     const next = notices.filter((item) => item.id !== id);
     setNotices(next);
     writeStoredList("restore-notices", next);
+  };
+
+  const saveFaq = (form) => {
+    let next;
+    if (form.id) {
+      next = faqs.map((f) => (f.id === form.id ? form : f));
+    } else {
+      next = [...faqs, { ...form, id: `FAQ-${Date.now()}` }];
+    }
+    setFaqs(next);
+    localStorage.setItem("restore-faqs", JSON.stringify(next));
+  };
+
+  const deleteFaq = (id) => {
+    if (!window.confirm("정말 이 자주 묻는 질문을 삭제하시겠습니까?")) return;
+    const next = faqs.filter((f) => f.id !== id);
+    setFaqs(next);
+    localStorage.setItem("restore-faqs", JSON.stringify(next));
   };
 
   const saveBenefit = (form) => {
@@ -209,7 +238,6 @@ export default function AdminPage() {
 
           {page === "diagnoses" && <><PageTitle title="AI 진단 관리" subtitle="진단 이력과 AI 응답 점수를 조회합니다." /><Toolbar value={query} onChange={setQuery} placeholder="사업장 번호 또는 회원명 검색" /><Panel title="AI 진단 이력"><DataTable headers={["진단 ID", "생성일", "사업장", "회원", "목적", "AI 점수", "프롬프트"]} rows={diagnosisSeed.filter((item) => !query || item.business.includes(query) || item.owner.includes(query)).map((item) => [item.id, item.createdAt, item.business, item.owner, item.purpose, `${item.score}점`, item.version])} /></Panel></>}
 
-
           {page === "prompts" && <AdminPromptManagement
             promptTemplates={promptTemplates}
             selectedPrompt={selectedPrompt}
@@ -221,10 +249,27 @@ export default function AdminPage() {
 
           <AdminPointPage page={page} Kpi={Kpi} Panel={Panel} DataTable={DataTable} />
 
-          {page === "notices" && <><PageTitle title="공지사항 관리" subtitle="커뮤니티와 비회원 공지 화면에 노출할 글을 관리합니다." /><Panel title={`공지사항 ${notices.length}건`} action={<button className="admin-primary" onClick={() => setContentModal({ type:"notice", item:null })}>공지 등록</button>}><div className="admin-content-list">{notices.map((notice) => <article key={notice.id}><div><span>{notice.pinned ? "상단 고정" : notice.scope}</span><h3>{notice.title}</h3><p>{notice.content}</p><small>{notice.createdAt} · {notice.period}</small></div><div><button onClick={() => setContentModal({ type:"notice", item:notice })}>수정</button><button className="danger" onClick={() => deleteNotice(notice.id)}>삭제</button></div></article>)}</div></Panel></>}
+          {page === "notices" && (
+            <AdminNoticePage 
+              page={page}
+              notices={notices} 
+              saveNotice={saveNotice}
+              deleteNotice={deleteNotice}
+              faqs={faqs}
+              saveFaq={saveFaq}
+              deleteFaq={deleteFaq}
+            />
+          )}
 
-          {page === "benefits" && <><PageTitle title="정부 지원 혜택 관리" subtitle="커뮤니티에 게시할 혜택을 등록하고 수정합니다." /><Panel title={`지원 혜택 ${benefits.length}건`} action={<button className="admin-primary" onClick={() => setContentModal({ type:"benefit", item:null })}>혜택 등록</button>}><div className="admin-content-list">{benefits.map((benefit) => <article key={benefit.id}><div><span>{benefit.status}</span><h3>{benefit.title}</h3><p>{benefit.summary}</p><small>{benefit.category} · {benefit.region} · {benefit.period}</small></div><div><button onClick={() => setContentModal({ type:"benefit", item:benefit })}>수정</button><button className="danger" onClick={() => deleteBenefit(benefit.id)}>삭제</button></div></article>)}</div></Panel></>}
-
+          {page === "benefits" && (
+          <AdminBenefitsPage
+            page={page}
+            benefits={benefits}
+            saveBenefit={saveBenefit}
+            deleteBenefit={deleteBenefit}
+          />
+        )}
+        
           {page === "inquiries" && <><PageTitle title="고객 문의 관리" subtitle="비회원과 회원이 남긴 문의를 확인하고 답변합니다." /><section className="admin-kpis"><Kpi label="전체 문의" value={`${inquiries.length}건`} note="저장된 문의" /><Kpi label="신규 접수" value={`${inquiries.filter((item) => item.status === "접수").length}건`} note="답변 필요" /><Kpi label="처리 중" value={`${inquiries.filter((item) => item.status === "처리 중").length}건`} note="담당자 확인 중" /><Kpi label="답변 완료" value={`${inquiries.filter((item) => item.status === "답변 완료").length}건`} note="사용자 확인 가능" /></section><Panel title="문의 목록"><div className="admin-inquiry-list">{inquiries.map((item) => <article key={item.id}><div><span>{item.member ? "회원" : "비회원"}</span><b>{item.title}</b><small>{item.writer} · {item.email} · {item.createdAt}</small></div><p>{item.content}</p><em className={`admin-status ${item.status}`}>{item.status}</em><button onClick={() => setSelectedInquiry(item)}>확인·답변</button></article>)}</div></Panel></>}
 
           {page === "board" && <>
@@ -255,7 +300,7 @@ export default function AdminPage() {
         </div>
       </main>
       {selectedBusiness && <Modal title="사업장 상세" onClose={() => setSelectedBusiness(null)} rows={[["사업장 ID", selectedBusiness.id], ["사업장명", selectedBusiness.name], ["대표자", selectedBusiness.owner], ["업종", selectedBusiness.category], ["상태", selectedBusiness.status], ["홍보 SNS", selectedBusiness.snsUrl]]} />}
-      {contentModal?.type === "notice" && <NoticeEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveNotice} />}
+      {contentModal?.type === "notice" && <NoticeEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveNotice} />} 
       {contentModal?.type === "benefit" && <BenefitEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveBenefit} />}
       {contentModal?.type === "prompt" && <PromptEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={savePromptTemplate} />}
       {selectedInquiry && <InquiryEditor item={selectedInquiry} onClose={() => setSelectedInquiry(null)} onSave={answerInquiry} />}
