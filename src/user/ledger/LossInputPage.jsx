@@ -54,12 +54,13 @@ export default function LossInputScreen({ ctx }) {
   const [memo, setMemo] = useState("");
   const [newLossCategory, setNewLossCategory] = useState("");
 
-  const handleCategoryChange = (category) => {
+  const handleCategoryChange = (e) => {
+    const category = e.target.value;
+    const firstProduct = DB_PRODUCTS[category]?.[0];
     setSelectedCategory(category);
-    const products = DB_PRODUCTS[category] || [];
-    if (products.length > 0) {
-      setSelectedProductName(products[0].name);
-      setProductPrice(products[0].price);
+    if (firstProduct) {
+      setSelectedProductName(firstProduct.name);
+      setProductPrice(firstProduct.price);
     }
   };
 
@@ -138,7 +139,7 @@ export default function LossInputScreen({ ctx }) {
             <div className="input-grid-two-column">
               <div className="form-control-group">
                 <label>품목 카테고리</label>
-                <select value={selectedCategory} onChange={(e) => handleCategoryChange(e.target.value)}>
+                <select value={selectedCategory} onChange={handleCategoryChange}>
                   {Object.keys(DB_PRODUCTS).map(cat => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
