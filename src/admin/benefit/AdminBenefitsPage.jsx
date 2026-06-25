@@ -62,9 +62,10 @@ export default function AdminBenefitsPage(props) {
   // 🛠️ 3. 탭 필터링 완전 해결: 데이터 상태 기반 필터링 적용
   // 기존 DB 데이터에 '접수중'이 섞여있을 수 있으므로 하위 호환 처리도 포함
   const normalizeStatus = (status) => {
-    if (status === "접수중") return "진행중";
-    if (status === "마감임박") return "마감";
-    return status;
+    const normalized = String(status || "").trim();
+    if (normalized === "접수중" || normalized === "접수 중" || normalized === "진행 중") return "진행중";
+    if (normalized === "마감임박" || normalized === "마감 임박") return "마감";
+    return normalized;
   };
 
   const filteredBenefits = benefits.filter(b => {

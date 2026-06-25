@@ -102,7 +102,6 @@ export const defaultInquiries = [
     content: "도입 검토 중인데 요금제와 데이터 연동 범위를 알고 싶습니다.",
     writer: "비회원",
     email: "visitor@restoreai.store",
-    accessPassword: "visitor1234",
     member: false,
     status: "접수",
     createdAt: "2026.06.11 09:05",

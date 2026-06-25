@@ -1,12 +1,53 @@
+import { useState } from "react";
 import { AppIcon } from "../../atoms";
+import { writeStorage } from "../../common/storage";
+import { notificationSeed } from "../../user/common/notificationMockData";
 
-export default function CommunityHeader({ nickname, currentBusinessName, navigate }) {
+export default function CommunityHeader({
+  businesses = [],
+  currentBusinessName,
+  navigate,
+  nickname,
+  onLogout,
+  selectBusiness,
+  selectedBusinessId,
+  setSidebarOpen,
+  sidebarOpen,
+}) {
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [businessOpen, setBusinessOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [notifications, setNotifications] = useState(notificationSeed);
+  const unreadNotifications = notifications.filter((item) => !item.read);
+
+  const closeHeaderMenus = () => {
+    setNotificationOpen(false);
+    setBusinessOpen(false);
+    setProfileOpen(false);
+  };
+
+  const openAppPage = (page) => {
+    writeStorage("restore-open-page", page);
+    navigate("/app");
+  };
+
   return (
     <header className="community-header community-owner-header-v86 community-owner-header-v88">
       <div className="community-owner-header-inner-v86">
         <div className="header-left-zone community-header-left-v86">
           <div className="community-menu-wrap-v88">
-            <div className="header-menu-button community-header-menu-v86 community-header-menu-v88" aria-hidden="true" />
+            <button
+              className={`header-menu-button community-header-menu-v86 community-header-menu-v88 ${sidebarOpen ? "active" : ""}`}
+              onClick={() => {
+                setSidebarOpen?.((prev) => !prev);
+                closeHeaderMenus();
+              }}
+              aria-label={sidebarOpen ? "커뮤니티 메뉴 닫기" : "커뮤니티 메뉴 열기"}
+              aria-expanded={sidebarOpen}
+              type="button"
+            >
+              <span className="material-symbols-outlined unified-hamburger-icon" aria-hidden="true">menu</span>
+            </button>
           </div>
           <button
             className="header-logo-button community-header-logo-v86 community-header-logo-v87 community-header-logo-v88"
@@ -27,28 +68,124 @@ export default function CommunityHeader({ nickname, currentBusinessName, navigat
         </div>
         <div className="header-right-zone community-header-right-v86">
           <div className="header-notification-wrap">
-            <button className="header-icon-button header-bell-button" aria-label="커뮤니티 알림" type="button">
+            <button
+              className="header-icon-button header-bell-button"
+              onClick={() => {
+                setNotificationOpen((prev) => !prev);
+                setBusinessOpen(false);
+                setProfileOpen(false);
+              }}
+              aria-label={`읽지 않은 알림 ${unreadNotifications.length}건`}
+              aria-expanded={notificationOpen}
+              type="button"
+            >
               <AppIcon name="notifications" size={24} />
-              <span className="header-alert-dot" aria-hidden="true" />
+              {unreadNotifications.length > 0 && <span className="header-alert-dot" aria-hidden="true" />}
             </button>
+            {notificationOpen && (
+              <section className="notification-popover header-notification-popover unified-notification-popover">
+                <div className="notification-popover-head">
+                  <div><b>알림</b><small>읽지 않은 알림만 표시합니다.</small></div>
+                  {unreadNotifications.length > 0 && <button onClick={() => setNotifications((prev) => prev.map((item) => ({ ...item, read: true })))}>모두 읽음</button>}
+                </div>
+                <div className="notification-list unread-only-list">
+                  {unreadNotifications.length === 0 ? (
+                    <div className="notification-empty-state"><b>새 알림이 없습니다.</b><small>읽은 알림은 목록에서 숨겨집니다.</small></div>
+                  ) : unreadNotifications.map((item) => (
+                    <button
+                      key={item.id}
+                      className="unread"
+                      onClick={() => {
+                        setNotifications((prev) => prev.map((notice) => notice.id === item.id ? { ...notice, read: true } : notice));
+                        openAppPage(item.page);
+                      }}
+                    >
+                      <span className="notification-dot" />
+                      <span>
+                        {item.category && <span className="notification-category-badge">{item.category}</span>}
+                        <b>{item.title}</b>
+                        <small>{item.description}</small>
+                        <time>{item.time}</time>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="notification-popover-footer">
+                  <button onClick={() => navigate("/notices")}>공지사항 전체 보기</button>
+                  <button onClick={() => navigate("/support")}>고객센터 보기</button>
+                </div>
+              </section>
+            )}
           </div>
           <div className="header-business-switcher header-business-summary-wrap">
-            <button className="header-business-summary" type="button" aria-label="현재 사업장 정보">
+            {businessOpen && (
+              <div className="business-switcher-menu header-business-menu">
+                <div className="header-business-menu-title">
+                  <b>사업장 선택</b>
+                  <small>커뮤니티에서 사용할 사업장을 선택하세요.</small>
+                </div>
+                {businesses.map((item) => (
+                  <button
+                    key={item.id}
+                    className={`header-business-option ${selectedBusinessId === item.id ? "selected" : ""}`}
+                    onClick={() => {
+                      selectBusiness?.(item.id);
+                      setBusinessOpen(false);
+                    }}
+                  >
+                    <span><b>{item.name}</b><small>{item.category} · {item.address}</small></span>
+                    {selectedBusinessId === item.id && <strong>현재</strong>}
+                  </button>
+                ))}
+                <button className="add-business-option" onClick={() => openAppPage("business-register")}>＋ 사업장 추가</button>
+              </div>
+            )}
+            <button
+              className="header-business-summary"
+              onClick={() => {
+                setBusinessOpen((prev) => !prev);
+                setNotificationOpen(false);
+                setProfileOpen(false);
+              }}
+              type="button"
+              aria-label="현재 사업장 정보"
+              aria-expanded={businessOpen}
+            >
               <span className="header-business-text">
                 <small>현재 사업장</small>
                 <b>{currentBusinessName}</b>
               </span>
-              <AppIcon name="expand_more" className="header-business-chevron" size={20} />
+              <span className={`header-business-chevron material-symbols-outlined ${businessOpen ? "open" : ""}`} aria-hidden="true">unfold_more</span>
             </button>
           </div>
           <div className="header-profile-wrap">
-            <button className="header-profile-button reference-avatar-button" aria-label={`${nickname} 프로필`} type="button">
+            <button
+              className="header-profile-button reference-avatar-button"
+              onClick={() => {
+                setProfileOpen((prev) => !prev);
+                setNotificationOpen(false);
+                setBusinessOpen(false);
+              }}
+              aria-expanded={profileOpen}
+              aria-label={`${nickname} 프로필`}
+              type="button"
+            >
               <img
                 alt="User Avatar"
                 className="reference-user-avatar"
                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6LiBq7LMvZXlaM9Yp7xixb9RiEB0Z1eWV1sxmXVM1kh5Sn539iyxdWPvcRDetRk4WvHiN4V0jqqhBnshkCMgYsDz9iKvuAyfOANjx0hF6SOiDsmwyRH9daSMHdQS-kEpsfBVnb3CpbCkqkRx8T0nmAIxSjoYag-noYbT4w3VUHi5uiEU3lPoro8LtdGhHB-SZzBWJF58_96ak4fLzGFZpf-PZxIFColMXrVSqYbfCg4TJcg9yGvjGebaitFy14-Og8C7a7YHGgS-FW3A"
               />
             </button>
+            {profileOpen && (
+              <section className="header-profile-menu">
+                <div className="profile-menu-head">
+                  <div><b>{nickname}</b><small>커뮤니티 계정</small></div>
+                </div>
+                <button onClick={() => openAppPage("account-profile")}><AppIcon name="manage_accounts" size={18} />마이페이지</button>
+                <button onClick={() => navigate("/support")}><AppIcon name="help" size={18} />고객센터</button>
+                <button className="logout" onClick={onLogout}><AppIcon name="settings" size={18} />로그아웃</button>
+              </section>
+            )}
           </div>
         </div>
       </div>
