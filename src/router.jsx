@@ -6,7 +6,7 @@ import {
 } from "react-router";
 
 import { ROUTE_PATHS } from "./config";
-import { getAuthSession, hasRole } from "./common/authSession";
+import { useAuth } from "@/auth/auth-context";
 import LandingPage from "./landing/LandingPage";
 import LoginPage from "./landing/auth/LoginPage";
 import SignupPage from "./landing/auth/SignupPage";
@@ -19,7 +19,11 @@ import NoticePage from "./landing/notice/NoticePage";
 import BenefitPage from "./landing/benefit/BenefitPage";
 
 function RoleProtectedRoute({ role, children }) {
-  if (!hasRole(role)) {
+  const auth = useAuth();
+
+  if (auth.status === "checking") return null;
+
+  if (!auth.isAuthenticated || !auth.hasRole(role)) {
     return <Navigate to="/login" replace />;
   }
 
@@ -27,9 +31,11 @@ function RoleProtectedRoute({ role, children }) {
 }
 
 function AuthenticatedRoute({ children }) {
-  const { isLoggedIn } = getAuthSession();
+  const auth = useAuth();
 
-  if (!isLoggedIn) {
+  if (auth.status === "checking") return null;
+
+  if (!auth.isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 

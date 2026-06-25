@@ -8,14 +8,14 @@ import {
   readStoredList,
 } from "../sharedContent";
 import "../../styles/landing/SupportPage.css";
-import { getAuthSession } from "../../common/authSession";
+import { useAuth } from "@/auth/auth-context";
 
 export default function PublicBoardPage({ type = "notices" }) {
   ensureSharedContent();
   const navigate = useNavigate();
   const isBenefit = type === "benefits";
-  const { isLoggedIn, role } = getAuthSession();
-  const canViewBenefits = !isBenefit || (isLoggedIn && role === "owner");
+  const { hasRole, isAuthenticated: loggedIn } = useAuth();
+  const canViewBenefits = !isBenefit || (loggedIn && hasRole("user"));
   const [notices] = useState(() => readStoredList("restore-notices", defaultNotices));
   const [benefits] = useState(() => readStoredList("restore-benefits", defaultBenefits));
   const [selectedNotice, setSelectedNotice] = useState(null);

@@ -1,13 +1,13 @@
 import { useLocation, useNavigate } from "react-router";
 import "../styles/landing/PublicHeader.css";
-import { ownerPublicNavConfig, publicNavConfig } from "../config";
-import { getAuthSession } from "../common/authSession";
+import { publicNavConfig, userPublicNavConfig } from "../config";
+import { useAuth } from "@/auth/auth-context";
 
 export default function PublicHeader({ activePage = "" }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isLoggedIn, role } = getAuthSession();
-  const navItems = isLoggedIn && role === "owner" ? ownerPublicNavConfig : publicNavConfig;
+  const { hasRole, isAuthenticated: loggedIn } = useAuth();
+  const navItems = loggedIn && hasRole("user") ? userPublicNavConfig : publicNavConfig;
 
   const move = (item) => {
     if (item.key === "features" && location.pathname === "/") {
@@ -19,11 +19,11 @@ export default function PublicHeader({ activePage = "" }) {
   };
 
   const moveToAccount = () => {
-    if (!isLoggedIn) {
+    if (!loggedIn) {
       navigate("/login");
       return;
     }
-    navigate(role === "admin" ? "/admin" : "/app");
+    navigate(hasRole("admin") ? "/admin" : "/app");
   };
 
   return (
@@ -48,9 +48,9 @@ export default function PublicHeader({ activePage = "" }) {
         </nav>
 
         <div className="public-header-actions shared-header-right">
-          {!isLoggedIn && <button className="public-action ghost" onClick={() => navigate("/login")}>로그인</button>}
+          {!loggedIn && <button className="public-action ghost" onClick={() => navigate("/login")}>로그인</button>}
           <button className="public-action primary" onClick={moveToAccount}>
-            {isLoggedIn ? (role === "admin" ? "관리자 화면" : "내 관리 화면") : "무료로 시작하기"}
+            {loggedIn ? (hasRole("admin") ? "관리자 화면" : "내 관리 화면") : "무료로 시작하기"}
           </button>
         </div>
       </div>

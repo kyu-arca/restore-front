@@ -5,10 +5,6 @@
 @import "./styles/legacy/service-consistency.css";
 @import "./styles/legacy/service-consistency-v45.css";
 
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
 * {
   box-sizing: border-box;
 }

@@ -11,19 +11,20 @@ import {
 } from "../sharedContent";
 import "../../styles/landing/SupportPage.css";
 import { supportFaqs, supportMenu } from "./supportMockData";
-import { getAuthSession } from "../../common/authSession";
+import { useAuth } from "@/auth/auth-context";
 
 
 export default function SupportPage({ initialTab = "inquiry" }) {
   ensureSharedContent();
   const navigate = useNavigate();
   const location = useLocation();
-  const session = getAuthSession();
+  const auth = useAuth();
   const normalizedInitialTab = ["write", "faq", "mine"].includes(initialTab) ? initialTab : "write";
   const fromCommunity = new URLSearchParams(location.search).get("from") === "community";
-  const loggedIn = session.isLoggedIn;
-  const nickname = session.nickname || localStorage.getItem("restore-nickname") || "리본사장";
-  const memberEmail = session.ownerEmail || localStorage.getItem("restore-owner-email") || "kimsajang@restoreai.store";
+  const loggedIn = auth.isAuthenticated;
+  const isAdmin = auth.hasRole("admin");
+  const nickname = auth.member?.nickname || localStorage.getItem("restore-nickname") || "리본사장";
+  const memberEmail = auth.member?.email || localStorage.getItem("restore-owner-email") || "kimsajang@restoreai.store";
 
   const [supportSection, setSupportSection] = useState(normalizedInitialTab);
   const [inquiries, setInquiries] = useState(() => readStoredList("restore-inquiries", defaultInquiries));
@@ -35,11 +36,16 @@ export default function SupportPage({ initialTab = "inquiry" }) {
     email: loggedIn ? memberEmail : "",
     password: "",
   });
-  const activeSupportSection = !loggedIn && supportSection === "mine" ? "write" : supportSection;
   const visibleSupportMenu = useMemo(
-    () => loggedIn ? supportMenu : supportMenu.filter((item) => item.key !== "mine"),
-    [loggedIn]
+    () => supportMenu.filter((item) => {
+      if (isAdmin) return item.key === "faq";
+      return loggedIn || item.key !== "mine";
+    }),
+    [isAdmin, loggedIn]
   );
+  const activeSupportSection = visibleSupportMenu.some((item) => item.key === supportSection)
+    ? supportSection
+    : visibleSupportMenu[0].key;
   const formType = loggedIn && form.type === "가입 전 문의" ? "서비스 이용" : form.type;
   const formEmail = loggedIn ? memberEmail : form.email;
 
@@ -112,10 +118,10 @@ export default function SupportPage({ initialTab = "inquiry" }) {
                 <small>{item.description}</small>
               </button>
             ))}
-            <div className="support-local-note">
+            {!isAdmin && <div className="support-local-note">
               <b>{loggedIn ? "회원 문의" : "비회원 문의"}</b>
               <p>{loggedIn ? "현재 로그인 계정으로 문의가 저장됩니다." : "입력한 이메일로 문의 답변을 받을 수 있습니다."}</p>
-            </div>
+            </div>}
           </aside>
 
           <section className="support-content-area">

@@ -4,12 +4,12 @@ import { defaultNotices, ensureSharedContent, readStoredList } from "./sharedCon
 import PublicHeader from "./PublicHeader";
 import "../styles/landing/LandingPage.css";
 import { landingFeatureCards } from "./landingMockData";
-import { getAuthSession } from "../common/authSession";
+import { useAuth } from "@/auth/auth-context";
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const { isLoggedIn, role } = getAuthSession();
-  const isOwner = isLoggedIn && role === "owner";
+  const { hasRole, isAuthenticated: loggedIn } = useAuth();
+  const isUser = loggedIn && hasRole("user");
   ensureSharedContent();
   const notices = useMemo(
     () => readStoredList("restore-notices", defaultNotices).slice(0, 3),
@@ -126,7 +126,7 @@ export default function LandingPage() {
       <footer className="landing-footer">
         <div><b>re:store</b><p>소상공인을 위한 경영 관리 서비스</p></div>
         <div className="footer-links">
-          <button onClick={() => navigate("/notices")}>공지사항</button>{isOwner && <button onClick={() => navigate("/benefits")}>정부 지원 혜택</button>}<button onClick={() => navigate("/support")}>고객센터</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
+          <button onClick={() => navigate("/notices")}>공지사항</button>{isUser && <button onClick={() => navigate("/benefits")}>정부 지원 혜택</button>}<button onClick={() => navigate("/support")}>고객센터</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
         </div>
       </footer>
     </div>
