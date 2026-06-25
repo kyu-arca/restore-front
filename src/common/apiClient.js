@@ -1,8 +1,7 @@
 import ky from "ky";
 
 const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || "";
-const CSRF_COOKIE_NAME = "XSRF-TOKEN";
-const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
+const DEFAULT_CSRF_HEADER = "X-XSRF-TOKEN";
 const CSRF_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 function normalizeOptions(options = {}) {
@@ -15,21 +14,6 @@ function normalizeOptions(options = {}) {
 
 function needsCsrfToken(method) {
   return CSRF_METHODS.has(String(method || "GET").toUpperCase());
-}
-
-function readCookie(name) {
-  if (typeof document === "undefined" || !document.cookie) {
-    return null;
-  }
-
-  const encodedName = `${encodeURIComponent(name)}=`;
-  const cookie = document.cookie
-    .split("; ")
-    .find((entry) => entry.startsWith(encodedName));
-
-  if (!cookie) return null;
-
-  return decodeURIComponent(cookie.slice(encodedName.length));
 }
 
 async function parseResponse(response) {
@@ -53,6 +37,7 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
   const prefix = String(baseUrl || "").replace(/\/+$/, "");
   let accessToken = null;
   let csrfToken = null;
+  let csrfHeaderName = DEFAULT_CSRF_HEADER;
   let refreshPromise = null;
 
   const kyOptions = {
@@ -84,17 +69,14 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
 
   async function ensureCsrfToken() {
     await ensureApiConfigured();
-    const cookieToken = readCookie(CSRF_COOKIE_NAME);
-    if (cookieToken) {
-      csrfToken = cookieToken;
-      return csrfToken;
-    }
+    if (csrfToken) return csrfToken;
 
-    await csrfClient.get("auth/csrf");
-    csrfToken = readCookie(CSRF_COOKIE_NAME);
+    const response = await csrfClient.get("auth/csrf").json();
+    csrfHeaderName = response?.headerName || DEFAULT_CSRF_HEADER;
+    csrfToken = response?.token || null;
 
     if (!csrfToken) {
-      throw new Error("CSRF cookie was not set.");
+      throw new Error("CSRF token response did not include a token.");
     }
 
     return csrfToken;
@@ -116,6 +98,7 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
   function resetSession() {
     accessToken = null;
     csrfToken = null;
+    csrfHeaderName = DEFAULT_CSRF_HEADER;
     refreshPromise = null;
   }
 
@@ -157,7 +140,7 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
 
           if (needsCsrfToken(request.method)) {
             const token = await ensureCsrfToken();
-            request.headers.set(CSRF_HEADER_NAME, token);
+            request.headers.set(csrfHeaderName, token);
           }
         },
       ],

@@ -120,6 +120,7 @@ export default function UserLayout() {
     ledger: false,
     inventory: false,
     diagnosisPlan: false,
+    performance: false,
     market: false,
     diagnosis: false,
     plan: false,
@@ -178,11 +179,10 @@ export default function UserLayout() {
   const [diagnosisConcern, setDiagnosisConcern] = useState("최근 3개월 동안 평일 매출이 줄고 원재료 단가가 올라 실제 수익성이 걱정됩니다.");
   const [includeMarketData, setIncludeMarketData] = useState(true);
   const [marketTab, setMarketTab] = useState("overview");
-  const [marketRadius, setMarketRadius] = useState("1km");
   const [marketPeriod, setMarketPeriod] = useState("최근 2분기");
   const [marketFavorite, setMarketFavorite] = useState(false);
   const [marketLoading, setMarketLoading] = useState(false);
-  const [marketLastQuery, setMarketLastQuery] = useState({ radius: "1km", period: "최근 2분기" });
+  const [marketLastQuery, setMarketLastQuery] = useState({ period: "최근 2분기" });
   const [businessVerification, setBusinessVerification] = useState({ status: "idle", result: null });
   const [newBusinessForm, setNewBusinessForm] = useState({
     name: "새 사업장",
@@ -227,6 +227,7 @@ export default function UserLayout() {
   const [ledgerViewMode, setLedgerViewMode] = useState("월");
   const [ledgerPeriod, setLedgerPeriod] = useState({ start: "2026-06-01", end: "2026-06-30" });
   const [selectedPlanHistoryId, setSelectedPlanHistoryId] = useState("PLAN-001");
+  const [selectedPerformanceResultId, setSelectedPerformanceResultId] = useState("TRK-001");
   const [toastMessage, setToastMessage] = useState("");
   const [confirmDialog, setConfirmDialog] = useState(null);
 
@@ -384,7 +385,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
   const marketAnalysisPeriodLabel = marketSelectedPeriodOption?.periodLabel || "최신 제공 분기 기준";
   const marketLatestQuarterLabel = marketSelectedPeriodOption?.latestQuarter || "2025년 4분기";
   const activeBusinessPerformance = businessPerformanceByBusinessId[activeBusiness?.id]?.[marketLastQuery.period] || businessPerformanceByBusinessId[activeBusiness?.id]?.["최근 6개월"] || businessPerformanceByBusinessId[activeBusiness?.id]?.["최근 3개월"] || businessPerformancePreview[marketLastQuery.period] || businessPerformancePreview["최근 2분기"] || businessPerformancePreview["최근 6개월"] || businessPerformancePreview["최근 3개월"];
-  const activeMarketGroup = marketBenchmarkPreview[marketLastQuery.radius] || marketBenchmarkPreview["1km"];
+  const activeMarketGroup = marketBenchmarkPreview["행정동"];
   const activeMarketBenchmark = activeMarketGroup.periods[marketLastQuery.period] || activeMarketGroup.periods["최근 2분기"] || activeMarketGroup.periods["최근 1분기"];
   const marketPeriodMonths = (marketSelectedPeriodOption?.quarters || 2) * 3;
 
@@ -431,9 +432,9 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
       { level: sales?.status === "good" ? "positive" : "attention", title: sales?.status === "good" ? "매출 규모는 업종 점포당 추정치보다 높습니다." : "매출 규모가 업종 점포당 추정치보다 낮습니다.", body: `분석 기준 기간은 ${marketAnalysisPeriodLabel}입니다. 내 가게 월평균 매출은 ${sales?.mine}, 동일 업종 점포당 추정치는 ${sales?.area}입니다.` },
       { level: weekday?.status === "warning" ? "attention" : "positive", title: weekday?.status === "warning" ? "평일 수요 활용이 상대적으로 약합니다." : "평일 매출 구성이 상권 흐름과 비슷합니다.", body: `평일 매출 비중 차이는 ${weekday?.diff}입니다. 직장인구가 많은 지역이므로 평일 점심·퇴근 시간대 상품 구성을 우선 확인할 수 있습니다.` },
       { level: lunch?.status === "warning" ? "attention" : "info", title: lunch?.status === "warning" ? "점심 생활인구 대비 매출 전환 여지가 있습니다." : "점심 시간대 매출 비중이 상권 기준과 유사합니다.", body: `11~14시 내 가게 매출 비중은 ${lunch?.mine}, 상권 업종 기준은 ${lunch?.area}입니다.` },
-      { level: "info", title: `${marketLastQuery.radius} 안에 동일·유사 업종 ${activeMarketGroup.sameCategoryStores}개가 확인됩니다.`, body: `최근 기준 개업 ${activeMarketGroup.openingStores}개, 폐업 ${activeMarketGroup.closingStores}개이며 가장 가까운 비교 점포는 약 ${activeMarketGroup.nearestCompetitorDistance}m입니다.` },
+      { level: "info", title: `공공 API 제공 지역 단위 기준으로 동일·유사 업종 ${activeMarketGroup.sameCategoryStores}개가 확인됩니다.`, body: `최근 기준 개업 ${activeMarketGroup.openingStores}개, 폐업 ${activeMarketGroup.closingStores}개입니다.` },
     ];
-  }, [marketComparisonRows, marketLastQuery.radius, activeMarketGroup, marketAnalysisPeriodLabel]);
+  }, [marketComparisonRows, activeMarketGroup, marketAnalysisPeriodLabel]);
 
   const marketSummaryCards = useMemo(() => [
     { label: "점포당 월 추정매출", value: formatKoreanCurrency(activeMarketBenchmark.monthlySalesPerStore), change: activeMarketBenchmark.benchmarkLabel, tone: "up", source: "서울 추정매출·점포" },
@@ -615,9 +616,9 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
   const refreshMarketAnalysis = () => {
     setMarketLoading(true);
     window.setTimeout(() => {
-      setMarketLastQuery({ radius: marketRadius, period: marketPeriod });
+      setMarketLastQuery({ period: marketPeriod });
       setMarketLoading(false);
-      showMessage(`${marketRadius} · ${marketPeriod} 기준으로 상권 데이터를 다시 불러왔습니다.`);
+      showMessage(`${marketPeriod} 기준으로 상권 데이터를 다시 불러왔습니다.`);
     }, 450);
   };
 
@@ -845,7 +846,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     latestExpenseTransactions, latestLossTransactions, latestSalesTransactions, ledgerEntries, ledgerPeriod,
     ledgerPeriodTotals, ledgerTab, ledgerTransactions, ledgerViewMode, logout, marketComparisonInsights,
     marketComparisonRows, marketComparisonSummary, marketData, marketDayComparison, marketFavorite,
-    marketInternalMetrics, marketLastQuery, marketLoading, marketPeriod, marketPeriodMonths, marketRadius, marketQuarterOptions, marketSelectedPeriodOption, marketCurrentPeriodOption, marketAnalysisPeriodLabel, marketLatestQuarterLabel,
+    marketInternalMetrics, marketLastQuery, marketLoading, marketPeriod, marketPeriodMonths, marketQuarterOptions, marketSelectedPeriodOption, marketCurrentPeriodOption, marketAnalysisPeriodLabel, marketLatestQuarterLabel,
     marketStoreStats, marketSummaryCards, marketTab, marketTimeOpportunity, navItems, newBusinessForm,
     noticePopupOpen, notices, noticesSeed, notificationOpen, notificationSeed, notifications, openAccordion,
     openAssignmentModal, openMenu, openNotification, ownerAccountsSeed, page, periodLedgerTransactions, planConfig, planHistory: activePlanHistory, publicApiCatalog, planOverview: activePlanOverview,
@@ -854,7 +855,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     requestConfirm,
     resetPlanGeneration, saveDiagnosisResult, savedDiagnosisIds, savedPlan, selectBusiness, switchOwnerAccount, selectedOwnerId, currentPlanComplete, currentPlanProgress, currentPlanResult,
     selectedAdminBusiness, selectedAdminMember, selectedBusinessId, selectedDiagnosisDetail,
-    selectedHistoryDiagnosis, selectedLedgerId, selectedPlanHistory, selectedPlanHistoryId, selectedPlanResult, selectedProductId,
+    selectedHistoryDiagnosis, selectedLedgerId, selectedPerformanceResultId, selectedPlanHistory, selectedPlanHistoryId, selectedPlanResult, selectedProductId,
     selectedTaskIds, selectedTasks, setAccount, setAdminLoggedIn, setAssignmentModal,
     setAssignments, setBenefits, setBusinessSwitcherOpen, setBusinessVerification, setBusinesses,
     setCategoryModalOpen, setChatPopupOpen, setCompletedTaskIds, setDashboardCustomizeOpen,
@@ -867,7 +868,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     setProductCategories, setProductCategoryFilter, setProductKeyword, setProductModal, setProductPage,
     setProductStatusFilter, setProducts, setProfileMenuOpen, setSavedDiagnosisIds, setSavedPlan, setSelectedOwnerId,
     setSelectedAdminBusiness, setSelectedAdminMember, setSelectedBusinessId, setSelectedDiagnosisDetail,
-    setSelectedHistoryDiagnosis, setSelectedLedgerId, setSelectedPlanHistoryId, setSelectedProductId,
+    setSelectedHistoryDiagnosis, setSelectedLedgerId, setSelectedPerformanceResultId, setSelectedPlanHistoryId, setSelectedProductId,
     setSelectedTaskIds, setSidebarOpen, setTargetMarginRate,
     setTasksGenerated, setTermsTab, setWasteEndDate, setWasteHistory,
     setWasteKeyword, setWasteModal, setWastePage, setWasteReasonFilter, setWasteReasonModalOpen, setWasteReasons,

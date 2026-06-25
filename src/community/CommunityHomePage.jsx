@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { businessListSeed, ownerAccountsSeed } from "../user/business/businessMockData";
-import { notificationMockByBusinessId, notificationSeed } from "../user/common/notificationMockData";
+import { ownerAccountsSeed } from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
-import { clearAuthSession } from "../common/authSession";
-import { readStorage, removeStorage, writeStorage } from "../common/storage";
+import { readStorage, removeStorage } from "../common/storage";
 import { useAuth } from "@/auth/auth-context";
 
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems } from "./communityMockData";
@@ -18,10 +16,6 @@ import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
 import CommunityChatPage from "./chat/CommunityChatPage";
 import CommunityWritePage from "./write/CommunityWritePage";
 
-function getNotifications(businessId) {
-  return notificationMockByBusinessId[businessId]?.notifications || notificationSeed;
-}
-
 export default function CommunityPage() {
   const navigate = useNavigate();
   const auth = useAuth();
@@ -31,19 +25,11 @@ export default function CommunityPage() {
     readStorage("restore-account-id") ||
     ownerAccountsSeed[0].id;
   const currentOwner = ownerAccountsSeed.find((item) => item.id === currentOwnerId) || ownerAccountsSeed[0];
-  const ownerBusinesses = businessListSeed.filter((item) => currentOwner.businessIds.includes(item.id));
-  const storedBusinessId = readStorage("restore-business-id");
-  const initialBusinessId = currentOwner.businessIds.includes(storedBusinessId)
-    ? storedBusinessId
-    : currentOwner.defaultBusinessId;
-  const [selectedBusinessId, setSelectedBusinessId] = useState(initialBusinessId);
-  const currentBusiness = ownerBusinesses.find((item) => item.id === selectedBusinessId) || ownerBusinesses[0];
-  const [, businessDistrict, businessDong] = currentBusiness?.address?.split(/\s+/) || [];
   const nickname = auth.member?.nickname || readStorage("restore-nickname") || currentOwner.nickname;
-  const currentIndustry = currentBusiness?.category || currentOwner.community.industry;
-  const currentDistrict = businessDistrict || currentOwner.community.district;
-  const currentDong = businessDong || currentOwner.community.dong;
-  const currentBusinessName = currentBusiness?.name || currentOwner.community.mainBusiness;
+  const currentIndustry = currentOwner.community.industry;
+  const currentDistrict = currentOwner.community.district;
+  const currentDong = currentOwner.community.dong;
+  const currentBusinessName = currentOwner.community.mainBusiness;
 
   const [activeTab, setActiveTab] = useState(() => {
     const stored = readStorage("restore-community-tab");
@@ -64,7 +50,6 @@ export default function CommunityPage() {
   const [rooms, setRooms] = useState([]);
   const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [draft, setDraft] = useState("");
-  const [notifications, setNotifications] = useState(() => getNotifications(initialBusinessId));
 
   const requireUser = (callback) => {
     if (!loggedIn || !auth.hasRole("user")) {
@@ -82,26 +67,6 @@ export default function CommunityPage() {
     setFreeDetailId(null);
     setKeyword("");
     setWriteMode(null);
-  };
-
-  const selectCommunityBusiness = (businessId) => {
-    const next = ownerBusinesses.find((item) => item.id === businessId);
-    if (!next) return;
-    setSelectedBusinessId(next.id);
-    writeStorage("restore-business-id", next.id);
-    setNotifications(getNotifications(next.id));
-  };
-
-  const openAppPage = (page = "dashboard") => {
-    writeStorage("restore-open-page", page);
-    navigate("/app");
-  };
-
-  const logout = () => {
-    auth.logout().finally(() => {
-      clearAuthSession();
-      window.location.href = "/";
-    });
   };
 
   const toggleLike = (id) => setLikedIds((prev) => prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]);
@@ -190,21 +155,7 @@ export default function CommunityPage() {
   const myCollabPosts = ownedPostsWithFallback(collabPosts, nickname);
   const freeDetailPost = freePosts.find((post) => post.id === freeDetailId);
 
-  const headerProps = {
-    account: currentOwner,
-    activeTab,
-    businesses: ownerBusinesses,
-    currentBusinessName,
-    navigate,
-    nickname,
-    notifications,
-    onLogout: logout,
-    onOpenAppPage: openAppPage,
-    onSelectBusiness: selectCommunityBusiness,
-    onTabChange: changeTab,
-    selectedBusinessId,
-    setNotifications,
-  };
+  const headerProps = { nickname, currentBusinessName, navigate, activeTab, onTabChange: changeTab };
 
   if (writeMode) {
     return (
