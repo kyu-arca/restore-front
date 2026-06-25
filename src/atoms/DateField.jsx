@@ -33,6 +33,7 @@ export default function DateField({ label, value, onChange, min, max, placeholde
         disabled={disabled}
         isClearable={isClearable}
         autoComplete="off"
+        portalId="root"
       />
     </label>
   );

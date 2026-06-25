@@ -11,8 +11,8 @@ src/
 ├─ index.css            # 전체 공통 CSS 진입점
 ├─ assets/              # 이미지, SVG
 ├─ atoms/               # 여러 화면에서 같이 쓰는 공통 UI 조각
-├─ common/              # 공통 API, mock 저장소, 브라우저 저장소, 공통 UI 데이터
-├─ auth/                # 인증 상태 Provider, Context, role 상태
+├─ auth/                # API 인증 컨텍스트와 실제 로그인 전환용 코드
+├─ common/              # 공통 API, 세션, 저장소, 공통 UI 데이터
 ├─ landing/             # 랜딩, 로그인, 회원가입, 공지사항, 혜택, 고객센터
 ├─ user/                # 사용자/사장님 관리화면
 ├─ admin/               # 관리자 화면
@@ -29,8 +29,8 @@ src/
 커뮤니티                         → community/
 공통 UI                          → atoms/
 공통 API 요청                    → common/apiClient.js
-인증 상태/Context                 → auth/
-mock 계정/사업장 저장             → common/authSession.js
+로그인/권한 상태                 → auth/
+mock 계정/사업장 선택값          → common/authSession.js
 브라우저 저장소                  → common/storage.js
 CRUD API 공통 팩토리              → common/resourceApi.js
 메뉴/라우터 경로                 → config.js
@@ -55,16 +55,19 @@ API 연결 후 해당 화면에서 mock import를 제거하면 그 기능만 DB 
 
 ## 현재 mock 유지 방식
 
-아직 백엔드가 붙기 전이므로 화면 데이터는 `*MockData.js`와 일부 localStorage 기반 공유 데이터로 유지합니다.
-다만 직접 `localStorage`를 여러 화면에서 만지지 않도록 mock 계정/사업장 선택값과 저장소 접근은 아래 파일로 모았습니다.
+아직 백엔드가 완전히 붙기 전이므로 화면 데이터는 `*MockData.js`와 일부 localStorage 기반 공유 데이터로 유지합니다.
+다만 직접 `localStorage`를 여러 화면에서 만지지 않도록 세션/저장소 접근은 아래 파일로 모았습니다.
 
 ```text
 auth/                   # 로그인 상태, member, role, hasRole, mock 로그인 상태
 common/authSession.js   # mock 계정/사업장 선택값 저장
+landing/auth/authApi.js # 실제 로그인/로그아웃/내 정보 조회 API 래퍼
 common/storage.js       # localStorage read/write/remove 래퍼
-common/apiClient.js     # VITE_API_BASE_URL, query params, 메모리 access token, CSRF/refresh 처리
+common/apiClient.js     # VITE_API_BASE_URL, query params, Authorization 헤더 처리
 common/resourceApi.js   # list/get/create/update/delete 공통 API 팩토리
 ```
 
-백엔드 연결 시에는 `.env`에 `VITE_API_BASE_URL`을 넣고, 화면별 `*Api.js`의 `BASE_PATH` 또는 요청 경로를 실제 API 경로에 맞추면 됩니다.
+백엔드 연결 시에는 `.env`의 `VITE_API_BASE_URL`을 우선 사용하고, 로컬에서는 현재 접속 host 기준으로 `localhost:8080` 또는 `127.0.0.1:8080`에 자동 연결합니다.
+화면별 `*Api.js`의 `BASE_PATH`는 실제 API 경로에 맞춥니다.
+인증 화면과 라우터, 헤더는 `auth/`의 `AuthProvider`/`useAuth` 기준으로 동작합니다.
 mock을 계속 보여줘야 하는 화면은 `common/resourceApi.js`의 `fetchWithMockFallback(apiCall, fallback)`을 사용하면 API 실패 시 기존 mock 데이터로 내려갈 수 있습니다.

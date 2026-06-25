@@ -30,7 +30,10 @@ export default function UserSidebar({
             <SidebarSubItem active={page === "plan-history" || page === "plan-history-detail"} onClick={() => go("plan-history")}>계획 이력 조회</SidebarSubItem>
           </SidebarGroup>
 
-          <button className={clsx("nav-item", page === "plan-result" && "active")} disabled={!currentPlanResult} onClick={() => go("plan-result")}><AppIcon name="monitoring" className="nav-icon" /><span>성과추적</span></button>
+          <SidebarGroup icon="monitoring" label="성과추적" open={openMenu.performance} active={page.startsWith("performance")} onToggle={() => setOpenMenu((prev) => ({ ...prev, performance: !prev.performance }))}>
+            <SidebarSubItem active={page === "performance" || page === "performance-result"} onClick={() => go("performance")}>성과추적 요청</SidebarSubItem>
+            <SidebarSubItem active={page === "performance-history" || page === "performance-detail"} onClick={() => go("performance-history")}>성과추적 이력 조회</SidebarSubItem>
+          </SidebarGroup>
 
           <button className={clsx("nav-item", page.startsWith("business") && "active")} onClick={() => go("business-list")}><AppIcon name="storefront" className="nav-icon" /><span>사업장 관리</span></button>
 

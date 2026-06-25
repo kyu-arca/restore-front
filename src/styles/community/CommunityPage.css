@@ -656,6 +656,9 @@
 
 /* v12 inquiry-first flow */
 
+.community-flow-page .community-center-wrap{width:min(1248px,calc(100% - 40px));margin:0 auto;padding:24px 0 56px}.community-flow-page .community-layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;align-items:start}.community-flow-page .community-main{width:100%;max-width:none!important;min-width:0;margin:0!important;padding:0!important}.community-flow-page .community-main>.community-search{width:100%;margin:0 0 22px!important}.community-sidebar{position:sticky;top:88px;display:grid;gap:16px;align-self:start;padding:18px;border:1px solid #dfe7dd;border-radius:18px;background:rgba(255,255,255,.96);box-shadow:0 12px 30px rgba(31,42,36,.055)}.sidebar-profile-card{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center}.sidebar-avatar{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;background:#eaf3ec;color:#246b3a;font-weight:950}.sidebar-profile-info{min-width:0;display:grid;gap:2px}.sidebar-nickname{color:#17251c;font-size:16px}.sidebar-joined,.sidebar-business,.sidebar-region{overflow:hidden;color:#6f7a73;font-size:12px;text-overflow:ellipsis;white-space:nowrap}.sidebar-business{color:#2f7d45;font-weight:850}.sidebar-divider{width:100%;height:1px;margin:0;border:0;background:#e6ece3}.sidebar-section{display:grid;gap:8px}.sidebar-section-title{color:#6f7a73;font-size:12px;font-weight:950}.sidebar-menu-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}.sidebar-menu-item{width:100%;min-height:40px;display:flex;align-items:center;gap:9px;border:1px solid transparent;border-radius:12px;padding:9px 11px;background:transparent;color:#334155;font:inherit;font-weight:850;text-align:left;cursor:pointer}.sidebar-menu-item:hover,.sidebar-menu-item.active{border-color:#cde5d2;background:#eaf3ec;color:#246b3a}.sidebar-menu-icon{flex:0 0 auto;color:#7a55c7;font-size:11px}.sidebar-menu-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:900px){.community-flow-page .community-center-wrap{width:calc(100% - 24px);padding-top:16px}.community-flow-page .community-layout{grid-template-columns:1fr}.community-sidebar{position:static;top:auto}.sidebar-menu-list{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.sidebar-profile-card{grid-template-columns:42px minmax(0,1fr)}.sidebar-avatar{width:42px;height:42px}.sidebar-menu-list{grid-template-columns:1fr}}
+.community-header-right-v86{scrollbar-width:none}.community-header-right-v86::-webkit-scrollbar{display:none}
+
 
 /* ==== community-03.css ==== */
 
@@ -1245,7 +1248,7 @@
   min-width: 60px;
   color: #c33b55;
   font-size: 12px;
-  white-space: nowrap; 
+  white-space: nowrap;
 }
 
 .board-row-title {

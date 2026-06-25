@@ -22,6 +22,7 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   const normalizedInitialTab = ["write", "faq", "mine"].includes(initialTab) ? initialTab : "write";
   const fromCommunity = new URLSearchParams(location.search).get("from") === "community";
   const loggedIn = auth.isAuthenticated;
+  const isAdmin = auth.hasRole("admin");
   const nickname = auth.member?.nickname || localStorage.getItem("restore-nickname") || "리본사장";
   const memberEmail = auth.member?.email || localStorage.getItem("restore-owner-email") || "kimsajang@restoreai.store";
 
@@ -33,12 +34,18 @@ export default function SupportPage({ initialTab = "inquiry" }) {
     title: "",
     content: "",
     email: loggedIn ? memberEmail : "",
+    password: "",
   });
-  const activeSupportSection = !loggedIn && supportSection === "mine" ? "write" : supportSection;
   const visibleSupportMenu = useMemo(
-    () => loggedIn ? supportMenu : supportMenu.filter((item) => item.key !== "mine"),
-    [loggedIn]
+    () => supportMenu.filter((item) => {
+      if (isAdmin) return item.key === "faq";
+      return loggedIn || item.key !== "mine";
+    }),
+    [isAdmin, loggedIn]
   );
+  const activeSupportSection = visibleSupportMenu.some((item) => item.key === supportSection)
+    ? supportSection
+    : visibleSupportMenu[0].key;
   const formType = loggedIn && form.type === "가입 전 문의" ? "서비스 이용" : form.type;
   const formEmail = loggedIn ? memberEmail : form.email;
 
@@ -54,7 +61,6 @@ export default function SupportPage({ initialTab = "inquiry" }) {
       alert("이메일, 제목과 문의 내용을 모두 입력하세요.");
       return;
     }
-
     const newInquiry = {
       id: `INQ-${String(Date.now()).slice(-6)}`,
       type: formType,
@@ -112,10 +118,10 @@ export default function SupportPage({ initialTab = "inquiry" }) {
                 <small>{item.description}</small>
               </button>
             ))}
-            <div className="support-local-note">
+            {!isAdmin && <div className="support-local-note">
               <b>{loggedIn ? "회원 문의" : "비회원 문의"}</b>
               <p>{loggedIn ? "현재 로그인 계정으로 문의가 저장됩니다." : "입력한 이메일로 문의 답변을 받을 수 있습니다."}</p>
-            </div>
+            </div>}
           </aside>
 
           <section className="support-content-area">

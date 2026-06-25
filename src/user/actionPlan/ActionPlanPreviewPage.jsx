@@ -30,7 +30,7 @@ export default function PlanPreviewScreen({ ctx }) {
                   ["계획 제목", "매출 회복 집중 실행 계획"],
                   ["계획 형식", planConfig.format],
                   ["계획 기간", `${planConfig.periodStart} ~ ${planConfig.periodEnd}`],
-                  ["전체 목표", "평일 방문을 유도하고 고객 재방문을 늘려 매출 회복의 기반을 마련합니다."],
+                  ["전체 목표", "상위 판매 메뉴 주문량과 손실 금액을 같은 기준으로 4주 동안 점검합니다."],
                 ]}
               />
             </section>

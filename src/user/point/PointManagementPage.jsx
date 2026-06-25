@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 
 import DateField from "../../atoms/DateField";
 import { pointHistoryRows, diagnosisPointUses } from "./pointMockData";
@@ -22,12 +22,26 @@ export default function PointManagementScreen({ ctx }) {
   const [period, setPeriod] = useState({ start: "2026-05-01", end: "2026-06-30" });
   const chargeAmount = selectedAmount === "custom" ? Number(customAmount || 0) : Number(selectedAmount);
   const customTooSmall = selectedAmount === "custom" && chargeAmount > 0 && chargeAmount < 10000;
+  const diagnosisSectionRef = useRef(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 5;
+
+  const scrollToDiagnosis = () => {
+    if (diagnosisSectionRef.current) {
+      diagnosisSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
 
   const rowsByTab = useMemo(() => {
     if (historyTab === "usage") return pointHistoryRows.filter((row) => row.type === "사용");
     if (historyTab === "charge") return pointHistoryRows.filter((row) => row.type === "충전");
     return pointHistoryRows;
   }, [historyTab]);
+
+  const indexOfLastItem = currentPage * itemsPerPage;
+  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+  const currentHistoryRows = rowsByTab.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.ceil(rowsByTab.length / itemsPerPage);
 
   const openDiagnosis = (purpose) => {
     const match = diagnosisHistory.find((item) => String(item.purpose).includes(purpose.split(" ")[0])) || diagnosisHistory[0];
@@ -71,12 +85,12 @@ export default function PointManagementScreen({ ctx }) {
 
   if (detailOpen) {
     return (
-      <Screen title={detailTitle} subtitle="팝업이 아니라 상세 화면으로 전환해 기간 조건과 전체 내역을 확인합니다." className="point-detail-page-screen">
+      <Screen title={detailTitle} subtitle="포인트 사용, 충전에 대한 상세내역입니다." className="point-detail-page-screen">
         <section className="card point-detail-page-card">
           <div className="section-heading-row">
             <div>
               <h3>{detailTitle}</h3>
-              <p className="muted">기간을 바꿔 해당 조건의 포인트 내역을 조회하는 화면입니다.</p>
+              <p className="muted">기간변경을 통해 해당 조건의 내역을 확인해보세요.</p>
             </div>
             <button className="ghost" type="button" onClick={() => setDetailOpen(null)}>포인트 관리로 돌아가기</button>
           </div>
@@ -90,8 +104,21 @@ export default function PointManagementScreen({ ctx }) {
             <button className={detailOpen === "charge" ? "active" : ""} onClick={() => setDetailOpen("charge")}>충전 내역</button>
           </div>
           <div className="structure-table point-detail-table">
-            <div className="structure-table-head"><span>일시</span><span>사용자명</span><span>구분</span><span>포인트</span><span>사용 기능</span><span>차감/처리 사유</span><span>잔여</span></div>
-            {detailRows.map((row) => <div className="structure-table-row" key={`detail-${row.at}`}><span>{row.at}</span><span>{row.user}</span><span>{row.type}</span><span>{row.amount}</span><span>{row.feature}</span><span>{row.reason}</span><span>{row.balance}</span></div>)}
+            <div className="structure-table-head"><span>일시</span><span>대상(이용처)</span><span>포인트</span><span>사용 기능</span><span>AI 사용내역</span><span>잔여</span></div>
+            {detailRows.map((row) =>
+              <div className="structure-table-row" key={`detail-${row.at}`}>
+                <span>{row.at}</span>
+                <span>{row.type === "사용" ? row.user : "-"}</span>
+                <span>{row.amount}</span>
+                <span>{row.feature}</span>
+                {row.feature === "AI 진단" && row.reason ? (
+                    <button className="linklike" onClick={() => openDiagnosis(row.reason)}>
+                      {row.reason}
+                    </button>
+                  ) : (
+                    "-"
+                  )}
+                <span>{row.balance}</span></div>)}
           </div>
         </section>
         <FooterActions><button className="ghost" onClick={() => setDetailOpen(null)}>이전</button></FooterActions>
@@ -101,41 +128,178 @@ export default function PointManagementScreen({ ctx }) {
 
   return (
     <Screen title="포인트 관리" subtitle="포인트 충전, 전체 내역, 사용 내역, AI 진단 사용 내역을 관리합니다.">
-      <section className="point-hero card">
-        <div>
+      <section className="point-hero-grid" style={{ display: "flex", gap: "var(--gap-card, 24px)", marginBottom: "var(--gap-card, 24px)" }}>
+        <div className="card point-balance-card" style={{ flex: 2 }}>
           <span className="eyebrow">현재 보유 포인트</span>
           <h2>42,000P</h2>
           <p>AI 진단 1회 요청 시 5,000P가 차감됩니다. 충전, 사용, 환불, 관리자 조정 내역은 모두 기록됩니다.</p>
         </div>
-        <div className="point-charge-box">
+        <div className="card point-charge-card" style={{ flex: 1 }}>
           <b>포인트 충전</b>
           <div className="point-charge-options">
-            {["10000", "30000", "50000"].map((point) => <button className={selectedAmount === point ? "active" : ""} key={point} onClick={() => setSelectedAmount(point)}>{Number(point).toLocaleString()}P</button>)}
-            <button className={selectedAmount === "custom" ? "active" : ""} onClick={() => setSelectedAmount("custom")}>직접 입력</button>
+            {["10000", "30000", "50000"].map((point) => (
+              <button className={selectedAmount === point ? "active" : ""} key={point} onClick={() => setSelectedAmount(point)}>
+                {Number(point).toLocaleString()}P
+              </button>
+            ))}
+            <button className={selectedAmount === "custom" ? "active" : ""} onClick={() => setSelectedAmount("custom")}>
+              직접 입력
+            </button>
           </div>
+
           {selectedAmount === "custom" && (
-            <label className="point-custom-input">직접 충전 금액<input inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value.replace(/\D/g, ""))} placeholder="최소 10,000P" />{customTooSmall && <small className="negative-text">직접 입력은 최소 10,000P부터 가능합니다.</small>}</label>
+            <label className="point-custom-input">
+              직접 충전 금액
+              <input inputMode="numeric" value={customAmount} onChange={(event) => setCustomAmount(event.target.value.replace(/\D/g, ""))} placeholder="최소 10,000P" />
+              {customTooSmall && <small className="negative-text">직접입력 충전은 최소 10,000P부터 가능합니다.</small>}
+            </label>
           )}
-          <button className="primary" disabled={!chargeAmount || customTooSmall} onClick={() => setPaymentOpen(true)}>충전하기</button>
+          <button
+            className="primary"
+            style={{ marginTop: "10px" }}
+            disabled={!chargeAmount || customTooSmall}
+            onClick={() => setPaymentOpen(true)}
+          >
+            충전하기
+          </button>
         </div>
       </section>
 
       <section className="grid two">
-        <article className="card"><h3>AI 진단 사용 요약</h3><div className="metric-grid compact"><div><span>전체 사용</span><b>{diagnosisPointUses.length}회</b></div><div><span>총 차감 포인트</span><b>{(diagnosisPointUses.length * 5000).toLocaleString()}P</b></div><div><span>최근 진단</span><b>{diagnosisPointUses[0].at}</b></div></div></article>
-        <article className="card"><h3>포인트 정책</h3><p className="muted">내역이 계속 쌓일 수 있으므로 화면에는 최근 내역만 표시하고, 전체 데이터는 상세 화면에서 기간 조건으로 확인합니다.</p></article>
+        <article className="card ai-diagnosis-summary-card" style={{ display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+          <div className="section-heading-row" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div>
+              <h3>AI 진단 사용 요약</h3>
+            </div>
+            <button
+              className="ghost"
+              type="button"
+              onClick={scrollToDiagnosis}
+              style={{
+                width: "80px",
+                height: "80px",
+                padding: "8px",
+                fontSize: "12px",
+                lineHeight: "1.3",
+                whiteSpace: "normal",
+                wordBreak: "keep-all",
+                textAlign: "center",
+                border: "1px solid var(--border-color, #e0e0e0)",
+                borderRadius: "8px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center"
+              }}
+            >
+              AI진단 사용내역 바로가기
+            </button>
+          </div>
+          <div className="metric-list-vertical" style={{ display: "flex", flexDirection: "column", gap: "16px", marginTop: "12px", flexGrow: 1, justifyContent: "center" }}>
+            <div className="metric-item-row" style={{ display: "flex", justifyContent: "space-between" }}><span>전체 사용</span><b>{diagnosisPointUses.length}회</b></div>
+            <div className="metric-item-row" style={{ display: "flex", justifyContent: "space-between" }}><span>총 차감 포인트</span><b>{(diagnosisPointUses.length * 5000).toLocaleString()}P</b></div>
+            <div className="metric-item-row" style={{ display: "flex", justifyContent: "space-between" }}><span>최근 진단</span><b>{diagnosisPointUses[0].at}</b></div>
+          </div>
+        </article>
+        <article className="card">
+          <h3>포인트 이용안내</h3>
+          <p className="muted" style={{ marginTop: "12px" }}>
+            <strong style={{ fontSize: "1.05rem", color: "var(--text-color-strong, #111)" }}>최소충전</strong> : 포인트는 최소 10,000P부터 자유롭게 충전할 수 있습니다.
+          </p>
+          <p className="muted">
+            <strong style={{ fontSize: "1.05rem", color: "var(--text-color-strong, #111)" }}>차감기준</strong> : AI진단 기능 요청시 1회당 5,000P가 즉시 차감됩니다.
+          </p>
+          <p className="muted">
+            <strong style={{ fontSize: "1.05rem", color: "var(--text-color-strong, #111)" }}>유효기간</strong> : 포인트의 유효기간은 관련 법령(상법 제64조)에 의거, 충전일로부터 **5년**간 유지됩니다.
+          </p>
+          <p className="muted">
+            <strong style={{ fontSize: "1.05rem", color: "var(--text-color-strong, #111)" }}>환불안내</strong> : 충전 후 미사용 포인트에 한해 7일 이내 전액 환불 가능합니다.
+          </p>
+        </article>
       </section>
 
       <section className="card">
-        <div className="section-heading-row"><div><h3>포인트 내역</h3><p className="muted">최근 내역만 표시합니다. 전체 내역은 상세보기에서 화면 전환으로 확인하세요.</p></div><button className="ghost" onClick={() => setDetailOpen(historyTab)}>상세보기</button></div>
-        <div className="tab-row point-history-tabs">
-          <button className={historyTab === "all" ? "active" : ""} onClick={() => setHistoryTab("all")}>전체 내역</button>
-          <button className={historyTab === "usage" ? "active" : ""} onClick={() => setHistoryTab("usage")}>포인트 사용 내역</button>
-          <button className={historyTab === "charge" ? "active" : ""} onClick={() => setHistoryTab("charge")}>충전 내역</button>
+        <div className="section-heading-row">
+          <div>
+            <h3>포인트 내역</h3>
+            <p className="muted">조회 조건에 맞는 포인트 충전 및 사용 내역입니다.</p>
+          </div>
+          {/* 수정: 상세보기 버튼 제거 */}
         </div>
-        <div className="structure-table point-history-fixed-table"><div className="structure-table-head"><span>일시</span><span>사용자명</span><span>구분</span><span>포인트</span><span>사용 기능</span><span>차감 사유</span><span>잔여</span></div>{fixedHistoryRows.map((row, index) => row ? <div className="structure-table-row" key={row.at}><span>{row.at}</span><span>{row.user}</span><span>{row.type}</span><span>{row.amount}</span><span>{row.feature}</span><span>{row.reason}</span><span>{row.balance}</span></div> : <div className="structure-table-row empty-fixed-row" key={`empty-${historyTab}-${index}`}><span>-</span><span>-</span><span>-</span><span>-</span><span>-</span><span>내역 없음</span><span>-</span></div>)}</div>
-      </section>
 
-      <section className="card"><div className="section-heading-row"><div><h3>AI 진단 사용 내역</h3><p className="muted">진단 목적을 누르면 해당 진단 결과 화면으로 이동합니다.</p></div><button className="ghost" type="button" onClick={() => setDiagnosisDetailOpen(true)}>전체보기</button></div><div className="structure-table four"><div className="structure-table-head"><span>일시</span><span>진단 목적</span><span>차감 포인트</span><span>상태</span></div>{diagnosisPointUses.slice(0, 5).map((row) => <div className="structure-table-row" key={row.at + row.purpose}><span>{row.at}</span><button className="linklike" onClick={() => openDiagnosis(row.purpose)}>{row.purpose}</button><span>{row.point}</span><span>{row.status}</span></div>)}</div></section>
+        {/* 수정: 탭 상단에 두 번째 이미지 스타일의 달력(기간 검색) 필터 추가 */}
+        <div className="form-grid point-detail-period-row" style={{ marginBottom: "16px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px" }}>
+          <DateField label="시작일" value={period.start} onChange={(value) => setPeriod((prev) => ({ ...prev, start: value }))} />
+          <DateField label="종료일" value={period.end} min={period.start} onChange={(value) => setPeriod((prev) => ({ ...prev, end: value }))} />
+        </div>
+
+        <div className="tab-row point-history-tabs">
+          <button className={historyTab === "all" ? "active" : ""} onClick={() => { setHistoryTab("all"); setCurrentPage(1); }}>전체 내역</button>
+          <button className={historyTab === "usage" ? "active" : ""} onClick={() => { setHistoryTab("usage"); setCurrentPage(1); }}>포인트 사용 내역</button>
+          <button className={historyTab === "charge" ? "active" : ""} onClick={() => { setHistoryTab("charge"); setCurrentPage(1); }}>충전 내역</button>
+        </div>
+
+        {/* 수정: 우측 여백이 남지 않도록 Grid 컬럼 비율(균등 정렬) 스타일 적용 */}
+        <div className="structure-table point-history-fixed-table" style={{ width: "100%" }}>
+          <div className="structure-table-head" style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", width: "100%", textAlign: "center" }}>
+            <span>일시</span>
+            <span>대상(이용처)</span>
+            <span>포인트</span>
+            <span>사용 기능</span>
+            <span>AI 사용내역</span>
+            <span>잔여</span>
+          </div>
+
+          {currentHistoryRows.map((row) => (
+            <div className="structure-table-row" key={row.at} style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", width: "100%", textAlign: "center", alignItems: "center" }}>
+              <span>{row.at}</span>
+              <span>{row.type === "사용" ? row.user : "-"}</span>
+              <span>{row.amount}</span>
+              <span>{row.feature}</span>
+              <span>
+                {row.feature === "AI 진단" && row.reason ? (
+                  <button className="linklike" onClick={() => openDiagnosis(row.reason)}>
+                    {row.reason}
+                  </button>
+                ) : (
+                  "-"
+                )}
+              </span>
+              <span>{row.balance}</span>
+            </div>
+          ))}
+
+          {/* 데이터가 비어있을 경우 고정 높이 유지를 위한 빈 행 처리 */}
+          {currentHistoryRows.length < itemsPerPage && 
+            Array.from({ length: itemsPerPage - currentHistoryRows.length }).map((_, index) => (
+              <div className="structure-table-row empty-fixed-row" key={`empty-${index}`} style={{ display: "grid", gridTemplateColumns: "repeat(6, 1fr)", width: "100%", textAlign: "center", color: "var(--text-muted, #999)" }}>
+                <span>-</span><span>-</span><span>-</span><span>-</span><span>-</span><span>-</span>
+              </div>
+            ))
+          }
+        </div>
+
+        {/* 수정: 표 하단에 페이징 처리를 위한 컨트롤러 버튼 추가 */}
+        <div className="pagination-row" style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: "8px", marginTop: "20px" }}>
+          <button 
+            className="ghost" 
+            disabled={currentPage === 1} 
+            onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
+            style={{ padding: "4px 12px", border: "1px solid var(--border-color, #e0e0e0)", borderRadius: "4px" }}
+          >
+            이전
+          </button>
+          <span style={{ fontSize: "14px", fontWeight: "500" }}>{currentPage} / {totalPages || 1}</span>
+          <button 
+            className="ghost" 
+            disabled={currentPage === totalPages || totalPages === 0} 
+            onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
+            style={{ padding: "4px 12px", border: "1px solid var(--border-color, #e0e0e0)", borderRadius: "4px" }}
+          >
+            다음
+          </button>
+        </div>
+      </section>
+      {/* =================================================================================== */}
 
       {paymentOpen && (
         <div className="modal-backdrop" onMouseDown={() => setPaymentOpen(false)}>

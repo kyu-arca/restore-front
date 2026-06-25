@@ -1,7 +1,22 @@
 import ky from "ky";
 
-const API_BASE_URL = import.meta.env?.VITE_API_BASE_URL || "";
-const DEFAULT_CSRF_HEADER = "X-XSRF-TOKEN";
+const LOCAL_API_PORT = "8080";
+const LOCAL_API_HOSTS = new Set(["localhost", "127.0.0.1"]);
+
+function resolveApiBaseUrl(configuredBaseUrl) {
+  const baseUrl = String(configuredBaseUrl || "").trim();
+  if (baseUrl) return baseUrl;
+
+  if (typeof window === "undefined" || !LOCAL_API_HOSTS.has(window.location.hostname)) {
+    return "";
+  }
+
+  return `${window.location.protocol}//${window.location.hostname}:${LOCAL_API_PORT}`;
+}
+
+const API_BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_BASE_URL);
+const CSRF_COOKIE_NAME = "XSRF-TOKEN";
+const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 const CSRF_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 function normalizeOptions(options = {}) {
@@ -14,6 +29,21 @@ function normalizeOptions(options = {}) {
 
 function needsCsrfToken(method) {
   return CSRF_METHODS.has(String(method || "GET").toUpperCase());
+}
+
+function readCookie(name) {
+  if (typeof document === "undefined" || !document.cookie) {
+    return null;
+  }
+
+  const encodedName = `${encodeURIComponent(name)}=`;
+  const cookie = document.cookie
+    .split("; ")
+    .find((entry) => entry.startsWith(encodedName));
+
+  if (!cookie) return null;
+
+  return decodeURIComponent(cookie.slice(encodedName.length));
 }
 
 async function parseResponse(response) {
@@ -37,7 +67,6 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
   const prefix = String(baseUrl || "").replace(/\/+$/, "");
   let accessToken = null;
   let csrfToken = null;
-  let csrfHeaderName = DEFAULT_CSRF_HEADER;
   let refreshPromise = null;
 
   const kyOptions = {
@@ -69,14 +98,17 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
 
   async function ensureCsrfToken() {
     await ensureApiConfigured();
-    if (csrfToken) return csrfToken;
+    const cookieToken = readCookie(CSRF_COOKIE_NAME);
+    if (cookieToken) {
+      csrfToken = cookieToken;
+      return csrfToken;
+    }
 
-    const response = await csrfClient.get("auth/csrf").json();
-    csrfHeaderName = response?.headerName || DEFAULT_CSRF_HEADER;
-    csrfToken = response?.token || null;
+    await csrfClient.get("auth/csrf");
+    csrfToken = readCookie(CSRF_COOKIE_NAME);
 
     if (!csrfToken) {
-      throw new Error("CSRF token response did not include a token.");
+      throw new Error("CSRF cookie was not set.");
     }
 
     return csrfToken;
@@ -98,7 +130,6 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
   function resetSession() {
     accessToken = null;
     csrfToken = null;
-    csrfHeaderName = DEFAULT_CSRF_HEADER;
     refreshPromise = null;
   }
 
@@ -140,7 +171,7 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
 
           if (needsCsrfToken(request.method)) {
             const token = await ensureCsrfToken();
-            request.headers.set(csrfHeaderName, token);
+            request.headers.set(CSRF_HEADER_NAME, token);
           }
         },
       ],

@@ -1,7 +1,198 @@
-import { marketAnalysisPreview } from "../common/publicApiCatalog";
-import { businessPerformanceByBusinessId } from "../performance/performanceMockData";
-import { comparisonStatus } from "../ledger/ledgerMockData";
+export const marketAnalysisDummy = {
+  market_analysis_id: 301,
+  business_id: 1,
+  member_id: 1,
+  period_type: "RECENT_2Q",
+  period_label: "최근 2분기",
+  start_year: 2025,
+  start_quarter: 3,
+  end_year: 2025,
+  end_quarter: 4,
+  start_date: "2025-07-01",
+  end_date: "2025-12-31",
+  api_area_level: "ADMIN_DONG",
+  sido: "서울특별시",
+  sigungu: "마포구",
+  dong: "서교동",
+  legal_code: "1144012000",
+  admin_code: "1144066000",
+  category: "카페",
+  category_code: "CS100010",
+  data_base_year: 2025,
+  data_base_quarter: 4,
+  my_sales: 18200000,
+  area_sales: 16500000,
+  my_ticket: 6800,
+  area_ticket: 7100,
+  summary_json: [
+    {
+      summaryKey: "my_sales",
+      label: "내 월평균 매출",
+      value: 18200000,
+      displayValue: "18,200,000원",
+      unit: "원",
+      caption: "sales.amount 기준 월평균",
+      tone: "neutral",
+      displayOrder: 1,
+    },
+    {
+      summaryKey: "area_sales",
+      label: "상권 점포당 월매출",
+      value: 16500000,
+      displayValue: "16,500,000원",
+      unit: "원",
+      caption: "외부 상권 API 기준",
+      tone: "neutral",
+      displayOrder: 2,
+    },
+    {
+      summaryKey: "sales_gap",
+      label: "상권 대비 매출",
+      value: 10.3,
+      displayValue: "+10.3%",
+      unit: "%",
+      caption: "내 월평균 매출 ÷ 상권 점포당 월매출",
+      tone: "positive",
+      displayOrder: 3,
+    },
+    {
+      summaryKey: "ticket_gap",
+      label: "상권 대비 객단가",
+      value: -4.2,
+      displayValue: "-4.2%",
+      unit: "%",
+      caption: "내 객단가 ÷ 상권 객단가",
+      tone: "warning",
+      displayOrder: 4,
+    },
+  ],
+  compare_json: [
+    {
+      metricKey: "monthly_sales",
+      label: "월평균 매출",
+      myValue: 18200000,
+      areaValue: 16500000,
+      displayMyValue: "18,200,000원",
+      displayAreaValue: "16,500,000원",
+      diffValue: 10.3,
+      displayDiff: "+10.3%",
+      tone: "positive",
+      basis: "sales.amount 월평균 vs 상권 점포당 월매출",
+    },
+    {
+      metricKey: "avg_ticket",
+      label: "객단가",
+      myValue: 6800,
+      areaValue: 7100,
+      displayMyValue: "6,800원",
+      displayAreaValue: "7,100원",
+      diffValue: -4.2,
+      displayDiff: "-4.2%",
+      tone: "warning",
+      basis: "sales.amount ÷ sales.order_count",
+    },
+    {
+      metricKey: "weekday_sales_share",
+      label: "평일 매출 비중",
+      myValue: 62,
+      areaValue: 60,
+      displayMyValue: "62.0%",
+      displayAreaValue: "60.0%",
+      diffValue: 2.0,
+      displayDiff: "+2.0%p",
+      tone: "neutral",
+      basis: "월~금 매출 비중",
+    },
+    {
+      metricKey: "lunch_sales_share",
+      label: "점심 시간대 매출 비중",
+      myValue: 34,
+      areaValue: 37,
+      displayMyValue: "34.0%",
+      displayAreaValue: "37.0%",
+      diffValue: -3.0,
+      displayDiff: "-3.0%p",
+      tone: "warning",
+      basis: "11~14시 매출 비중",
+    },
+  ],
+  internal_json: [
+    { metricKey: "cost_rate", label: "원가율", value: 42, displayValue: "42.0%", source: "product.cost, sales.amount", note: "상품 원가와 매출 기준" },
+    { metricKey: "loss_rate", label: "손실률", value: 2.0, displayValue: "2.0%", source: "loss.amount, sales.amount", note: "손실 금액 ÷ 매출" },
+    { metricKey: "rent_ratio", label: "임차료 부담률", value: 9.9, displayValue: "9.9%", source: "expense.category_id, sales.amount", note: "임차료 지출 ÷ 매출" },
+  ],
+  day_json: {
+    xKey: "day",
+    rows: [
+      { day: "월", mySalesShare: 12, areaSalesShare: 13 },
+      { day: "화", mySalesShare: 13, areaSalesShare: 14 },
+      { day: "수", mySalesShare: 15, areaSalesShare: 15 },
+      { day: "목", mySalesShare: 16, areaSalesShare: 16 },
+      { day: "금", mySalesShare: 20, areaSalesShare: 19 },
+      { day: "토", mySalesShare: 25, areaSalesShare: 23 },
+      { day: "일", mySalesShare: 23, areaSalesShare: 22 },
+    ],
+  },
+  time_json: {
+    xKey: "timeRange",
+    rows: [
+      { timeRange: "08~11", mySalesShare: 15, floatingPopulationShare: 18 },
+      { timeRange: "11~14", mySalesShare: 34, floatingPopulationShare: 37 },
+      { timeRange: "14~17", mySalesShare: 23, floatingPopulationShare: 22 },
+      { timeRange: "17~21", mySalesShare: 28, floatingPopulationShare: 23 },
+    ],
+  },
+  api_ref_json: [
+    { apiType: "SALES", cacheId: 9001, apiName: "서울시 상권분석서비스 추정매출" },
+    { apiType: "FLOATING_POP", cacheId: 9002, apiName: "서울시 상권분석서비스 생활인구" },
+    { apiType: "STORE", cacheId: 9003, apiName: "소상공인시장진흥공단 상가정보" },
+  ],
+  status: "DONE",
+  created_at: "2026-06-24T14:20:00",
+};
 
-export const marketData = marketAnalysisPreview;
-export { businessPerformanceByBusinessId, comparisonStatus };
+export const marketHistoryRows = [
+  marketAnalysisDummy,
+  {
+    ...marketAnalysisDummy,
+    market_analysis_id: 300,
+    period_type: "RECENT_1Q",
+    period_label: "최근 1분기",
+    start_year: 2025,
+    start_quarter: 4,
+    end_year: 2025,
+    end_quarter: 4,
+    start_date: "2025-10-01",
+    end_date: "2025-12-31",
+    my_sales: 17600000,
+    area_sales: 16400000,
+    my_ticket: 6600,
+    area_ticket: 7000,
+    created_at: "2026-06-18T10:12:00",
+    summary_json: [
+      { summaryKey: "my_sales", label: "내 월평균 매출", value: 17600000, displayValue: "17,600,000원", unit: "원", caption: "sales.amount 기준 월평균", tone: "neutral", displayOrder: 1 },
+      { summaryKey: "area_sales", label: "상권 점포당 월매출", value: 16400000, displayValue: "16,400,000원", unit: "원", caption: "외부 상권 API 기준", tone: "neutral", displayOrder: 2 },
+      { summaryKey: "sales_gap", label: "상권 대비 매출", value: 7.3, displayValue: "+7.3%", unit: "%", caption: "상권 평균 대비", tone: "positive", displayOrder: 3 },
+      { summaryKey: "ticket_gap", label: "상권 대비 객단가", value: -5.7, displayValue: "-5.7%", unit: "%", caption: "상권 평균 대비", tone: "warning", displayOrder: 4 },
+    ],
+  },
+];
 
+export const marketQuarterOptions = [
+  { id: "RECENT_1Q", label: "최근 1분기", periodType: "RECENT_1Q", periodLabel: "2025년 4분기", latestQuarter: "2025년 4분기" },
+  { id: "RECENT_2Q", label: "최근 2분기", periodType: "RECENT_2Q", periodLabel: "2025년 3분기 ~ 2025년 4분기", latestQuarter: "2025년 4분기" },
+  { id: "RECENT_3Q", label: "최근 3분기", periodType: "RECENT_3Q", periodLabel: "2025년 2분기 ~ 2025년 4분기", latestQuarter: "2025년 4분기" },
+  { id: "RECENT_4Q", label: "최근 4분기", periodType: "RECENT_4Q", periodLabel: "2025년 1분기 ~ 2025년 4분기", latestQuarter: "2025년 4분기" },
+];
+
+// Compatibility exports for older context calculations that are no longer used by the updated market screens.
+export const marketData = {
+  summary: marketAnalysisDummy.summary_json.map((item) => ({ label: item.label, value: item.displayValue, change: item.caption, tone: item.tone })),
+  salesByDay: marketAnalysisDummy.day_json.rows.map((item) => [item.day, item.areaSalesShare]),
+  populationByTime: marketAnalysisDummy.time_json.rows.map((item) => [item.timeRange, item.floatingPopulationShare]),
+};
+
+export function comparisonStatus(diff, threshold = 0) {
+  if (Math.abs(Number(diff || 0)) <= threshold) return "neutral";
+  return Number(diff || 0) > 0 ? "positive" : "warning";
+}

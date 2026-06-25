@@ -210,7 +210,7 @@ export default function PlanResultScreen({ ctx }) {
   const trackingMetricCount = overview.trackingMetricCount ?? resultData.trackingMetricCount ?? 7;
   const maintainedFlowCount = overview.maintainedFlowCount ?? 2;
   const needCheckCount = overview.needCheckCount ?? 1;
-  const timeline = resultData.timeline || normalizedPlans.map((item) => ({ month: item.month, title: item.planTitle, note: "관련 지표 추적" }));
+  const timeline = resultData.timeline || normalizedPlans.map((item) => ({ id: item.id, month: item.month, title: item.planTitle, note: "관련 지표 추적" }));
 
   if (page !== "plan-result") return null;
 
@@ -298,7 +298,7 @@ export default function PlanResultScreen({ ctx }) {
         </div>
         <div className="tracking-timeline">
           {timeline.map((item) => (
-            <article key={`${item.month}-${item.title}`}>
+            <article key={item.id || `${item.month}-${item.title}-${item.note}`}>
               <span>{item.month}</span>
               <div><b>{item.title}</b><small>{item.note}</small></div>
             </article>

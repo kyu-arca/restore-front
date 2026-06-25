@@ -1,120 +1,33 @@
 import { useState } from "react";
+import { marketHistoryRows } from "./marketMockData";
+
+function getPeriodLabel(analysis) {
+  return `${analysis.start_year}년 ${analysis.start_quarter}분기 ~ ${analysis.end_year}년 ${analysis.end_quarter}분기`;
+}
+
+function formatStatus(status) {
+  if (status === "DONE") return "완료";
+  if (status === "READY") return "대기";
+  if (status === "FAIL") return "실패";
+  return status || "-";
+}
 
 export default function MarketHistoryScreen({ ctx }) {
   const {
     page,
     Screen,
     activeBusiness,
-    marketQuarterOptions,
-    marketLatestQuarterLabel,
-    formatKoreanCurrency,
   } = ctx;
 
   const [selectedHistoryId, setSelectedHistoryId] = useState(null);
 
   if (page !== "market-history") return null;
 
-  const latestQuarter = marketLatestQuarterLabel || "2025년 4분기";
-  const historyRows = [
-    {
-      id: "MKT-2025-Q4-002",
-      requestedAt: "2026.06.22 14:20",
-      period: "최근 2분기",
-      periodLabel: "2025년 3분기 ~ 2025년 4분기",
-      latestQuarter,
-      storeSales: 18200000,
-      marketSales: 16500000,
-      floatingPopulation: "주말 +7.3%",
-      competitorStores: "42개",
-      status: "완료",
-      storeName: activeBusiness?.name || "현재 사업장",
-      industry: "카페/디저트",
-      area: "서울시 마포구 서교동",
-      requestedBy: "사장님 계정",
-      salesChange: "+8.4%",
-      marketSalesChange: "+4.9%",
-      footTrafficChange: "+7.3%",
-      competitorChange: "+3개",
-      topInsight: "주말 유동인구 대비 내 가게 매출 비중이 높아, 주말 메뉴 집중 전략을 유지할 수 있습니다.",
-      comparePoints: ["내 가게 매출이 상권 평균보다 10.3% 높음", "주말 유동인구 증가폭이 평일보다 큼", "동일 업종 점포 수는 증가했지만 매출 방어 중"],
-      actionNotes: ["주말 대표 메뉴 노출 유지", "평일 점심 시간대 세트 구성 테스트", "경쟁 점포 증가 구간은 가격보다 후기/사진 관리 우선"],
-    },
-    {
-      id: "MKT-2025-Q4-001",
-      requestedAt: "2026.06.18 10:12",
-      period: "최근 1분기",
-      periodLabel: "2025년 4분기",
-      latestQuarter,
-      storeSales: 17600000,
-      marketSales: 16400000,
-      floatingPopulation: "평일 +2.1%",
-      competitorStores: "42개",
-      status: "완료",
-      storeName: activeBusiness?.name || "현재 사업장",
-      industry: "카페/디저트",
-      area: "서울시 마포구 서교동",
-      requestedBy: "사장님 계정",
-      salesChange: "+5.2%",
-      marketSalesChange: "+3.1%",
-      footTrafficChange: "+2.1%",
-      competitorChange: "+1개",
-      topInsight: "최신 분기 기준으로는 평일 유입이 완만하게 늘었지만 객단가 상승폭은 제한적입니다.",
-      comparePoints: ["내 가게 매출이 상권 평균보다 높음", "평일 방문 비중이 소폭 상승", "경쟁 점포 변화는 크지 않음"],
-      actionNotes: ["평일 오후 재방문 쿠폰 테스트", "단품보다 세트 메뉴 노출 강화", "신규 경쟁점 리뷰/메뉴 사진 점검"],
-    },
-    {
-      id: "MKT-2025-Q3-001",
-      requestedAt: "2026.05.29 16:45",
-      period: "최근 3분기",
-      periodLabel: "2025년 1분기 ~ 2025년 3분기",
-      latestQuarter: "2025년 3분기",
-      storeSales: 16900000,
-      marketSales: 15800000,
-      floatingPopulation: "점심 +4.8%",
-      competitorStores: "39개",
-      status: "완료",
-      storeName: activeBusiness?.name || "현재 사업장",
-      industry: "카페/디저트",
-      area: "서울시 마포구 서교동",
-      requestedBy: "사장님 계정",
-      salesChange: "+6.8%",
-      marketSalesChange: "+4.0%",
-      footTrafficChange: "+4.8%",
-      competitorChange: "+2개",
-      topInsight: "점심 시간대 상권 유입이 늘어났고 내 가게 매출도 함께 상승했습니다.",
-      comparePoints: ["점심 시간대 유동인구 증가", "내 가게 매출 상승폭이 상권 평균보다 큼", "경쟁 점포 수는 완만히 증가"],
-      actionNotes: ["점심 세트 구성을 유지", "오후 시간대 전환율 확인", "신규 점포 대비 메뉴 설명 보강"],
-    },
-    {
-      id: "MKT-2025-Q2-001",
-      requestedAt: "2026.04.11 09:34",
-      period: "최근 4분기",
-      periodLabel: "2024년 3분기 ~ 2025년 2분기",
-      latestQuarter: "2025년 2분기",
-      storeSales: 15400000,
-      marketSales: 15100000,
-      floatingPopulation: "저녁 -1.5%",
-      competitorStores: "37개",
-      status: "완료",
-      storeName: activeBusiness?.name || "현재 사업장",
-      industry: "카페/디저트",
-      area: "서울시 마포구 서교동",
-      requestedBy: "사장님 계정",
-      salesChange: "+2.4%",
-      marketSalesChange: "+1.9%",
-      footTrafficChange: "-1.5%",
-      competitorChange: "변동 없음",
-      topInsight: "저녁 유동인구가 줄어든 구간이 있어 마감 전 매출 보완 전략이 필요했습니다.",
-      comparePoints: ["저녁 시간대 유입 감소", "내 가게 매출은 소폭 상승", "경쟁 점포 수는 안정적"],
-      actionNotes: ["마감 전 할인보다 묶음 판매 테스트", "저녁 대표 메뉴 노출 점검", "유동인구가 높은 요일 중심으로 운영 시간 검토"],
-    },
-  ];
-
-  const selectedHistory = historyRows.find((row) => row.id === selectedHistoryId);
+  const selectedHistory = marketHistoryRows.find((row) => row.market_analysis_id === selectedHistoryId);
   const summary = {
-    total: historyRows.length,
-    latest: historyRows[0],
-    lastPeriod: marketQuarterOptions?.find((item) => item.label === historyRows[0].period)?.periodLabel || historyRows[0].periodLabel,
+    total: marketHistoryRows.length,
+    latest: marketHistoryRows[0],
+    lastPeriod: getPeriodLabel(marketHistoryRows[0]),
   };
 
   const toggleDetail = (rowId) => {
@@ -122,12 +35,12 @@ export default function MarketHistoryScreen({ ctx }) {
   };
 
   return (
-    <Screen title="상권분석 이력 조회" subtitle="이전에 실행한 상권 분석 기준 기간과 주요 비교 결과를 확인합니다.">
+    <Screen title="상권분석 이력 조회" subtitle="market_analysis에 저장된 상권분석 결과 스냅샷을 조회합니다.">
       <section className="card market-history-summary-card">
         <div>
           <span className="tag green">이력 조회</span>
           <h3>{activeBusiness?.name || "현재 사업장"} 상권 분석 이력</h3>
-          <p className="muted">외부 상권 데이터는 최신 완료 분기 기준으로 저장되며, 분석 당시 기준 기간을 함께 보관합니다.</p>
+          <p className="muted">분석 당시 지역·업종·분기 기준과 Java 계산 결과 JSON을 함께 보관합니다.</p>
         </div>
         <div className="market-history-summary-stats">
           <article>
@@ -140,7 +53,7 @@ export default function MarketHistoryScreen({ ctx }) {
           </article>
           <article>
             <small>최신 제공 분기</small>
-            <b>{summary.latest.latestQuarter}</b>
+            <b>{summary.latest.data_base_year}년 {summary.latest.data_base_quarter}분기</b>
           </article>
         </div>
       </section>
@@ -149,7 +62,7 @@ export default function MarketHistoryScreen({ ctx }) {
         <div className="section-heading-row">
           <div>
             <h3>상권 분석 이력</h3>
-            <p className="muted">상세보기를 눌러 분석 당시 기준, 비교 결과, 주요 확인 포인트를 함께 확인합니다.</p>
+            <p className="muted">상세보기를 눌러 summary_json, compare_json, internal_json 기준 결과를 확인합니다.</p>
           </div>
           <span className="tag">최근 분석순</span>
         </div>
@@ -161,27 +74,27 @@ export default function MarketHistoryScreen({ ctx }) {
             <span>분석 기준 기간</span>
             <span>내 가게 매출</span>
             <span>상권 평균</span>
-            <span>유동인구</span>
-            <span>경쟁 점포</span>
+            <span>분석 단위</span>
+            <span>업종</span>
             <span>상태</span>
             <span>상세</span>
           </div>
-          {historyRows.map((row) => (
-            <div className="market-history-row" key={row.id}>
+          {marketHistoryRows.map((row) => (
+            <div className="market-history-row" key={row.market_analysis_id}>
               <span>
-                <b>{row.requestedAt}</b>
-                <small>{row.id}</small>
+                <b>{row.created_at?.replace("T", " ").slice(0, 16)}</b>
+                <small>market_analysis_id: {row.market_analysis_id}</small>
               </span>
-              <span>{row.period}</span>
-              <span>{row.periodLabel}</span>
-              <span>{formatKoreanCurrency(row.storeSales)}</span>
-              <span>{formatKoreanCurrency(row.marketSales)}</span>
-              <span>{row.floatingPopulation}</span>
-              <span>{row.competitorStores}</span>
-              <span><em>{row.status}</em></span>
+              <span>{row.period_label}</span>
+              <span>{getPeriodLabel(row)}</span>
+              <span>{row.summary_json.find((item) => item.summaryKey === "my_sales")?.displayValue}</span>
+              <span>{row.summary_json.find((item) => item.summaryKey === "area_sales")?.displayValue}</span>
+              <span>{row.api_area_level}</span>
+              <span>{row.category}</span>
+              <span><em>{formatStatus(row.status)}</em></span>
               <span>
-                <button className="btn ghost tiny" type="button" onClick={() => toggleDetail(row.id)}>
-                  {selectedHistoryId === row.id ? "닫기" : "상세보기"}
+                <button className="btn ghost tiny" type="button" onClick={() => toggleDetail(row.market_analysis_id)}>
+                  {selectedHistoryId === row.market_analysis_id ? "닫기" : "상세보기"}
                 </button>
               </span>
             </div>
@@ -194,8 +107,8 @@ export default function MarketHistoryScreen({ ctx }) {
           <div className="section-heading-row">
             <div>
               <span className="tag green">상세 분석</span>
-              <h3>{selectedHistory.period} 상권 분석 상세</h3>
-              <p className="muted">분석 당시 저장된 기준 기간과 주요 비교 지표입니다.</p>
+              <h3>{selectedHistory.period_label} 상권 분석 상세</h3>
+              <p className="muted">공공 API 제공 지역 단위 기준으로 저장된 결과입니다.</p>
             </div>
             <button className="btn ghost" type="button" onClick={() => setSelectedHistoryId(null)}>상세 닫기</button>
           </div>
@@ -203,87 +116,58 @@ export default function MarketHistoryScreen({ ctx }) {
           <div className="market-history-detail-grid">
             <article>
               <small>사업장</small>
-              <b>{selectedHistory.storeName}</b>
-              <span>{selectedHistory.area} · {selectedHistory.industry}</span>
+              <b>{activeBusiness?.name || "현재 사업장"}</b>
+              <span>{selectedHistory.sido} {selectedHistory.sigungu} {selectedHistory.dong}</span>
             </article>
             <article>
               <small>분석 기준 기간</small>
-              <b>{selectedHistory.periodLabel}</b>
-              <span>최신 제공 분기 {selectedHistory.latestQuarter} 기준</span>
+              <b>{getPeriodLabel(selectedHistory)}</b>
+              <span>{selectedHistory.start_date} ~ {selectedHistory.end_date}</span>
             </article>
             <article>
-              <small>분석 요청</small>
-              <b>{selectedHistory.requestedAt}</b>
-              <span>{selectedHistory.requestedBy}</span>
+              <small>분석 단위</small>
+              <b>{selectedHistory.api_area_level}</b>
+              <span>행정코드 {selectedHistory.admin_code}</span>
             </article>
             <article>
-              <small>상태</small>
-              <b>{selectedHistory.status}</b>
-              <span>분기 기준 비교 결과 저장 완료</span>
+              <small>업종 기준</small>
+              <b>{selectedHistory.category}</b>
+              <span>업종코드 {selectedHistory.category_code}</span>
             </article>
           </div>
 
           <div className="market-history-detail-metrics">
-            <article>
-              <small>내 가게 매출</small>
-              <b>{formatKoreanCurrency(selectedHistory.storeSales)}</b>
-              <span>{selectedHistory.salesChange}</span>
-            </article>
-            <article>
-              <small>상권 평균 매출</small>
-              <b>{formatKoreanCurrency(selectedHistory.marketSales)}</b>
-              <span>{selectedHistory.marketSalesChange}</span>
-            </article>
-            <article>
-              <small>유동인구</small>
-              <b>{selectedHistory.footTrafficChange}</b>
-              <span>{selectedHistory.floatingPopulation}</span>
-            </article>
-            <article>
-              <small>경쟁 점포</small>
-              <b>{selectedHistory.competitorStores}</b>
-              <span>{selectedHistory.competitorChange}</span>
-            </article>
+            {selectedHistory.summary_json.map((card) => (
+              <article key={card.summaryKey}>
+                <small>{card.label}</small>
+                <b>{card.displayValue}</b>
+                <span>{card.caption}</span>
+              </article>
+            ))}
           </div>
 
           <div className="market-history-detail-columns">
             <div>
-              <h4>주요 해석</h4>
-              <p>{selectedHistory.topInsight}</p>
-            </div>
-            <div>
-              <h4>비교 포인트</h4>
+              <h4>비교표</h4>
               <ul>
-                {selectedHistory.comparePoints.map((item) => <li key={item}>{item}</li>)}
+                {selectedHistory.compare_json.map((item) => <li key={item.metricKey}>{item.label}: {item.displayMyValue} / 상권 {item.displayAreaValue} / 차이 {item.displayDiff}</li>)}
               </ul>
             </div>
             <div>
-              <h4>확인 필요 항목</h4>
+              <h4>내부 지표</h4>
               <ul>
-                {selectedHistory.actionNotes.map((item) => <li key={item}>{item}</li>)}
+                {selectedHistory.internal_json.map((item) => <li key={item.metricKey}>{item.label}: {item.displayValue} ({item.source})</li>)}
+              </ul>
+            </div>
+            <div>
+              <h4>사용 API 캐시</h4>
+              <ul>
+                {selectedHistory.api_ref_json.map((item) => <li key={item.cacheId}>{item.apiType}: cache_id {item.cacheId}</li>)}
               </ul>
             </div>
           </div>
         </section>
       )}
-
-      <section className="card market-history-guide-card">
-        <h3>이력 저장 기준</h3>
-        <div className="structure-list">
-          <div>
-            <b>분석 기준 기간</b>
-            <span>선택한 최근 N개 분기와 분석 당시 최신 제공 분기를 함께 저장합니다.</span>
-          </div>
-          <div>
-            <b>비교 기준</b>
-            <span>내 가게 장부 데이터와 외부 상권 데이터를 동일한 분기 범위 기준으로 비교합니다.</span>
-          </div>
-          <div>
-            <b>활용 방식</b>
-            <span>추후 같은 사업장에서 재분석할 때 이전 결과와 비교하거나 AI 진단 근거로 활용할 수 있습니다.</span>
-          </div>
-        </div>
-      </section>
     </Screen>
   );
 }

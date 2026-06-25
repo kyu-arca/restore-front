@@ -63,6 +63,7 @@ export default function CommunityPage() {
 
   const changeTab = (tab) => {
     removeStorage("restore-community-tab");
+    setActiveTab(tab);
     setExpanded(null);
     setFreeDetailId(null);
     setKeyword("");

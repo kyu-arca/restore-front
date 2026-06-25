@@ -1,7 +1,25 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import clsx from "clsx";
 import { AppIcon, MiniLineChart } from "../../atoms";
 import { dashboardCashflowTrend, dashboardFallbackRoutines, dashboardMainSlotWeights, dashboardStaticRows, dashboardSummaryIconMap, dashboardTrackingTrend } from "./dashboardUiData";
+
+const diagnosisPurposeLabels = {
+  GENERAL: "전체",
+  SALES: "매출",
+  PROFIT: "이익",
+  COST: "비용",
+  LOSS: "손실",
+};
+
+function formatDiagnosisPurpose(purpose) {
+  if (Array.isArray(purpose)) {
+    return purpose.map((item) => diagnosisPurposeLabels[item] || item).filter(Boolean).join(", ") || "전체";
+  }
+  if (typeof purpose === "string" && purpose.trim()) {
+    return diagnosisPurposeLabels[purpose] || purpose;
+  }
+  return "전체";
+}
 
 export default function DashboardScreen({ ctx }) {
   const {
@@ -86,7 +104,7 @@ export default function DashboardScreen({ ctx }) {
       },
       rows: diagnosisRequested ? [
         ["진단 기간", activeDiagnosis?.period || "-"],
-        ["진단 목적", activeDiagnosis?.purpose?.join(", ") || "전체"],
+        ["진단 목적", formatDiagnosisPurpose(activeDiagnosis?.purpose)],
         ["상태", activeDiagnosis?.status || activeDiagnosis?.grade || "확인 필요"],
         ["점수", `${activeDiagnosis?.score || "-"}점`],
       ] : [],
