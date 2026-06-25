@@ -23,7 +23,6 @@ import {
   Chip,
   DashboardOptionGroup,
   FooterActions,
-  ExpenseInputForm,
   HistoryList,
   InfoTable,
   LedgerActionTable,
@@ -825,7 +824,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
 
   const screenContext = {
     Accordion, AdminSimpleTable, AdminToolbar, CategoryManager, Chip, DashboardOptionGroup,
-    DiagnosisHistoryCards, ExpenseInputForm, FooterActions, HistoryList, InfoTable, LedgerActionTable,
+    DiagnosisHistoryCards, FooterActions, HistoryList, InfoTable, LedgerActionTable,
     LedgerPreviewColumn, MetricGrid, MiniStat, Pagination, PlanHistoryList, PlanStepper, PlanWeekAccordions,
     ProductEditor, ReasonManager, Screen, SidebarGroup, SidebarSectionLabel, SidebarSubItem,
     StepCards, TaskList, WasteEditor, WeekAssignmentAccordions, WeekSelectionWarnings, WeekTaskAccordions,

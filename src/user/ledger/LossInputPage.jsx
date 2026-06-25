@@ -1,21 +1,41 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 
-// DB의 product 테이블 Mock Data 구조 정의 (SalesInputPage와 동기화)
+// DB의 product 테이블 Mock Data 구조 정의 (재료 및 재료별 단가 데이터 추가 확장)
 const DB_PRODUCTS = {
   "커피": [
-    { name: "아메리카노", price: 4500 },
-    { name: "카페라떼", price: 5000 },
-    { name: "바닐라라떼", price: 5500 }
+    { 
+      name: "아메리카노", 
+      price: 4500,
+      ingredients: [
+        { name: "원두(에스프레소)", price: 800 },
+        { name: "테이크아웃 컵/홀더", price: 150 }
+      ]
+    },
+    { 
+      name: "카페라떼", 
+      price: 5000,
+      ingredients: [
+        { name: "원두(에스프레소)", price: 800 },
+        { name: "우유", price: 600 }
+      ]
+    },
+    { name: "바닐라라떼", price: 5500, ingredients: [] }
   ],
   "디저트": [
-    { name: "치즈케이크", price: 6800 },
-    { name: "크로플", price: 4200 },
-    { name: "초코쿠키", price: 2500 }
+    { 
+      name: "치즈케이크", 
+      price: 6800,
+      ingredients: [
+        { name: "치즈 케이크 생지", price: 3500 }
+      ]
+    },
+    { name: "크로플", price: 4200, ingredients: [] },
+    { name: "초코쿠키", price: 2500, ingredients: [] }
   ],
   "음료": [
-    { name: "자몽에이드", price: 6000 },
-    { name: "딸기스무디", price: 6500 },
-    { name: "녹차라떼", price: 5500 }
+    { name: "자몽에이드", price: 6000, ingredients: [] },
+    { name: "딸기스무디", price: 6500, ingredients: [] },
+    { name: "녹차라떼", price: 5500, ingredients: [] }
   ]
 };
 
@@ -27,12 +47,10 @@ export default function LossInputScreen({ ctx }) {
     setLedgerEntries,
     setSelectedLedgerId,
     showMessage,
-    // ExpenseInputPage 구조를 벤치마킹하여 컨텍스트 상태나 로컬 상태로 연동 가능한 변수 정의
     lossCategories = ["유통기한 경과", "조리/제조 실수", "원재료 변질", "고객 반품/취소", "기타 사유"],
     setLossCategories
   } = ctx;
 
-  // 만약 ctx에 해당 상태 관리 함수가 없을 경우를 대비한 컴포넌트 로컬 폴백 상태 정의
   const [localLossCategories, setLocalLossCategories] = useState([
     "유통기한 경과",
     "조리/제조 실수",
@@ -48,33 +66,77 @@ export default function LossInputScreen({ ctx }) {
   const [lossDate, setLossDate] = useState("2026-06-24");
   const [selectedCategory, setSelectedCategory] = useState("커피");
   const [selectedProductName, setSelectedProductName] = useState("아메리카노");
-  const [productPrice, setProductPrice] = useState(4500);
+  
+  // 신규 추가: 재료 선택 및 직접 입력 상태
+  const [selectedIngredientName, setSelectedIngredientName] = useState(""); // 드롭다운 선택용
+  const [customIngredientName, setCustomIngredientName] = useState("");     // 직접 입력용
+  
+  const [productPrice, setProductPrice] = useState(4500); // 최종 적용될 단가
   const [quantity, setQuantity] = useState(1);
   const [wasteReason, setWasteReason] = useState(currentCategories[0] || "유통기한 경과");
   const [memo, setMemo] = useState("");
   const [newLossCategory, setNewLossCategory] = useState("");
 
-  const handleCategoryChange = (e) => {
-    const category = e.target.value;
-    const firstProduct = DB_PRODUCTS[category]?.[0];
-    setSelectedCategory(category);
-    if (firstProduct) {
-      setSelectedProductName(firstProduct.name);
-      setProductPrice(firstProduct.price);
+  // 1. 카테고리 변경 시 상품 초기화
+  useEffect(() => {
+    const products = DB_PRODUCTS[selectedCategory] || [];
+    if (products.length > 0) {
+      updateProductDetails(products[0].name, selectedCategory);
     }
-  };
+  }, [selectedCategory]);
 
-  // 상품 이름 변경 시 단가 자동 매칭
+  // 2. 상품 변경 핸들러
   const handleProductChange = (e) => {
-    const prodName = e.target.value;
+    updateProductDetails(e.target.value, selectedCategory);
+  };
+
+  // 3. 상품 및 재료 상태 일괄 업데이트 함수 (핵심 로직)
+  const updateProductDetails = (prodName, category) => {
     setSelectedProductName(prodName);
-    const matched = DB_PRODUCTS[selectedCategory]?.find(p => p.name === prodName);
-    if (matched) {
-      setProductPrice(matched.price);
+    
+    const matchedProduct = DB_PRODUCTS[category]?.find(p => p.name === prodName);
+    if (matchedProduct) {
+      const ingredients = matchedProduct.ingredients || [];
+      
+      if (ingredients.length > 0) {
+        // 등록된 재료가 있으면 첫 번째 재료를 기본값으로 세팅하고 재료 단가 적용
+        setSelectedIngredientName(ingredients[0].name);
+        setCustomIngredientName(""); // 직접 입력란 초기화
+        setProductPrice(ingredients[0].price);
+      } else {
+        // 등록된 재료가 없으면 재료 선택을 '없음'으로 하고 완제품 단가 적용
+        setSelectedIngredientName("");
+        setCustomIngredientName("");
+        setProductPrice(matchedProduct.price);
+      }
     }
   };
 
-  // 신규 손실 사유 추가 핸들러 (ExpenseInputPage 패턴 계승)
+  // 4. 재료 드롭다운 선택 변경 핸들러
+  const handleIngredientChange = (e) => {
+    const ingName = e.target.value;
+    setSelectedIngredientName(ingName);
+
+    const matchedProduct = DB_PRODUCTS[selectedCategory]?.find(p => p.name === selectedProductName);
+    
+    if (ingName === "") {
+      // '선택 안 함(완제품 전체)'을 고르면 상품 단가 복원
+      setCustomIngredientName("");
+      setProductPrice(matchedProduct ? matchedProduct.price : 0);
+    } else if (ingName === "custom") {
+      // '직접 입력'을 선택하면 단가를 일단 0원으로 두거나 사장님이 수정할 수 있게 유도 (여기서는 기본 0원 혹은 custom 관리)
+      setProductPrice(0); 
+    } else {
+      // 특정 매칭 재료 선택 시 해당 재료 단가 적용
+      const matchedIngredient = matchedProduct?.ingredients?.find(i => i.name === ingName);
+      if (matchedIngredient) {
+        setCustomIngredientName("");
+        setProductPrice(matchedIngredient.price);
+      }
+    }
+  };
+
+  // 신규 손실 사유 추가 핸들러
   const addLossCategory = () => {
     const value = newLossCategory.trim();
     if (!value) return showMessage("추가할 손실 사유를 입력하세요.");
@@ -85,11 +147,19 @@ export default function LossInputScreen({ ctx }) {
     showMessage("손실 사유 카테고리가 성공적으로 추가되었습니다.");
   };
 
-  // 총 손실 금액 계산 (단가 * 수량)
+  // 총 손실 금액 계산
   const totalLossAmount = productPrice * quantity;
 
   // 손실 내역 저장 핸들러
   const handleSaveLossInput = () => {
+    // 최종 손실 대상 명칭 결정 (재료 직접입력 > 선택된 재료 > 완제품 상품명)
+    let lossTargetName = selectedProductName;
+    if (selectedIngredientName === "custom" && customIngredientName.trim()) {
+      lossTargetName = `${selectedProductName}(재료 직접입력: ${customIngredientName.trim()})`;
+    } else if (selectedIngredientName && selectedIngredientName !== "custom") {
+      lossTargetName = `${selectedProductName}(재료: ${selectedIngredientName})`;
+    }
+
     const entryId = `LED-${Date.now()}`;
     const ledgerItem = {
       id: entryId,
@@ -97,8 +167,8 @@ export default function LossInputScreen({ ctx }) {
       type: "손실",
       category: selectedCategory,
       amount: totalLossAmount,
-      memo: `[${wasteReason}] ${selectedProductName} ${quantity}개 분실/폐기 ${memo ? '- ' + memo : ''}`,
-      source: "직접 입력" // 손실 내역 구분용
+      memo: `[${wasteReason}] ${lossTargetName} ${quantity}개 분실/폐기 ${memo ? '- ' + memo : ''}`,
+      source: "직접 입력"
     };
 
     setLedgerEntries((prev) => [ledgerItem, ...prev]);
@@ -108,6 +178,9 @@ export default function LossInputScreen({ ctx }) {
   };
 
   if (page !== "loss-input") return null;
+
+  // 현재 선택된 상품의 재료 목록 배열 추출
+  const currentIngredients = DB_PRODUCTS[selectedCategory]?.find(p => p.name === selectedProductName)?.ingredients || [];
 
   return (
     <>
@@ -139,7 +212,7 @@ export default function LossInputScreen({ ctx }) {
             <div className="input-grid-two-column">
               <div className="form-control-group">
                 <label>품목 카테고리</label>
-                <select value={selectedCategory} onChange={handleCategoryChange}>
+                <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
                   {Object.keys(DB_PRODUCTS).map(cat => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}
@@ -156,11 +229,42 @@ export default function LossInputScreen({ ctx }) {
               </div>
             </div>
 
+            {/* --- 신규 요구사항: 상품의 재료 선택 및 직접 입력 필드 구성 --- */}
             <div className="input-grid-two-column">
               <div className="form-control-group">
-                <label>손실 품목 단가 (자동 매칭)</label>
-                <div className="disabled-input-wrapper">
-                  <input type="text" value={`${productPrice.toLocaleString()} 원`} disabled />
+                <label>품목/상품의 재료 (선택)</label>
+                <select value={selectedIngredientName} onChange={handleIngredientChange}>
+                  <option value="">선택 안 함 (완제품 전체 손실)</option>
+                  {currentIngredients.map(ing => (
+                    <option key={ing.name} value={ing.name}>{ing.name}</option>
+                  ))}
+                  <option value="custom">💡 직접 입력하기</option>
+                </select>
+              </div>
+
+              <div className="form-control-group">
+                <label>품목/상품의 재료 직접 입력</label>
+                <input 
+                  type="text" 
+                  placeholder="등록된 재료가 없을 때 직접 입력" 
+                  value={customIngredientName}
+                  onChange={(e) => setCustomIngredientName(e.target.value)}
+                  disabled={selectedIngredientName !== "custom"}
+                  style={{ backgroundColor: selectedIngredientName !== "custom" ? "#f3f4f6" : "#fff" }}
+                />
+              </div>
+            </div>
+
+            <div className="input-grid-two-column">
+              <div className="form-control-group">
+                <label>손실 품목 단가 {selectedIngredientName === "custom" ? "(직접 입력)" : "(자동 매칭)"}</label>
+                <div className={selectedIngredientName === "custom" ? "input-wrapper" : "disabled-input-wrapper"}>
+                  <input 
+                    type={selectedIngredientName === "custom" ? "number" : "text"} 
+                    value={selectedIngredientName === "custom" ? productPrice : `${productPrice.toLocaleString()} 원`} 
+                    onChange={(e) => selectedIngredientName === "custom" && setProductPrice(Math.max(0, parseInt(e.target.value) || 0))}
+                    disabled={selectedIngredientName !== "custom"} 
+                  />
                 </div>
               </div>
 
@@ -198,7 +302,7 @@ export default function LossInputScreen({ ctx }) {
             </div>
           </section>
 
-          {/* 요구사항 계승: 손실 사유 카테고리 동적 관리 매니저 카드 추가 */}
+          {/* 손실 사유 카테고리 동적 관리 매니저 카드 */}
           <section className="card management-inline-manager">
             <div className="section-heading-row">
               <div>
@@ -227,187 +331,31 @@ export default function LossInputScreen({ ctx }) {
       </Screen>
 
       <style>{`
-        .expense-style-form-container {
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
-          margin-top: 4px;
-        }
-        
-        .form-block-card, .management-inline-manager {
-          padding: 24px;
-          border-radius: 8px;
-          background: #ffffff;
-          box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        }
-
-        .input-grid-two-column {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 16px;
-          margin-bottom: 14px;
-        }
-
-        .form-control-group {
-          display: flex;
-          flex-direction: column;
-          gap: 6px;
-        }
-
-        .form-control-group label {
-          font-size: 13px;
-          font-weight: 600;
-          color: #4b5563;
-        }
-
-        .form-control-group input, .form-control-group select {
-          height: 38px;
-          padding: 0 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 6px;
-          font-size: 14px;
-          background-color: #fff;
-          outline: none;
-          box-sizing: border-box;
-        }
-
-        .disabled-input-wrapper input {
-          background-color: #f3f4f6;
-          color: #6b7280;
-          cursor: not-allowed;
-          font-weight: 500;
-        }
-
-        .highlight-amount-box {
-          display: flex;
-          align-items: center;
-          justify-content: flex-end;
-          height: 42px;
-          padding: 0 14px;
-          background-color: #fdfaf7;
-          border: 1px dashed #d9d2cc;
-          border-radius: 6px;
-          font-size: 16px;
-          font-weight: 700;
-        }
-
-        .highlight-amount-box.waste-highlight {
-          background-color: #fef2f2;
-          border-color: #fca5a5;
-          color: #dc2626;
-        }
-
-        .form-action-button-row {
-          display: flex;
-          justify-content: flex-end;
-          gap: 10px;
-          margin-top: 20px;
-          padding-top: 16px;
-          border-top: 1px solid #f3f4f6;
-        }
-
-        .btn-unified {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          height: 40px;
-          padding: 0 22px;
-          font-size: 14px;
-          font-weight: 500;
-          border-radius: 6px;
-          cursor: pointer;
-          border: none;
-          box-sizing: border-box;
-        }
-
-        .btn-brown-primary {
-          background-color: #6b5343;
-          color: #ffffff;
-        }
-        .btn-brown-primary:hover {
-          background-color: #533f32;
-        }
-
-        .btn-brown-secondary {
-          background-color: #f7f5f3;
-          color: #5c4b40;
-          border: 1px solid #d9d2cc;
-        }
-        .btn-brown-secondary:hover {
-          background-color: #ede9e4;
-        }
-
-        /* 카테고리 인라인 관리 매니저 CSS 스타일링 세트 */
-        .management-inline-manager .section-heading-row h3 {
-          font-size: 16px;
-          font-weight: 600;
-          margin: 0 0 4px 0;
-          color: #1f2937;
-        }
-        
-        .management-inline-manager .muted {
-          font-size: 13px;
-          color: #6b7280;
-          margin: 0;
-        }
-
-        .chip-row {
-          display: flex;
-          flex-wrap: wrap;
-          gap: 8px;
-          margin: 16px 0;
-        }
-
-        .chip {
-          display: inline-flex;
-          align-items: center;
-          height: 28px;
-          padding: 0 12px;
-          font-size: 12px;
-          font-weight: 500;
-          border-radius: 9999px;
-          background-color: #f3f4f6;
-          color: #374151;
-        }
-
-        .chip.active {
-          background-color: #f7f5f3;
-          color: #6b5343;
-          border: 1px solid #e1dad5;
-        }
-
-        .inline-form {
-          display: flex;
-          gap: 8px;
-          max-width: 480px;
-        }
-
-        .inline-form input {
-          flex: 1;
-          height: 38px;
-          padding: 0 12px;
-          border: 1px solid #d1d5db;
-          border-radius: 6px;
-          font-size: 14px;
-          outline: none;
-        }
-
-        .inline-form button.ghost {
-          height: 38px;
-          padding: 0 16px;
-          background: none;
-          border: 1px solid #6b5343;
-          color: #6b5343;
-          font-weight: 600;
-          font-size: 13px;
-          border-radius: 6px;
-          cursor: pointer;
-          transition: all 0.2s;
-        }
-
-        .inline-form button.ghost:hover {
-          background-color: #f7f5f3;
-        }
+        /* 기존 스타일 유지 및 일부 보완 */
+        .expense-style-form-container { display: flex; flex-direction: column; gap: 16px; margin-top: 4px; }
+        .form-block-card, .management-inline-manager { padding: 24px; border-radius: 8px; background: #ffffff; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        .input-grid-two-column { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+        .form-control-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-control-group label { font-size: 13px; font-weight: 600; color: #4b5563; }
+        .form-control-group input, .form-control-group select { height: 38px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; background-color: #fff; outline: none; box-sizing: border-box; }
+        .disabled-input-wrapper input { background-color: #f3f4f6; color: #6b7280; cursor: not-allowed; font-weight: 500; }
+        .highlight-amount-box { display: flex; align-items: center; justify-content: flex-end; height: 42px; padding: 0 14px; background-color: #fdfaf7; border: 1px dashed #d9d2cc; border-radius: 6px; font-size: 16px; font-weight: 700; }
+        .highlight-amount-box.waste-highlight { background-color: #fef2f2; border-color: #fca5a5; color: #dc2626; }
+        .form-action-button-row { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #f3f4f6; }
+        .btn-unified { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 22px; font-size: 14px; font-weight: 500; border-radius: 6px; cursor: pointer; border: none; box-sizing: border-box; }
+        .btn-brown-primary { background-color: #6b5343; color: #ffffff; }
+        .btn-brown-primary:hover { background-color: #533f32; }
+        .btn-brown-secondary { background-color: #f7f5f3; color: #5c4b40; border: 1px solid #d9d2cc; }
+        .btn-brown-secondary:hover { background-color: #ede9e4; }
+        .management-inline-manager .section-heading-row h3 { font-size: 16px; font-weight: 600; margin: 0 0 4px 0; color: #1f2937; }
+        .management-inline-manager .muted { font-size: 13px; color: #6b7280; margin: 0; }
+        .chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+        .chip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; font-size: 12px; font-weight: 500; border-radius: 9999px; background-color: #f3f4f6; color: #374151; }
+        .chip.active { background-color: #f7f5f3; color: #6b5343; border: 1px solid #e1dad5; }
+        .inline-form { display: flex; gap: 8px; max-width: 480px; }
+        .inline-form input { flex: 1; height: 38px; padding: 0 12px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; outline: none; }
+        .inline-form button.ghost { height: 38px; padding: 0 16px; background: none; border: 1px solid #6b5343; color: #6b5343; font-weight: 600; font-size: 13px; border-radius: 6px; cursor: pointer; transition: all 0.2s; }
+        .inline-form button.ghost:hover { background-color: #f7f5f3; }
       `}</style>
     </>
   );
