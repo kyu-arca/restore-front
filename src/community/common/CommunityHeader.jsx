@@ -51,32 +51,7 @@ export default function CommunityHeader({
       <div className="community-owner-header-inner-v86">
         <div className="header-left-zone community-header-left-v86">
           <div className="community-menu-wrap-v88">
-            <button
-              className="header-menu-button community-header-menu-v86 community-header-menu-v88"
-              onClick={() => setMenuOpen((prev) => !prev)}
-              aria-label="커뮤니티 게시판 메뉴 열기"
-              aria-expanded={menuOpen}
-              type="button"
-            >
-              <span className="material-symbols-outlined unified-hamburger-icon" aria-hidden="true">menu</span>
-            </button>
-            {menuOpen && (
-              <div className="community-header-dropdown-v88" role="menu" aria-label="커뮤니티 게시판 바로가기">
-                <div className="community-header-dropdown-title-v88">게시판 바로가기</div>
-                {tabItems.map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    role="menuitem"
-                    className={activeTab === key ? "active" : ""}
-                    onClick={() => openCommunityTab(key)}
-                  >
-                    <span>{label}</span>
-                    {activeTab === key && <b>현재</b>}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="header-menu-button community-header-menu-v86 community-header-menu-v88" aria-hidden="true" />
           </div>
           <button
             className="header-logo-button community-header-logo-v86 community-header-logo-v87 community-header-logo-v88"

@@ -10,6 +10,7 @@ import { useAuth } from "@/auth/auth-context";
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems } from "./communityMockData";
 import CommunityHeader from "./common/CommunityHeader";
 import { makeRoom } from "./common";
+import CommunitySidebar from "./common/CommunitySidebar";
 import FreeBoardPage from "./free/FreeBoardPage";
 import FreeDetailPage from "./free/FreeDetailPage";
 import TradeBoardPage from "./trade/TradeBoardPage";
@@ -77,11 +78,25 @@ export default function CommunityPage() {
 
   const changeTab = (tab) => {
     removeStorage("restore-community-tab");
-    setActiveTab(tab);
     setExpanded(null);
     setFreeDetailId(null);
     setKeyword("");
     setWriteMode(null);
+
+    // 내 활동 서브탭 처리
+    const activityMap = {
+      "my-posts": "free",
+      "my-comments": "comments",
+      "my-commented": "commented",
+      "my-liked": "liked",
+    };
+
+    if (activityMap[tab]) {
+      setActiveTab("applications");
+      setMyPostTab(activityMap[tab]);
+    } else {
+      setActiveTab(tab);
+    }
   };
 
   const selectCommunityBusiness = (businessId) => {
@@ -169,6 +184,14 @@ export default function CommunityPage() {
     setWriteMode(null);
   };
 
+  // activeTab이 applications일 때는 myPostTab 기반 키를 역매핑해서 넘겨줌
+  const reverseActivityMap = {
+    free: "my-posts",
+    comments: "my-comments",
+    commented: "my-commented",
+    liked: "my-liked",
+  };
+
   const updateOwnedStatus = (kind, id, status) => {
     if (kind === "trade") setTradePosts((prev) => prev.map((item) => item.id === id ? { ...item, status } : item));
     if (kind === "collab") setCollabPosts((prev) => prev.map((item) => item.id === id ? { ...item, status } : item));
@@ -210,14 +233,29 @@ export default function CommunityPage() {
     return (
       <div className="community-page community-flow-page v80">
         <CommunityHeader {...headerProps} />
-        <CommunityWritePage
-          mode={writeMode}
-          nickname={nickname}
-          currentBusinessName={currentBusinessName}
-          currentDistrict={currentDistrict}
-          onSubmit={addPost}
-          onCancel={() => setWriteMode(null)}
-        />
+        <div className="community-center-wrap">
+          <div className="community-layout">
+            <CommunitySidebar
+              selectedMenu={activeTab}
+              setSelectedMenu={changeTab}
+              nickname={nickname}
+              currentIndustry={currentIndustry}
+              currentDistrict={currentDistrict}
+              currentBusinessName={currentBusinessName}
+              joinedAt={currentOwner.joinedAt} 
+            />
+            <main className="community-main">
+              <CommunityWritePage
+                mode={writeMode}
+                nickname={nickname}
+                currentBusinessName={currentBusinessName}
+                currentDistrict={currentDistrict}
+                onSubmit={addPost}
+                onCancel={() => setWriteMode(null)}
+              />
+            </main>
+          </div>
+        </div>
       </div>
     );
   }
@@ -226,48 +264,65 @@ export default function CommunityPage() {
     return (
       <div className="community-page community-flow-page v80">
         <CommunityHeader {...headerProps} />
-        <FreeDetailPage
-          post={freeDetailPost}
-          liked={likedIds.includes(freeDetailId)}
-          likeCount={freeDetailPost ? currentLike(freeDetailPost) : 0}
-          onLike={() => toggleLike(freeDetailId)}
-          onBack={() => setFreeDetailId(null)}
-          canEdit={freeDetailPost?.author === nickname || myFreePosts.some((post) => post.id === freeDetailId)}
-          onUpdate={updateFreePost}
-        />
+        <div className="community-center-wrap">
+          <div className="community-layout">
+            <CommunitySidebar
+              selectedMenu={
+                activeTab === "applications"
+                  ? reverseActivityMap[myPostTab] ?? "applications"
+                  : activeTab
+              }
+              setSelectedMenu={changeTab}
+              nickname={nickname}
+              currentIndustry={currentIndustry}
+              currentDistrict={currentDistrict}
+            />
+            <main className="community-main">
+              <FreeDetailPage
+                post={freeDetailPost}
+                liked={likedIds.includes(freeDetailId)}
+                likeCount={freeDetailPost ? currentLike(freeDetailPost) : 0}
+                onLike={() => toggleLike(freeDetailId)}
+                onBack={() => setFreeDetailId(null)}
+                canEdit={freeDetailPost?.author === nickname || myFreePosts.some((post) => post.id === freeDetailId)}
+                onUpdate={updateFreePost}
+              />
+            </main>
+          </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="community-page community-flow-page v80">
-      <CommunityHeader {...headerProps} />
-      <nav className="community-section-nav community-section-nav-v86" aria-label="커뮤니티 게시판 탭">
-        <div>
-          {tabItems.map(([key, label]) => (
-            <button key={key} type="button" className={activeTab === key ? "active" : ""} onClick={() => changeTab(key)}>
-              {label}{key === "messages" && rooms.length > 0 && <b>{rooms.length}</b>}
-            </button>
-          ))}
-        </div>
-      </nav>
+  <div className="community-page community-flow-page v80">
+    <CommunityHeader {...headerProps} />
 
-      <main>
-        <section className="community-hero compact-community-hero">
-          <div className="community-hero-copy">
-            <span className="community-eyebrow">사장님 커뮤니티</span>
-            <h1>{tabItems.find(([key]) => key === activeTab)?.[1]}</h1>
-            <p>게시글, 재고거래, 협업 문의와 대화방을 한 흐름에서 확인합니다.</p>
-            {!["applications", "messages"].includes(activeTab) && (
-              <div className="community-search">
-                <input value={keyword} onChange={(event) => setKeyword(event.target.value)} placeholder="제목, 작성자, 사업장 검색" />
-                <button type="button">검색</button>
-              </div>
-            )}
-          </div>
-        </section>
+    <div className="community-center-wrap">
+      <div className="community-layout">
 
-        <section className="community-container community-one-column">
+        {/* 좌측 사이드바 */}
+        <CommunitySidebar
+          selectedMenu={activeTab}
+          setSelectedMenu={changeTab}
+          nickname={nickname}
+          currentIndustry={currentIndustry}
+          currentDistrict={currentDistrict}
+        />
+
+        {/* 우측 게시판 영역 */}
+        <main className="community-main">
+          {!["applications", "messages"].includes(activeTab) && (
+            <div className="community-search">
+              <input
+                value={keyword}
+                onChange={(e) => setKeyword(e.target.value)}
+                placeholder="제목, 작성자, 사업장 검색"
+              />
+              <button type="button">검색</button>
+            </div>
+          )}
+
           {activeTab === "free" && (
             <FreeBoardPage
               posts={filteredFreePosts}
@@ -284,7 +339,6 @@ export default function CommunityPage() {
               openWrite={() => requireUser(() => setWriteMode("free"))}
             />
           )}
-
           {activeTab === "trade" && (
             <TradeBoardPage
               posts={filteredTradePosts}
@@ -295,7 +349,6 @@ export default function CommunityPage() {
               openWrite={() => requireUser(() => setWriteMode("trade"))}
             />
           )}
-
           {activeTab === "collab" && (
             <CollaborationBoardPage
               posts={filteredCollabPosts}
@@ -306,7 +359,6 @@ export default function CommunityPage() {
               openWrite={() => requireUser(() => setWriteMode("collab"))}
             />
           )}
-
           {activeTab === "applications" && (
             <CommunityMyPostsPage
               myPostTab={myPostTab}
@@ -319,7 +371,6 @@ export default function CommunityPage() {
               updateOwnedPost={updateOwnedPost}
             />
           )}
-
           {activeTab === "messages" && (
             <CommunityChatPage
               rooms={rooms}
@@ -336,8 +387,10 @@ export default function CommunityPage() {
               sendMessage={sendMessage}
             />
           )}
-        </section>
-      </main>
+        </main>
+
+      </div>
     </div>
+  </div>
   );
 }
