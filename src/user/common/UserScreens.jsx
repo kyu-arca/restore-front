@@ -21,6 +21,7 @@ import SalesInputScreen from "../ledger/SalesInputPage";
 import ExpenseInputScreen from "../ledger/ExpenseInputPage";
 import LedgerDetailScreen from "../ledger/LedgerDetailPage";
 import PointManagementScreen from "../point/PointManagementPage";
+import NotificationListScreen from "../notification/NotificationListPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
 import DirectChatScreen from "../../community/chat/DirectChatPage";
 import ProductListScreen from "../product/ProductListPage";
@@ -70,6 +71,7 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       <ExpenseInputScreen ctx={screenContext} />
       <LedgerDetailScreen ctx={screenContext} />
       <PointManagementScreen ctx={screenContext} />
+      <NotificationListScreen ctx={screenContext} />
       <MyPostsScreen ctx={screenContext} />
       <DirectChatScreen ctx={screenContext} />
       <ProductListScreen ctx={screenContext} />

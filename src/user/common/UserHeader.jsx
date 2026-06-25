@@ -76,7 +76,7 @@ export default function UserHeader({
                   </div>
                   <div className="notification-popover-footer">
                     <button onClick={() => { setNotificationOpen(false); window.location.href = "/notices"; }}>공지사항 전체 보기</button>
-                    <button onClick={() => { setNotificationOpen(false); window.location.href = "/support"; }}>고객센터 보기</button>
+                    <button onClick={() => { setNotificationOpen(false); go("notifications"); }}>알림목록 보기</button>
                   </div>
                 </section>
               )}

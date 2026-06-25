@@ -1,80 +1,315 @@
 import { useMemo, useState } from "react";
+
+import DateField from "../../atoms/DateField";
 import {
   monthlyPointUsage,
   pointRows,
   pointSummary,
+  adminPaymentRows,
+  paymentSummary,
 } from "./adminPointMockData";
 
+const ITEMS_PER_PAGE = 5;
+
+function parseRowDate(at) {
+  const datePart = String(at || "").split(" ")[0];
+  const [year, month, day] = datePart.split(".");
+  if (!year || !month || !day) return "";
+  return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+}
+
+function formatMemberLabel(item) {
+  return item.business && item.business !== "-"
+    ? `${item.member} (${item.business})`
+    : item.member;
+}
+
 export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
+  const [mainTab, setMainTab] = useState("point");
   const [pointQuery, setPointQuery] = useState("");
-  const [pointType, setPointType] = useState("전체");
+  const [historyTab, setHistoryTab] = useState("all");
+  const [paymentQuery, setPaymentQuery] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("all");
+  const [period, setPeriod] = useState({ start: "2026-05-01", end: "2026-06-30" });
+  const [currentPage, setCurrentPage] = useState(1);
+  const [paymentPage, setPaymentPage] = useState(1);
+
   const filteredPointRows = useMemo(() => pointRows.filter((item) => {
-    const matchesType = pointType === "전체" || item.type === pointType;
-    const text = `${item.member} ${item.type} ${item.feature} ${item.reason}`;
-    return matchesType && (!pointQuery.trim() || text.includes(pointQuery.trim()));
-  }), [pointQuery, pointType]);
+    const matchesTab = historyTab === "all"
+      || (historyTab === "usage" && item.type === "사용")
+      || (historyTab === "charge" && item.type === "충전");
+    const rowDate = parseRowDate(item.at);
+    const matchesPeriod = (!period.start || !rowDate || rowDate >= period.start)
+      && (!period.end || !rowDate || rowDate <= period.end);
+    const text = `${item.member} ${item.business || ""} ${item.type} ${item.feature} ${item.reason}`;
+    const matchesQuery = !pointQuery.trim() || text.includes(pointQuery.trim());
+    return matchesTab && matchesPeriod && matchesQuery;
+  }), [historyTab, period.end, period.start, pointQuery]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredPointRows.length / ITEMS_PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages);
+  const indexOfLastItem = safePage * ITEMS_PER_PAGE;
+  const indexOfFirstItem = indexOfLastItem - ITEMS_PER_PAGE;
+  const pagedPointRows = filteredPointRows.slice(indexOfFirstItem, indexOfLastItem);
+
+  const filteredPaymentRows = useMemo(() => adminPaymentRows.filter((item) => {
+    const rowDate = parseRowDate(item.at);
+    const matchesPeriod = (!period.start || !rowDate || rowDate >= period.start)
+      && (!period.end || !rowDate || rowDate <= period.end);
+    const matchesMethod = paymentMethod === "all" || item.method === paymentMethod;
+    const text = `${item.member} ${item.business || ""} ${item.method} ${item.amount} ${item.points} ${item.status} ${item.orderId}`;
+    const matchesQuery = !paymentQuery.trim() || text.includes(paymentQuery.trim());
+    return matchesPeriod && matchesMethod && matchesQuery;
+  }), [paymentMethod, paymentQuery, period.end, period.start]);
+
+  const paymentTotalPages = Math.max(1, Math.ceil(filteredPaymentRows.length / ITEMS_PER_PAGE));
+  const safePaymentPage = Math.min(paymentPage, paymentTotalPages);
+  const paymentIndexOfLastItem = safePaymentPage * ITEMS_PER_PAGE;
+  const paymentIndexOfFirstItem = paymentIndexOfLastItem - ITEMS_PER_PAGE;
+  const pagedPaymentRows = filteredPaymentRows.slice(paymentIndexOfFirstItem, paymentIndexOfLastItem);
 
   if (page !== "points") return null;
 
   return (
     <>
       <PageTitle />
-      <section className="admin-kpis">
-        <Kpi label="누적 충전" value={`${pointSummary.totalCharged.toLocaleString()}P`} note="사용자 충전 합계" />
-        <Kpi label="AI 진단 사용" value={`${pointSummary.diagnosisCount.toLocaleString()}회`} note="진단 차감 건수" />
-        <Kpi label="진단 차감" value={`${pointSummary.usedForDiagnosis.toLocaleString()}P`} note="AI 진단 사용 포인트" />
-        <Kpi label="환불" value={`${pointSummary.refundAmount.toLocaleString()}P`} note="환불 처리 합계" />
-      </section>
 
-      <div className="admin-grid revenue-grid">
-        <Panel title="최근 6개월 AI 진단 사용 횟수">
-          <div className="revenue-chart">
-            {monthlyPointUsage.map(([month, value]) => (
-              <div key={month}>
-                <span style={{ height: `${Math.round((value / 330) * 100)}%` }}>
-                  <em>{value}</em>
-                </span>
-                <small>{month}</small>
-              </div>
-            ))}
-          </div>
-          <p className="chart-caption">단위: 회 · AI 진단 포인트 차감 기준</p>
-        </Panel>
-
-        <Panel title="포인트 구분">
-          <div className="plan-share">
-            <div><span>충전</span><b>58%</b></div>
-            <div><span>AI 진단 사용</span><b>32%</b></div>
-            <div><span>환불</span><b>6%</b></div>
-            <div><span>관리자 조정</span><b>4%</b></div>
-          </div>
-        </Panel>
+      {/* ★ 수정됨: 메인 탭(포인트내역/결제내역) 위치를 타이틀 바로 아래로 이동 ★ */}
+      <div className="admin-point-tabs" style={{ marginBottom: "16px" }}>
+        <button type="button" className={mainTab === "point" ? "active" : ""} onClick={() => { setMainTab("point"); setCurrentPage(1); }}>
+          포인트 내역
+        </button>
+        <button type="button" className={mainTab === "payment" ? "active" : ""} onClick={() => { setMainTab("payment"); setPaymentPage(1); }}>
+          결제 내역
+        </button>
       </div>
 
-      <Panel title={`사용자 포인트 전체 내역 ${filteredPointRows.length}건`}>
-        <div className="admin-point-filter">
-          <input value={pointQuery} onChange={(event) => setPointQuery(event.target.value)} placeholder="사용자명, 기능, 사유 검색" />
-          <select value={pointType} onChange={(event) => setPointType(event.target.value)}>
-            <option>전체</option>
-            <option>충전</option>
-            <option>사용</option>
-            <option>환불</option>
-            <option>관리자 조정</option>
-          </select>
-        </div>
-        <DataTable
-          headers={["일시", "사용자명", "구분", "포인트 수량", "사용 기능", "차감/처리 사유", "잔여 포인트"]}
-          rows={filteredPointRows.map((item) => [
-            item.at,
-            item.member,
-            item.type,
-            item.point,
-            item.feature,
-            item.reason,
-            item.balance,
-          ])}
-        />
-      </Panel>
+      {/* ★ 수정됨: mainTab이 "point"일 때만 포인트 관련 KPI 및 차트/내역이 나오도록 조건부 렌더링 ★ */}
+      {mainTab === "point" && (
+        <>
+          <section className="admin-kpis">
+            <Kpi label="누적 충전" value={`${pointSummary.totalCharged.toLocaleString()}P`} note="사용자 충전 합계" />
+            <Kpi label="AI 사용(진단+성과추적)" value={`${pointSummary.diagnosisCount.toLocaleString()}회`} note="진단 차감 건수" />
+            <Kpi label="진단 차감" value={`${pointSummary.usedForDiagnosis.toLocaleString()}P`} note="AI 진단 사용 포인트" />
+            <Kpi label="환불" value={`${pointSummary.refundAmount.toLocaleString()}P`} note="환불 처리 합계" />
+          </section>
+
+          <div className="admin-grid revenue-grid">
+            <Panel title="최근 6개월 AI 진단 사용 횟수">
+              <div className="revenue-chart">
+                {monthlyPointUsage.map(([month, value]) => (
+                  <div key={month}>
+                    <span style={{ height: `${Math.round((value / 330) * 100)}%` }}>
+                      <em>{value}</em>
+                    </span>
+                    <small>{month}</small>
+                  </div>
+                ))}
+              </div>
+              <p className="chart-caption">단위: 회 · AI 진단 포인트 차감 기준</p>
+            </Panel>
+
+            <Panel title="포인트 구분">
+              <div className="plan-share">
+                <div><span>충전</span><b>58%</b></div>
+                <div><span>AI 진단 사용</span><b>32%</b></div>
+                <div><span>환불</span><b>6%</b></div>
+                <div><span>관리자 조정</span><b>4%</b></div>
+              </div>
+            </Panel>
+          </div>
+
+          <Panel title={`사용자 포인트 내역 ${filteredPointRows.length}건`}>
+            <div className="admin-point-period-row">
+              <DateField
+                label="시작일"
+                value={period.start}
+                onChange={(value) => {
+                  setPeriod((prev) => ({ ...prev, start: value }));
+                  setCurrentPage(1);
+                }}
+              />
+              <DateField
+                label="종료일"
+                value={period.end}
+                min={period.start}
+                onChange={(value) => {
+                  setPeriod((prev) => ({ ...prev, end: value }));
+                  setCurrentPage(1);
+                }}
+              />
+            </div>
+
+            <div className="admin-point-filter">
+              <input
+                value={pointQuery}
+                onChange={(event) => {
+                  setPointQuery(event.target.value);
+                  setCurrentPage(1);
+                }}
+                placeholder="사용자명,  사용기능,  AI 사용내역 검색"
+              />
+            </div>
+
+            <div className="admin-point-tabs">
+              <button
+                type="button"
+                className={historyTab === "all" ? "active" : ""}
+                onClick={() => { setHistoryTab("all"); setCurrentPage(1); }}
+              >
+                전체 내역
+              </button>
+              <button
+                type="button"
+                className={historyTab === "usage" ? "active" : ""}
+                onClick={() => { setHistoryTab("usage"); setCurrentPage(1); }}
+              >
+                포인트 사용 내역
+              </button>
+              <button
+                type="button"
+                className={historyTab === "charge" ? "active" : ""}
+                onClick={() => { setHistoryTab("charge"); setCurrentPage(1); }}
+              >
+                충전 내역
+              </button>
+            </div>
+
+            <DataTable
+              headers={["일시", "사용자명(사업장명)", "포인트", "사용 기능", "AI 사용내역", "잔여 포인트"]}
+              rows={(() => {
+                const displayRows = [...pagedPointRows];
+                while (displayRows.length < ITEMS_PER_PAGE) {
+                  displayRows.push(null);
+                }
+                return displayRows.map((item) =>
+                  item === null
+                    ? ["-", "-", "-", "-", "-", "-"]
+                    : [
+                        item.at,
+                        formatMemberLabel(item),
+                        item.point,
+                        item.feature,
+                        item.feature === "AI 진단" && item.reason
+                          ? <span className="admin-point-ai-reason" key={`${item.at}-reason`}>{item.reason}</span>
+                          : "-",
+                        item.balance,
+                      ]
+                );
+              })()}
+            />
+
+            <div className="admin-pagination">
+              <button
+                type="button"
+                disabled={safePage === 1}
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+              >
+                이전
+              </button>
+              <span>{safePage} / {totalPages}</span>
+              <button
+                type="button"
+                disabled={safePage === totalPages || filteredPointRows.length === 0}
+                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+              >
+                다음
+              </button>
+            </div>
+          </Panel>
+        </>
+      )}
+
+      {/* ★ 수정됨: mainTab이 "payment"일 때는 결제 관련 KPI와 리스트만 노출 (포인트 컴포넌트 완전 제외) ★ */}
+      {mainTab === "payment" && (
+        <>
+          <section className="admin-kpis">
+            <Kpi label="총 결제 금액" value={`${(paymentSummary.totalPaymentAmount).toLocaleString()}원`} note="누적 결제액" />
+            <Kpi label="총 충전 포인트" value={`${paymentSummary.totalChargedPoints.toLocaleString()}P`} note="충전된 포인트" />
+            <Kpi label="결제 완료" value={`${paymentSummary.completedCount}건`} note="성공한 결제" />
+            <Kpi label="결제 취소/환불" value={`${paymentSummary.refundCount + paymentSummary.cancelledCount}건`} note="취소 또는 환불" />
+          </section>
+
+          <Panel title={`사용자 결제 내역 ${filteredPaymentRows.length}건`}>
+            <div className="admin-point-period-row">
+              <DateField
+                label="시작일"
+                value={period.start}
+                onChange={(value) => {
+                  setPeriod((prev) => ({ ...prev, start: value }));
+                  setPaymentPage(1);
+                }}
+              />
+              <DateField
+                label="종료일"
+                value={period.end}
+                min={period.start}
+                onChange={(value) => {
+                  setPeriod((prev) => ({ ...prev, end: value }));
+                  setPaymentPage(1);
+                }}
+              />
+            </div>
+
+            <div className="admin-point-filter" style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "10px", marginBottom: "12px" }}>
+              <select value={paymentMethod} onChange={(event) => { setPaymentMethod(event.target.value); setPaymentPage(1); }} style={{ padding: "11px", borderRadius: "10px", border: "1px solid #dce2de", background: "#fff" }}>
+                <option value="all">전체 결제 수단</option>
+                <option value="신한카드">신한카드</option>
+                <option value="카카오페이">카카오페이</option>
+                <option value="무통장입금">무통장입금</option>
+              </select>
+              <input
+                value={paymentQuery}
+                onChange={(event) => { setPaymentQuery(event.target.value); setPaymentPage(1); }}
+                placeholder="결제 수단, 상태, 주문번호 검색"
+                style={{ width: "100%", padding: "11px", borderRadius: "10px", border: "1px solid #dce2de", background: "#fff", font: "inherit" }}
+              />
+            </div>
+
+            <DataTable
+              headers={["일시", "회원", "사업장", "결제 수단", "결제 금액", "충전 포인트", "상태", "주문번호"]}
+              rows={(() => {
+                const displayRows = [...pagedPaymentRows];
+                while (displayRows.length < ITEMS_PER_PAGE) {
+                  displayRows.push(null);
+                }
+                return displayRows.map((item, index) =>
+                  item === null
+                    ? ["-", "-", "-", "-", "-", "-", "-", "-"]
+                    : [
+                        item.at,
+                        item.member,
+                        item.business,
+                        item.method,
+                        item.amount,
+                        item.points,
+                        item.status,
+                        item.orderId,
+                      ]
+                );
+              })()}
+            />
+
+            <div className="admin-pagination">
+              <button
+                type="button"
+                disabled={safePaymentPage === 1}
+                onClick={() => setPaymentPage((prev) => Math.max(prev - 1, 1))}
+              >
+                이전
+              </button>
+              <span>{safePaymentPage} / {paymentTotalPages}</span>
+              <button
+                type="button"
+                disabled={safePaymentPage === paymentTotalPages || filteredPaymentRows.length === 0}
+                onClick={() => setPaymentPage((prev) => Math.min(prev + 1, paymentTotalPages))}
+              >
+                다음
+              </button>
+            </div>
+          </Panel>
+        </>
+      )}
     </>
   );
 }
@@ -82,8 +317,8 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
 function PageTitle() {
   return (
     <div className="admin-page-title">
-      <h1>사용자 포인트 전체 내역</h1>
-      <p>사용자별 충전, 사용, 환불, 관리자 조정 내역을 전체적으로 확인합니다.</p>
+      <h1>사용자 포인트  &  결제 내역 관리</h1>
+      <p>사용자별 포인트와 결제 내역을 전체적으로 확인합니다.</p>
     </div>
   );
 }

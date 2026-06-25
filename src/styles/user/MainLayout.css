@@ -6426,6 +6426,114 @@ textarea {
   border-color: #c9dec8 !important;
 }
 
+/* 알림 목록 전체 페이지 */
+.notification-list-page-screen .notification-summary-grid {
+  margin-bottom: var(--gap-card, 24px);
+}
+
+.notification-summary-card {
+  display: grid;
+  gap: 6px;
+}
+
+.notification-summary-card b {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.notification-summary-card small {
+  color: #738078;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notification-list-page-card .section-heading-row {
+  margin-bottom: 12px;
+}
+
+.notification-list-tabs {
+  margin-bottom: 16px;
+}
+
+.notification-list-page {
+  display: grid;
+  gap: 10px;
+  max-height: none;
+  overflow: visible;
+}
+
+.notification-list-page .notification-list-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid #e6ece4;
+  border-radius: 16px;
+  background: #fff;
+  padding: 14px 16px;
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  gap: 12px;
+  align-items: start;
+  cursor: pointer;
+}
+
+.notification-list-page .notification-list-item.unread {
+  background: #f6faf6;
+  border-color: #d7e8d8;
+}
+
+.notification-list-page .notification-list-item:hover {
+  background: #eef5ef;
+}
+
+.notification-list-item-body {
+  display: grid;
+  gap: 6px;
+}
+
+.notification-list-item-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.notification-category-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #edf5ee;
+  color: #2f7d45;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.notification-unread-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #fff0f2;
+  color: #c33b55;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.notification-list-page .notification-list-item b {
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.notification-list-page .notification-list-item small {
+  font-size: 12px;
+}
+
+.notification-list-page .notification-list-item time {
+  font-size: 11px;
+}
+
 /* ==== restore-10-plan-result.css ==== */
 .sidebar-subitem.disabled,
 .sidebar-subitem:disabled {
