@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import { useState } from 'react';
 
 // 임의 데이터 (DB 데이터 가트너 역할)
 const CATEGORIES = ["전체 카테고리", "커피", "디저트", "상품"];

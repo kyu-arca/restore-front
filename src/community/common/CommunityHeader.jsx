@@ -51,7 +51,7 @@ export default function CommunityHeader({
           </div>
           <button
             className="header-logo-button community-header-logo-v86 community-header-logo-v87 community-header-logo-v88"
-            onClick={() => navigate("/community")}
+            onClick={() => navigate("/community/free")}
             aria-label="re:store 커뮤니티로 이동"
             type="button"
           >
@@ -63,7 +63,7 @@ export default function CommunityHeader({
             </span>
           </button>
           <div className="header-primary-actions community-header-actions-v86">
-            <button className="header-action-button" onClick={() => navigate("/app")} type="button">내 관리 화면</button>
+            <button className="header-action-button" onClick={() => navigate("/app/dashboard")} type="button">내 관리 화면</button>
           </div>
         </div>
         <div className="header-right-zone community-header-right-v86">

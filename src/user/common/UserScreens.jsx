@@ -26,7 +26,9 @@ import ExpenseInputScreen from "../ledger/ExpenseInputPage";
 import LossInputScreen from "../ledger/LossInputPage";
 import LedgerDetailScreen from "../ledger/LedgerDetailPage";
 import PointManagementScreen from "../point/PointManagementPage";
+import NotificationListScreen from "../notification/NotificationListPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
+import DirectChatScreen from "../../community/chat/DirectChatPage";
 import ProductListScreen from "../product/ProductListPage";
 import ProductRegisterScreen from "../product/ProductRegisterPage";
 import ProductDetailScreen from "../product/ProductDetailPage";
@@ -39,6 +41,9 @@ import AdminLoginScreen from "../../admin/auth/AdminLoginPage";
 import AdminDashboardScreen from "../../admin/dashboard/AdminDashboardPage";
 import AdminMembersScreen from "../../admin/members/AdminMembersPage";
 import AdminMemberDetailScreen from "../../admin/members/AdminMemberDetailPage";
+import AdminBusinessesScreen from "../../admin/businesses/AdminBusinessesPage";
+import AdminBusinessDetailScreen from "../../admin/businesses/AdminBusinessDetailPage";
+import AdminDiagnosesScreen from "../../admin/diagnosis/AdminDiagnosesPage";
 import AdminNoticesScreen from "../../admin/notice/AdminNoticesPage";
 import AdminBenefitsScreen from "../../admin/benefit/AdminBenefitsPage";
 import AdminBoardScreen from "../../admin/community/AdminBoardPage";
@@ -121,6 +126,10 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     // 포인트 및 커뮤니티 / 상품 / 폐기
     case "points":
       return <PointManagementScreen ctx={screenContext} />;
+    case "notifications":
+      return <NotificationListScreen ctx={screenContext} />;
+    case "direct-chat":
+      return <DirectChatScreen ctx={screenContext} />;
     case "subscription-detail":
       return (
         <Screen title="구독 관리" subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다.">
@@ -161,6 +170,12 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <AdminMembersScreen ctx={screenContext} />;
     case "admin-member-detail":
       return <AdminMemberDetailScreen ctx={screenContext} />;
+    case "admin-businesses":
+      return <AdminBusinessesScreen ctx={screenContext} />;
+    case "admin-business-detail":
+      return <AdminBusinessDetailScreen ctx={screenContext} />;
+    case "admin-diagnoses":
+      return <AdminDiagnosesScreen ctx={screenContext} />;
       
     case "admin-notices":
     case "notices":
