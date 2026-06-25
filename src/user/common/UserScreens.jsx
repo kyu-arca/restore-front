@@ -28,7 +28,6 @@ import LossInputScreen from "../ledger/LossInputPage";
 import LedgerDetailScreen from "../ledger/LedgerDetailPage";
 import PointManagementScreen from "../point/PointManagementPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
-import DirectChatScreen from "../../community/chat/DirectChatPage";
 import ProductListScreen from "../product/ProductListPage";
 import ProductRegisterScreen from "../product/ProductRegisterPage";
 import ProductDetailScreen from "../product/ProductDetailPage";
@@ -118,8 +117,6 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <PointManagementScreen ctx={screenContext} />;
     case "my-posts":
       return <MyPostsScreen ctx={screenContext} />;
-    case "direct-chat":
-      return <DirectChatScreen ctx={screenContext} />;
     case "product-list":
       return <ProductListScreen ctx={screenContext} />;
     case "product-register":
