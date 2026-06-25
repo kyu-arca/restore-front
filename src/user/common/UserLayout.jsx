@@ -863,7 +863,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     setDiagnosisCustomPeriod, setDiagnosisPeriod, setDiagnosisPurpose, setDiagnosisReady, setDiagnosisRequested,
     setGeneratedPlanConfig, setIncludeMarketData, setLedgerEntries, setLedgerMode,
     setLedgerPeriod, setLedgerTab, setLedgerViewMode, setMarketFavorite, setMarketLastQuery, setMarketLoading,
-    setMarketPeriod, setMarketRadius, setMarketTab, setNewBusinessForm, setNoticePopupOpen, setNotices,
+    setMarketPeriod, setMarketTab, setNewBusinessForm, setNoticePopupOpen, setNotices,
     setNotificationOpen, setNotifications, setOpenAccordion, setOpenMenu, setPage, setPlanConfig,
     setProductCategories, setProductCategoryFilter, setProductKeyword, setProductModal, setProductPage,
     setProductStatusFilter, setProducts, setProfileMenuOpen, setSavedDiagnosisIds, setSavedPlan, setSelectedOwnerId,
