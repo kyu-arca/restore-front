@@ -38,7 +38,7 @@ export default function CommunityHeader({ nickname, currentBusinessName, navigat
                 <small>현재 사업장</small>
                 <b>{currentBusinessName}</b>
               </span>
-              <AppIcon name="expand_more" className="header-business-chevron" size={20} />
+              <span className="header-business-chevron material-symbols-outlined" aria-hidden="true">unfold_more</span>
             </button>
           </div>
           <div className="header-profile-wrap">

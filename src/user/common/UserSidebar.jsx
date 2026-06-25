@@ -37,11 +37,11 @@ export default function UserSidebar({
 
           <button className={clsx("nav-item", page.startsWith("business") && "active")} onClick={() => go("business-list")}><AppIcon name="storefront" className="nav-icon" /><span>사업장 관리</span></button>
 
-          <SidebarGroup icon="menu_book" label="장부 관리" open={openMenu.ledger} active={page.startsWith("ledger") || page.startsWith("sales-") || page.startsWith("expense-")} onToggle={() => setOpenMenu((prev) => ({ ...prev, ledger: !prev.ledger }))}>
+          <SidebarGroup icon="menu_book" label="장부 관리" open={openMenu.ledger} active={page.startsWith("ledger") || page.startsWith("sales-") || page.startsWith("expense-") || page === "loss-input"} onToggle={() => setOpenMenu((prev) => ({ ...prev, ledger: !prev.ledger }))}>
             <SidebarSubItem active={page === "ledger-main"} onClick={() => go("ledger-main")}>장부 메인</SidebarSubItem>
             <SidebarSubItem active={["ledger-sales", "ledger-entry", "sales-input"].includes(page)} onClick={() => goLedger("ledger-sales", "매출")}>매출 입력·내역</SidebarSubItem>
             <SidebarSubItem active={["ledger-expense", "expense-input"].includes(page)} onClick={() => goLedger("ledger-expense", "지출")}>지출 입력·내역</SidebarSubItem>
-            <SidebarSubItem active={page === "ledger-loss"} onClick={() => goLedger("ledger-loss", "손실")}>손실 입력·내역</SidebarSubItem>
+            <SidebarSubItem active={["ledger-loss", "loss-input"].includes(page)} onClick={() => goLedger("ledger-loss", "손실")}>손실 입력·내역</SidebarSubItem>
           </SidebarGroup>
 
           <SidebarGroup icon="inventory_2" label="상품 관리" open={openMenu.inventory} active={page.startsWith("product")} onToggle={() => setOpenMenu((prev) => ({ ...prev, inventory: !prev.inventory }))}>
@@ -60,4 +60,3 @@ export default function UserSidebar({
       </aside>
   );
 }
-

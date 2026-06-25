@@ -416,8 +416,6 @@ export const diagnosisSeed = [
 export const menuItems = [
   ["dashboard", "대시보드", "grid_view"],
   ["members", "회원 관리", "groups"],
-  ["businesses", "사업장 관리", "storefront"],
-  ["diagnoses", "AI 진단 관리", "psychology"],
   ["prompts", "프롬프트 관리", "edit_document"],
   ["points", "포인트 관리", "toll"],
   ["notices", "공지사항 & FAQ 관리", "campaign"],

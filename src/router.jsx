@@ -30,18 +30,6 @@ function RoleProtectedRoute({ role, children }) {
   return children;
 }
 
-function AuthenticatedRoute({ children }) {
-  const auth = useAuth();
-
-  if (auth.status === "checking") return null;
-
-  if (!auth.isAuthenticated) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return children;
-}
-
 function SimpleDocumentPage({ title, children }) {
   return (
     <div
@@ -100,9 +88,9 @@ export default function Router() {
         <Route
           path={ROUTE_PATHS.community}
           element={
-            <AuthenticatedRoute>
+            <RoleProtectedRoute role="user">
               <CommunityPage />
-            </AuthenticatedRoute>
+            </RoleProtectedRoute>
           }
         />
 

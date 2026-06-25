@@ -9784,3 +9784,36 @@ textarea {
     font-size: 22px;
   }
 }
+
+@media (max-width: 980px) {
+  .restore-app {
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+  }
+
+  .restore-app .app-header {
+    height: auto !important;
+    max-height: none !important;
+    flex-wrap: wrap !important;
+  }
+
+  .restore-app .header-left-zone,
+  .restore-app .header-right-zone {
+    width: 100% !important;
+    height: auto !important;
+  }
+
+  .restore-app .header-right-zone {
+    overflow-x: auto !important;
+  }
+
+  .restore-app .header-primary-actions {
+    margin-left: 0 !important;
+    overflow-x: auto !important;
+  }
+
+  .restore-app .screen {
+    padding: 22px 16px 30px !important;
+  }
+}

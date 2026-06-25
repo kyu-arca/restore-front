@@ -39,9 +39,6 @@ import AdminLoginScreen from "../../admin/auth/AdminLoginPage";
 import AdminDashboardScreen from "../../admin/dashboard/AdminDashboardPage";
 import AdminMembersScreen from "../../admin/members/AdminMembersPage";
 import AdminMemberDetailScreen from "../../admin/members/AdminMemberDetailPage";
-import AdminBusinessesScreen from "../../admin/businesses/AdminBusinessesPage";
-import AdminBusinessDetailScreen from "../../admin/businesses/AdminBusinessDetailPage";
-import AdminDiagnosesScreen from "../../admin/diagnosis/AdminDiagnosesPage";
 import AdminNoticesScreen from "../../admin/notice/AdminNoticesPage";
 import AdminBenefitsScreen from "../../admin/benefit/AdminBenefitsPage";
 import AdminBoardScreen from "../../admin/community/AdminBoardPage";
@@ -164,12 +161,6 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <AdminMembersScreen ctx={screenContext} />;
     case "admin-member-detail":
       return <AdminMemberDetailScreen ctx={screenContext} />;
-    case "admin-businesses":
-      return <AdminBusinessesScreen ctx={screenContext} />;
-    case "admin-business-detail":
-      return <AdminBusinessDetailScreen ctx={screenContext} />;
-    case "admin-diagnoses":
-      return <AdminDiagnosesScreen ctx={screenContext} />;
       
     case "admin-notices":
     case "notices":

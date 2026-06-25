@@ -104,13 +104,6 @@ export default function CommunityPage() {
     .sort((a, b) => ((b.likes ?? 0) + (b.views ?? 0)) - ((a.likes ?? 0) + (a.views ?? 0)))
     .slice(0, 10);
   const displayPosts = activeTab === "all" ? allPosts : activeTab === "popular" ? popularPosts : filteredFreePosts;
-  const boardTitle = activeTab === "all" ? "전체글보기" : activeTab === "popular" ? "인기글" : tabItems.find(([key]) => key === activeTab)?.[1];
-  const boardPostCount =
-    activeTab === "trade"
-      ? filteredTradePosts.length
-      : activeTab === "collab"
-        ? filteredCollabPosts.length
-        : displayPosts.length;
 
   const openInquiryChat = (kind, target) => requireUser(() => {
     if ((target.owner || target.author) === nickname) {
@@ -192,6 +185,32 @@ export default function CommunityPage() {
   const myTradePosts = ownedPostsWithFallback(tradePosts, nickname);
   const myCollabPosts = ownedPostsWithFallback(collabPosts, nickname);
   const freeDetailPost = freePosts.find((post) => post.id === freeDetailId);
+  const activityTitle = {
+    free: "작성글",
+    trade: "작성글",
+    collab: "작성글",
+    comments: "작성댓글",
+    commented: "댓글단 글",
+    liked: "좋아요한 글",
+  }[myPostTab];
+  const activityPostCount =
+    myPostTab === "free"
+      ? myFreePosts.length
+      : myPostTab === "trade"
+        ? myTradePosts.length
+        : myPostTab === "collab"
+          ? myCollabPosts.length
+          : 0;
+  const boardTitle = activeTab === "all" ? "전체글보기" : activeTab === "popular" ? "인기글" : activeTab === "applications" ? activityTitle : tabItems.find(([key]) => key === activeTab)?.[1];
+  const boardPostCount =
+    activeTab === "trade"
+      ? filteredTradePosts.length
+      : activeTab === "collab"
+        ? filteredCollabPosts.length
+        : activeTab === "applications"
+          ? activityPostCount
+          : displayPosts.length;
+  const selectedSidebarMenu = activeTab === "applications" ? reverseActivityMap[myPostTab] ?? "my-posts" : activeTab;
 
   const headerProps = { nickname, currentBusinessName, navigate, activeTab, onTabChange: changeTab };
 
@@ -202,7 +221,7 @@ export default function CommunityPage() {
         <div className="community-center-wrap">
           <div className="community-layout">
             <CommunitySidebar
-              selectedMenu={activeTab}
+              selectedMenu={selectedSidebarMenu}
               setSelectedMenu={changeTab}
               nickname={nickname}
               currentIndustry={currentIndustry}
@@ -273,7 +292,7 @@ export default function CommunityPage() {
 
         {/* 좌측 사이드바 */}
         <CommunitySidebar
-          selectedMenu={activeTab}
+          selectedMenu={selectedSidebarMenu}
           setSelectedMenu={changeTab}
           nickname={nickname}
           currentIndustry={currentIndustry}

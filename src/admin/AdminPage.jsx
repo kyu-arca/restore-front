@@ -18,7 +18,6 @@ import {
   DataTable,
   InquiryEditor,
   Kpi,
-  Modal,
   NoticeEditor,
   PageTitle,
   Panel,
@@ -47,7 +46,6 @@ export default function AdminPage() {
   const [query, setQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberBusinessId, setSelectedMemberBusinessId] = useState(null);
-  const [selectedBusiness, setSelectedBusiness] = useState(null);
   const [notices, setNotices] = useState(() => readStoredList("restore-notices", defaultNotices));
   const [faqs, setFaqs] = useState(() => {
     const saved = localStorage.getItem("restore-faqs");
@@ -71,10 +69,6 @@ export default function AdminPage() {
 
   const filteredMembers = useMemo(() => memberSeed.filter((item) =>
     !query || item.name.includes(query) || item.nickname.includes(query) || item.email.includes(query)
-  ), [query]);
-
-  const filteredBusinesses = useMemo(() => businessSeed.filter((item) =>
-    !query || item.name.includes(query) || item.owner.includes(query)
   ), [query]);
 
   const logout = () => {
@@ -234,10 +228,6 @@ export default function AdminPage() {
             </Panel>
           </>}
 
-          {page === "businesses" && <><PageTitle title="사업장 관리" subtitle="등록된 사업장과 홍보용 SNS 정보를 확인합니다." /><Toolbar value={query} onChange={setQuery} placeholder="사업장명 또는 대표자 검색" /><Panel title={`사업장 목록 ${filteredBusinesses.length}건`}><div className="admin-list">{filteredBusinesses.map((item) => <div className="admin-list-row" key={item.id}><div><b>{item.name}</b><small>{item.id}</small></div><span>{item.owner}</span><span>{item.category}</span><span>{item.status}</span><button onClick={() => setSelectedBusiness(item)}>상세 조회</button></div>)}</div></Panel></>}
-
-          {page === "diagnoses" && <><PageTitle title="AI 진단 관리" subtitle="진단 이력과 AI 응답 점수를 조회합니다." /><Toolbar value={query} onChange={setQuery} placeholder="사업장 번호 또는 회원명 검색" /><Panel title="AI 진단 이력"><DataTable headers={["진단 ID", "생성일", "사업장", "회원", "목적", "AI 점수", "프롬프트"]} rows={diagnosisSeed.filter((item) => !query || item.business.includes(query) || item.owner.includes(query)).map((item) => [item.id, item.createdAt, item.business, item.owner, item.purpose, `${item.score}점`, item.version])} /></Panel></>}
-
           {page === "prompts" && <AdminPromptManagement
             promptTemplates={promptTemplates}
             selectedPrompt={selectedPrompt}
@@ -299,8 +289,7 @@ export default function AdminPage() {
           </>}
         </div>
       </main>
-      {selectedBusiness && <Modal title="사업장 상세" onClose={() => setSelectedBusiness(null)} rows={[["사업장 ID", selectedBusiness.id], ["사업장명", selectedBusiness.name], ["대표자", selectedBusiness.owner], ["업종", selectedBusiness.category], ["상태", selectedBusiness.status], ["홍보 SNS", selectedBusiness.snsUrl]]} />}
-      {contentModal?.type === "notice" && <NoticeEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveNotice} />} 
+      {contentModal?.type === "notice" && <NoticeEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveNotice} />}
       {contentModal?.type === "benefit" && <BenefitEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveBenefit} />}
       {contentModal?.type === "prompt" && <PromptEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={savePromptTemplate} />}
       {selectedInquiry && <InquiryEditor item={selectedInquiry} onClose={() => setSelectedInquiry(null)} onSave={answerInquiry} />}

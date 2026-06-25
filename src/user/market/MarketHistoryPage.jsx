@@ -12,6 +12,16 @@ function formatStatus(status) {
   return status || "-";
 }
 
+function getSummaryValue(row, key) {
+  return row.summary_json.find((item) => item.summaryKey === key)?.displayValue || "-";
+}
+
+function cleanCaption(caption = "") {
+  return caption
+    .replace("sales.amount 기준", "내 장부 기준")
+    .replace("외부 상권 API 기준", "상권 데이터 기준");
+}
+
 export default function MarketHistoryScreen({ ctx }) {
   const {
     page,
@@ -35,12 +45,12 @@ export default function MarketHistoryScreen({ ctx }) {
   };
 
   return (
-    <Screen title="상권분석 이력 조회" subtitle="market_analysis에 저장된 상권분석 결과 스냅샷을 조회합니다.">
+    <Screen title="상권분석 이력 조회" subtitle="이전에 실행한 상권 분석 기준 기간과 주요 비교 결과를 확인합니다.">
       <section className="card market-history-summary-card">
         <div>
           <span className="tag green">이력 조회</span>
           <h3>{activeBusiness?.name || "현재 사업장"} 상권 분석 이력</h3>
-          <p className="muted">분석 당시 지역·업종·분기 기준과 Java 계산 결과 JSON을 함께 보관합니다.</p>
+          <p className="muted">외부 상권 데이터는 최신 완료 분기 기준으로 저장되며, 분석 당시 기준 기간을 함께 보관합니다.</p>
         </div>
         <div className="market-history-summary-stats">
           <article>
@@ -62,7 +72,7 @@ export default function MarketHistoryScreen({ ctx }) {
         <div className="section-heading-row">
           <div>
             <h3>상권 분석 이력</h3>
-            <p className="muted">상세보기를 눌러 summary_json, compare_json, internal_json 기준 결과를 확인합니다.</p>
+            <p className="muted">상세보기를 눌러 분석 당시 기준, 비교 결과, 주요 확인 포인트를 함께 확인합니다.</p>
           </div>
           <span className="tag">최근 분석순</span>
         </div>
@@ -74,8 +84,8 @@ export default function MarketHistoryScreen({ ctx }) {
             <span>분석 기준 기간</span>
             <span>내 가게 매출</span>
             <span>상권 평균</span>
-            <span>분석 단위</span>
-            <span>업종</span>
+            <span>매출 차이</span>
+            <span>객단가 차이</span>
             <span>상태</span>
             <span>상세</span>
           </div>
@@ -83,14 +93,14 @@ export default function MarketHistoryScreen({ ctx }) {
             <div className="market-history-row" key={row.market_analysis_id}>
               <span>
                 <b>{row.created_at?.replace("T", " ").slice(0, 16)}</b>
-                <small>market_analysis_id: {row.market_analysis_id}</small>
+                <small>분석 ID {row.market_analysis_id}</small>
               </span>
               <span>{row.period_label}</span>
               <span>{getPeriodLabel(row)}</span>
-              <span>{row.summary_json.find((item) => item.summaryKey === "my_sales")?.displayValue}</span>
-              <span>{row.summary_json.find((item) => item.summaryKey === "area_sales")?.displayValue}</span>
-              <span>{row.api_area_level}</span>
-              <span>{row.category}</span>
+              <span>{getSummaryValue(row, "my_sales")}</span>
+              <span>{getSummaryValue(row, "area_sales")}</span>
+              <span>{getSummaryValue(row, "sales_gap")}</span>
+              <span>{getSummaryValue(row, "ticket_gap")}</span>
               <span><em>{formatStatus(row.status)}</em></span>
               <span>
                 <button className="btn ghost tiny" type="button" onClick={() => toggleDetail(row.market_analysis_id)}>
@@ -108,7 +118,7 @@ export default function MarketHistoryScreen({ ctx }) {
             <div>
               <span className="tag green">상세 분석</span>
               <h3>{selectedHistory.period_label} 상권 분석 상세</h3>
-              <p className="muted">공공 API 제공 지역 단위 기준으로 저장된 결과입니다.</p>
+              <p className="muted">분석 당시 저장된 기준 기간과 주요 비교 지표입니다.</p>
             </div>
             <button className="btn ghost" type="button" onClick={() => setSelectedHistoryId(null)}>상세 닫기</button>
           </div>
@@ -125,14 +135,14 @@ export default function MarketHistoryScreen({ ctx }) {
               <span>{selectedHistory.start_date} ~ {selectedHistory.end_date}</span>
             </article>
             <article>
-              <small>분석 단위</small>
-              <b>{selectedHistory.api_area_level}</b>
-              <span>행정코드 {selectedHistory.admin_code}</span>
+              <small>분석 지역</small>
+              <b>{selectedHistory.sido} {selectedHistory.sigungu} {selectedHistory.dong}</b>
+              <span>동일 업종 상권 기준</span>
             </article>
             <article>
               <small>업종 기준</small>
               <b>{selectedHistory.category}</b>
-              <span>업종코드 {selectedHistory.category_code}</span>
+              <span>동일 업종 비교</span>
             </article>
           </div>
 
@@ -141,33 +151,49 @@ export default function MarketHistoryScreen({ ctx }) {
               <article key={card.summaryKey}>
                 <small>{card.label}</small>
                 <b>{card.displayValue}</b>
-                <span>{card.caption}</span>
+                <span>{cleanCaption(card.caption)}</span>
               </article>
             ))}
           </div>
 
           <div className="market-history-detail-columns">
             <div>
-              <h4>비교표</h4>
+              <h4>주요 해석</h4>
+              <p>상권 평균과 내 가게 지표의 차이가 큰 항목을 우선 확인합니다.</p>
+            </div>
+            <div>
+              <h4>비교 포인트</h4>
               <ul>
                 {selectedHistory.compare_json.map((item) => <li key={item.metricKey}>{item.label}: {item.displayMyValue} / 상권 {item.displayAreaValue} / 차이 {item.displayDiff}</li>)}
               </ul>
             </div>
             <div>
-              <h4>내부 지표</h4>
+              <h4>확인 필요 항목</h4>
               <ul>
-                {selectedHistory.internal_json.map((item) => <li key={item.metricKey}>{item.label}: {item.displayValue} ({item.source})</li>)}
-              </ul>
-            </div>
-            <div>
-              <h4>사용 API 캐시</h4>
-              <ul>
-                {selectedHistory.api_ref_json.map((item) => <li key={item.cacheId}>{item.apiType}: cache_id {item.cacheId}</li>)}
+                {selectedHistory.internal_json.map((item) => <li key={item.metricKey}>{item.label}: {item.displayValue} ({item.note})</li>)}
               </ul>
             </div>
           </div>
         </section>
       )}
+
+      <section className="card market-history-guide-card">
+        <h3>이력 저장 기준</h3>
+        <div className="structure-list">
+          <div>
+            <b>분석 기준 기간</b>
+            <span>선택한 최근 N개 분기와 분석 당시 최신 제공 분기를 함께 저장합니다.</span>
+          </div>
+          <div>
+            <b>비교 기준</b>
+            <span>내 가게 장부 데이터와 외부 상권 데이터를 동일한 분기 범위 기준으로 비교합니다.</span>
+          </div>
+          <div>
+            <b>활용 방식</b>
+            <span>추후 같은 사업장에서 재분석할 때 이전 결과와 비교하거나 AI 진단 근거로 활용할 수 있습니다.</span>
+          </div>
+        </div>
+      </section>
     </Screen>
   );
 }
