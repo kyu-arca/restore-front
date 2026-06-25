@@ -63,6 +63,12 @@ const iconMap = {
   search: Search,
   check: Check,
   file: FileText,
+  campaign: Bell,
+  contact_support: HelpCircle,
+  edit_document: FileText,
+  groups: UserCog,
+  report: AlertTriangle,
+  volunteer_activism: Star,
 };
 
 export default function AppIcon({ name, size = 20, className, strokeWidth = 2, ...props }) {

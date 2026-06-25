@@ -1,15 +1,6 @@
-import { useState } from "react";
 import { AppIcon } from "../../atoms";
-import { tabItems } from "../communityMockData";
 
-export default function CommunityHeader({ nickname, currentBusinessName, navigate, activeTab, onTabChange }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-
-  const openCommunityTab = (tab) => {
-    onTabChange?.(tab);
-    setMenuOpen(false);
-  };
-
+export default function CommunityHeader({ nickname, currentBusinessName, navigate }) {
   return (
     <header className="community-header community-owner-header-v86 community-owner-header-v88">
       <div className="community-owner-header-inner-v86">
@@ -47,7 +38,7 @@ export default function CommunityHeader({ nickname, currentBusinessName, navigat
                 <small>현재 사업장</small>
                 <b>{currentBusinessName}</b>
               </span>
-              <span className="header-business-chevron material-symbols-outlined" aria-hidden="true">unfold_more</span>
+              <AppIcon name="expand_more" className="header-business-chevron" size={20} />
             </button>
           </div>
           <div className="header-profile-wrap">

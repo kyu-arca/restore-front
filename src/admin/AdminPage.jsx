@@ -173,7 +173,7 @@ export default function AdminPage() {
     <div className="admin-app">
       <aside className="admin-sidebar">
         <button className="admin-brand" onClick={() => setPage("dashboard")}><span className="admin-brand-main">RE:STORE</span><span className="admin-brand-sub">ADMIN</span></button>
-        <nav className="admin-nav">{menuItems.map(([key, label, icon]) => <button key={key} className={page === key ? "active" : ""} onClick={() => { setPage(key); setQuery(""); }}><span className="material-symbols-rounded">{icon}</span>{label}</button>)}</nav>
+        <nav className="admin-nav">{menuItems.map(([key, label, icon]) => <button key={key} className={page === key ? "active" : ""} onClick={() => { setPage(key); setQuery(""); }}><AppIcon name={icon} className="admin-nav-icon" size={20} />{label}</button>)}</nav>
         <div className="admin-sidebar-bottom"><div><b>관리자</b><small>admin</small></div><button onClick={logout}>로그아웃</button></div>
       </aside>
 
