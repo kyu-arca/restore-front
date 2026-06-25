@@ -12,7 +12,7 @@ export const publicApiCatalog = [
     id: "sbiz-store",
     group: "점포·경쟁",
     name: "소상공인시장진흥공단 상가(상권)정보",
-    role: "반경 내 상호, 업종, 주소, 좌표와 경쟁 점포 목록",
+    role: "지역 코드 기준 상호, 업종, 주소와 점포 목록",
     refresh: "실시간",
     coverage: "전국",
     status: "ready",
@@ -241,47 +241,19 @@ export const businessPerformancePreview = {
 };
 
 export const marketBenchmarkPreview = {
-  "500m": {
-    sameCategoryStores: 18,
-    franchiseStores: 4,
-    openingStores: 3,
-    closingStores: 1,
-    nearestCompetitorDistance: 120,
-    periods: {
-      "최근 1분기": { benchmarkLabel: "2025년 4분기", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
-      "최근 2분기": { benchmarkLabel: "2025년 3분기 ~ 2025년 4분기", monthlySalesPerStore: 29400000, averageTicket: 7980, weekdaySalesShare: 71, weekendSalesShare: 29, lunchSalesShare: 23, eveningSalesShare: 21 },
-      "최근 3분기": { benchmarkLabel: "2025년 2분기 ~ 2025년 4분기", monthlySalesPerStore: 28680000, averageTicket: 7910, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 23, eveningSalesShare: 20 },
-      "최근 4분기": { benchmarkLabel: "2025년 1분기 ~ 2025년 4분기", monthlySalesPerStore: 28150000, averageTicket: 7860, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 22, eveningSalesShare: 20 },
-    },
-  },
-  "1km": {
+  "행정동": {
     sameCategoryStores: 42,
     franchiseStores: 7,
     openingStores: 5,
     closingStores: 3,
-    nearestCompetitorDistance: 120,
     periods: {
-      "최근 1분기": { benchmarkLabel: "2025년 4분기", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
-      "최근 2분기": { benchmarkLabel: "2025년 3분기 ~ 2025년 4분기", monthlySalesPerStore: 29400000, averageTicket: 7980, weekdaySalesShare: 71, weekendSalesShare: 29, lunchSalesShare: 23, eveningSalesShare: 21 },
-      "최근 3분기": { benchmarkLabel: "2025년 2분기 ~ 2025년 4분기", monthlySalesPerStore: 28680000, averageTicket: 7910, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 23, eveningSalesShare: 20 },
-      "최근 4분기": { benchmarkLabel: "2025년 1분기 ~ 2025년 4분기", monthlySalesPerStore: 28150000, averageTicket: 7860, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 22, eveningSalesShare: 20 },
-    },
-  },
-  "2km": {
-    sameCategoryStores: 96,
-    franchiseStores: 21,
-    openingStores: 11,
-    closingStores: 8,
-    nearestCompetitorDistance: 120,
-    periods: {
-      "최근 1분기": { benchmarkLabel: "2025년 4분기", monthlySalesPerStore: 30490000, averageTicket: 8120, weekdaySalesShare: 70, weekendSalesShare: 30, lunchSalesShare: 24, eveningSalesShare: 22 },
-      "최근 2분기": { benchmarkLabel: "2025년 3분기 ~ 2025년 4분기", monthlySalesPerStore: 29400000, averageTicket: 7980, weekdaySalesShare: 71, weekendSalesShare: 29, lunchSalesShare: 23, eveningSalesShare: 21 },
-      "최근 3분기": { benchmarkLabel: "2025년 2분기 ~ 2025년 4분기", monthlySalesPerStore: 28680000, averageTicket: 7910, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 23, eveningSalesShare: 20 },
-      "최근 4분기": { benchmarkLabel: "2025년 1분기 ~ 2025년 4분기", monthlySalesPerStore: 28150000, averageTicket: 7860, weekdaySalesShare: 72, weekendSalesShare: 28, lunchSalesShare: 22, eveningSalesShare: 20 },
+      "최근 1분기": { benchmarkLabel: "2025년 4분기", monthlySalesPerStore: 16400000, averageTicket: 7000, weekdaySalesShare: 60, weekendSalesShare: 40, lunchSalesShare: 37, eveningSalesShare: 23 },
+      "최근 2분기": { benchmarkLabel: "2025년 3분기 ~ 2025년 4분기", monthlySalesPerStore: 16500000, averageTicket: 7100, weekdaySalesShare: 60, weekendSalesShare: 40, lunchSalesShare: 37, eveningSalesShare: 23 },
+      "최근 3분기": { benchmarkLabel: "2025년 2분기 ~ 2025년 4분기", monthlySalesPerStore: 16000000, averageTicket: 7050, weekdaySalesShare: 61, weekendSalesShare: 39, lunchSalesShare: 36, eveningSalesShare: 24 },
+      "최근 4분기": { benchmarkLabel: "2025년 1분기 ~ 2025년 4분기", monthlySalesPerStore: 15800000, averageTicket: 7020, weekdaySalesShare: 61, weekendSalesShare: 39, lunchSalesShare: 36, eveningSalesShare: 24 },
     },
   },
 };
-
 export const frontendApiContract = {
   businessVerification: {
     method: "POST",
@@ -292,7 +264,7 @@ export const frontendApiContract = {
   marketAnalysis: {
     method: "GET",
     path: "/api/market-analysis",
-    request: ["businessId", "radius", "quarterCount", "latestQuarter"],
-    response: ["location", "businessMetrics", "benchmarks", "comparisons", "sales", "population", "stores", "property", "sources", "partialFailure"],
+    request: ["businessId", "periodType", "apiAreaLevel", "legalCode", "adminCode", "categoryCode"],
+    response: ["marketAnalysisId", "summaryJson", "compareJson", "internalJson", "dayJson", "timeJson", "apiRefJson", "status", "errorMessage"],
   },
 };

@@ -8,6 +8,10 @@ import PlanDetailScreen from "../actionPlan/ActionPlanDetailPage";
 import PlanResultScreen from "../actionPlan/ActionPlanResultPage";
 import PlanHistoryScreen from "../actionPlan/ActionPlanHistoryPage";
 import PlanHistoryDetailScreen from "../actionPlan/ActionPlanHistoryDetailPage";
+import PerformancePage from "../performance/PerformancePage";
+import PerformanceHistoryPage from "../performance/PerformanceHistoryPage";
+import PerformanceDetailPage from "../performance/PerformanceDetailPage";
+import PerformanceResultPage from "../performance/PerformanceResultPage";
 import MarketScreen from "../market/MarketPage";
 import MarketHistoryScreen from "../market/MarketHistoryPage";
 import DashboardScreen from "../dashboard/DashboardPage";
@@ -57,6 +61,10 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       <PlanResultScreen ctx={screenContext} />
       <PlanHistoryScreen ctx={screenContext} />
       <PlanHistoryDetailScreen ctx={screenContext} />
+      <PerformancePage ctx={screenContext} />
+      <PerformanceHistoryPage ctx={screenContext} />
+      <PerformanceDetailPage ctx={screenContext} />
+      <PerformanceResultPage ctx={screenContext} />
       <MarketScreen ctx={screenContext} />
       <MarketHistoryScreen ctx={screenContext} />
       <DashboardScreen ctx={screenContext} />

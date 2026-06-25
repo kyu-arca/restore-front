@@ -1,5 +1,4 @@
 import DateField from "../../atoms/DateField";
-import { DEFAULT_BUSINESS_DAYS, getClosedDaysFromOperatingDays, toggleBusinessDay } from "./businessDays";
 export default function BusinessRegisterScreen({ ctx }) {
   const {
     page,
@@ -90,8 +89,8 @@ export default function BusinessRegisterScreen({ ctx }) {
             <div className="account-field-block business-day-select-block">
               <label className="account-field-label">영업 요일</label>
               <div className="business-day-button-row">
-                {DEFAULT_BUSINESS_DAYS.map((day) => {
-                  const selectedDays = newBusinessForm.operatingDays || DEFAULT_BUSINESS_DAYS;
+                {["월", "화", "수", "목", "금", "토", "일"].map((day) => {
+                  const selectedDays = newBusinessForm.operatingDays || ["월", "화", "수", "목", "금", "토", "일"];
                   const selected = selectedDays.includes(day);
                   return (
                     <button
@@ -99,7 +98,9 @@ export default function BusinessRegisterScreen({ ctx }) {
                       key={day}
                       className={selected ? "active" : ""}
                       onClick={() => setNewBusinessForm((prev) => {
-                        return { ...prev, operatingDays: toggleBusinessDay(prev.operatingDays, day) };
+                        const current = prev.operatingDays || ["월", "화", "수", "목", "금", "토", "일"];
+                        const next = current.includes(day) ? current.filter((item) => item !== day) : [...current, day];
+                        return { ...prev, operatingDays: next.length ? next : current };
                       })}
                     >
                       {day}
@@ -129,8 +130,8 @@ export default function BusinessRegisterScreen({ ctx }) {
       <FooterActions><button className="ghost" onClick={() => go("business-list")}>취소</button><button className="primary" disabled={businessVerification.status !== "verified"} onClick={() => {
         if (!newBusinessForm.name.trim() || !newBusinessForm.registrationNumber.trim()) return showMessage("사업장명과 사업자등록번호를 입력하세요.");
         if (businessVerification.status !== "verified") return showMessage("국세청 사업자 확인을 먼저 완료하세요.");
-        const newBusiness = { id: `BIZ-${String(businesses.length + 1).padStart(3, "0")}`, ...newBusinessForm, closedDays: getClosedDaysFromOperatingDays(newBusinessForm.operatingDays || DEFAULT_BUSINESS_DAYS), status: "운영 중", representative: false };
-        setBusinesses((prev) => [...prev, newBusiness]); setSelectedBusinessId(newBusiness.id); setNewBusinessForm({ name: "새 사업장", registrationNumber: "", representativeName: "", openingDate: "", category: "카페", address: "", usesPos: false, operationType: "오프라인 매장", operatingDays: DEFAULT_BUSINESS_DAYS, openTime: "09:00", closeTime: "22:00", snsUrl: "" }); setBusinessVerification({ status: "idle", result: null }); showMessage("사업장이 등록되었습니다."); go("business-list");
+        const newBusiness = { id: `BIZ-${String(businesses.length + 1).padStart(3, "0")}`, ...newBusinessForm, status: "운영 중", representative: false };
+        setBusinesses((prev) => [...prev, newBusiness]); setSelectedBusinessId(newBusiness.id); setNewBusinessForm({ name: "새 사업장", registrationNumber: "", representativeName: "", openingDate: "", category: "카페", address: "", usesPos: false, operationType: "오프라인 매장", operatingDays: ["월", "화", "수", "목", "금", "토", "일"], openTime: "09:00", closeTime: "22:00", snsUrl: "" }); setBusinessVerification({ status: "idle", result: null }); showMessage("사업장이 등록되었습니다."); go("business-list");
       }}>사업장 등록</button></FooterActions>
     </Screen>
   );
