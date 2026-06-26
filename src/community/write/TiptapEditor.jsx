@@ -2,7 +2,11 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 
-export default function TiptapEditor({ value, onChange }) {
+export default function TiptapEditor({
+  value,
+  onChange,
+  showAttachment = true,
+}) {
   const editor = useEditor({
     extensions: [
       StarterKit,
@@ -34,19 +38,21 @@ export default function TiptapEditor({ value, onChange }) {
   return (
     <div className="tiptap-wrapper">
 
-      <div className="tiptap-toolbar">
+      {showAttachment && (
+        <div className="tiptap-toolbar">
 
-        <label className="image-btn">
-          파일첨부
-          <input
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={addImage}
-          />
-        </label>
+          <label className="image-btn">
+            파일첨부
+            <input
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={addImage}
+            />
+          </label>
 
-      </div>
+        </div>
+      )}
 
       <EditorContent
         editor={editor}

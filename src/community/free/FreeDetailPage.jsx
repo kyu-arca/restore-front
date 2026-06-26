@@ -115,16 +115,19 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                   <span>·</span>
                   <span>{post.district} {post.dong}</span>
                 </div>
-                {/* 마지막 줄: 날짜·조회 + 우측 댓글 수 */}
-                <div className="free-detail-author-meta free-detail-author-last-row">
-                  <span>{post.createdAt}</span>
-                  <span>·</span>
-                  <span>조회 {post.views}</span>
-                  <div className="free-detail-comment-count">
-                    <span className="material-symbols-outlined">chat_bubble_outline</span>
-                    댓글 {comments.length}
-                  </div>
-                </div>
+              </div>
+            </div>
+
+            {/* 날짜·조회(좌) / 댓글(우) — 작성자 행 바깥 */}
+            <div className="free-detail-author-last-row">
+              <div className="free-detail-author-last-left">
+                <span>{post.createdAt}</span>
+                <span>·</span>
+                <span>조회 {post.views}</span>
+              </div>
+              <div className="free-detail-comment-count">
+                <span className="material-symbols-outlined">chat_bubble_outline</span>
+                댓글 {comments.length}
               </div>
             </div>
 
@@ -208,17 +211,31 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                     <div className="reply-list">
                       {comment.replies.map((reply) => (
                         <div className="reply-row" key={reply.id}>
-                          <div className="reply-row-body">
-                            <div className="comment-author-row">
-                              <b>{reply.author}</b>
-                              <small>{reply.business}</small>
+                          <span className="reply-indent-icon">ㄴ</span>
+
+                          {/* 댓글과 동일한 comment-item 구조 */}
+                          <div className="comment-row" style={{ flex: 1 }}>
+                            <div className="comment-author-avatar">
+                              {reply.author?.[0] ?? "U"}
                             </div>
-                            <p>{reply.text}</p>
-                            <div className="comment-footer">
-                              <span className="comment-time">{reply.time}</span>
+                            <div className="comment-row-body">
+                              <div className="comment-author-row">
+                                <b>{reply.author}</b>
+                                <small>{reply.business}</small>
+                              </div>
+                              <p>{reply.text}</p>
+                              <div className="comment-footer">
+                                <span className="comment-time">{reply.time}</span>
+                              </div>
+                            </div>
+                            <div className="comment-right-actions">
+                              <ReportButton label="신고" />
+                              <button type="button" className="comment-like-btn">
+                                <span className="material-symbols-outlined">favorite_border</span>
+                                <span>0</span>
+                              </button>
                             </div>
                           </div>
-                          <ReportButton label="댓글 신고" />
                         </div>
                       ))}
                     </div>
@@ -226,17 +243,17 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
 
                   {/* 대댓글 입력창 */}
                   {replyingTo === comment.id && (
-                    <form className="reply-compose" onSubmit={(e) => submitReply(e, comment.id)}>
-                      <input
-                        value={replyText}
-                        onChange={(e) => setReplyText(e.target.value)}
-                        placeholder={`${comment.author}님에게 답글 작성`}
-                        autoFocus
-                      />
-                      <button type="button" className="reply-cancel-btn" onClick={() => setReplyingTo(null)}>취소</button>
-                      <button className="primary" type="submit">등록</button>
-                    </form>
-                  )}
+                  <div className="reply-compose">
+                    <input
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      placeholder={`${comment.author}님에게 답글 작성`}
+                      autoFocus
+                    />
+                    <button type="button" className="reply-cancel-btn" onClick={() => setReplyingTo(null)}>취소</button>
+                    <button className="primary" type="submit" onClick={(e) => submitReply(e, comment.id)}>등록</button>
+                  </div>
+                )}
                 </div>
               ))}
 

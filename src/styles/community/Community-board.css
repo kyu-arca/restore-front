@@ -6,7 +6,11 @@
    ├─ 글쓰기 버튼
    ========================================================= */
 
-/* 게시판 헤더 */
+/* =========================================================
+   [1] COMMON BOARD STYLE (공통 게시판)
+   ========================================================= */
+
+/* 게시판 헤더 공통 */
 .board-header {
   display: flex;
   align-items: center;
@@ -19,6 +23,7 @@
   font-size: 20px;
   font-weight: 700;
   color: #111;
+  margin: 0;
 }
 
 .board-post-count {
@@ -70,10 +75,6 @@
   text-align: center;
 }
 
-.board-table th.col-title {
-  text-align: left;
-}
-
 .board-table td {
   white-space: nowrap;
   padding: 11px 8px;
@@ -82,6 +83,7 @@
   vertical-align: middle;
 }
 
+/* 게시글 행(Row) 및 호버 효과 */
 .board-row {
   border-bottom: 1px solid #f0f0f0;
   cursor: pointer;
@@ -100,47 +102,34 @@
   text-decoration: underline;
 }
 
-/* 협업 게시판 */
-.board-row-detail td {
-  padding: 0;
-  background: #f7f9f6;
-  border-bottom: 1px solid #e8ede6;
-}
-
-.board-row-detail-inner {
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.board-comment-count {
+.board-comment-count,
+.board-table td a + span,  /* 제목 옆에 붙은 스팬 태그 대응 */
+[class*="comment-count"] { /* 클래스명에 comment-count가 포함된 모든 경우 대응 */
   margin-left: 4px;
-  color: #e05;   /* 기존 포인트 컬러로 교체 */
+  color: #e05 !important;   /* 기존 자유게시판 포인트 컬러 적용 */
   font-size: 12px;
   font-weight: 600;
+  display: inline-block;
 }
 
-/* 컬럼 */
+/* 데이터가 없을 때 */
+.empty-post {
+  text-align: center;
+  padding: 80px 0;
+  color: #9CA3AF;
+  font-size: 13px;
+}
+
+/* 공통 컬럼 너비 */
 .col-title {
   white-space: normal;
   text-align: left !important;
   width: 60%;
 }
-
-.col-author {
-  width: 12%;
-}
-
-.col-date {
-  width: 16%;
-}
-
-.col-views {
-  width: 10%;
-}
-
-.col-likes {
+.col-author { width: 12%; }
+.col-date   { width: 16%; }
+.col-views  { width: 10%; }
+.col-likes  {
   width: 60px;
   min-width: 60px;
   color: #c33b55;
@@ -148,38 +137,29 @@
   white-space: nowrap; 
 }
 
-/* 협업 게시판 */
-.col-status {
-  width: 80px;
-  text-align: center;
-  white-space: nowrap;
-}
-
-/* 게시판 라벨 */
-.board-label {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 1px 6px;
-  border-radius: 4px;
+/* [복구 및 통합] 모든 게시판 구분 라벨 및 커뮤니티 태그 공통 베이스 
+*/
+.board-label,
+.board-label-free,
+.board-label-trade, 
+.board-label-collab,
+.community-tag,
+[class^="community-tag-"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
   font-size: 11px;
   font-weight: 700;
   vertical-align: middle;
+  white-space: nowrap;
+  border-radius: 4px; /* 사각형 라벨 기본값 유지 */
 }
 
-.board-label-free {
-  background: #eaf3ec;
-  color: #246b3a;
-}
-
-.board-label-trade {
-  background: #f2edff;
-  color: #6746b5;
-}
-
-.board-label-collab {
-  background: #eef4ff;
-  color: #315e9b;
-}
+/* 게시판별 대분류 라벨 색상 (전체글보기 등에서 사용) */
+.board-label-free   { background: #eaf3ec; color: #246b3a; } /* [복구] 자유게시판 라벨 */
+.board-label-trade  { background: #f2edff; color: #6746b5; } /* 거래 게시판 라벨 */
+.board-label-collab { background: #eef4ff; color: #315e9b; } /* 협업 게시판 라벨 */
 
 /* 글쓰기 버튼 */
 .board-write-wrap {
@@ -204,3 +184,63 @@
   background: #f5ede0;
   border-color: #b8a080;
 }
+
+
+/* =========================================================
+   [2] COLLABORATION / TRADE STYLE (협업 및 거래 게시판 상세)
+   ========================================================= */
+
+/* 협업 상세 아코디언 */
+.board-row-detail td {
+  padding: 0;
+  background: #f7f9f6;
+  border-bottom: 1px solid #e8ede6;
+}
+
+.board-row-detail-inner {
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 협업/거래 전용 상태 컬럼 */
+.col-status {
+  width: 80px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+
+/* =========================================================
+   [3] FREE / COMMUNITY STYLE (자유 / 커뮤니티 게시판 상세)
+   ========================================================= */
+
+/* 자유게시판 상단 헤더 규격 조정 */
+.community-board-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 0 16px;
+  border-bottom: 2px solid #222;
+  margin-bottom: 20px;
+}
+
+.community-board-header h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #111;
+}
+
+.community-board-header p {
+  margin: 4px 0 0 0;
+  color: #6B7280;
+  font-size: 13px;
+}
+
+/* 자유게시판 내부 소분류 카테고리 태그 색상 정의 (라운딩 원형 유지) */
+.community-tag-일상     { background: #eaf3ec; color: #246b3a; border-radius: 999px; }
+.community-tag-질문     { background: #fff7e6; color: #b45309; border-radius: 999px; }
+.community-tag-정보공유 { background: #eef4ff; color: #315e9b; border-radius: 999px; }
+.community-tag-후기     { background: #f2edff; color: #6746b5; border-radius: 999px; }

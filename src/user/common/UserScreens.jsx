@@ -71,7 +71,6 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       <LedgerDetailScreen ctx={screenContext} />
       <PointManagementScreen ctx={screenContext} />
       <MyPostsScreen ctx={screenContext} />
-      <DirectChatScreen ctx={screenContext} />
       <ProductListScreen ctx={screenContext} />
       <ProductRegisterScreen ctx={screenContext} />
       <ProductDetailScreen ctx={screenContext} />

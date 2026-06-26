@@ -1,74 +1,59 @@
-export default function CollaborationDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike }) {
-  const isMine = post.owner === nickname;
-
+export default function CollaborationBoardPage({ 
+  posts, 
+  nickname, 
+  openInquiryChat, 
+  openWrite, 
+  likedIds, 
+  toggleLike, 
+  currentLike, 
+  onOpenDetail // 이 함수가 TradeDetailPage를 여는 역할을 합니다.
+}) {
   return (
-    <div className="collab-detail-page">
-
-      {/* 상단 네비 */}
-      <div className="collab-detail-nav">
-        <button className="collab-detail-back" onClick={onBack} type="button">
-          ← 목록으로
-        </button>
-        <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
-          {post.status}
-        </span>
-      </div>
-
-      {/* 제목 영역 */}
-      <div className="collab-detail-head">
-        <span className="board-label board-label-collab">{post.category}</span>
-        <h2 className="collab-detail-title">{post.title}</h2>
-        <div className="collab-detail-meta">
-          <span>{post.owner}</span>
-          <span>·</span>
-          <span>{post.business}</span>
-          <span>·</span>
-          <span>{post.place}</span>
-        </div>
-      </div>
-
-      <hr className="collab-detail-divider" />
-
-      {/* 본문 */}
-      <div className="collab-detail-body">
-        <dl className="collab-detail-dl">
-          <div><dt>모집 내용</dt><dd>{post.description}</dd></div>
-          <div><dt>모집 역할</dt><dd>{post.role}</dd></div>
-          <div><dt>진행 기간</dt><dd>{post.period}</dd></div>
-          <div><dt>업종 / 지역</dt><dd>{post.category} · {post.place}</dd></div>
-          <div><dt>진행 상태</dt><dd>{post.status}</dd></div>
-        </dl>
-      </div>
-
-      {/* 조회 / 좋아요 */}
-      <div className="collab-detail-stats">
-        <span className="collab-stat-views">
-          <span className="material-symbols-outlined">visibility</span>
-          조회 {post.views ?? 0}
-        </span>
-        <button
-          className={`collab-stat-like ${liked ? "liked" : ""}`}
-          onClick={onLike}
-          type="button"
-        >
-          <span className="material-symbols-outlined">
-            {liked ? "favorite" : "favorite_border"}
-          </span>
-          좋아요 {likeCount ?? 0}
+    <>
+      <table className="board-table">
+        <thead>
+          <tr>
+            <th className="col-title">제목</th>
+            <th className="col-author">작성자</th>
+            <th className="col-date">지역</th>
+            <th className="col-views">신청</th>
+            <th className="col-status">상태</th>
+          </tr>
+        </thead>
+        <tbody>
+          {posts.map((post) => {
+            return (
+              /* 변경: 불필요하게 중첩된 <tr> 제거 및 단일 <tr> 구조로 정렬 */
+              <tr 
+                key={post.id} 
+                className="board-row" 
+                onClick={() => onOpenDetail(post.id)}
+                style={{ cursor: 'pointer' }} /* 사용자 경험을 위해 마우스 커서 추가 */
+              >
+                <td className="col-title">
+                  {/* TradeBoardPage의 post.type 구조와 완벽히 동일하게 매핑 */}
+                  <span className="board-label board-label-collab">{post.type}</span>
+                  <span className="board-row-title">{post.title}</span>
+                </td>
+                <td className="col-author">{post.owner}</td>
+                <td className="col-date">{post.place}</td>
+                <td className="col-views">{post.inquiries ?? 0}</td>
+                <td className="col-status">
+                  <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
+                    {post.status}
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <div className="board-write-wrap">
+        <button className="board-write-btn" onClick={openWrite} type="button">
+          <span className="material-symbols-outlined" style={{ fontSize: "16px", verticalAlign: "middle" }}>border_color</span>
+          협업 글 등록
         </button>
       </div>
-
-      {/* 하단 액션 */}
-      <div className="collab-detail-actions">
-        {isMine ? (
-          <span className="collab-detail-mine-note">내가 작성한 글입니다.</span>
-        ) : (
-          <button className="primary collab-detail-inquiry-btn" onClick={onInquiry} type="button">
-            협업 문의하기
-          </button>
-        )}
-      </div>
-
-    </div>
+    </>
   );
 }

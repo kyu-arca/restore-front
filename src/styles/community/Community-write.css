@@ -5,75 +5,411 @@
    ├─ 이미지 업로드
    ========================================================= */
 
-/* 제목 + 카테고리 */
-.write-header-row {
-  display: flex;
-  border-bottom: 1px solid #e6ddd0;
+/* =========================================================
+   1. 공통 레이아웃
+   ========================================================= */
+/* 게시판 선택 / 태그 */
+.write-category-row{
+    display:flex;
+    gap:20px;
 }
 
-.write-header-row select {
-  width: 180px;
-
-  border: none;
-  border-right: 1px solid #e6ddd0;
-
-  padding: 18px;
-  background: transparent;
+.write-category-row .form-group{
+    flex:1;
 }
 
-.write-header-row input {
-  flex: 1;
-
-  border: none;
-  outline: none;
-
-  padding: 18px 24px;
-
-  font-size: 20px;
-  font-weight: 600;
-
-  background: transparent;
+/* 입력 영역 */
+.form-group{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:22px;
 }
 
-/* 에디터 툴바 */
-.tiptap-toolbar {
-  display: flex;
-  gap: 8px;
-
-  padding: 12px 20px;
-
-  border-bottom: 1px solid #e6ddd0;
+.form-group label{
+    font-size:15px;
+    font-weight:600;
 }
 
-/* 버튼 */
-.tiptap-toolbar button {
-  border: 1px solid #d8cfc2;
-  background: white;
-  border-radius: 8px;
-  padding: 6px 12px;
+.form-group input,
+.form-group select{
+    height:48px;
+    padding:0 14px;
+
+    border:1px solid #ddd;
+    border-radius:10px;
+
+    font-size:15px;
+    background:#fff;
 }
 
-.image-btn {
-  cursor: pointer;
+/* 작성 폼 */
+.community-write-panel{
+    margin-top:0;
+}
+
+/* 하단 버튼 */
+.community-modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:14px;
+    margin-top:20px;
+}
+
+.community-modal-actions .secondary{
+    background:#fff;
+    border:1px solid #ccc;
+    color:#444;
+}
+
+.community-modal-actions .primary{
+    padding:0 28px;
+}
+
+/* =========================================================
+   2. 작성 페이지 헤더
+   ========================================================= */
+.write-page-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:24px;
+}
+
+/* 상단 배지 */
+.write-badge{
+    display:inline-block;
+
+    padding:6px 12px;
+    margin-bottom:12px;
+
+    border-radius:999px;
+
+    background:#eef8f2;
+    color:#2b8a57;
+
+    font-size:13px;
+    font-weight:600;
+}
+
+/* 제목 */
+.write-page-head h1{
+    margin:0;
+
+    font-size:32px;
+    font-weight:700;
+}
+
+/* 설명 */
+.write-description{
+    margin-top:8px;
+    color:#7b8794;
+}
+
+
+/* 작성자 정보 카드 */
+.writer-card{
+    display:flex;
+    align-items:center;
+    gap:18px;
+
+    padding:20px;
+    margin-bottom:28px;
+
+    border:1px solid #e7e7e7;
+    border-radius:14px;
+
+    background:#fafafa;
+}
+
+.writer-avatar{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+
+    width:60px;
+    height:60px;
+
+    border-radius:50%;
+
+    background:#e9f5ee;
+
+    font-size:28px;
+}
+
+.writer-info{
+    display:flex;
+    flex-direction:column;
+    gap:4px;
+}
+
+.writer-info strong{
+    font-size:18px;
+}
+
+.writer-info span{
+    color:#555;
+}
+
+.writer-info small{
+    color:#888;
+}
+
+/* =========================================================
+   3. Tiptap Editor
+   ========================================================= */
+/* 에디터 전체 */
+.editor-wrapper{
+    border:1px solid #ddd8cf;
+    border-radius:12px;
+    overflow:hidden;
+    background:#fff;
+    transition:all .2s ease;
+}
+
+/* 에디터 Hover */
+.editor-wrapper:hover{
+    border-color:#cfc3b2;
+    box-shadow:0 2px 8px rgba(0,0,0,.03);
+}
+
+/* 에디터 Focus */
+.editor-wrapper:focus-within{
+    border-color:#6e8b63;
+    box-shadow:
+        0 0 0 2px #eef6ea,
+        0 6px 16px rgba(110,139,99,.08);
+}
+
+/* 툴바 */
+.tiptap-toolbar{
+    display:flex;
+    gap:8px;
+
+    padding:10px;
+
+    background:#fafafa;
+    border-bottom:1px solid #e5e7eb;
+
+    position:sticky;
+    top:0;
+    z-index:1;
+}
+
+/* 파일 첨부 버튼 */
+.image-btn{
+    cursor:pointer;
 }
 
 /* 본문 */
-.tiptap-content {
-  min-height: 500px;
+.ProseMirror{
+    min-height:300px;
+    max-height:500px;
+
+    padding:20px;
+
+    overflow-y:auto;
+    outline:none;
+
+    line-height:1.8;
 }
 
-.tiptap-content .ProseMirror {
-  min-height: 500px;
-  padding: 24px;
-  outline: none;
-  line-height: 1.8;
+/* 본문 이미지 */
+.ProseMirror img{
+    display:block;
+
+    max-width:100%;
+    height:auto;
+
+    margin:12px auto;
+
+    border-radius:12px;
 }
 
-/* 첨부 이미지 */
-.ProseMirror img {
-  max-width: 100%;
-  height: auto;
-  display: block;
-  margin: 12px auto;
-  border-radius: 12px;
+/* =========================================================
+   4. 작성 TIP
+   ========================================================= */
+.write-tip{
+    margin-bottom:28px;
+    padding:18px 22px;
+
+    border:1px solid #ffe7a8;
+    border-radius:12px;
+
+    background:#fffbe9;
+}
+
+.write-tip h3{
+    margin:0 0 10px;
+    font-size:16px;
+}
+
+.write-tip ul{
+    margin:0;
+    padding-left:18px;
+
+    color:#666;
+    line-height:1.8;
+}
+
+/* =========================================================
+   5. 자유게시판
+   ========================================================= */
+/* 게시글 작성 안내 */
+.write-form-notice{
+    margin-top:20px;
+    padding:16px 20px;
+
+    border:1px solid #dfe8dc;
+    border-radius:10px;
+
+    background:#f8faf7;
+}
+
+.write-form-notice p{
+    margin:0 0 10px;
+
+    color:#4f6b46;
+    font-size:15px;
+    font-weight:600;
+}
+
+.write-form-notice ul{
+    margin:0;
+    padding-left:18px;
+
+    color:#666;
+    line-height:1.8;
+}
+
+/* =========================================================
+   6. 협업 게시판
+   ========================================================= */
+/* 모집 내용 입력 */
+.recruit-content{
+    width:100%;
+    height:250px;
+    max-height:500px;
+
+    padding:16px 18px;
+
+    border:1px solid #ddd;
+    border-radius:12px;
+
+    background:#fff;
+
+    font-family:inherit;
+    font-size:15px;
+    line-height:1.8;
+
+    resize:none;
+    overflow-y:auto;
+
+    transition:all .2s ease;
+}
+
+/* Hover */
+.recruit-content:hover{
+    border-color:#c9b9a6;
+}
+
+/* Focus */
+.recruit-content:focus{
+    outline:none;
+    border-color:#7b9b74;
+    box-shadow:0 0 0 4px rgba(123,155,116,.15);
+}
+
+/* =========================================================
+   7. 재고거래 게시판
+   ========================================================= */
+/* =========================================================
+   상품 이미지 업로드
+   ========================================================= */
+
+.trade-image-upload{
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+}
+
+/* 업로드 박스 */
+.trade-upload-box{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+
+    width:180px;
+    height:180px;
+
+    border:2px dashed #d6d6d6;
+    border-radius:12px;
+
+    background:#fafafa;
+
+    text-align:center;
+    cursor:pointer;
+    transition:all .2s ease;
+}
+
+/* Hover */
+.trade-upload-box:hover{
+    border-color:#7b9b74;
+    background:#f5faf3;
+}
+
+/* 카메라 아이콘 */
+.upload-icon{
+    font-size:34px;
+}
+
+/* 제목 */
+.trade-upload-box span{
+    font-weight:600;
+}
+
+/* 안내 문구 */
+.trade-upload-box small{
+    color:#888;
+    line-height:1.5;
+}
+
+
+/* =========================================================
+   업로드 이미지 미리보기
+   ========================================================= */
+
+.trade-image-list{
+    display:flex;
+    flex-wrap:wrap;
+    gap:12px;
+}
+
+.trade-image-item{
+    width:110px;
+    height:110px;
+
+    overflow:hidden;
+
+    border:1px solid #ddd;
+    border-radius:10px;
+}
+
+.trade-image-item img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+}
+
+
+/* =========================================================
+   상세 설명 에디터
+   ========================================================= */
+
+/* 재고거래 게시판은 자유게시판보다 낮은 높이 사용 */
+.trade-editor .ProseMirror{
+    min-height:180px;
+    max-height:250px;
 }

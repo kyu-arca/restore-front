@@ -1,9 +1,8 @@
 const boardMenus = [
   { key: "all", label: "전체글보기" },
-  { key: "popular", label: "인기글" },
   { key: "free", label: "자유게시판" },
-  { key: "trade", label: "재고거래게시판" },
   { key: "collab", label: "협업게시판" },
+  { key: "trade", label: "재고거래게시판" },
 ];
 
 const myActivityMenus = [

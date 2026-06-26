@@ -57,6 +57,21 @@
   margin-bottom: 16px;
 }
 
+.free-detail-author-last-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.free-detail-author-last-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .free-detail-author-avatar {
   width: 38px;
   height: 38px;
@@ -512,4 +527,77 @@
   align-items: center;
   gap: 6px;
   flex-shrink: 0;
+}
+
+/* 댓글 */
+/* 답글 입력창 — 한 줄 인라인 */
+.reply-compose {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px 48px; /* 댓글 아바타 너비만큼 들여쓰기 */
+  padding: 10px 12px;
+  background: #f5f2ec;
+  border-radius: 10px;
+}
+
+.reply-compose input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 0.88rem;
+  outline: none;
+  color: #3a3a3a;
+}
+
+.reply-compose input::placeholder {
+  color: #aaa;
+}
+
+.reply-cancel-btn {
+  font-size: 0.82rem;
+  color: #888;
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 20px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.reply-cancel-btn:hover {
+  background: #eee;
+}
+
+.reply-compose .primary {
+  font-size: 0.82rem;
+  padding: 4px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+/* 대댓글 ㄴ 들여쓰기 */
+.reply-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-left: 24px; /* ㄴ 들여쓰기 */
+  margin-bottom: 6px;
+}
+
+/* 답글 간격 — 댓글보다 좁게 */
+.reply-list {
+  margin-top: 6px;
+}
+
+.reply-indent-icon {
+  font-size: 1rem;
+  color: #aaa;
+  margin-top: 14px; /* 아바타 높이에 맞게 정렬 */
+  flex-shrink: 0;
+}
+
+/* reply-row 안의 comment-row는 배경/border 그대로 상속 */
+.reply-row .comment-row {
+  flex: 1;
 }
