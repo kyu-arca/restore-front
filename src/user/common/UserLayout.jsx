@@ -567,6 +567,17 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     setHelpPopupOpen(false);
     setSidebarHoverOpen(false);
   };
+  const goFactor = (next, params) => {
+    setLedgerTab(params);
+    setPage(next);
+    setBusinessSwitcherOpen(false);
+    setNotificationOpen(false);
+    setProfileMenuOpen(false);
+    setChatPopupOpen(false);
+    setNoticePopupOpen(false);
+    setHelpPopupOpen(false);
+    setSidebarHoverOpen(false);
+  }
 
   const showMessage = (message) => setToastMessage(message);
   const requestConfirm = ({
@@ -840,7 +851,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     diagnosisReady, diagnosisRequested, diagnosisSummary: activeDiagnosisSummary, filteredLedgerTransactions, filteredProducts,
     filteredWasteHistory, formatKoreanCurrency, frontendApiContract, generatePlanTasks, generatedPlanConfig, getPlanGroups,
     getRecommendedTaskGroups, getTaskGroupForDate, getWeeklyCheckMetric, getWeeklyCompletionCriteria, getChecklistItemsByOpenDays, getTaskChecklistProgress, go,
-    goLedger, goSalesInput, includeMarketData, isActiveNav,
+    goLedger, goFactor, goSalesInput, includeMarketData, isActiveNav,
     latestExpenseTransactions, latestLossTransactions, latestSalesTransactions, ledgerEntries, ledgerPeriod,
     ledgerPeriodTotals, ledgerTab, ledgerTransactions, ledgerViewMode, logout, marketComparisonInsights,
     marketComparisonRows, marketComparisonSummary, marketData, marketDayComparison, marketFavorite,
