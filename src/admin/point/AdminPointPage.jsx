@@ -34,6 +34,24 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
   const [currentPage, setCurrentPage] = useState(1);
   const [paymentPage, setPaymentPage] = useState(1);
 
+  const openReceipt = (item) => {
+    if (!item) return;
+    
+    const url = item.receiptUrl || `https://iniweb.inicis.com/DefaultBrandMain.do?mid=MOIiniasis&tid=${item.orderId || 'mock_tid'}`;
+    
+    const popupWidth = 450;
+    const popupHeight = 700;
+
+    const left = window.screenX + (window.outerWidth - popupWidth) / 2;
+    const top = window.screenY + (window.outerHeight - popupHeight) / 2;
+
+    window.open(
+      url, 
+      "_blank", 
+      `width=${popupWidth},height=${popupHeight},left=${left},top=${top},scrollbars=yes`
+    );
+  };
+
   const filteredPointRows = useMemo(() => pointRows.filter((item) => {
     const matchesTab = historyTab === "all"
       || (historyTab === "usage" && item.type === "사용")
@@ -74,7 +92,6 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
     <>
       <PageTitle />
 
-      {/* ★ 수정됨: 메인 탭(포인트내역/결제내역) 위치를 타이틀 바로 아래로 이동 ★ */}
       <div className="admin-point-tabs" style={{ marginBottom: "16px" }}>
         <button type="button" className={mainTab === "point" ? "active" : ""} onClick={() => { setMainTab("point"); setCurrentPage(1); }}>
           포인트 내역
@@ -84,7 +101,6 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
         </button>
       </div>
 
-      {/* ★ 수정됨: mainTab이 "point"일 때만 포인트 관련 KPI 및 차트/내역이 나오도록 조건부 렌더링 ★ */}
       {mainTab === "point" && (
         <>
           <section className="admin-kpis">
@@ -220,7 +236,6 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
         </>
       )}
 
-      {/* ★ 수정됨: mainTab이 "payment"일 때는 결제 관련 KPI와 리스트만 노출 (포인트 컴포넌트 완전 제외) ★ */}
       {mainTab === "payment" && (
         <>
           <section className="admin-kpis">
@@ -284,7 +299,15 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
                         item.amount,
                         item.points,
                         item.status,
-                        item.orderId,
+                        
+                        <span 
+                          className="admin-point-ai-reason" 
+                          key={`${item.orderId || index}-order`}
+                          style={{ cursor: "pointer", textDecoration: "underline" }}
+                          onClick={() => openReceipt(item)}
+                        >
+                          {item.orderId}
+                        </span>,
                       ]
                 );
               })()}

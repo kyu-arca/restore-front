@@ -53,6 +53,8 @@ export default function AdminPage() {
   });
   const [selectedPromptId, setSelectedPromptId] = useState(defaultPromptTemplates[1]?.id || defaultPromptTemplates[0]?.id || "");
   const [contentModal, setContentModal] = useState(null);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [selectedNotice, setSelectedNotice] = useState(null);
   const [selectedInquiry, setSelectedInquiry] = useState(null);
   const [boardItems, setBoardItems] = useState(adminBoardReportItems);
 
@@ -117,6 +119,20 @@ export default function AdminPage() {
     promptTemplates.find((item) => item.id === selectedPromptId) || promptTemplates[0] || null
   ), [promptTemplates, selectedPromptId]);
 
+  const sortedNotices = useMemo(() => {
+    return [...notices].sort((a, b) => {
+      if (a.pinned === b.pinned) return new Date(b.createdAt) - new Date(a.createdAt);
+      return a.pinned ? -1 : 1;
+    });
+  }, [notices]);
+
+  const notificationCount = notices.length;
+
+  const openNotice = (notice) => {
+    setSelectedNotice(notice);
+    setNotificationOpen(false);
+  };
+
   const answerInquiry = (id, status, answer) => {
     const next = inquiries.map((item) => item.id === id ? { ...item, status, answer } : item);
     setInquiries(next);
@@ -147,7 +163,7 @@ export default function AdminPage() {
       </aside>
 
       <main className="admin-main">
-        <header className="admin-topbar"><div><b>서비스 운영 관리자</b><small>운영 데이터, 공개 콘텐츠와 사용자 활동을 관리합니다.</small></div><div className="admin-top-actions"><button className="admin-icon-button admin-bell-button" aria-label="관리자 알림" type="button"><AppIcon name="notifications" size={24} /><span className="header-alert-dot" aria-hidden="true" /></button><button onClick={() => navigate("/support")}>고객센터 보기</button><button onClick={() => navigate("/community")}>커뮤니티 보기</button></div></header>
+        <header className="admin-topbar"><div><b>서비스 운영 관리자</b><small>운영 데이터, 공개 콘텐츠와 사용자 활동을 관리합니다.</small></div><div className="admin-top-actions"><div className="admin-notification-wrap"><button className="admin-icon-button admin-bell-button" type="button" aria-label="관리자 알림" aria-expanded={notificationOpen} onClick={() => setNotificationOpen((prev) => !prev)}><AppIcon name="notifications" size={24} />{notificationCount > 0 && <span className="header-alert-dot" aria-hidden="true" />}</button>{notificationOpen && (<section className="admin-notification-popover notification-popover unified-notification-popover"><div className="notification-popover-head"><div><b>관리자 알림</b><small>최근 공지사항을 빠르게 확인하세요.</small></div></div><div className="notification-list">{sortedNotices.length === 0 ? (<div className="notification-empty-state"><b>등록된 알림이 없습니다.</b><small>공지사항을 추가하면 이곳에 표시됩니다.</small></div>) : sortedNotices.map((notice) => (<button key={notice.id} type="button" className="notification-list-item" onClick={() => openNotice(notice)}><span className="notification-dot" aria-hidden="true" /><span><b>{notice.title}</b><small>{notice.scope} · {notice.createdAt}</small><time>{notice.period || "상시"}</time></span></button>))}</div><div className="notification-popover-footer"><button type="button" onClick={() => { setNotificationOpen(false); setPage("notices"); }}>알림목록 보기</button></div></section>)}</div><button onClick={() => navigate("/support")}>고객센터 보기</button><button onClick={() => navigate("/community")}>커뮤니티 보기</button></div></header>
 
         <div className="admin-content">
           {page === "dashboard" && <>
@@ -253,6 +269,13 @@ export default function AdminPage() {
         </div>
       </main>
       {selectedBusiness && <Modal title="사업장 상세" onClose={() => setSelectedBusiness(null)} rows={[["사업장 ID", selectedBusiness.id], ["사업장명", selectedBusiness.name], ["대표자", selectedBusiness.owner], ["업종", selectedBusiness.category], ["상태", selectedBusiness.status], ["홍보 SNS", selectedBusiness.snsUrl]]} />}
+      {selectedNotice && (
+        <Modal
+          title={selectedNotice.title}
+          onClose={() => setSelectedNotice(null)}
+          rows={[["노출 범위", selectedNotice.scope], ["작성일", selectedNotice.createdAt], ["기간", selectedNotice.period || "상시"], ["상세 내용", selectedNotice.content || "내용이 없습니다."]]}
+        />
+      )}
       {contentModal?.type === "notice" && <NoticeEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveNotice} />}
       {contentModal?.type === "benefit" && <BenefitEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={saveBenefit} />}
       {contentModal?.type === "prompt" && <PromptEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={savePromptTemplate} />}

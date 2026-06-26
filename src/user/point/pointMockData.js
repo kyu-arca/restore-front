@@ -10,10 +10,10 @@ export const pointHistoryRows = [
 ];
 
 export const paymentHistoryRows = [
-  { at: "2026.06.18 10:20", method: "신한카드", amount: "30,000원", points: "+30,000P", status: "결제 완료", orderId: "ORD-20260618-001" },
-  { at: "2026.06.14 12:37", method: "카카오페이", amount: "50,000원", points: "+50,000P", status: "결제 완료", orderId: "ORD-20260614-002" },
-  { at: "2026.06.11 09:22", method: "무통장입금", amount: "10,000원", points: "+10,000P", status: "입금 확인중", orderId: "ORD-20260611-003" },
-  { at: "2026.05.29 18:20", method: "신한카드", amount: "20,000원", points: "+20,000P", status: "결제 취소", orderId: "ORD-20260529-004" },
+  { at: "2026.06.18 10:20", method: "신한카드", amount: "30,000원", points: "+30,000P", status: "결제 완료", orderId: "ORD-20260618-001", pointsUnused: true },
+  { at: "2026.06.14 12:37", method: "카카오페이", amount: "50,000원", points: "+50,000P", status: "결제 완료", orderId: "ORD-20260614-002", pointsUnused: true },
+  { at: "2026.06.11 09:22", method: "무통장입금", amount: "10,000원", points: "+10,000P", status: "입금 확인중", orderId: "ORD-20260611-003", pointsUnused: true },
+  { at: "2026.05.29 18:20", method: "신한카드", amount: "20,000원", points: "+20,000P", status: "결제 취소", orderId: "ORD-20260529-004", pointsUnused: false },
 ];
 
 export const diagnosisPointUses = [

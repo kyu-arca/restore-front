@@ -1,4 +1,7 @@
+import { useState } from "react";
+
 export default function ProductListScreen({ ctx }) {
+  const [hoveredProductId, setHoveredProductId] = useState(null);
   const {
     MiniStat,
     Pagination,
@@ -11,8 +14,10 @@ export default function ProductListScreen({ ctx }) {
     productPage,
     productStatusFilter,
     products,
+    productIngredients,
     requestConfirm,
     setCategoryModalOpen,
+    setIngredientModalOpen,
     setProductCategoryFilter,
     setProductKeyword,
     setProductModal,
@@ -20,7 +25,36 @@ export default function ProductListScreen({ ctx }) {
     setProductStatusFilter,
     setProducts,
     targetMarginRate,
+    activeBusiness,
   } = ctx;
+
+  // ★ business.category_id에 따른 5대 업종별 추천 카테고리 매핑 (예시 키워드 5개씩 설정)
+  const getRecommendedCategories = (categoryId) => {
+    switch (categoryId) {
+      case "요식":
+      case "요식업":
+      case "RESTAURANT":
+        return ["메인메뉴", "사이드메뉴", "음료/주류", "세트메뉴", "디저트"];
+      case "숙박":
+      case "숙박업":
+      case "LODGING":
+        return ["평일객실", "주말객실", "성수기", "패키지", "부가서비스"];
+      case "서비스":
+      case "서비스업":
+      case "SERVICE":
+        return ["기본케어", "정기권", "옵션추가", "원데이", "출장서비스"];
+      case "도소매":
+      case "RETAIL":
+        return ["신상품", "베스트", "기획전", "한정수량", "대량구매"];
+      case "제조":
+      case "MANUFACTURING":
+        return ["주문제작", "대량생산", "샘플신청", "부품/자재", "반제품"];
+      default:
+        return ["추천1", "추천2", "추천3", "추천4", "추천5"];
+    }
+  };
+
+  const recommendations = getRecommendedCategories(activeBusiness?.category);
 
   return (
     <>
@@ -28,9 +62,14 @@ export default function ProductListScreen({ ctx }) {
           <Screen title="상품 관리" subtitle="상품 가격, 원가, 마진과 판매 상태를 한 화면에서 관리합니다.">
             <div className="page-action-header">
               <div />
-              <div className="button-row">
-                <button className="ghost" onClick={() => setCategoryModalOpen(true)}>카테고리 관리</button>
-                <button className="primary" onClick={() => setProductModal({ open: true, mode: "create", productId: null })}>상품 등록</button>
+              {/* ★ 한 줄에 5개씩 배치하기 위해 flex-wrap 구조 및 스타일 추가 */}
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "8px" }}>
+                <div className="button-row">
+                  <button className="ghost" onClick={() => setIngredientModalOpen(true)}>재료 관리</button>
+                  <button className="ghost" onClick={() => setCategoryModalOpen(true)}>카테고리 관리</button>
+                  <button className="primary" onClick={() => setProductModal({ open: true, mode: "create", productId: null })}>상품 등록</button>
+                </div>
+                {/* ★ 추천 카테고리 표시 영역: 5개가 넘어가면 flex-wrap에 의해 자연스럽게 다음 줄로 정렬 (너비 조절용 스타일 추가 가능) */}
               </div>
             </div>
 
@@ -60,8 +99,20 @@ export default function ProductListScreen({ ctx }) {
               {filteredProducts.length === 0 ? (
                 <div className="empty-management-state">조회된 상품이 없습니다.</div>
               ) : filteredProducts.map((product) => (
-                <div className="management-table product-management-table" key={product.id}>
-                  <span><b>{product.name}</b><small>{product.id}</small></span>
+                <div
+                  className="management-table product-management-table"
+                  key={product.id}
+                  onMouseEnter={() => setHoveredProductId(product.id)}
+                  onMouseLeave={() => setHoveredProductId(null)}
+                >
+                  <span>
+                    <b>{product.name}</b><small>{product.id}</small>
+                    {hoveredProductId === product.id && (
+                      <div style={{ marginTop: "6px", fontSize: "12px", color: "var(--color-text-muted, #666)" }}>
+                        재료: {product.ingredients?.length ? product.ingredients.join(", ") : "등록된 재료 없음"}
+                      </div>
+                    )}
+                  </span>
                   <span>{product.category}</span>
                   <span>{product.salePrice.toLocaleString()}원</span>
                   <span>{product.costPrice.toLocaleString()}원</span>

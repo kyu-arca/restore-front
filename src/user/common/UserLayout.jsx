@@ -28,6 +28,7 @@ import {
   InfoTable,
   LedgerActionTable,
   LedgerPreviewColumn,
+  IngredientManager,
   MetricGrid,
   MiniStat,
   Pagination,
@@ -66,6 +67,7 @@ import { readStorage, removeStorage } from "../../common/storage";
 import {
   defaultExpenseCategories,
   defaultProductCategories,
+  defaultProductIngredients,
   defaultWasteReasons,
   getDiagnosisPeriodPreview,
   getOwnerWorkspaceDataset,
@@ -197,9 +199,11 @@ export default function UserLayout() {
   const [wasteHistory, setWasteHistory] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.wasteHistory || wasteHistorySeed);
   const [targetMarginRate, setTargetMarginRate] = useState(65);
   const [productCategories, setProductCategories] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.productCategories || defaultProductCategories);
+  const [productIngredients, setProductIngredients] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.productIngredients || defaultProductIngredients);
   const [expenseCategories, setExpenseCategories] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.expenseCategories || defaultExpenseCategories);
   const [productModal, setProductModal] = useState({ open: false, mode: "create", productId: null });
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [ingredientModalOpen, setIngredientModalOpen] = useState(false);
   const [productKeyword, setProductKeyword] = useState("");
   const [productCategoryFilter, setProductCategoryFilter] = useState("전체");
   const [productStatusFilter, setProductStatusFilter] = useState("전체");
@@ -665,6 +669,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     setWasteHistory(dataset.wasteHistory || wasteHistorySeed);
     setLedgerEntries(dataset.ledgerEntries || ownerWorkspaceMockByBusinessId["BIZ-001"].ledgerEntries);
     setProductCategories(dataset.productCategories || defaultProductCategories);
+    setProductIngredients(dataset.productIngredients || defaultProductIngredients);
     setExpenseCategories(dataset.expenseCategories || defaultExpenseCategories);
     setWasteReasons(dataset.wasteReasons || defaultWasteReasons);
     setNotifications(dataset.notifications || notificationSeed);
@@ -850,7 +855,7 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     marketStoreStats, marketSummaryCards, marketTab, marketTimeOpportunity, navItems, newBusinessForm,
     noticePopupOpen, notices, noticesSeed, notificationOpen, notificationSeed, notifications, openAccordion,
     openAssignmentModal, openMenu, openNotification, ownerAccountsSeed, page, periodLedgerTransactions, planConfig, planHistory: activePlanHistory, publicApiCatalog, planOverview: activePlanOverview,
-    expenseCategories, setExpenseCategories, productCategories, productCategoryFilter, productKeyword, productModal, productPage, productStatusFilter,
+    expenseCategories, setExpenseCategories, productCategories, productCategoryFilter, productIngredients, productKeyword, productModal, productPage, productStatusFilter,
     products, productsSeed, profileMenuOpen, recommendedTasksSeed: activeRecommendedTasks, refreshMarketAnalysis, removeAssignment,
     requestConfirm,
     resetPlanGeneration, saveDiagnosisResult, savedDiagnosisIds, savedPlan, selectBusiness, switchOwnerAccount, selectedOwnerId, currentPlanComplete, currentPlanProgress, currentPlanResult,
@@ -861,11 +866,11 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
     setCategoryModalOpen, setChatPopupOpen, setCompletedTaskIds, setDashboardCustomizeOpen,
     setDashboardQuickLinks, setDashboardSummaryCards, setDashboardWidgets, setDiagnosisConcern,
     setDiagnosisCustomPeriod, setDiagnosisPeriod, setDiagnosisPurpose, setDiagnosisReady, setDiagnosisRequested,
-    setGeneratedPlanConfig, setIncludeMarketData, setLedgerEntries, setLedgerMode,
+    setGeneratedPlanConfig, setIncludeMarketData, setIngredientModalOpen, setLedgerEntries, setLedgerMode,
     setLedgerPeriod, setLedgerTab, setLedgerViewMode, setMarketFavorite, setMarketLastQuery, setMarketLoading,
     setMarketPeriod, setMarketRadius, setMarketTab, setNewBusinessForm, setNoticePopupOpen, setNotices,
     setNotificationOpen, setNotifications, setOpenAccordion, setOpenMenu, setPage, setPlanConfig,
-    setProductCategories, setProductCategoryFilter, setProductKeyword, setProductModal, setProductPage,
+    setProductCategories, setProductCategoryFilter, setProductIngredients, setProductKeyword, setProductModal, setProductPage,
     setProductStatusFilter, setProducts, setProfileMenuOpen, setSavedDiagnosisIds, setSavedPlan, setSelectedOwnerId,
     setSelectedAdminBusiness, setSelectedAdminMember, setSelectedBusinessId, setSelectedDiagnosisDetail,
     setSelectedHistoryDiagnosis, setSelectedLedgerId, setSelectedPlanHistoryId, setSelectedProductId,
@@ -982,6 +987,8 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
             <div className="crud-modal-body">
               <ProductEditor
                 initialProduct={productModal.mode === "edit" ? products.find((item) => item.id === productModal.productId) : undefined}
+                categories={productCategories}
+                ingredients={productIngredients}
                 targetMarginRate={targetMarginRate}
                 onCancel={() => setProductModal({ open: false, mode: "create", productId: null })}
                 onSave={(item) => {
@@ -997,7 +1004,13 @@ ${selectedHistoryDiagnosis.purpose} 관련 지표를 같은 기준으로 다시 
 
       {categoryModalOpen && (
         <div className="modal-backdrop" onMouseDown={() => setCategoryModalOpen(false)}>
-          <CategoryManager categories={productCategories} products={products} onChange={setProductCategories} onClose={() => setCategoryModalOpen(false)} />
+          <CategoryManager categories={productCategories} products={products} business={activeBusiness} onChange={setProductCategories} onClose={() => setCategoryModalOpen(false)} />
+        </div>
+      )}
+
+      {ingredientModalOpen && (
+        <div className="modal-backdrop" onMouseDown={() => setIngredientModalOpen(false)}>
+          <IngredientManager ingredients={productIngredients} products={products} onChange={setProductIngredients} onClose={() => setIngredientModalOpen(false)} />
         </div>
       )}
 

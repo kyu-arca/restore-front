@@ -45,6 +45,7 @@ export const ledgerPeriodRanges = {
 };
 
 export const defaultProductCategories = ["커피", "논커피", "디저트", "시즌 메뉴"];
+export const defaultProductIngredients = ["원두", "우유", "시럽", "생크림", "딸기"];
 export const defaultExpenseCategories = ["임대료", "인건비", "재료비", "광고비", "플랫폼 수수료", "공과금"];
 export const defaultWasteReasons = ["유통기한 만료", "파손", "품질 저하", "판매 부진", "보관 오류"];
 
@@ -81,6 +82,7 @@ export function getOwnerWorkspaceDataset(businessId = "BIZ-001") {
     products: product.products || productsSeed,
     wasteHistory: disposal.wasteHistory || wasteHistorySeed,
     productCategories: product.productCategories || defaultProductCategories,
+    productIngredients: product.productIngredients || defaultProductIngredients,
     expenseCategories: defaultExpenseCategories,
     wasteReasons: disposal.wasteReasons || defaultWasteReasons,
     notifications: notification.notifications || notificationSeed,

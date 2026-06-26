@@ -3,6 +3,7 @@ export { default as AdminSimpleTable } from "./AdminSimpleTable";
 export { default as AdminToolbar } from "./AdminToolbar";
 export { default as AppIcon } from "./AppIcon";
 export { default as CategoryManager } from "./CategoryManager";
+export { default as IngredientManager } from "./IngredientManager";
 export { default as Chip } from "./Chip";
 export { default as DashboardOptionGroup } from "./DashboardOptionGroup";
 export { default as DateField } from "./DateField";
