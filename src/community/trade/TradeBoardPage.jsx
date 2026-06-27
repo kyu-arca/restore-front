@@ -1,15 +1,6 @@
-export default function TradeBoardPage({ 
-  posts, 
-  nickname, 
-  openInquiryChat, 
-  openWrite, 
-  keyword, 
-  onKeywordChange, 
-  postCount,
-  onOpenDetail // ✅ 부모에게 클릭한 포스트 ID를 전달할 함수
-}) {
+export default function TradeBoardPage({ posts, nickname, openInquiryChat, openWrite, keyword, onKeywordChange, postCount, onOpenDetail }) {
   return (
-    <div style={{ position: "relative" }}>
+    <div style={{ position: "relative" }} className="trade-board">
       <table className="board-table">
         <thead>
           <tr>
@@ -22,38 +13,35 @@ export default function TradeBoardPage({
           </tr>
         </thead>
         <tbody>
-          {posts.map((post) => {
-            return (
-              <tr key={post.id} style={{ display: "contents" }}>
-                <tr 
-                  className="board-row" 
-                  onClick={() => onOpenDetail(post.id)} // ✅ 클릭 시 ID 전달
-                  style={{ cursor: "pointer" }}
-                >
-                  <td className="col-title">
-                    <span className={`trade-type-badge ${post.type}`}>{post.type}</span>
-                    <span className="board-row-title">{post.title}</span>
-                  </td>
-                  <td className="col-author">{post.owner}</td>
-                  <td className="col-date">{post.place}</td>
-                  <td className="col-views">{post.item}</td>
-                  <td className="col-likes">{post.price}</td>
-                  <td className="col-status">
-                    <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
-                      {post.status}
-                    </span>
-                  </td>
-                </tr>
-              </tr>
-            );
-          })}
+          {posts.map((post) => (
+            <tr
+              key={post.id}
+              className="board-row"
+              onClick={() => onOpenDetail(post.id)}
+              style={{ cursor: "pointer" }}
+            >
+              <td className="col-title">
+                <span className={`trade-type-badge ${post.type}`}>{post.type}</span>
+                <span className="board-row-title">{post.title}</span>
+              </td>
+              <td className="col-author">{post.owner}</td>
+              <td className="col-date">{post.place}</td>
+              <td className="col-views">{post.item}</td>
+              <td className="col-likes">{post.price}</td>
+              <td className="col-status">
+                <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
+                  {post.status}
+                </span>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
 
       <div className="board-write-wrap">
         <button className="board-write-btn" onClick={openWrite} type="button">
           <span className="material-symbols-outlined" style={{ fontSize: "16px", verticalAlign: "middle" }}>border_color</span>
-          재고거래 등록
+          재고거래글 쓰기
         </button>
       </div>
     </div>

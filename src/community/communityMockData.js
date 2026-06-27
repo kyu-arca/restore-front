@@ -2,8 +2,8 @@
 
 export const tabItems = [
   ["free", "자유게시판"],
-  ["trade", "재고거래"],
-  ["collab", "협업"],
+  ["trade", "재고거래게시판"],
+  ["collab", "협업게시판"],
   ["applications", "내가 작성한 글 목록"],
   ["messages", "다이렉트 채팅방"],
 ];
@@ -52,3 +52,51 @@ export const ownedPostStatusOptions = {
   trade: ["모집 중", "예약 중", "거래 중", "완료", "취소"],
   collab: ["모집 중", "문의 중", "진행 중", "확정", "완료", "취소"],
 };
+
+/* =========================================================
+   협업 신청 내역
+   ========================================================= */
+
+export const receivedApplications = [
+  {
+    id: "APP-001",
+    postId: "COLLAB-001",
+    title: "연남동 디저트 지도 공동 제작",
+    applicant: "카페하루",
+    business: "카페하루",
+    createdAt: "10분 전",
+    status: "대기",
+    message: "SNS 홍보 경험이 있어 함께 참여하고 싶습니다."
+  },
+  {
+    id: "APP-002",
+    postId: "COLLAB-003",
+    title: "주말 플리마켓 공동 운영",
+    applicant: "플라워온",
+    business: "플라워온",
+    createdAt: "어제",
+    status: "승인",
+    message: "플리마켓 운영 경험이 있습니다."
+  }
+];
+
+export const sentApplications = [
+  {
+    id: "APP-101",
+    postId: "COLLAB-002",
+    title: "여름 선물세트 공동 제작",
+    targetBusiness: "카페 온더웨이",
+    createdAt: "2시간 전",
+    status: "대기",
+    message: "꽃다발을 함께 구성하고 싶습니다."
+  },
+  {
+    id: "APP-102",
+    postId: "COLLAB-001",
+    title: "연남동 디저트 지도",
+    targetBusiness: "리본카페 연남점",
+    createdAt: "3일 전",
+    status: "거절",
+    message: "디저트 메뉴를 함께 소개하고 싶습니다."
+  }
+];

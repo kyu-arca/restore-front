@@ -7,23 +7,23 @@ import "../styles/community/Community-board.css";
 import "../styles/community/Community-chat.css";
 import "../styles/community/Community-detail.css";
 import "../styles/community/Community-write.css";
+import "../styles/community/Community-Search.css";
 import { readStorage, removeStorage } from "../common/storage";
 import { useAuth } from "@/auth/auth-context";
 
-import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems } from "./communityMockData";
+import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems, receivedApplications, sentApplications } from "./communityMockData";
 import CommunityHeader from "./common/CommunityHeader";
 import { makeRoom } from "./common";
 import CommunitySidebar from "./common/CommunitySidebar";
 import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
+import CommunityApplicationPage from "./posts/CommunityApplicationPage";
 import FloatingChat from "./chat/FloatingChatPage";
 import CommunityWritePage from "./write/CommunityWritePage";
 
-// 각 게시판 — 목록
 import FreeBoardPage from "./free/FreeBoardPage";
 import CollaborationBoardPage from "./collab/CollaborationBoardPage";
 import TradeBoardPage from "./trade/TradeBoardPage";
 
-// 각 게시판 — 상세
 import FreeDetailPage from "./free/FreeDetailPage";
 import CollaborationDetailPage from "./collab/CollaborationDetailPage";
 import TradeDetailPage from "./trade/TradeDetailPage";
@@ -46,12 +46,18 @@ export default function CommunityHomePage() {
   const currentDong = currentOwner.community.dong;
   const currentBusinessName = currentOwner.community.mainBusiness;
 
-  // ── 탭 & 검색 ──
+  // ── 탭 & 검색 상태 ──
   const [activeTab, setActiveTab] = useState(() => {
     const stored = readStorage("restore-community-tab");
     return tabItems.some(([key]) => key === stored) ? stored : "free";
   });
-  const [keyword, setKeyword] = useState("");
+  
+  // 💡 [변경] 실시간 입력값과 실제 적용될 검색 키워드를 분리합니다.
+  const [searchVal, setSearchVal] = useState(""); // 입력창 전용 상태
+  const [keyword, setKeyword] = useState("");     // 버튼/엔터 클릭 시 적용될 상태
+
+  const [industryOnly, setIndustryOnly] = useState(false);
+  const [regionOnly, setRegionOnly] = useState(false);
 
   // ── 게시글 데이터 ──
   const [freePosts, setFreePosts] = useState(initialFreePosts);
@@ -62,7 +68,6 @@ export default function CommunityHomePage() {
   const [freeDetailId, setFreeDetailId] = useState(null);
   const [collabDetailId, setCollabDetailId] = useState(null);
   const [tradeDetailId, setTradeDetailId] = useState(null);
-  const [expanded, setExpanded] = useState(null);
   const [writeMode, setWriteMode] = useState(null);
   const [myPostTab, setMyPostTab] = useState("free");
 
@@ -96,8 +101,8 @@ export default function CommunityHomePage() {
     removeStorage("restore-community-tab");
     setFreeDetailId(null);
     setCollabDetailId(null);
-    setTradeDetailId(null);
-    setExpanded(null);
+    setTradeDetailId(null); 
+    setSearchVal(""); // 💡 탭 이동 시 입력창도 함께 초기화
     setKeyword("");
     setWriteMode(null);
 
@@ -115,16 +120,31 @@ export default function CommunityHomePage() {
     }
   };
 
+  // 💡 [추가] 검색 실행 핸들러 함수
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    setKeyword(searchVal.trim()); // 공백을 제거한 검색어를 필터용 키워드 상태에 반영
+  };
+
   // ── 필터링 ──
-  const filteredFreePosts = freePosts.filter((p) =>
-    !keyword || [p.title, p.summary, p.author, p.business].some((v) => v?.includes(keyword))
-  );
-  const filteredTradePosts = tradePosts.filter((p) =>
-    !keyword || [p.title, p.item, p.owner, p.business].some((v) => v?.includes(keyword))
-  );
-  const filteredCollabPosts = collabPosts.filter((p) =>
-    !keyword || [p.title, p.category, p.owner, p.business].some((v) => v?.includes(keyword))
-  );
+  const matchExtraCondition = (post) => {
+    if (industryOnly && post.industry !== currentIndustry) return false;
+    if (regionOnly && post.district !== currentDistrict) return false;
+    return true;
+  };
+
+  const filteredFreePosts = freePosts.filter((p) => {
+    const keywordMatch = !keyword || [p.title, p.summary, p.author, p.business].some((v) => v?.includes(keyword));
+    return keywordMatch && matchExtraCondition(p);
+  });
+  const filteredTradePosts = tradePosts.filter((p) => {
+    const keywordMatch = !keyword || [p.title, p.item, p.owner, p.business].some((v) => v?.includes(keyword));
+    return keywordMatch && matchExtraCondition(p);
+  });
+  const filteredCollabPosts = collabPosts.filter((p) => {
+    const keywordMatch = !keyword || [p.title, p.category, p.owner, p.business].some((v) => v?.includes(keyword));
+    return keywordMatch && matchExtraCondition(p);
+  });
   const allPosts = [
     ...freePosts.map((p) => ({ ...p, boardType: "free", boardLabel: "자유" })),
     ...tradePosts.map((p) => ({ ...p, boardType: "trade", boardLabel: "거래", author: p.owner, views: 0, likes: 0, comments: [] })),
@@ -226,7 +246,6 @@ export default function CommunityHomePage() {
   const myTradePosts = ownedPostsWithFallback(tradePosts, nickname);
   const myCollabPosts = ownedPostsWithFallback(collabPosts, nickname);
 
-  // ── 공통 props 묶음 ──
   const headerProps = { nickname, currentBusinessName, navigate, activeTab, onTabChange: changeTab };
   const sidebarProps = {
     setSelectedMenu: changeTab, nickname,
@@ -240,7 +259,6 @@ export default function CommunityHomePage() {
     unreadCount: rooms.length,
   };
 
-  // ── 공통 레이아웃 래퍼 ──
   const PageLayout = ({ sidebarMenu, children }) => (
     <div className="community-page community-flow-page v80">
       <CommunityHeader {...headerProps} />
@@ -254,7 +272,6 @@ export default function CommunityHomePage() {
     </div>
   );
 
-  // ── 글쓰기 ──
   if (writeMode) {
     return (
       <PageLayout sidebarMenu={activeTab}>
@@ -270,15 +287,10 @@ export default function CommunityHomePage() {
     );
   }
 
-  // ── 자유 상세 ──
   if (freeDetailId) {
     const post = freePosts.find((p) => p.id === freeDetailId);
     return (
-      <PageLayout
-        sidebarMenu={activeTab === "applications"
-          ? reverseActivityMap[myPostTab] ?? "applications"
-          : activeTab}
-      >
+      <PageLayout sidebarMenu={activeTab === "applications" ? reverseActivityMap[myPostTab] ?? "applications" : activeTab}>
         <FreeDetailPage
           post={post}
           liked={likedIds.includes(freeDetailId)}
@@ -292,7 +304,6 @@ export default function CommunityHomePage() {
     );
   }
 
-  // ── 협업 상세 ──
   if (collabDetailId) {
     const post = collabPosts.find((p) => p.id === collabDetailId);
     return (
@@ -310,7 +321,6 @@ export default function CommunityHomePage() {
     );
   }
 
-  // ── 재고거래 상세 ──
   if (tradeDetailId) {
     const post = tradePosts.find((p) => p.id === tradeDetailId);
     return (
@@ -328,14 +338,12 @@ export default function CommunityHomePage() {
     );
   }
 
-  // ── 게시판 글 수 ──
   const postCount =
     activeTab === "collab" ? filteredCollabPosts.length
     : activeTab === "trade" ? filteredTradePosts.length
     : activeTab === "all" ? allPosts.length
     : filteredFreePosts.length;
 
-  // ── 메인 게시판 ──
   return (
     <div className="community-page community-flow-page v80">
       <CommunityHeader {...headerProps} />
@@ -348,24 +356,54 @@ export default function CommunityHomePage() {
           <main className="community-main">
 
             {/* 공통 게시판 헤더 */}
-            {!["applications", "messages"].includes(activeTab) && (
+            {!["applications", "messages", "received-applications", "sent-applications",].includes(activeTab) && (
               <div className="board-header">
                 <h2 className="board-title">
                   {activeTab === "all" ? "전체글보기" : tabItems.find(([key]) => key === activeTab)?.[1]}
                 </h2>
                 <span className="board-post-count">{postCount}개의 글</span>
-                <div className="board-search">
-                  <input
-                    value={keyword}
-                    onChange={(e) => setKeyword(e.target.value)}
-                    placeholder="검색"
-                  />
-                  <button type="button">검색</button>
+                
+                <div className="community-search-bar">
+                  <div className="community-search-filter">
+                    <label className="community-check">
+                      <input
+                        type="checkbox"
+                        checked={industryOnly}
+                        onChange={(e) => setIndustryOnly(e.target.checked)}
+                      />
+                      같은 업종
+                    </label>
+
+                    <label className="community-check">
+                      <input
+                        type="checkbox"
+                        checked={regionOnly}
+                        onChange={(e) => setRegionOnly(e.target.checked)}
+                      />
+                      같은 지역
+                    </label>
+                  </div>
+
+                  <form
+                    className="community-search-form"
+                    onSubmit={handleSearchSubmit}
+                  >
+                    <input
+                      type="text"
+                      value={searchVal}
+                      onChange={(e) => setSearchVal(e.target.value)}
+                      placeholder="제목, 작성자, 업체명 검색"
+                    />
+
+                    <button type="submit">
+                      검색
+                    </button>
+                  </form>
                 </div>
               </div>
             )}
 
-            {/* 전체 */}
+            {/* 전체글보기 탭 */}
             {activeTab === "all" && (
               <>
                 <table className="board-table">
@@ -389,18 +427,17 @@ export default function CommunityHomePage() {
                           key={post.id}
                           className="board-row"
                           onClick={() => {
-                            if (post.boardType === "trade") { changeTab("trade"); setTradeDetailId(post.id); } // ✅ setExpanded(post.id)에서 변경
+                            if (post.boardType === "trade") { changeTab("trade"); setTradeDetailId(post.id); }
                             else if (post.boardType === "collab") { changeTab("collab"); setCollabDetailId(post.id); }
-                            else setFreeDetailId(post.id);
+                            else { setFreeDetailId(post.id); }
                           }}
                         >
                           <td className="col-title">
-                            {/* 뱃지를 post.category 대신 깔끔하게 post.boardLabel("협업", "거래", "자유")로 고정 */}
                             <span className={`board-label ${labelClass}`}>{post.boardLabel}</span>
                             <span className="board-row-title">
                               {post.title}
                               {post.boardType === "free" && post.comments?.length > 0 && (
-                                <span className="comment-count"> [{post.comments.length}]</span>
+                                <span className="board-comment-count"> [{post.comments.length}]</span>
                               )}
                             </span>
                           </td>
@@ -422,7 +459,7 @@ export default function CommunityHomePage() {
               </>
             )}
 
-            {/* 자유 */}
+            {/* 자유 탭 */}
             {activeTab === "free" && (
               <FreeBoardPage
                 posts={filteredFreePosts}
@@ -433,18 +470,18 @@ export default function CommunityHomePage() {
               />
             )}
 
-            {/* 거래 */}
+            {/* 거래 탭 */}
             {activeTab === "trade" && (
               <TradeBoardPage
                 posts={filteredTradePosts}
                 nickname={nickname}
                 openInquiryChat={openInquiryChat}
                 openWrite={() => requireUser(() => setWriteMode("trade"))}
-                onOpenDetail={(id) => setTradeDetailId(id)} // ✅ 부모의 상태 변경 함수 연결!
+                onOpenDetail={(id) => setTradeDetailId(id)}
               />
             )}
 
-            {/* 협업 */}
+            {/* 협업 탭 */}
             {activeTab === "collab" && (
               <CollaborationBoardPage
                 posts={filteredCollabPosts}
@@ -458,7 +495,7 @@ export default function CommunityHomePage() {
               />
             )}
 
-            {/* 내 활동 */}
+            {/* 내 활동 탭 */}
             {activeTab === "applications" && (
               <CommunityMyPostsPage
                 myPostTab={myPostTab}
@@ -470,6 +507,23 @@ export default function CommunityHomePage() {
                 updateOwnedStatus={updateOwnedStatus}
                 updateOwnedPost={updateOwnedPost}
               />
+            )}
+
+            {/* 신청 내역 */}
+            {activeTab === "received-applications" && (
+                <CommunityApplicationPage
+                    mode="received"
+                    receivedList={receivedApplications}
+                    sentList={sentApplications}
+                />
+             )}
+
+            {activeTab === "sent-applications" && (
+                <CommunityApplicationPage
+                    mode="sent"
+                    receivedList={receivedApplications}
+                    sentList={sentApplications}
+                />
             )}
 
           </main>

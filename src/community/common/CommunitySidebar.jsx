@@ -12,6 +12,11 @@ const myActivityMenus = [
   { key: "my-liked", label: "좋아요한 글" },
 ];
 
+const applicationMenus = [
+  { key: "received-applications", label: "받은 신청" },
+  { key: "sent-applications", label: "보낸 신청" },
+];
+
 export default function CommunitySidebar({
   selectedMenu,
   setSelectedMenu,
@@ -67,6 +72,31 @@ export default function CommunitySidebar({
             <li key={key}>
               <button
                 className={`sidebar-menu-item ${selectedMenu === key ? "active" : ""}`}
+                onClick={() => setSelectedMenu(key)}
+              >
+                <span className="sidebar-menu-icon">▣</span>
+                <span className="sidebar-menu-label">{label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* 협업 신청 */}
+      <hr className="sidebar-divider" />
+
+      <div className="sidebar-section">
+        <div className="sidebar-section-title">
+          협업 신청
+        </div>
+
+        <ul className="sidebar-menu-list">
+          {applicationMenus.map(({ key, label }) => (
+            <li key={key}>
+              <button
+                className={`sidebar-menu-item ${
+                  selectedMenu === key ? "active" : ""
+                }`}
                 onClick={() => setSelectedMenu(key)}
               >
                 <span className="sidebar-menu-icon">▣</span>

@@ -31,8 +31,7 @@ export default function CollaborationBoardPage({
                 style={{ cursor: 'pointer' }} /* 사용자 경험을 위해 마우스 커서 추가 */
               >
                 <td className="col-title">
-                  {/* TradeBoardPage의 post.type 구조와 완벽히 동일하게 매핑 */}
-                  <span className="board-label board-label-collab">{post.type}</span>
+                  <span className={`community-tag community-tag-${post.type.replace(/\s/g, "")}`}>{post.type}</span>
                   <span className="board-row-title">{post.title}</span>
                 </td>
                 <td className="col-author">{post.owner}</td>
@@ -51,7 +50,7 @@ export default function CollaborationBoardPage({
       <div className="board-write-wrap">
         <button className="board-write-btn" onClick={openWrite} type="button">
           <span className="material-symbols-outlined" style={{ fontSize: "16px", verticalAlign: "middle" }}>border_color</span>
-          협업 글 등록
+          협업글 쓰기
         </button>
       </div>
     </>

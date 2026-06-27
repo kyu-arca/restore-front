@@ -4,16 +4,287 @@
    ├─ 플로팅 채팅
    ========================================================= */
 
-.floating-chat-wrap {}
+/* ===== 플로팅 채팅 래퍼 ===== */
+.floating-chat-wrap {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
 
-.floating-chat-btn {}
-.floating-chat-badge {}
+/* ===== 플로팅 버튼 ===== */
+.floating-chat-btn {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border: none;
+  border-radius: 50%;
+  background: #2f7d45;
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 24px rgba(47,125,69,.3);
+  transition: transform .14s ease, background .14s ease;
+}
 
-.floating-chat-panel {}
+.floating-chat-btn:hover {
+  background: #246b3a;
+  transform: translateY(-2px);
+}
 
-.floating-chat-header {}
-.floating-chat-header-left {}
-.floating-chat-count {}
-.floating-chat-close {}
+.floating-chat-btn .material-symbols-outlined {
+  font-size: 24px;
+}
 
-.floating-chat-body {}
+/* ===== 알림 뱃지 ===== */
+.floating-chat-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #c33b55;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+
+/* ===== 채팅 패널 — 3번 디자인 ===== */
+.floating-chat-panel {
+  width: 660px;
+  height: 460px;
+  min-height: 0;
+  border: 1.5px solid #ddd0bb;       /* 3번 베이지 테두리 */
+  border-radius: 16px;
+  background: #fdf8f2;               /* 3번 크림 배경 */
+  box-shadow: 0 16px 48px rgba(31,42,36,.10);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ===== 패널 헤더 — 2번 한 줄 구성 ===== */
+.floating-chat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #e8dfd2;  /* 3번 베이지 구분선 */
+  background: #fdf8f2;
+  min-height: 52px;
+}
+
+.floating-chat-header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.floating-chat-header small {
+  color: #9a8872;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.floating-chat-header h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: #3b2f20;
+}
+
+.floating-chat-count {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  border: 1.5px solid #c8b89a;
+  background: #fdf8f2;
+  color: #7a6a56;
+  font-size: 10px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+}
+
+.floating-chat-close {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #c8b89a;
+  border-radius: 50%;
+  background: #fdf8f2;
+  color: #7a6a56;
+  font-size: 13px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background .14s ease;
+}
+
+.floating-chat-close:hover {
+  background: #f0e8da;
+}
+
+/* ===== 패널 바디 ===== */
+.floating-chat-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ===== 좌측 목록 — 3번 크림 배경 ===== */
+.floating-chat-body .messenger-room-list {
+  width: 210px;
+  flex-shrink: 0;
+  min-height: 0;
+  overflow-y: auto;
+  background: #f5f0e8;              /* 3번 좌측 배경 */
+  border-right: 1px solid #e8dfd2;
+}
+
+/* 필터 탭 */
+.floating-chat-body .structure-tabs.compact-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e8dfd2;
+}
+
+.floating-chat-body .structure-tabs.compact-tabs button {
+  flex: 1;
+  padding: 5px 8px;
+  border: 1.5px solid #c8b89a;
+  border-radius: 999px;
+  background: #fdf8f2;
+  font-size: 11px;
+  font-weight: 700;
+  color: #7a6a56;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.floating-chat-body .structure-tabs.compact-tabs button.active {
+  background: #eaf3ec;
+  border-color: #cde5d2;
+  color: #246b3a;
+}
+
+/* messenger-room-item 크기 축소 */
+.floating-chat-body .messenger-room-item {
+  min-height: 72px;
+  padding: 10px 12px;
+}
+
+.floating-chat-body .messenger-avatar {
+  width: 34px;
+  height: 34px;
+  font-size: 13px;
+}
+
+/* 빈 상태 */
+.floating-chat-body .messenger-empty-small {
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.floating-chat-body .messenger-empty-small b {
+  display: block;
+  font-size: 13px;
+  color: #6f7a73;
+  margin-bottom: 6px;
+  white-space: nowrap;
+}
+
+.floating-chat-body .messenger-empty-small p {
+  font-size: 11px;
+  color: #9aa89e;
+  line-height: 1.6;
+  margin: 0;
+  word-break: keep-all;
+}
+
+/* ===== 우측 대화 영역 ===== */
+.floating-chat-body .messenger-conversation {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 0 0 14px 0;
+}
+
+.floating-chat-body .messenger-messages {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px;
+}
+
+.floating-chat-body .messenger-composer {
+  min-height: 64px;
+  padding: 10px 14px;
+}
+
+.floating-chat-body .messenger-composer textarea {
+  min-height: 42px;
+  max-height: 80px;
+}
+
+.floating-chat-body .messenger-composer button {
+  min-height: 36px;
+  min-width: 60px;
+}
+
+/* 빈 상태 */
+.floating-chat-body .messenger-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: #9aa89e;
+  font-size: 13px;
+}
+
+/* ==== community-02.css ==== */
+@media (max-width: 920px) {
+  .messenger-layout {
+    grid-template-columns: 270px minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .messenger-layout {
+    min-height: 0;
+    grid-template-columns: 1fr;
+  }
+  .messenger-room-list {
+    max-height: 320px;
+    overflow-y: auto;
+    border-right: 0;
+    border-bottom: 1px solid #e6ebe4;
+  }
+  .messenger-conversation {
+    min-height: 520px;
+  }
+  .messenger-conversation-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .messenger-conversation-head button {
+    width: 100%;
+  }
+  .messenger-bubble {
+    max-width: 88%;
+  }
+}

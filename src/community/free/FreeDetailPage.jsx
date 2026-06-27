@@ -72,6 +72,9 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
         {/* 상단 네비 */}
         <div className="detail-page-head free-detail-actions-v87">
           <button type="button" onClick={onBack}>← 목록으로</button>
+          <div className="detail-page-head-right">
+            <ReportButton label="신고" />
+          </div>
         </div>
 
         {editing ? (
@@ -153,9 +156,6 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                   <span className="material-symbols-outlined">chat_bubble_outline</span>
                   댓글 {comments.length}
                 </span>
-              </div>
-              <div className="free-detail-footer-right">
-                <ReportButton label="신고" />
               </div>
             </div>
 
