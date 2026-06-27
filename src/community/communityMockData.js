@@ -43,9 +43,10 @@ export const initialCollabPosts = [
 
 
 export const myPostTabs = [
-  ["free", "자유게시판"],
-  ["trade", "재고거래"],
-  ["collab", "협업"],
+  ["posts", "작성글"],
+  ["comments", "작성댓글"],
+  ["commented", "댓글단 글"],
+  ["liked", "좋아요한 글"],
 ];
 
 export const ownedPostStatusOptions = {

@@ -28,6 +28,8 @@ import FreeDetailPage from "./free/FreeDetailPage";
 import CollaborationDetailPage from "./collab/CollaborationDetailPage";
 import TradeDetailPage from "./trade/TradeDetailPage";
 
+import CollaborationEditPage from "./collab/CollaborationEditPage";
+
 export default function CommunityHomePage() {
   const navigate = useNavigate();
   const auth = useAuth();
@@ -51,11 +53,9 @@ export default function CommunityHomePage() {
     const stored = readStorage("restore-community-tab");
     return tabItems.some(([key]) => key === stored) ? stored : "free";
   });
-  
-  // 💡 [변경] 실시간 입력값과 실제 적용될 검색 키워드를 분리합니다.
-  const [searchVal, setSearchVal] = useState(""); // 입력창 전용 상태
-  const [keyword, setKeyword] = useState("");     // 버튼/엔터 클릭 시 적용될 상태
 
+  const [searchVal, setSearchVal] = useState("");
+  const [keyword, setKeyword] = useState("");
   const [industryOnly, setIndustryOnly] = useState(false);
   const [regionOnly, setRegionOnly] = useState(false);
 
@@ -64,12 +64,17 @@ export default function CommunityHomePage() {
   const [tradePosts, setTradePosts] = useState(initialTradePosts);
   const [collabPosts, setCollabPosts] = useState(initialCollabPosts);
 
+  // ── 신청 내역 상태 (mockData에서 올려서 관리) ──
+  const [receivedApps, setReceivedApps] = useState(receivedApplications);
+  const [sentApps, setSentApps] = useState(sentApplications);
+
   // ── 화면 모드 ──
   const [freeDetailId, setFreeDetailId] = useState(null);
   const [collabDetailId, setCollabDetailId] = useState(null);
   const [tradeDetailId, setTradeDetailId] = useState(null);
+  const [collabEditId, setCollabEditId] = useState(null);
   const [writeMode, setWriteMode] = useState(null);
-  const [myPostTab, setMyPostTab] = useState("free");
+  const [myPostTab, setMyPostTab] = useState("posts");
 
   // ── 좋아요 ──
   const [likedIds, setLikedIds] = useState([]);
@@ -101,16 +106,16 @@ export default function CommunityHomePage() {
     removeStorage("restore-community-tab");
     setFreeDetailId(null);
     setCollabDetailId(null);
-    setTradeDetailId(null); 
-    setSearchVal(""); // 💡 탭 이동 시 입력창도 함께 초기화
+    setTradeDetailId(null);
+    setSearchVal("");
     setKeyword("");
     setWriteMode(null);
 
     const activityMap = {
-      "my-posts": "free",
-      "my-comments": "comments",
+      "my-posts":     "posts",
+      "my-comments":  "comments",
       "my-commented": "commented",
-      "my-liked": "liked",
+      "my-liked":     "liked",
     };
     if (activityMap[tab]) {
       setActiveTab("applications");
@@ -120,10 +125,9 @@ export default function CommunityHomePage() {
     }
   };
 
-  // 💡 [추가] 검색 실행 핸들러 함수
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    setKeyword(searchVal.trim()); // 공백을 제거한 검색어를 필터용 키워드 상태에 반영
+    setKeyword(searchVal.trim());
   };
 
   // ── 필터링 ──
@@ -151,29 +155,71 @@ export default function CommunityHomePage() {
     ...collabPosts.map((p) => ({ ...p, boardType: "collab", boardLabel: "협업", author: p.owner, views: 0, likes: 0, comments: [] })),
   ].sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
 
-  // ── 채팅 로직 ──
-  const openInquiryChat = (kind, target) => requireUser(() => {
-    if ((target.owner || target.author) === nickname) {
-      setActiveTab("applications");
-      setMyPostTab(kind === "협업" ? "collab" : "trade");
-      alert("내가 작성한 글입니다. 내가 작성한 글 목록에서 상태를 변경하세요.");
-      return;
-    }
-    const existing = rooms.find((r) => r.targetId === target.id && r.kind === kind);
-    if (existing) {
-      setSelectedRoomId(existing.id);
-    } else {
-      const room = makeRoom(kind, target, nickname, currentBusinessName);
+  // ── 협업 신청 ──
+  const handleCollabApply = (post, message) => {
+    // 신청자 → 보낸 신청에 추가
+    setSentApps((prev) => [{
+      id: `APP-SENT-${Date.now()}`,
+      postId: post.id,
+      title: post.title,
+      targetBusiness: post.business,
+      createdAt: "방금",
+      status: "대기",
+      message,
+    }, ...prev]);
+
+    // 작성자 → 받은 신청에 추가
+    setReceivedApps((prev) => [{
+      id: `APP-${Date.now()}`,
+      postId: post.id,
+      title: post.title,
+      applicant: nickname,
+      business: currentBusinessName,
+      createdAt: "방금",
+      status: "대기",
+      message,
+    }, ...prev]);
+
+    // 해당 글 inquiries +1
+    setCollabPosts((prev) =>
+      prev.map((i) => i.id === post.id ? { ...i, inquiries: (i.inquiries || 0) + 1 } : i)
+    );
+  };
+
+  // ── 신청 수락 → 채팅방 생성 ──
+  const handleAccept = (item) => {
+    // 신청 상태 → 승인
+    setReceivedApps((prev) =>
+      prev.map((a) => a.id === item.id ? { ...a, status: "승인" } : a)
+    );
+    setSentApps((prev) =>
+      prev.map((a) => a.postId === item.postId && a.applicant === item.applicant
+        ? { ...a, status: "승인" } : a)
+    );
+
+    // 채팅방 생성
+    const existing = rooms.find((r) => r.targetId === item.postId && r.applicant === item.applicant);
+    if (!existing) {
+      const fakeTarget = {
+        id: item.postId,
+        title: item.title,
+        owner: item.applicant,
+        business: item.business,
+      };
+      const room = makeRoom("협업", fakeTarget, nickname, currentBusinessName);
       setRooms((prev) => [room, ...prev]);
       setSelectedRoomId(room.id);
-      if (kind === "재고거래")
-        setTradePosts((prev) => prev.map((i) => i.id === target.id ? { ...i, inquiries: (i.inquiries || 0) + 1 } : i));
-      if (kind === "협업")
-        setCollabPosts((prev) => prev.map((i) => i.id === target.id ? { ...i, inquiries: (i.inquiries || 0) + 1 } : i));
     }
-    setActiveTab("messages");
-  });
+  };
 
+  // ── 신청 거절 ──
+  const handleReject = (itemId) => {
+    setReceivedApps((prev) =>
+      prev.map((a) => a.id === itemId ? { ...a, status: "거절" } : a)
+    );
+  };
+
+  // ── 채팅 로직 ──
   const sendMessage = (e) => {
     e.preventDefault();
     const text = draft.trim();
@@ -237,7 +283,7 @@ export default function CommunityHomePage() {
 
   // ── 파생값 ──
   const reverseActivityMap = {
-    free: "my-posts", comments: "my-comments",
+    posts: "my-posts", comments: "my-comments",
     commented: "my-commented", liked: "my-liked",
   };
   const visibleRooms = rooms.filter((r) => chatFilter === "전체" || r.kind === chatFilter);
@@ -304,6 +350,27 @@ export default function CommunityHomePage() {
     );
   }
 
+  if (collabEditId) {
+    const post = collabPosts.find((p) => p.id === collabEditId);
+    return (
+      <PageLayout sidebarMenu="collab">
+        <CollaborationEditPage
+          post={post}
+          onSave={(id, changes) => {
+            updateOwnedPost("collab", id, changes);
+            setCollabEditId(null);
+            // 수정 후 상세 페이지로 복귀
+            setCollabDetailId(id);
+          }}
+          onCancel={() => {
+            setCollabEditId(null);
+            setCollabDetailId(collabEditId);
+          }}
+        />
+      </PageLayout>
+    );
+  }
+
   if (collabDetailId) {
     const post = collabPosts.find((p) => p.id === collabDetailId);
     return (
@@ -315,7 +382,11 @@ export default function CommunityHomePage() {
           likeCount={post ? currentLike(post) : 0}
           onLike={() => toggleLike(collabDetailId)}
           onBack={() => setCollabDetailId(null)}
-          onInquiry={() => openInquiryChat("협업", post)}
+          onInquiry={(message) => handleCollabApply(post, message)}
+          onEdit={() => {           
+            setCollabDetailId(null);
+            setCollabEditId(post.id);
+          }}
         />
       </PageLayout>
     );
@@ -332,7 +403,7 @@ export default function CommunityHomePage() {
           likeCount={post ? currentLike(post) : 0}
           onLike={() => toggleLike(tradeDetailId)}
           onBack={() => setTradeDetailId(null)}
-          onInquiry={() => openInquiryChat("재고거래", post)}
+          onInquiry={() => {/* 거래는 채팅 직접 연결 유지 시 여기서 처리 */}}
         />
       </PageLayout>
     );
@@ -356,48 +427,31 @@ export default function CommunityHomePage() {
           <main className="community-main">
 
             {/* 공통 게시판 헤더 */}
-            {!["applications", "messages", "received-applications", "sent-applications",].includes(activeTab) && (
+            {!["applications", "messages", "received-applications", "sent-applications"].includes(activeTab) && (
               <div className="board-header">
                 <h2 className="board-title">
                   {activeTab === "all" ? "전체글보기" : tabItems.find(([key]) => key === activeTab)?.[1]}
                 </h2>
                 <span className="board-post-count">{postCount}개의 글</span>
-                
                 <div className="community-search-bar">
                   <div className="community-search-filter">
                     <label className="community-check">
-                      <input
-                        type="checkbox"
-                        checked={industryOnly}
-                        onChange={(e) => setIndustryOnly(e.target.checked)}
-                      />
+                      <input type="checkbox" checked={industryOnly} onChange={(e) => setIndustryOnly(e.target.checked)} />
                       같은 업종
                     </label>
-
                     <label className="community-check">
-                      <input
-                        type="checkbox"
-                        checked={regionOnly}
-                        onChange={(e) => setRegionOnly(e.target.checked)}
-                      />
+                      <input type="checkbox" checked={regionOnly} onChange={(e) => setRegionOnly(e.target.checked)} />
                       같은 지역
                     </label>
                   </div>
-
-                  <form
-                    className="community-search-form"
-                    onSubmit={handleSearchSubmit}
-                  >
+                  <form className="community-search-form" onSubmit={handleSearchSubmit}>
                     <input
                       type="text"
                       value={searchVal}
                       onChange={(e) => setSearchVal(e.target.value)}
                       placeholder="제목, 작성자, 업체명 검색"
                     />
-
-                    <button type="submit">
-                      검색
-                    </button>
+                    <button type="submit">검색</button>
                   </form>
                 </div>
               </div>
@@ -418,10 +472,9 @@ export default function CommunityHomePage() {
                   </thead>
                   <tbody>
                     {allPosts.map((post) => {
-                      let labelClass = "board-label-free"; 
+                      let labelClass = "board-label-free";
                       if (post.boardType === "collab") labelClass = "board-label-collab";
                       if (post.boardType === "trade") labelClass = "board-label-trade";
-
                       return (
                         <tr
                           key={post.id}
@@ -475,7 +528,7 @@ export default function CommunityHomePage() {
               <TradeBoardPage
                 posts={filteredTradePosts}
                 nickname={nickname}
-                openInquiryChat={openInquiryChat}
+                openInquiryChat={() => {}}
                 openWrite={() => requireUser(() => setWriteMode("trade"))}
                 onOpenDetail={(id) => setTradeDetailId(id)}
               />
@@ -486,7 +539,7 @@ export default function CommunityHomePage() {
               <CollaborationBoardPage
                 posts={filteredCollabPosts}
                 nickname={nickname}
-                openInquiryChat={openInquiryChat}
+                openInquiryChat={() => {}}
                 openWrite={() => requireUser(() => setWriteMode("collab"))}
                 likedIds={likedIds}
                 toggleLike={toggleLike}
@@ -509,21 +562,26 @@ export default function CommunityHomePage() {
               />
             )}
 
-            {/* 신청 내역 */}
+            {/* 받은 신청 */}
             {activeTab === "received-applications" && (
-                <CommunityApplicationPage
-                    mode="received"
-                    receivedList={receivedApplications}
-                    sentList={sentApplications}
-                />
-             )}
+              <CommunityApplicationPage
+                mode="received"
+                receivedList={receivedApps}
+                sentList={sentApps}
+                onAccept={handleAccept}
+                onReject={handleReject}
+              />
+            )}
 
+            {/* 보낸 신청 */}
             {activeTab === "sent-applications" && (
-                <CommunityApplicationPage
-                    mode="sent"
-                    receivedList={receivedApplications}
-                    sentList={sentApplications}
-                />
+              <CommunityApplicationPage
+                mode="sent"
+                receivedList={receivedApps}
+                sentList={sentApps}
+                onAccept={handleAccept}
+                onReject={handleReject}
+              />
             )}
 
           </main>

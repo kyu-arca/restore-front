@@ -60,14 +60,22 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
 
         <hr className="free-detail-divider" />
 
-        {/* 거래 정보 구조화 본문 */}
-        <dl className="collab-detail-dl">
-          <div><dt>거래 품목</dt><dd>{post.item}</dd></div>
-          <div><dt>거래 수량</dt><dd>{post.quantity}</dd></div>
-          <div><dt>희망 가격</dt><dd>{post.price}</dd></div>
-          <div><dt>거래 지역</dt><dd>{post.place}</dd></div>
-          <div><dt>거래 상태</dt><dd>{post.status}</dd></div>
-        </dl>
+        {/* 거래 정보 + 이미지 */}
+        <div className="trade-detail-body">
+          <dl className="collab-detail-dl">
+            <div><dt>거래 품목</dt><dd>{post.item}</dd></div>
+            <div><dt>거래 수량</dt><dd>{post.quantity}</dd></div>
+            <div><dt>희망 가격</dt><dd>{post.price}</dd></div>
+            <div><dt>거래 지역</dt><dd>{post.place}</dd></div>
+            <div><dt>거래 상태</dt><dd>{post.status}</dd></div>
+          </dl>
+
+          {post.image && (
+            <div className="trade-detail-image-wrap">
+              <img src={post.image} alt={post.title} className="trade-detail-image" />
+            </div>
+          )}
+        </div>
 
         <p className="free-detail-content">{post.description}</p>
 

@@ -1,12 +1,15 @@
 import TiptapEditor from "../TiptapEditor";
 
-export default function TradeWriteForm({
-  form,
-  update,
-}) {
+export default function TradeWriteForm({ form, update }) {
+
   const handleImageChange = (e) => {
-    const files = Array.from(e.target.files);
-    update("images", files);
+    const file = e.target.files[0];
+    if (!file) return;
+    update("images", [file]); // 1장만 저장
+  };
+
+  const removeImage = () => {
+    update("images", []);
   };
 
   return (
@@ -16,9 +19,7 @@ export default function TradeWriteForm({
         <label>제목</label>
         <input
           value={form.title}
-          onChange={(e) =>
-            update("title", e.target.value)
-          }
+          onChange={(e) => update("title", e.target.value)}
           placeholder="예) 일회용 컵 재고 판매합니다."
         />
       </div>
@@ -29,21 +30,16 @@ export default function TradeWriteForm({
           <label>품목</label>
           <input
             value={form.product}
-            onChange={(e) =>
-              update("product", e.target.value)
-            }
+            onChange={(e) => update("product", e.target.value)}
             placeholder="예) 일회용 컵"
           />
         </div>
-
         <div className="form-group">
           <label>수량</label>
           <input
             type="number"
             value={form.quantity}
-            onChange={(e) =>
-              update("quantity", e.target.value)
-            }
+            onChange={(e) => update("quantity", e.target.value)}
             placeholder="100"
           />
         </div>
@@ -56,20 +52,15 @@ export default function TradeWriteForm({
           <input
             type="number"
             value={form.price}
-            onChange={(e) =>
-              update("price", e.target.value)
-            }
+            onChange={(e) => update("price", e.target.value)}
             placeholder="50000"
           />
         </div>
-
         <div className="form-group">
           <label>거래지역</label>
           <input
             value={form.region}
-            onChange={(e) =>
-              update("region", e.target.value)
-            }
+            onChange={(e) => update("region", e.target.value)}
             placeholder="예) 수원시 영통구"
           />
         </div>
@@ -78,60 +69,43 @@ export default function TradeWriteForm({
       {/* 상태 */}
       <div className="form-group">
         <label>상태</label>
-        <select
-          value={form.status}
-          onChange={(e) =>
-            update("status", e.target.value)
-          }
-        >
-          <option value="판매중">
-            판매중
-          </option>
-          <option value="예약중">
-            예약중
-          </option>
-          <option value="거래완료">
-            거래완료
-          </option>
+        <select value={form.status} onChange={(e) => update("status", e.target.value)}>
+          <option value="판매중">판매중</option>
+          <option value="예약중">예약중</option>
+          <option value="거래완료">거래완료</option>
         </select>
       </div>
 
-      {/* 이미지 */}
+      {/* 이미지 — 1장 */}
       <div className="form-group">
-        <label>상품 이미지</label>
+        <label>상품 이미지 <small style={{ color: "#aaa", fontWeight: 400 }}>1장</small></label>
         <div className="trade-image-upload">
-          <label className="trade-upload-box">
-            <span className="upload-icon">
-              📷
-            </span>
-            <span>
-              사진 추가
-            </span>
-            <small>
-              JPG, PNG (최대 10장)
-            </small>
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              hidden
-              onChange={handleImageChange}
-            />
-          </label>
-
-          {form.images.length > 0 && (
-            <div className="trade-image-list">
-              {form.images.map((image, index) => (
-                <div
-                  key={index}
-                  className="trade-image-item"
-                >
-                  <img
-                    src={URL.createObjectURL(image)}
-                    alt=""
-                  />
-                </div>
-              ))}
+          {form.images.length === 0 ? (
+            <label className="trade-upload-box">
+              <span className="upload-icon">📷</span>
+              <span>사진 추가</span>
+              <small>JPG, PNG</small>
+              <input
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={handleImageChange}
+              />
+            </label>
+          ) : (
+            <div className="trade-image-single">
+              <img
+                src={URL.createObjectURL(form.images[0])}
+                alt="상품 이미지"
+                className="trade-image-preview"
+              />
+              <button
+                type="button"
+                className="trade-image-remove"
+                onClick={removeImage}
+              >
+                ✕
+              </button>
             </div>
           )}
         </div>
@@ -143,9 +117,7 @@ export default function TradeWriteForm({
         <div className="editor-wrapper trade-editor">
           <TiptapEditor
             value={form.content}
-            onChange={(value) =>
-              update("content", value)
-            }
+            onChange={(value) => update("content", value)}
             showAttachment={false}
           />
         </div>
