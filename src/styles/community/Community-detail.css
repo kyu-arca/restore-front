@@ -227,6 +227,13 @@
   gap: 14px;
 }
 
+/* ㅡ 이미지 ㅡ */
+.free-detail-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  margin: 8px 0;
+}
 
 /* =========================================================
    COLLAB / TRADE DETAIL — 협업·거래 게시판 전용

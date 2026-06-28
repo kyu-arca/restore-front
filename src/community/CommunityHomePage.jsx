@@ -28,7 +28,9 @@ import FreeDetailPage from "./free/FreeDetailPage";
 import CollaborationDetailPage from "./collab/CollaborationDetailPage";
 import TradeDetailPage from "./trade/TradeDetailPage";
 
+import FreeEditPage from "./free/FreeEditPage";
 import CollaborationEditPage from "./collab/CollaborationEditPage";
+import TradeEditPage from "./trade/TradeEditPage";
 
 export default function CommunityHomePage() {
   const navigate = useNavigate();
@@ -72,7 +74,9 @@ export default function CommunityHomePage() {
   const [freeDetailId, setFreeDetailId] = useState(null);
   const [collabDetailId, setCollabDetailId] = useState(null);
   const [tradeDetailId, setTradeDetailId] = useState(null);
+  const [freeEditId, setFreeEditId] = useState(null);
   const [collabEditId, setCollabEditId] = useState(null);
+  const [tradeEditId, setTradeEditId] = useState(null);
   const [writeMode, setWriteMode] = useState(null);
   const [myPostTab, setMyPostTab] = useState("posts");
 
@@ -333,6 +337,26 @@ export default function CommunityHomePage() {
     );
   }
 
+  if (freeEditId) {
+    const post = freePosts.find((p) => p.id === freeEditId);
+    return (
+      <PageLayout sidebarMenu="free">
+        <FreeEditPage
+          post={post}
+          onSave={(id, form) => {
+            setFreePosts((prev) => prev.map((p) => p.id === id ? { ...p, ...form } : p));
+            setFreeEditId(null);
+            setFreeDetailId(id);
+          }}
+          onCancel={() => {
+            setFreeEditId(null);
+            setFreeDetailId(freeEditId);
+          }}
+        />
+      </PageLayout>
+    );
+  }
+
   if (freeDetailId) {
     const post = freePosts.find((p) => p.id === freeDetailId);
     return (
@@ -343,8 +367,10 @@ export default function CommunityHomePage() {
           likeCount={post ? currentLike(post) : 0}
           onLike={() => toggleLike(freeDetailId)}
           onBack={() => setFreeDetailId(null)}
-          canEdit={post?.author === nickname || myFreePosts.some((p) => p.id === freeDetailId)}
-          onUpdate={updateFreePost}
+          onEdit={() => {
+            setFreeDetailId(null);
+            setFreeEditId(freeDetailId);
+          }}
         />
       </PageLayout>
     );
@@ -392,6 +418,36 @@ export default function CommunityHomePage() {
     );
   }
 
+  if (tradeEditId) {
+    const post = tradePosts.find((p) => p.id === tradeEditId);
+    return (
+      <PageLayout sidebarMenu="trade">
+        <TradeEditPage
+          post={post}
+          onSave={(id, form) => {
+            setTradePosts((prev) => prev.map((p) => p.id === id ? {
+              ...p,
+              title: form.title,
+              item: form.product,
+              quantity: form.quantity,
+              price: form.price,
+              place: form.region,
+              status: form.status,
+              description: form.content,
+              image: form.images.length > 0 ? URL.createObjectURL(form.images[0]) : p.image,
+            } : p));
+            setTradeEditId(null);
+            setTradeDetailId(id);
+          }}
+          onCancel={() => {
+            setTradeEditId(null);
+            setTradeDetailId(tradeEditId);
+          }}
+        />
+      </PageLayout>
+    );
+  }
+
   if (tradeDetailId) {
     const post = tradePosts.find((p) => p.id === tradeDetailId);
     return (
@@ -404,6 +460,11 @@ export default function CommunityHomePage() {
           onLike={() => toggleLike(tradeDetailId)}
           onBack={() => setTradeDetailId(null)}
           onInquiry={() => {/* 거래는 채팅 직접 연결 유지 시 여기서 처리 */}}
+          onEdit={
+            post?.owner === nickname || myTradePosts.some((p) => p.id === tradeDetailId)
+              ? () => { setTradeDetailId(null); setTradeEditId(tradeDetailId); }
+              : null
+          }
         />
       </PageLayout>
     );

@@ -1,6 +1,6 @@
 import { ReportButton } from "../common";
 
-export default function TradeDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike }) {
+export default function TradeDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike, onEdit }) {
   const isMine = post.owner === nickname;
 
   if (!post) return null;
@@ -13,8 +13,12 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
         <div className="detail-page-head free-detail-actions-v87">
           <button type="button" onClick={onBack}>← 목록으로</button>
           <div className="detail-page-head-right">
-            <ReportButton label="신고" />
-            <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
+            {onEdit ? (
+              <button type="button" className="outline" onClick={onEdit}>수정</button>
+            ) : (
+              <ReportButton label="신고" />
+            )}
+            <span className={`application-status ${post.status === "판매중" ? "승인" : ""}`}>
               {post.status}
             </span>
           </div>
@@ -45,7 +49,7 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
           </div>
         </div>
 
-        {/* 날짜·조회(좌) / 문의 수(우) */}
+        {/* 날짜·조회 / 문의 수 */}
         <div className="free-detail-author-last-row">
           <div className="free-detail-author-last-left">
             <span>{post.createdAt ?? "방금 전"}</span>
@@ -77,7 +81,10 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
           )}
         </div>
 
-        <p className="free-detail-content">{post.description}</p>
+        <div
+          className="free-detail-content"
+          dangerouslySetInnerHTML={{ __html: post.description }}
+        />
 
         {/* 하단 푸터 */}
         <div className="free-detail-footer">
