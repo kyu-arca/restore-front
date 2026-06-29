@@ -58,7 +58,7 @@ import buildDiagnosisDetailView from "../aiDiagnosis/buildDiagnosisDetailView";
 import UserLayoutShell from "./UserLayoutShell";
 import { clearAuthSession, setSelectedAccount, setSelectedBusinessId as storeSelectedBusinessId } from "../../common/authSession";
 import { getAppPathForPage } from "../../common/internalRoutes";
-import { readStorage, removeStorage } from "../../common/storage";
+import { readJsonStorage, readStorage, removeStorage } from "../../common/storage";
 import { consumeRequestedPage, getInitialWorkflow } from "./userLayoutState";
 import useUserRouteSync, { getInitialUserPage } from "./useUserRouteSync";
 import usePlanChecklistState from "../actionPlan/usePlanChecklistState";
@@ -223,6 +223,8 @@ export default function UserLayout() {
   const [ledgerPeriod, setLedgerPeriod] = useState({ start: "2026-06-01", end: "2026-06-30" });
   const [selectedPlanHistoryId, setSelectedPlanHistoryId] = useState("PLAN-001");
   const [selectedPerformanceResultId, setSelectedPerformanceResultId] = useState("TRK-001");
+  const [currentDiagnosisJob, setCurrentDiagnosisJob] = useState(() => readJsonStorage("restore-current-diagnosis-job", null));
+  const [currentPerformanceJob, setCurrentPerformanceJob] = useState(() => readJsonStorage("restore-current-performance-job", null));
   const [toastMessage, setToastMessage] = useState("");
   const [confirmDialog, setConfirmDialog] = useState(null);
 
@@ -665,7 +667,7 @@ export default function UserLayout() {
     assignedTasks, assignmentModal, assignmentTaskGroup, assignments, availableTasksForSelectedWeek, benefits,
     benefitsSeed, business, businessListSeed, businessSwitcherOpen, businessVerification, businesses,
     categoryModalOpen, chatPopupOpen, closeAssignmentModal, comparisonStatus, completedTaskIds,
-    confirmAssignment, consumeRequestedPage, dashboardCustomizeOpen, dashboardMainOptionLabels,
+    confirmAssignment, consumeRequestedPage, currentDiagnosisJob, currentPerformanceJob, dashboardCustomizeOpen, dashboardMainOptionLabels,
     dashboardQuickLinkOptions, dashboardQuickLinks, dashboardSummaryCards, dashboardSummaryData,
     dashboardSummaryOptionLabels, dashboardWeeklyTasks: activeDashboardWeeklyTasks, dashboardWidgets, diagnosisConcern,
     diagnosisCustomPeriod, diagnosisHistory: activeDiagnosisHistory, diagnosisPeriod, diagnosisPeriodPreview, diagnosisPurpose,
@@ -698,7 +700,7 @@ export default function UserLayout() {
     setProductCategories, setProductCategoryFilter, setProductIngredients, setProductKeyword, setProductModal, setProductPage,
     setProductStatusFilter, setProducts, setProfileMenuOpen, setSavedDiagnosisIds, setSavedPlan, setSelectedOwnerId,
     setSelectedAdminBusiness, setSelectedAdminMember, setSelectedBusinessId, setSelectedDiagnosisDetail,
-    setSelectedHistoryDiagnosis, setSelectedLedgerId, setSelectedPerformanceResultId, setSelectedPlanHistoryId, setSelectedProductId,
+    setCurrentDiagnosisJob, setCurrentPerformanceJob, setSelectedHistoryDiagnosis, setSelectedLedgerId, setSelectedPerformanceResultId, setSelectedPlanHistoryId, setSelectedProductId,
     setSelectedTaskIds, setSidebarOpen, setTargetMarginRate,
     setTasksGenerated, setTermsTab, setWasteEndDate, setWasteHistory,
     setWasteKeyword, setWasteModal, setWastePage, setWasteReasonFilter, setWasteReasonModalOpen, setWasteReasons,
