@@ -1,1593 +1,732 @@
-/* ==== community-01.css ==== */
-*{box-sizing:border-box}body{margin:0}.community-page{min-height:100vh;background:#f6f8f5;color:#1f2933;font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.community-header{position:sticky;top:0;z-index:30;border-bottom:1px solid #e1e6df;background:rgba(255,255,255,.96);backdrop-filter:blur(12px)}.community-logo{border:0;background:transparent;color:#2f7d45;font-size:25px;font-weight:900;cursor:pointer;white-space:nowrap}.community-logo span{display:block;color:#7a55c7;font-size:9px;letter-spacing:.12em}.community-tabs button.active{background:#eaf3ec;color:#246b3a}.community-hero{padding:55px max(4vw,24px) 48px;background:radial-gradient(circle at 85% 12%,rgba(122,85,199,.13),transparent 25%),radial-gradient(circle at 8% 85%,rgba(47,125,69,.12),transparent 30%),#fbfcfa}.community-hero-copy{width:min(1180px,100%);margin:0 auto}.community-eyebrow{color:#2f7d45;font-size:13px;font-weight:900}.community-hero h1{margin:12px 0 10px;font-size:clamp(34px,5vw,52px);letter-spacing:-2px}.community-hero p{margin:0;color:#667085;font-size:17px}.community-search{width:min(760px,100%);margin-top:24px;display:grid;grid-template-columns:1fr auto;border:1px solid #dce3da;border-radius:14px;background:#fff;overflow:hidden;box-shadow:0 12px 30px rgba(35,52,40,.06)}.community-search input{border:0;padding:15px 17px;outline:none}.community-search button{border:0;padding:0 22px;background:#2f7d45;color:#fff;font-weight:900;cursor:pointer}.community-container{width:min(1240px,calc(100% - 40px));margin:0 auto;padding:28px 0 80px}.free-board-tabs{display:flex;gap:8px;margin-bottom:18px}.free-board-tabs button{border:1px solid #dce3da;border-radius:999px;padding:9px 14px;background:#fff;color:#526172;font-weight:800;cursor:pointer}.free-board-tabs button.active{border-color:#2f7d45;background:#eaf3ec;color:#246b3a}.community-write,.community-filter-bar>button{border:0;border-radius:10px;padding:11px 15px;background:#2f7d45;color:#fff;font-weight:900;cursor:pointer}.community-post-list{display:grid;gap:12px}.community-post-card, .trade-community-card{border:1px solid #e1e6df;border-radius:16px;background:#fff;box-shadow:0 7px 24px rgba(26,43,31,.035)}.community-post-card{overflow:hidden}.community-post-top,.community-author,.community-post-footer,.trade-card-head,.trade-info-row{display:flex;align-items:center;gap:10px}.community-post-top{justify-content:space-between;color:#89919c;font-size:12px}.community-badge,.trade-type-badge{padding:6px 9px;border-radius:999px;background:#f2edff;color:#6746b5;font-size:11px;font-weight:900}.community-badge.local{background:#eef4ff;color:#315e9b}.community-badge.all{background:#eef1ed;color:#526172}.community-author{margin-top:16px;color:#7b8493;font-size:12px}.community-author b{color:#334155}.community-post-footer{padding:11px 20px;border-top:1px solid #edf0ec;color:#89919c;font-size:12px}.community-post-footer button{margin-left:auto;border:0;background:transparent;color:#7b8493;cursor:pointer}.community-post-footer button.liked{color:#c33b55}.community-filter-bar{display:grid;gap:10px;align-items:end;margin-bottom:18px;padding:15px;border:1px solid #e1e6df;border-radius:15px;background:#fff}.community-filter-bar select,.community-filter-bar input{width:100%;border:1px solid #dce3da;border-radius:10px;padding:11px;background:#fff}.community-filter-bar label{display:grid;gap:6px;color:#667085;font-size:12px;font-weight:800}.trade-filters{grid-template-columns:150px 180px 180px 1fr auto}.trade-filters>span{align-self:center;color:#7a55c7;font-size:12px;font-weight:900}.trade-community-list{display:grid;gap:12px}.trade-community-card{padding:20px;display:grid;grid-template-columns:1fr auto;gap:20px}.trade-card-head{color:#7b8493;font-size:12px}.trade-type-badge.제공{background:#eaf3ec;color:#246b3a}.trade-type-badge.요청{background:#f2edff;color:#6746b5}.trade-community-card h3{margin:12px 0 7px}.trade-community-card p{margin:0;color:#667085;line-height:1.6}.trade-info-row{margin-top:15px;color:#526172;font-size:12px;flex-wrap:wrap}.trade-info-row span{padding:5px 8px;border-radius:8px;background:#f5f7f4}.trade-card-actions{display:flex;flex-direction:column;justify-content:center;gap:8px}.trade-card-actions button{border:1px solid #dce3da;border-radius:9px;padding:10px 12px;background:#fff;font-weight:800;cursor:pointer}.trade-card-actions .primary{border-color:#2f7d45;background:#2f7d45;color:#fff}.community-modal{width:min(650px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:25px;border-radius:20px;background:#fff}.community-modal-header{display:flex;align-items:flex-start;justify-content:space-between}.community-modal-header>span,.community-modal-header small{color:#2f7d45;font-weight:900}.community-modal-header h2{margin:5px 0 0}.community-modal-header>button{width:36px;height:36px;border:1px solid #dce3da;border-radius:50%;background:#fff;font-size:20px;cursor:pointer}.community-modal>h2{margin:18px 0 8px}.community-modal>small{color:#89919c}.community-modal>p{margin:22px 0;color:#475569;line-height:1.8}.community-modal-actions{display:flex;justify-content:flex-end;gap:8px}.community-modal-actions button{border:1px solid #dce3da;border-radius:9px;padding:10px 14px;background:#fff;font-weight:800;cursor:pointer}.community-modal-actions .primary{border-color:#2f7d45;background:#2f7d45;color:#fff}.write-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:1060px){.trade-filters{grid-template-columns:1fr 1fr}.trade-filters>span{display:none}}@media(max-width:760px){.community-container{width:calc(100% - 24px)}.community-write{width:100%}.community-filter-bar, .trade-filters{grid-template-columns:1fr}.trade-community-card{grid-template-columns:1fr}.trade-card-actions{flex-direction:row}.write-grid{grid-template-columns:1fr}}
+/* =========================================================
+   Community-detail.css
+   ─ FreeDetailPage / CollaborationDetailPage / TradeDetailPage
+   ========================================================= */
 
-/* Collaboration, application management, and session controls */.collab-filters{grid-template-columns:220px 220px auto;justify-content:start}.collab-card-actions button.primary{background:#2f7d45;color:#fff}.application-tabs button.active{border-color:#2f7d45;background:#eaf3ec;color:#246b3a}.application-list{display:grid;gap:11px}.application-list article{padding:17px 18px;display:grid;grid-template-columns:92px minmax(0,1fr) 80px auto;gap:14px;align-items:center;border:1px solid #e1e6df;border-radius:15px;background:#fff}.application-main small{color:#89919c}.application-main h3{margin:0 0 6px;font-size:16px}.application-main p{margin:0 0 7px;color:#667085;line-height:1.5}.application-status{padding:6px 9px;border-radius:999px;background:#f1f3f1;color:#6f7b73;text-align:center;font-size:11px;font-weight:900}.application-status.수락,.application-status.승인{background:#eaf3ec;color:#246b3a}.application-status.거절{background:#fff0f1;color:#b44350}.application-actions button.primary{border-color:#2f7d45;background:#2f7d45;color:#fff}
-@media(max-width:1120px){.application-list article{grid-template-columns:80px 1fr auto}}
-@media(max-width:760px){.collab-filters{grid-template-columns:1fr}.application-list article{grid-template-columns:1fr}}
 
-/* 2026-06 accepted applications and 1:1 messenger */
-.messenger-layout {
-  min-height: 590px;
-  display: grid;
-  grid-template-columns: 330px minmax(0, 1fr);
-  overflow: hidden;
-  border: 1px solid #dfe5dd;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 10px 30px rgba(28, 43, 33, .04);
+/* =========================================================
+   1. 공통 래퍼
+   ========================================================= */
+
+.community-detail-main {
+  width: 100%;
 }
-.messenger-room-list {
-  min-width: 0;
-  border-right: 1px solid #e6ebe4;
-  background: #fbfcfa;
+
+.free-detail-page.card {
+  width: 100%;
+  padding: 32px 36px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, .96);
+  border: 1px solid rgba(207, 218, 203, .86);
+  box-shadow: 0 12px 32px rgba(31, 42, 36, .055);
 }
-.messenger-room-heading {
-  min-height: 78px;
-  padding: 17px 18px;
+
+
+/* =========================================================
+   2. 상단 네비 (← 목록으로 / 신고 + 상태 badge)
+   ========================================================= */
+
+.detail-page-head-right {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid #e6ebe4;
+  gap: 8px;
 }
-.messenger-room-heading small {
-  color: #2f7d45;
-  font-weight: 900;
-}
-.messenger-room-heading h2 {
-  margin: 4px 0 0;
-  font-size: 20px;
-}
-.messenger-room-heading > b {
-  min-width: 28px;
-  height: 28px;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: #eaf3ec;
-  color: #246b3a;
-}
-.messenger-room-item {
-  position: relative;
-  width: 100%;
-  min-height: 91px;
-  padding: 14px 16px;
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) auto;
-  align-items: start;
+
+
+/* =========================================================
+   3. 게시판 라벨 (카테고리 badge 영역)
+   ========================================================= */
+
+.free-detail-board-label {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  border: 0;
-  border-bottom: 1px solid #ebeeea;
-  background: transparent;
-  color: #26332c;
-  text-align: left;
-  cursor: pointer;
+  margin-bottom: 12px;
 }
-.messenger-room-item:hover,
-.messenger-room-item.active {
-  background: #edf5ef;
+
+
+/* =========================================================
+   4. 제목
+   ========================================================= */
+
+.free-detail-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #1f2a24;
+  line-height: 1.3;
+  letter-spacing: -.5px;
+  margin: 0 0 16px;
 }
-.messenger-avatar {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
+
+
+/* =========================================================
+   5. 작성자 행 (아바타 + 이름 / 업체명 / 지역)
+   ========================================================= */
+
+.free-detail-author-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.free-detail-author-avatar {
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: #e8e1f7;
   color: #6746b5;
+  font-size: 15px;
   font-weight: 900;
-}
-.messenger-room-item > span:nth-child(2) {
-  min-width: 0;
-  display: grid;
-  gap: 4px;
-}
-.messenger-room-item b,
-.messenger-room-item small,
-.messenger-room-item em {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.messenger-room-item small {
-  color: #69766e;
-  font-size: 11px;
-}
-.messenger-room-item em {
-  color: #8a948d;
-  font-size: 11px;
-  font-style: normal;
-}
-.messenger-room-item time {
-  color: #929b95;
-  font-size: 10px;
-  white-space: nowrap;
-}
-.messenger-room-item > strong {
-  position: absolute;
-  right: 16px;
-  bottom: 13px;
-  min-width: 19px;
-  height: 19px;
   display: grid;
   place-items: center;
-  border-radius: 999px;
-  background: #d85c67;
-  color: #fff;
-  font-size: 10px;
+  flex-shrink: 0;
 }
-.messenger-conversation {
+
+.free-detail-author-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
   min-width: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  background: #fff;
 }
-.messenger-conversation-head {
-  min-height: 78px;
-  padding: 15px 19px;
+
+.free-detail-author-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.free-detail-author-name b {
+  font-size: 14px;
+  color: #1f2a24;
+}
+
+.free-detail-author-role {
+  font-size: 11px;
+  color: #9aa89e;
+  padding: 2px 7px;
+  border: 1px solid #e0e5df;
+  border-radius: 999px;
+}
+
+.free-detail-author-meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: #9aa89e;
+}
+
+
+/* =========================================================
+   6. 날짜·조회(좌) / 댓글·신청·문의 수(우)
+   ========================================================= */
+
+.free-detail-author-last-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: #888;
+}
+
+.free-detail-author-last-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.free-detail-comment-count {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: #9aa89e;
+  flex-shrink: 0;
+}
+
+.free-detail-comment-count .material-symbols-outlined {
+  font-size: 16px;
+}
+
+
+/* =========================================================
+   7. 구분선
+   ========================================================= */
+
+.free-detail-divider {
+  border: none;
+  border-top: 1px solid #e8ede6;
+  margin: 0 0 24px;
+}
+
+
+/* =========================================================
+   8. 하단 푸터 (좋아요 / 카운트 / 액션 버튼)
+   ========================================================= */
+
+.free-detail-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid #e6ebe4;
+  padding: 14px 0;
+  border-top: 1px solid #e8ede6;
+  border-bottom: 1px solid #e8ede6;
 }
-.messenger-conversation-head > div {
-  min-width: 0;
+
+.free-detail-footer-left {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 16px;
 }
-.messenger-conversation-head h3 {
-  margin: 0 0 4px;
-}
-.messenger-conversation-head p {
-  max-width: 560px;
-  margin: 0;
-  overflow: hidden;
-  color: #77827b;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.messenger-conversation-head button {
-  flex: 0 0 auto;
-  border: 1px solid #dce3da;
-  border-radius: 9px;
-  padding: 9px 11px;
+
+.free-detail-like-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid #e0e5df;
+  border-radius: 999px;
+  padding: 6px 14px;
   background: #fff;
-  color: #536158;
-  font-weight: 900;
+  font-size: 13px;
+  color: #526172;
+  cursor: pointer;
+  transition: all .14s ease;
+}
+
+.free-detail-like-btn .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.free-detail-like-btn.liked {
+  border-color: #f7c5cd;
+  background: #fff0f2;
+  color: #c33b55;
+}
+
+.free-detail-footer-comment {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: #9aa89e;
+}
+
+.free-detail-footer-comment .material-symbols-outlined {
+  font-size: 16px;
+}
+
+/* 내 글 안내 텍스트 */
+.collab-detail-mine-note {
+  font-size: 13px;
+  color: #9aa89e;
+}
+
+/* 협업 신청하기 / 문의하기 버튼 */
+.collab-detail-inquiry-btn {
+  padding: 10px 24px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
 }
-.messenger-messages {
-  min-height: 0;
-  padding: 22px;
-  overflow-y: auto;
-  background: #f7f9f6;
-}
-.messenger-system {
-  width: fit-content;
-  max-width: 80%;
-  margin: 0 auto 18px;
-  padding: 7px 11px;
-  border-radius: 999px;
-  background: #ecefeb;
-  color: #737d76;
-  font-size: 11px;
-  text-align: center;
-}
-.messenger-bubble-row {
-  display: flex;
-  margin-bottom: 13px;
-}
-.messenger-bubble-row.mine {
-  justify-content: flex-end;
-}
-.messenger-bubble {
-  max-width: min(72%, 520px);
-  padding: 11px 13px 9px;
-  border: 1px solid #e0e5df;
-  border-radius: 14px 14px 14px 4px;
-  background: #fff;
-  box-shadow: 0 4px 14px rgba(31, 46, 35, .035);
-}
-.messenger-bubble-row.mine .messenger-bubble {
-  border-color: #b9d6bf;
-  border-radius: 14px 14px 4px 14px;
-  background: #eaf3ec;
-}
-.messenger-bubble b {
-  color: #526158;
-  font-size: 11px;
-}
-.messenger-bubble p {
-  margin: 5px 0 6px;
+
+
+/* =========================================================
+   9. 자유게시판 전용 — 본문 / 수정 패널
+   ========================================================= */
+
+/* 본문 */
+.free-detail-content {
+  font-size: 15px;
+  line-height: 1.85;
   color: #26332c;
-  line-height: 1.55;
+  margin-bottom: 32px;
   white-space: pre-wrap;
 }
-.messenger-bubble time {
-  display: block;
-  color: #8c968f;
-  font-size: 9px;
-  text-align: right;
-}
-.messenger-composer {
-  min-height: 92px;
-  padding: 13px 16px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 10px;
-  border-top: 1px solid #e6ebe4;
-  background: #fff;
-}
-.messenger-composer textarea {
-  width: 100%;
-  min-height: 62px;
-  max-height: 120px;
-  resize: vertical;
-  border: 1px solid #dce3da;
-  border-radius: 12px;
-  padding: 11px 12px;
-}
-.messenger-composer button {
-  align-self: end;
-  min-width: 82px;
-  min-height: 42px;
-}
-.messenger-empty,
-.messenger-empty-small {
-  display: grid;
-  place-items: center;
-  align-content: center;
-  padding: 28px;
-  color: #7d8880;
-  text-align: center;
-}
-.messenger-empty p,
-.messenger-empty-small p {
-  margin: 7px 0 0;
-  line-height: 1.55;
-}
-.messenger-empty-small {
-  min-height: 180px;
-}
 
-/* ===== 플로팅 채팅 래퍼 ===== */
-.floating-chat-wrap {
-  position: fixed;
-  bottom: 28px;
-  right: 28px;
-  z-index: 200;
+/* 글 수정 패널 */
+.free-detail-edit-panel-v87 {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
+  gap: 14px;
 }
 
-/* ===== 플로팅 버튼 ===== */
-.floating-chat-btn {
-  position: relative;
-  width: 52px;
-  height: 52px;
-  border: none;
-  border-radius: 50%;
-  background: #2f7d45;
-  color: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 24px rgba(47,125,69,.3);
-  transition: transform .14s ease, background .14s ease;
-}
 
-.floating-chat-btn:hover {
-  background: #246b3a;
-  transform: translateY(-2px);
-}
+/* =========================================================
+   10. 협업·거래 게시판 전용 — 구조화 본문 dl
+   ========================================================= */
 
-.floating-chat-btn .material-symbols-outlined {
-  font-size: 24px;
-}
-
-/* ===== 알림 뱃지 ===== */
-.floating-chat-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: #c33b55;
-  color: #fff;
-  font-size: 10px;
-  font-weight: 900;
-  display: grid;
-  place-items: center;
-}
-
-/* ===== 채팅 패널 — 3번 디자인 ===== */
-.floating-chat-panel {
-  width: 660px;
-  height: 460px;
-  min-height: 0;
-  border: 1.5px solid #ddd0bb;       /* 3번 베이지 테두리 */
-  border-radius: 16px;
-  background: #fdf8f2;               /* 3번 크림 배경 */
-  box-shadow: 0 16px 48px rgba(31,42,36,.10);
+.collab-detail-dl {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-}
-
-/* ===== 패널 헤더 — 2번 한 줄 구성 ===== */
-.floating-chat-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-bottom: 1px solid #e8dfd2;  /* 3번 베이지 구분선 */
-  background: #fdf8f2;
-  min-height: 52px;
-}
-
-.floating-chat-header-left {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-}
-
-.floating-chat-header small {
-  color: #9a8872;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.floating-chat-header h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-  color: #3b2f20;
-}
-
-.floating-chat-count {
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
-  border-radius: 999px;
-  border: 1.5px solid #c8b89a;
-  background: #fdf8f2;
-  color: #7a6a56;
-  font-size: 10px;
-  font-weight: 900;
-  display: grid;
-  place-items: center;
-}
-
-.floating-chat-close {
-  margin-left: auto;
-  width: 28px;
-  height: 28px;
-  border: 1.5px solid #c8b89a;
-  border-radius: 50%;
-  background: #fdf8f2;
-  color: #7a6a56;
-  font-size: 13px;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-  transition: background .14s ease;
-}
-
-.floating-chat-close:hover {
-  background: #f0e8da;
-}
-
-/* ===== 패널 바디 ===== */
-.floating-chat-body {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-/* ===== 좌측 목록 — 3번 크림 배경 ===== */
-.floating-chat-body .messenger-room-list {
-  width: 210px;
-  flex-shrink: 0;
-  min-height: 0;
-  overflow-y: auto;
-  background: #f5f0e8;              /* 3번 좌측 배경 */
-  border-right: 1px solid #e8dfd2;
-}
-
-/* 필터 탭 */
-.floating-chat-body .structure-tabs.compact-tabs {
-  display: flex;
-  gap: 6px;
-  padding: 10px 12px;
-  border-bottom: 1px solid #e8dfd2;
-}
-
-.floating-chat-body .structure-tabs.compact-tabs button {
-  flex: 1;
-  padding: 5px 8px;
-  border: 1.5px solid #c8b89a;
-  border-radius: 999px;
-  background: #fdf8f2;
-  font-size: 11px;
-  font-weight: 700;
-  color: #7a6a56;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.floating-chat-body .structure-tabs.compact-tabs button.active {
-  background: #eaf3ec;
-  border-color: #cde5d2;
-  color: #246b3a;
-}
-
-/* messenger-room-item 크기 축소 */
-.floating-chat-body .messenger-room-item {
-  min-height: 72px;
-  padding: 10px 12px;
-}
-
-.floating-chat-body .messenger-avatar {
-  width: 34px;
-  height: 34px;
-  font-size: 13px;
-}
-
-/* 빈 상태 */
-.floating-chat-body .messenger-empty-small {
-  padding: 24px 16px;
-  text-align: center;
-}
-
-.floating-chat-body .messenger-empty-small b {
-  display: block;
-  font-size: 13px;
-  color: #6f7a73;
-  margin-bottom: 6px;
-  white-space: nowrap;
-}
-
-.floating-chat-body .messenger-empty-small p {
-  font-size: 11px;
-  color: #9aa89e;
-  line-height: 1.6;
-  margin: 0;
-  word-break: keep-all;
-}
-
-/* ===== 우측 대화 영역 ===== */
-.floating-chat-body .messenger-conversation {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  background: #fff;
-  border-radius: 0 0 14px 0;
-}
-
-.floating-chat-body .messenger-messages {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 14px 16px;
-}
-
-.floating-chat-body .messenger-composer {
-  min-height: 64px;
-  padding: 10px 14px;
-}
-
-.floating-chat-body .messenger-composer textarea {
-  min-height: 42px;
-  max-height: 80px;
-}
-
-.floating-chat-body .messenger-composer button {
-  min-height: 36px;
-  min-width: 60px;
-}
-
-/* 빈 상태 */
-.floating-chat-body .messenger-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  color: #9aa89e;
-  font-size: 13px;
-}
-
-/* ==== community-02.css ==== */
-@media (max-width: 920px) {
-  .messenger-layout {
-    grid-template-columns: 270px minmax(0, 1fr);
-  }
-}
-@media (max-width: 760px) {
-  .messenger-layout {
-    min-height: 0;
-    grid-template-columns: 1fr;
-  }
-  .messenger-room-list {
-    max-height: 320px;
-    overflow-y: auto;
-    border-right: 0;
-    border-bottom: 1px solid #e6ebe4;
-  }
-  .messenger-conversation {
-    min-height: 520px;
-  }
-  .messenger-conversation-head {
-    align-items: flex-start;
-    flex-direction: column;
-  }
-  .messenger-conversation-head button {
-    width: 100%;
-  }
-  .messenger-bubble {
-    max-width: 88%;
-  }
-}
-
-/* 2026-06 community IA cleanup */.community-personal-nav button.active{border-color:#7a55c7;background:#f4f0ff;color:#6746b5}
-
-
-/* 2026-06 community header aligned with management screen */
-.community-header{background:rgba(255,255,255,.98);backdrop-filter:none;}
-.community-logo{font-size:25px;letter-spacing:-.8px;padding:8px 8px 8px 0;}
-.community-logo span{display:none;}
-.community-profile-menu button.logout{color:#a33b46;}
-.community-profile-menu button.logout:hover{background:#fff4f5;color:#a33b46;}
-@media(max-width:760px){.community-logo{font-size:23px;}}
-
-
-/* 2026-06 community header alignment patch */
-.community-logo.community-logo-stacked{display:inline-grid;gap:2px;justify-items:start;padding:6px 10px 6px 0;border:0;background:transparent;color:#2f7d45;line-height:1;cursor:pointer;}
-.community-logo.community-logo-stacked b{font-size:27px;font-weight:950;letter-spacing:-1px;}
-.community-logo.community-logo-stacked span{display:block!important;color:#7a55c7;font-size:11px;font-weight:900;letter-spacing:.08em;}
-.community-center-zone button.active{background:#eaf3ec;color:#246b3a;}
-@media(max-width:1320px){.community-logo.community-logo-stacked b{font-size:24px;}}
-@media(max-width:760px){.community-logo.community-logo-stacked b{font-size:23px;}}
-
-
-/* 2026-06 community header benchmark layout */
-.community-header{background:#fff!important;backdrop-filter:none!important;border-bottom:1px solid #dfe6dd!important;}
-.community-logo.community-logo-stacked{display:inline-grid!important;gap:4px!important;justify-items:start!important;align-items:center!important;padding:9px 12px 8px 0!important;border:0!important;background:transparent!important;color:#2f7d45!important;line-height:1!important;cursor:pointer!important;}
-.community-logo.community-logo-stacked b{font-size:29px!important;font-weight:950!important;letter-spacing:-1.2px!important;color:#2f7d45!important;}
-.community-logo.community-logo-stacked span{display:block!important;color:#7a55c7!important;font-size:11px!important;font-weight:950!important;letter-spacing:.12em!important;}
-.community-center-zone button.active{background:#2f7d45!important;color:#fff!important;box-shadow:0 8px 18px rgba(47,125,69,.14)!important;}
-.community-header-actions-zone .community-personal-nav button.active{border-color:#7a55c7!important;background:#f4f0ff!important;color:#6746b5!important;}
-.community-hero{padding-top:52px!important;}
-@media(max-width:1440px){.community-logo.community-logo-stacked b{font-size:26px!important;}}
-@media(max-width:760px){.community-logo.community-logo-stacked b{font-size:24px!important;}}
-
-
-/* 2026-06 unified app/community header redesign */
-.community-header.app-like-community-header{position:sticky!important;top:0!important;z-index:50!important;background:#fff!important;border-bottom:1px solid #dfe6dd!important;backdrop-filter:none!important;box-shadow:0 1px 0 rgba(26,43,31,.02)!important;}
-.community-menu-wrap{position:relative;flex:0 0 auto;}
-.community-menu-popover button.active{background:#eaf3ec;color:#246b3a;}
-.community-logo.community-logo-stacked{display:inline-grid!important;gap:4px!important;justify-items:start!important;padding:0!important;border:0!important;background:transparent!important;color:#2f7d45!important;line-height:1!important;white-space:nowrap!important;}
-.community-logo.community-logo-stacked b{font-size:27px!important;font-weight:950!important;letter-spacing:-1.1px!important;color:#2f7d45!important;}
-.community-logo.community-logo-stacked span{display:block!important;color:#7a55c7!important;font-size:11px!important;font-weight:950!important;letter-spacing:.11em!important;}
-.community-category-nav button.active{background:#2f7d45!important;color:#fff!important;box-shadow:0 8px 18px rgba(47,125,69,.16)!important;}
-.community-app-right .community-personal-nav button.active{border-color:#7a55c7!important;background:#f4f0ff!important;color:#6746b5!important;}
-@media(max-width:1440px){.community-logo.community-logo-stacked b{font-size:25px!important;}}
-@media(max-width:760px){.community-logo.community-logo-stacked b{font-size:23px!important;}}
-
-
-/* 2026-06 true unified header: management/community share one global header pattern */
-.community-header.shared-service-header{position:sticky!important;top:0!important;z-index:70!important;background:#fff!important;border-bottom:1px solid #dfe6dd!important;box-shadow:0 1px 0 rgba(26,43,31,.02)!important;backdrop-filter:none!important;}
-.community-header .shared-header-left{display:flex!important;align-items:center!important;gap:22px!important;min-width:0!important;flex:1 1 auto!important;}
-.community-logo.shared-header-logo{display:inline-grid!important;gap:4px!important;justify-items:start!important;border:0!important;background:transparent!important;padding:0!important;line-height:1!important;min-width:100px!important;}
-.community-logo.shared-header-logo b{font-size:28px!important;font-weight:950!important;letter-spacing:-1.2px!important;color:#2f7d45!important;}
-.community-logo.shared-header-logo span{display:block!important;color:#7a55c7!important;font-size:11px!important;font-weight:950!important;letter-spacing:.1em!important;}
-.community-header .shared-header-actions button.active{border-color:#2f7d45!important;background:#eaf3ec!important;color:#246b3a!important;}
-.community-header .shared-header-right{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;flex:0 0 auto!important;min-width:0!important;}
-.community-section-nav{position:sticky!important;top:92px!important;z-index:60!important;background:rgba(255,255,255,.96)!important;border-bottom:1px solid #e8ede6!important;padding:12px 24px!important;}
-.community-section-nav>div{width:min(1240px,100%)!important;margin:0 auto!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;overflow-x:auto!important;}
-.community-section-nav button{min-height:42px!important;border:1px solid transparent!important;border-radius:999px!important;background:transparent!important;color:#526172!important;padding:10px 16px!important;font-size:13px!important;font-weight:950!important;white-space:nowrap!important;cursor:pointer!important;}
-.community-section-nav button:hover{background:#f1f5f1!important;color:#2f7d45!important;}
-.community-section-nav button.active{background:#2f7d45!important;color:#fff!important;box-shadow:0 8px 18px rgba(47,125,69,.16)!important;}
-.community-hero{padding-top:48px!important;}
-@media(max-width:1280px){.community-header .shared-header-left{width:100%!important;flex-wrap:wrap!important;gap:14px!important;}.community-header .shared-header-right{width:100%!important;justify-content:flex-start!important;}.community-section-nav{top:132px!important;}}
-@media(max-width:760px){.community-logo.shared-header-logo b{font-size:24px!important;}.community-section-nav{top:170px!important;padding:10px 12px!important;}.community-section-nav>div{justify-content:flex-start!important;}.community-section-nav button{padding:9px 12px!important;font-size:12px!important;}}
-
-/* react-front_v01: 커뮤니티 카테고리 탭은 헤더가 아니라 본문 보조탭처럼 스크롤에 따라 함께 이동 */
-.community-section-nav{
-  position:static!important;
-  top:auto!important;
-  z-index:auto!important;
-}
-@media(max-width:1280px){.community-section-nav{top:auto!important;}}
-@media(max-width:760px){.community-section-nav{top:auto!important;}}
-
-.community-profile-menu .profile-menu-account-list {
-  display: grid;
-  gap: 6px;
-  margin: 8px 0;
-  padding: 10px;
-  border: 1px solid var(--community-border, #e5e7eb);
-  border-radius: 14px;
-  background: #f8fafc;
-}
-
-.community-profile-menu .profile-menu-account-list > small {
-  color: #64748b;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.community-profile-menu .profile-menu-account-list button {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 8px 9px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: #fff;
-  text-align: left;
-}
-
-.community-profile-menu .profile-menu-account-list button.selected {
-  border-color: rgba(80, 113, 255, 0.35);
-  background: rgba(80, 113, 255, 0.08);
-}
-
-.community-profile-menu .profile-menu-account-list span {
-  font-weight: 800;
-}
-
-.community-profile-menu .profile-menu-account-list em {
-  color: #64748b;
-  font-size: 12px;
-  font-style: normal;
-  white-space: nowrap;
-}
-.community-section-nav button b{min-width:18px;height:18px;margin-left:6px;padding:0 5px;display:inline-grid;place-items:center;border-radius:999px;background:#d85c67;color:#fff;font-size:10px;font-weight:900;line-height:18px}.community-section-nav button{display:inline-flex;align-items:center;gap:5px}
-
-/* v12 inquiry-first flow */
-
-/* ==== community-03.css ==== */
-
-/* react-front_v14: community header follows management global header pattern */
-.community-header .shared-header-left {
-  gap: 18px !important;
-}
-.community-header .shared-header-right {
-  gap: 12px !important;
-}
-@media(max-width:1280px){
-  .community-header .shared-header-right{width:100%!important;justify-content:flex-start!important;overflow-x:auto!important;padding-bottom:2px!important;}
-}
-
-
-/* react-front_v15: management/community headers aligned */
-.community-page .shared-header-left {
-  display: flex !important;
-  align-items: center !important;
-  gap: 16px !important;
-  flex: 1 1 auto !important;
-  min-width: 0 !important;
-}
-.community-page .community-primary-actions {
-  display: flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  margin-left: 8px !important;
-}
-.community-page .shared-header-right {
-  margin-left: auto !important;
-  flex: 0 0 auto !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 10px !important;
-}
-.community-page .community-return-button {
-  min-height: 46px !important;
-  padding: 9px 14px !important;
-}
-@media(max-width:1280px){
-  .community-page .shared-header-left{width:100%!important;}
-  .community-page .community-primary-actions{margin-left:0!important;}
-  .community-page .shared-header-right{width:100%!important;justify-content:flex-start!important;overflow-x:auto!important;padding-bottom:2px!important;}
-}
-@media(max-width:760px){
-  .community-page .shared-header-left{gap:10px!important;}
-  .community-page .community-primary-actions{width:100%!important;}
-  .community-page .community-return-button{min-height:42px!important;padding:9px 11px!important;font-size:12px!important;}
-}
-
-
-/* react-front_v16: final community polish */
-.community-page {
-  background:
-    radial-gradient(circle at 12% 0%, rgba(47,125,69,.08), transparent 28%),
-    linear-gradient(180deg, #fbfcf8 0%, #f7f8f4 260px, #f4f6f1 100%) !important;
-  color: #1f2a24 !important;
-  -webkit-font-smoothing: antialiased;
-}
-.community-header.shared-service-header {
-  background: rgba(255,255,255,.94) !important;
-  border-bottom: 1px solid rgba(207,218,203,.86) !important;
-  box-shadow: 0 10px 30px rgba(31,42,36,.06) !important;
-  backdrop-filter: blur(14px) !important;
-}
-
-
-/* ==== community-04.css ==== */
-.community-logo.shared-header-logo b {
-  color: #2f7d45 !important;
-  letter-spacing: -1.2px !important;
-}
-.community-logo.shared-header-logo span {
-  color: #6f7a73 !important;
-  font-weight: 850 !important;
-}
-.community-section-nav {
-  background: rgba(247,248,244,.88) !important;
-  border-bottom: 1px solid rgba(224,230,220,.7) !important;
-  backdrop-filter: blur(10px) !important;
-}
-.community-section-nav > div {
-  max-width: 1248px !important;
-  margin: 0 auto !important;
-}
-.community-section-nav button {
-  border-radius: 999px !important;
-  transition: transform .14s ease, background .14s ease, color .14s ease, border-color .14s ease !important;
-}
-.community-section-nav button:hover {
-  transform: translateY(-1px) !important;
-  background: #f3faf4 !important;
-  color: #246b3a !important;
-}
-.community-section-nav button.active {
-  background: #eaf3ec !important;
-  color: #246b3a !important;
-  border-color: #cde5d2 !important;
-  box-shadow: 0 8px 18px rgba(47,125,69,.08) !important;
-}
-.community-page main {
-  max-width: 1248px !important;
-  margin: 0 auto !important;
-  padding: 24px 30px 44px !important;
-}
-.community-hero, .community-card, .community-post-card {
-  border-color: rgba(207,218,203,.86) !important;
-  background: rgba(255,255,255,.96) !important;
-  box-shadow: 0 12px 32px rgba(31,42,36,.055) !important;
-  border-radius: 22px !important;
-}
-.community-hero {
-  background: linear-gradient(135deg, rgba(255,255,255,.96) 0%, rgba(242,249,243,.98) 100%) !important;
-}
-.community-hero h1, .community-card h3 {
-  color: #17251c !important;
-  letter-spacing: -.7px !important;
-}
-.community-hero p, .community-card p {
-  color: #6f7a73 !important;
-}
-.community-search input,
-.community-page input,
-.community-page select,
-.community-page textarea {
-  border-color: #d7dfd4 !important;
-  border-radius: 14px !important;
-  color: #25322a !important;
-  transition: border-color .14s ease, box-shadow .14s ease, background .14s ease !important;
-}
-.community-search input:focus,
-.community-page input:focus,
-.community-page select:focus,
-.community-page textarea:focus {
-  outline: none !important;
-  border-color: rgba(47,125,69,.55) !important;
-  box-shadow: 0 0 0 4px rgba(47,125,69,.10) !important;
-}
-.community-page button {
-  transition: transform .14s ease, box-shadow .14s ease, background .14s ease, border-color .14s ease, color .14s ease;
-}
-.community-page button:hover:not(:disabled) {
-  transform: translateY(-1px);
-}
-.community-page .primary,
-.community-search button,
-.inquiry-modal .primary {
-  background: linear-gradient(135deg, #6f55c7 0%, #5d48b4 100%) !important;
-  box-shadow: 0 10px 20px rgba(111,85,199,.18) !important;
-}
-.community-badge, .community-eyebrow {
-  border-radius: 999px !important;
-}
-@media(max-width: 1280px){
-  .community-page main{padding:22px 18px 40px!important;}
-}
-@media(max-width: 760px){
-  .community-page main{padding:18px 12px 34px!important;}
-}
-
-
-/* ==== community-05-spacing.css ==== */
-/* v19 spacing pass: community readability and action spacing. */
-.community-page,
-.community-page button,
-.community-page input,
-.community-page select,
-.community-page textarea {
-  line-height: 1.5 !important;
-}
-.community-page p,
-.community-page small,
-.community-page li,
-.community-page dd,
-.community-page dt {
-  line-height: 1.65 !important;
-}
-.community-page h1,
-.community-page h2,
-.community-page h3,
-.community-page h4 {
-  line-height: 1.28 !important;
-}
-
-/* Header */
-.community-logo.shared-header-logo {
-  margin-right: 4px !important;
-}
-.community-profile-menu .profile-menu-account-list button {
-  padding: 13px 14px !important;
-  gap: 12px !important;
-}
-
-/* Category nav */
-.community-section-nav {
-  padding: 14px 24px !important;
-}
-.community-section-nav > div {
-  gap: 11px !important;
-}
-.community-section-nav button {
-  min-height: 44px !important;
-  padding: 10px 17px !important;
-  gap: 8px !important;
-  line-height: 1.45 !important;
-}
-.community-section-nav button b {
-  margin-left: 8px !important;
-}
-
-/* Main layout */
-.community-page main,
-.community-container {
-  padding-top: 30px !important;
-  padding-bottom: 56px !important;
-}
-.community-hero {
-  padding: 34px 36px !important;
-  margin-bottom: 26px !important;
-}
-.community-hero h1 {
-  margin: 12px 0 12px !important;
-}
-.community-hero p {
-  max-width: 760px !important;
-}
-.community-search {
-  margin-top: 26px !important;
-}
-.community-search input {
-  min-height: 48px !important;
-  padding: 13px 17px !important;
-}
-.community-search button {
-  padding: 0 24px !important;
-}
-
-/* Cards and lists */
-.trade-filters, .community-filter-bar {
-  gap: 16px !important;
-  margin-bottom: 20px !important;
-}
-.community-post-card, .community-card {
-  padding: 24px !important;
-}
-.community-post-card {
-  display: grid !important;
-  gap: 14px !important;
-}
-.community-post-card h3, .community-card h3 {
-  margin-bottom: 9px !important;
-}
-.community-post-card p, .community-card p {
-  margin-top: 4px !important;
-}
-.trade-card-actions {
-  gap: 12px !important;
-}
-.trade-card-actions button, .community-write, .community-page .primary, .community-page .ghost {
-  min-height: 42px !important;
-  padding: 10px 16px !important;
-  line-height: 1.45 !important;
-}
-
-/* Forms, inquiry, chat */
-.community-modal {
-  gap: 16px !important;
-}
-.community-page label {
-  gap: 8px !important;
-}
-.community-page input, .community-page select, .community-page textarea {
-  min-height: 42px !important;
-  padding: 11px 13px !important;
-  line-height: 1.55 !important;
-}
-.community-page textarea {
-  padding-top: 13px !important;
-}
-.community-modal-actions {
-  gap: 12px !important;
-  padding-top: 18px !important;
-}
-
-@media(max-width: 760px){
-  .community-section-nav { padding: 11px 12px !important; }
-  .community-section-nav > div { gap: 8px !important; }
-  .community-page main,
-  .community-container { padding-top: 22px !important; }
-  .community-hero { padding: 26px 20px !important; }
-  .community-post-card { padding: 20px !important; }
-}
-
-/* ==== community-06-alert-cleanup.css ==== */
-/* v21: 커뮤니티 알림은 새 문의와 읽지 않은 메시지만 표시 */
-
-/* 커뮤니티 홈페이지 CSS */
-/* 가운데 고정 영역 */
-.community-center-wrap {
-  max-width: 1100px;   /* 네이버 카페 느낌의 고정 너비 */
-  margin: 0 auto;
-  padding: 24px 16px;
-}
-
-/* 커뮤니티 배너 */
-.community-banner {
-  width: 100%;
-  max-width: 1100px;
-  margin: 0 auto;
-  overflow: hidden;
-  border-radius: 0 0 12px 12px; /* 상단은 헤더에 붙으므로 하단만 */
-}
-
-.community-banner-img {
-  width: 100%;
-  display: block;
-  border-radius: 16px;
+  gap: 18px;
   margin-bottom: 24px;
 }
 
-/* 사이드바 + 게시판 2컬럼 */
-.community-layout {
-  display: flex;
-  align-items: stretch;
-  gap: 0px;
-}
-
-/* 사이드바 */
-.community-sidebar {
-  width: 200px;
-  flex-shrink: 0;
-  position: sticky;
-  top: 72px; /* 헤더 높이에 맞게 조정 */
-  height: calc(100vh - 72px);
-  overflow-y: auto;
-  border-right: 1px solid #e5e7eb
-}
-
-.community-main {
-  flex: 1;
-  min-width: 0;
-  padding: 24px;
-  border: 1px solid rgba(207,218,203,.86);
-  border-radius: 0 16px 16px 0;   /* 사이드바와 맞닿는 좌측은 각지게 */
-  box-shadow: 0 12px 32px rgba(31,42,36,.055);
-  position: relative;
-  background-color: #f6f2ea;
-}
-
-/* 상단 무늬 */
-.community-main::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 14px;
-
-  background-image:
-    repeating-linear-gradient(
-      90deg,
-      #d9d1c6 0px,
-      #d9d1c6 8px,
-      transparent 8px,
-      transparent 18px
-    );
-
-  border-radius: 0 15px 0 0;
-}
-
-.sidebar-profile-card {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-}
-
-.sidebar-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: #1a1a1a;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  font-weight: 700;
-  color: #fff;
-  flex-shrink: 0;
-}
-
-.sidebar-profile-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.sidebar-nickname {
-  font-size: 15px;
-  font-weight: 700;
-  color: #111;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-joined,
-.sidebar-business,
-.sidebar-region {
-  font-size: 12px;
-  color: #888;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sidebar-business {
-  color: #555;
-  font-weight: 500;
-}
-
-.sidebar-divider {
-  border: none;
-  border-top: 1px solid #ebebeb;
-  margin: 0 16px;
-}
-
-/* 사이드바 게시판 */
-.sidebar-section {
-  padding: 12px 0;
-}
-
-.sidebar-section-title {
-  font-size: 13px;
-  font-weight: 700;
-  color: #222;
-  padding: 6px 16px 8px;
-}
-
-.sidebar-menu-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.sidebar-menu-item {
-  display: flex;
-  align-items: center;
+.collab-detail-dl > div {
+  display: grid;
+  grid-template-columns: 100px 1fr;
   gap: 8px;
-  width: 100%;
-  padding: 7px 16px;
-  border: none;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
+  align-items: start;
+}
+
+.collab-detail-dl dt {
   font-size: 13px;
-  color: #333;
-}
-
-.sidebar-menu-item:hover {
-  background: #f5f5f5;
-}
-
-.sidebar-menu-item.active {
   font-weight: 700;
-  color: #1a1a1a;
-  background: #f0f0f0;
+  color: #2f7d45;
 }
 
-.sidebar-menu-icon {
-  font-size: 11px;
-  color: #aaa;
-  flex-shrink: 0;
+.collab-detail-dl dd {
+  margin: 0;
+  font-size: 14px;
+  color: #1f2a24;
+  line-height: 1.6;
 }
 
-/* 우측 게시판 */
-/* 게시판 상단 헤더 */
-.board-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 0 16px;
-  border-bottom: 2px solid #222;
+
+/* =========================================================
+   11. 댓글 섹션 — 자유게시판 전용
+   ========================================================= */
+
+.comment-section {
+  margin-top: 28px;
 }
 
-.board-title {
-  font-size: 20px;
-  font-weight: 700;
-  color: #111;
+.comment-section h2 {
+  font-size: 16px;
+  font-weight: 800;
+  color: #1f2a24;
+  margin: 0 0 16px;
 }
 
-.board-post-count {
-  font-size: 13px;
-  color: #888;
-  flex: 1; /* 제목+글수 이후 나머지 공간 차지 → 검색창 우측 밀기 */
+/* 댓글 아이템 간격 */
+.comment-item {
+  margin-bottom: 16px;
 }
 
-.board-search {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.board-search input {
-  height: 32px;
-  padding: 0 10px;
-  font-size: 13px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
-  width: 180px;
-}
-
-.board-search button {
-  height: 32px;
-  padding: 0 12px;
-  font-size: 13px;
-  border-radius: 4px;
-  /* 기존 버튼 스타일 클래스가 있으면 className에 추가 */
-}
-
-/* 테이블 */
-.board-table {
-  white-space: normal;
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
-}
-
-.board-table thead tr {
-  border-bottom: 1px solid #ddd;
-}
-
-.board-table th {
-  white-space: nowrap;
-  padding: 10px 8px;
-  color: #888;
-  font-weight: 500;
-  text-align: center;
-}
-
-.board-table th.col-title {
-  text-align: left;
-}
-
-.board-row {
-  border-bottom: 1px solid #f0f0f0;
-  cursor: pointer;
-}
-
-.board-row:hover {
-  background: #fafafa;
-}
-
-.board-table td {
-  white-space: nowrap;
-  padding: 11px 8px;
-  text-align: center;
-  color: #555;
-  vertical-align: middle;
-}
-
-.board-label {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  vertical-align: middle;
-}
-
-.board-label-free {
-  background: #eaf3ec;
-  color: #246b3a;
-}
-
-.board-label-trade {
-  background: #f2edff;
-  color: #6746b5;
-}
-
-.board-label-collab {
-  background: #eef4ff;
-  color: #315e9b;
-}
-
-.col-title {
-  white-space: normal;
-  text-align: left !important;
-  width: 60%;
-}
-
-.col-author {
-  width: 12%;
-}
-
-.col-date {
-  width: 16%;
-}
-
-.col-views {
-  width: 10%;
-}
-
-.col-likes {
-  width: 60px;
-  min-width: 60px;
-  color: #c33b55;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.board-row-title {
-  color: #222;
-  font-size: 13px;
-}
-
-.board-row:hover .board-row-title {
-  text-decoration: underline;
-}
-
-.board-comment-count {
-  margin-left: 4px;
-  color: #e05;   /* 기존 포인트 컬러로 교체 */
-  font-size: 12px;
-  font-weight: 600;
-}
-
-/* 글쓰기 버튼 */
-.board-write-wrap {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
-}
-
-.board-write-btn {
-  padding: 7px 16px;
-  border: 1.5px solid #c8b89a;
-  border-radius: 999px;
-  background: #fdf8f2;
-  color: #5c4a32;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background .14s ease, border-color .14s ease;
-}
-
-.board-write-btn:hover {
-  background: #f5ede0;
-  border-color: #b8a080;
-}
-
-.community-sidebar-collapsed .community-sidebar {
-  display: none;
-}
-
-.community-sidebar-collapsed .community-main {
-  border-radius: 16px;
-}
-
-.community-header .header-notification-wrap,
-.community-header .header-business-switcher,
-.community-header .header-profile-wrap {
-  position: relative;
-}
-
-.community-header .header-notification-popover,
-.community-header .header-business-menu,
-.community-header .header-profile-menu {
-  position: absolute;
-  top: calc(100% + 10px);
-  right: 0;
-  z-index: 140;
-  border: 1px solid #e1e6df;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 18px 44px rgba(15,23,42,.14);
-}
-
-.community-header .header-notification-popover {
-  width: min(380px, calc(100vw - 24px));
-  overflow: hidden;
-}
-
-.community-header .header-business-menu {
-  width: 340px;
-  max-width: calc(100vw - 32px);
-  padding: 10px;
-}
-
-.community-header .header-profile-menu {
-  width: 246px;
-  padding: 10px;
-}
-
-.community-header .notification-popover-head,
-.community-header .profile-menu-head {
+/* 댓글 카드 */
+.comment-row {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-bottom: 1px solid #edf0ea;
-}
-
-.community-header .notification-popover-head b,
-.community-header .profile-menu-head b,
-.community-header .header-business-menu-title b {
-  display: block;
-  color: #1f2933;
-  font-size: 14px;
-}
-
-.community-header .notification-popover-head small,
-.community-header .profile-menu-head small,
-.community-header .header-business-menu-title small {
-  display: block;
-  margin-top: 3px;
-  color: #7b8493;
-  font-size: 11px;
-}
-
-.community-header .notification-popover-head button,
-.community-header .notification-popover-footer button,
-.community-header .header-profile-menu button,
-.community-header .header-business-menu button {
-  cursor: pointer;
-}
-
-.community-header .notification-list {
-  max-height: 330px;
-  overflow-y: auto;
-}
-
-.community-header .notification-list > button {
-  width: 100%;
-  border: 0;
-  padding: 12px;
-  display: grid;
-  grid-template-columns: 8px minmax(0, 1fr);
   gap: 10px;
-  background: #fff;
-  text-align: left;
-}
-
-.community-header .notification-list > button:hover,
-.community-header .header-profile-menu button:hover,
-.community-header .header-business-menu button:hover {
-  background: #f4f8f4;
-}
-
-.community-header .notification-dot {
-  width: 7px;
-  height: 7px;
-  margin-top: 6px;
-  border-radius: 999px;
-  background: #2f7d45;
-}
-
-.community-header .notification-category-badge {
-  display: inline-flex;
-  width: fit-content;
-  margin-bottom: 4px;
-  padding: 3px 7px;
-  border-radius: 999px;
-  background: #eaf3ec;
-  color: #2f7d45;
-  font-size: 10px;
-  font-weight: 900;
-}
-
-.community-header .notification-list b,
-.community-header .notification-list small,
-.community-header .notification-list time {
-  display: block;
-}
-
-.community-header .notification-list small {
-  margin-top: 3px;
-  color: #738078;
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.community-header .notification-list time {
-  margin-top: 3px;
-  color: #929b95;
-  font-size: 10px;
-}
-
-.community-header .notification-empty-state {
-  padding: 22px;
-  text-align: center;
-}
-
-.community-header .notification-popover-footer {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-  padding: 10px;
-  border-top: 1px solid #edf0ea;
-}
-
-.community-header .notification-popover-footer button,
-.community-header .header-profile-menu button,
-.community-header .header-business-menu button {
-  border: 0;
+  padding: 14px 16px;
+  border: 1px solid #e8ede6;
   border-radius: 12px;
-  background: #fff;
-  color: #33423a;
-  font-weight: 850;
+  background: #fbfcfa;
 }
 
-.community-header .notification-popover-footer button,
-.community-header .header-profile-menu button {
-  padding: 11px 12px;
+.comment-row-body {
+  flex: 1;
+  min-width: 0;
 }
 
-.community-header .header-profile-menu button {
-  width: 100%;
+/* 댓글 작성자 */
+.comment-author-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e8e1f7;
+  color: #6746b5;
+  font-size: 13px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.comment-author-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  text-align: left;
-}
-
-.community-header .header-profile-menu button.logout {
-  color: #a33b46;
-}
-
-.community-header .header-business-menu-title {
-  padding: 8px 10px 10px;
-  border-bottom: 1px solid #edf0ea;
   margin-bottom: 6px;
 }
 
-.community-header .header-business-option {
-  width: 100%;
-  padding: 10px;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+.comment-author-row b {
+  font-size: 13px;
+  color: #1f2a24;
+}
+
+.comment-author-row small {
+  font-size: 11px;
+  color: #9aa89e;
+}
+
+.comment-row p {
+  margin: 0;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.6;
+}
+
+/* 댓글 하단 (시간 / 답글쓰기) */
+.comment-footer {
+  display: flex;
+  align-items: center;
   gap: 10px;
-  text-align: left;
+  margin-top: 6px;
 }
 
-.community-header .header-business-option span,
-.community-header .header-business-option b,
-.community-header .header-business-option small {
-  display: block;
-  min-width: 0;
+.comment-time {
+  font-size: 11px;
+  color: #b0b8b4;
 }
 
-.community-header .header-business-option small {
-  margin-top: 3px;
-  overflow: hidden;
-  color: #7b8493;
-  text-overflow: ellipsis;
+.comment-action-btn {
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  color: #b0b8b4;
+  cursor: pointer;
+  padding: 0;
+}
+
+.comment-action-btn:hover {
+  color: #526172;
+}
+
+/* 우측 신고 + 좋아요 */
+.comment-right-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.comment-like-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: none;
+  background: transparent;
+  font-size: 11px;
+  color: #b0b8b4;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.comment-like-btn .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.comment-like-btn.liked {
+  color: #c33b55;
+}
+
+.comment-like-btn.liked .material-symbols-outlined {
+  font-variation-settings: 'FILL' 1;
+}
+
+/* 댓글 입력창 */
+.comment-compose {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.comment-compose input {
+  flex: 1;
+  border: 1px solid #dce3da;
+  border-radius: 12px;
+  padding: 11px 14px;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .14s ease, box-shadow .14s ease;
+}
+
+.comment-compose input:focus {
+  border-color: rgba(47, 125, 69, .55);
+  box-shadow: 0 0 0 3px rgba(47, 125, 69, .10);
+}
+
+.comment-compose .primary {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 12px;
+  background: #7a55c7;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
   white-space: nowrap;
 }
 
-.community-header .header-business-option strong {
-  align-self: center;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: #eaf3ec;
-  color: #2f7d45;
-  font-size: 11px;
-}
 
-.community-header .add-business-option {
-  width: 100%;
+/* =========================================================
+   12. 대댓글 (ㄴ 들여쓰기) — 자유게시판 전용
+   ========================================================= */
+
+.reply-list {
   margin-top: 6px;
-  padding: 11px 12px;
-  color: #6c4ca6 !important;
-  text-align: left;
 }
 
-.community-header .header-business-chevron.open {
-  transform: rotate(180deg);
+.reply-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-left: 24px;
+  margin-bottom: 8px;
 }
 
-@media (max-width: 760px) {
-  .community-page {
-    overflow-x: hidden;
-  }
+.reply-row .comment-row {
+  flex: 1;
+}
 
-  .community-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-  }
+.reply-indent-icon {
+  font-size: 1rem;
+  color: #aaa;
+  margin-top: 14px;
+  flex-shrink: 0;
+}
 
-  .community-sidebar {
-    position: static;
-    width: 100%;
-    height: auto;
-    border-right: 0;
-    border-bottom: 1px solid #e5e7eb;
-  }
+/* 답글 입력창 */
+.reply-compose {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 4px 48px;
+  padding: 10px 12px;
+  background: #f5f2ec;
+  border-radius: 10px;
+}
 
-  .community-main {
-    width: 100%;
-    min-width: 0;
-    max-width: 100%;
-    padding: 20px 12px 24px;
-    border-radius: 0 0 16px 16px;
-    overflow-x: auto;
-  }
+.reply-compose input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-size: 0.88rem;
+  outline: none;
+  color: #3a3a3a;
+}
 
-  .board-header {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
-  }
+.reply-compose input::placeholder {
+  color: #aaa;
+}
 
-  .board-post-count {
-    flex: none;
-  }
+.reply-cancel-btn {
+  font-size: 0.82rem;
+  color: #888;
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 20px;
+  padding: 3px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
 
-  .board-search {
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
+.reply-cancel-btn:hover {
+  background: #eee;
+}
 
-  .board-search input {
-    width: 100%;
-    min-width: 0;
-  }
+.reply-compose .primary {
+  font-size: 0.82rem;
+  padding: 4px 14px;
+  border-radius: 20px;
+  white-space: nowrap;
+}
 
-  .board-table {
-    min-width: 640px;
-  }
+/* =========================================================
+   13. 협업 신청 내역
+   ========================================================= */
+/* ── 신청 카드 리스트 ── */
+.application-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.application-card {
+  background: #fff;
+  border: 1px solid #e5ddd4;
+  border-radius: 14px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: box-shadow 0.15s;
+}
+
+.application-card:hover {
+  box-shadow: 0 2px 10px rgba(0,0,0,0.07);
+}
+
+/* 카드 상단 */
+.application-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.application-card-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #e0f0e7;
+  color: #2f7d45;
+  font-weight: 700;
+  font-size: 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.application-card-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+}
+
+.application-card-info strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: #222;
+}
+
+.application-card-info span {
+  font-size: 12px;
+  color: #888;
+}
+
+/* 상태 칩 */
+.application-chip {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 20px;
+  flex-shrink: 0;
+}
+
+.chip-pending  { background: #f5f0e8; color: #a07840; }
+.chip-accepted { background: #e0f0e7; color: #2f7d45; }
+.chip-rejected { background: #fde8e8; color: #c0392b; }
+
+/* 연결 게시글 */
+.application-card-post {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #555;
+  background: #f7f3ee;
+  border-radius: 8px;
+  padding: 7px 12px;
+}
+
+.application-card-post .material-symbols-outlined {
+  font-size: 16px;
+  color: #2f7d45;
+}
+
+/* 메시지 */
+.application-card-message {
+  font-size: 13px;
+  color: #444;
+  line-height: 1.6;
+  margin: 0;
+  padding: 0 2px;
+  font-style: italic;
+}
+
+/* 카드 하단 */
+.application-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.application-card-date {
+  font-size: 12px;
+  color: #aaa;
+}
+
+.application-card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.app-btn-reject {
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+  background: #fff;
+  color: #888;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+
+/* =========================================================
+   14. 내 활동
+   ========================================================= */
+/* 작성글 서브탭 */
+.board-subtabs {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 4px;
+  border-bottom: 2px solid #e8e0d5;
+  padding-bottom: 0;
+}
+
+.board-subtab-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border: none;
+  background: none;
+  color: #888;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.board-subtab-btn.active {
+  color: #2f7d45;
+  border-bottom-color: #2f7d45;
+  font-weight: 700;
+}
+
+.board-subtab-btn:hover:not(.active) {
+  color: #555;
+}
+
+/* 관리 버튼 */
+.board-manage-btn {
+  padding: 4px 10px;
+  border: 1px solid #c8bfb0;
+  border-radius: 6px;
+  background: #fff;
+  color: #555;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.board-manage-btn:hover {
+  background: #f5f0ea;
+}
+
+/* 상태 셀렉트 */
+.board-status-select {
+  font-size: 12px;
+  padding: 3px 6px;
+  border: 1px solid #c8bfb0;
+  border-radius: 6px;
+  background: #fff;
+  color: #444;
+  cursor: pointer;
 }

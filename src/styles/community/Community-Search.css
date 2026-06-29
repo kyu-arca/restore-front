@@ -1,0 +1,93 @@
+/* ==========================================
+   Community Search
+========================================== */
+
+.community-search-bar{
+    display:flex;
+    justify-content:flex-end;
+    align-items:center;
+    gap:28px;
+
+    margin-left:auto;
+}
+
+/* 체크박스 */
+
+.community-search-filter{
+    display:flex;
+    align-items:center;
+    gap:14px;
+}
+
+.community-check{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:10px;
+    color:#666;
+    white-space:nowrap;
+    cursor:pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.community-check input{
+    width:17px;
+    height:17px;
+    appearance:auto; 
+    outline: none !important;
+    box-shadow: none !important;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.community-check input:focus,
+.community-check input:focus-visible,
+.community-check input:active{
+    outline: none !important;
+    box-shadow: none !important;
+}
+
+
+/* 검색 */
+
+.community-search-form{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-shrink:0;
+}
+
+.community-search-form input{
+    width:300px;
+    height:42px;
+    padding:0 18px;
+    border:1px solid #d8d8d8;
+    border-radius:999px;
+    font-size:14px;
+    outline:none;
+}
+
+.community-search-form input:focus{
+    border-color:#8c8c8c;
+}
+
+
+/* 검색 버튼 */
+
+.community-search-form button{
+    width: 80px;
+    height:42px;
+    padding:0 22px;
+    border:2px solid #4a4a4a;
+    border-radius:999px;
+    background:#fff;
+    color:#222;
+    font-size:14px;
+    font-weight:700;
+    white-space:nowrap; 
+    cursor:pointer;
+    transition:.2s;
+}
+
+.community-search-form button:hover{
+    background:#f4f4f4;
+}
