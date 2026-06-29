@@ -6,6 +6,40 @@
 import apiClient from "../common/apiClient";
 ```
 
+## 기본 규칙
+
+`apiClient`는 query params만 `params`로 명시하고, 요청 body는 두 번째 인자로 받습니다.
+
+- query string은 `params`
+- 일반 객체 body는 JSON으로 전송됩니다.
+- `FormData` body는 multipart로 전송됩니다.
+- `Content-Type`은 직접 지정하지 않습니다.
+
+```js
+await apiClient.get("/product", {
+  params: { page: 1, size: 20 },
+});
+
+await apiClient.post("/product", { name: "아메리카노" });
+
+await apiClient.post("/product", formData);
+
+await apiClient.post(
+  "/product",
+  { name: "아메리카노" },
+  {
+    params: { preview: true },
+  },
+);
+
+await apiClient.post("/product", formData, {
+  params: { draft: true },
+});
+```
+
+body가 없고 `context`, `headers`, `signal` 같은 요청 옵션만 필요하면 두 번째 인자로 options 객체를 넘길 수 있습니다.
+단, 실제 JSON body가 `context`, `headers`, `params`, `json` 같은 옵션 키만 가진 객체라면 `{ json: payload }`로 감싸서 보냅니다.
+
 ## GET + query params
 
 `params`로 넘기면 query string으로 붙습니다.
@@ -28,7 +62,7 @@ GET /product?page=1&size=20&category=음료
 
 ## JSON 보내기
 
-`post`, `put`, `patch`의 두 번째 인자로 객체를 넘기면 JSON body로 전송됩니다.
+`post`, `put`, `patch`의 두 번째 인자에 일반 객체를 넣으면 JSON body로 전송됩니다.
 
 ```js
 const created = await apiClient.post("/product", {
@@ -52,7 +86,7 @@ const patched = await apiClient.patch("/product/PROD-001", {
 
 ## FormData 보내기
 
-`FormData`는 두 번째 인자로 넣지 말고, 세 번째 인자의 `body`로 넣습니다.
+`FormData`는 두 번째 인자로 그대로 넣습니다.
 
 ```js
 const formData = new FormData();
@@ -60,9 +94,7 @@ formData.append("name", "아메리카노");
 formData.append("price", "4500");
 formData.append("image", file);
 
-const result = await apiClient.post("/product", undefined, {
-  body: formData,
-});
+const result = await apiClient.post("/product", formData);
 ```
 
 수정 요청도 같은 방식입니다.
@@ -72,9 +104,7 @@ const formData = new FormData();
 formData.append("name", "아이스 아메리카노");
 formData.append("image", file);
 
-await apiClient.put("/product/PROD-001", undefined, {
-  body: formData,
-});
+await apiClient.put("/product/PROD-001", formData);
 ```
 
 `Content-Type`은 직접 지정하지 않습니다. 브라우저가 `multipart/form-data` boundary를 자동으로 설정해야 합니다.

@@ -7,7 +7,10 @@ function resolveApiBaseUrl(configuredBaseUrl) {
   const baseUrl = String(configuredBaseUrl || "").trim();
   if (baseUrl) return baseUrl;
 
-  if (typeof window === "undefined" || !LOCAL_API_HOSTS.has(window.location.hostname)) {
+  if (
+    typeof window === "undefined" ||
+    !LOCAL_API_HOSTS.has(window.location.hostname)
+  ) {
     return "";
   }
 
@@ -18,13 +21,102 @@ const API_BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_BASE_URL);
 const CSRF_COOKIE_NAME = "XSRF-TOKEN";
 const CSRF_HEADER_NAME = "X-XSRF-TOKEN";
 const CSRF_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+const REQUEST_OPTION_KEYS = new Set([
+  "body",
+  "cache",
+  "context",
+  "credentials",
+  "dispatch",
+  "duplex",
+  "fetch",
+  "formData",
+  "headers",
+  "hooks",
+  "integrity",
+  "json",
+  "keepalive",
+  "method",
+  "mode",
+  "params",
+  "parseJson",
+  "prefixUrl",
+  "redirect",
+  "referrer",
+  "referrerPolicy",
+  "retry",
+  "searchParams",
+  "signal",
+  "throwHttpErrors",
+  "timeout",
+  "window",
+]);
+const BODY_OPTION_KEYS = ["body", "formData", "json"];
 
 function normalizeOptions(options = {}) {
-  const { params, ...kyOptions } = options;
-  if (params) {
+  const { body, formData, json, params, ...kyOptions } = options || {};
+  const bodyOptionCount = BODY_OPTION_KEYS.filter(
+    (key) => options?.[key] !== undefined,
+  ).length;
+
+  if (bodyOptionCount > 1) {
+    throw new Error(
+      "Use only one of body, formData, or json for an API request body.",
+    );
+  }
+
+  if (params !== undefined) {
     kyOptions.searchParams = params;
   }
+  if (body !== undefined) {
+    kyOptions.body = body;
+  }
+  if (formData !== undefined) {
+    kyOptions.body = formData;
+  }
+  if (json !== undefined) {
+    kyOptions.json = json;
+  }
   return kyOptions;
+}
+
+function isPlainObject(value) {
+  if (!value || typeof value !== "object") return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function hasOnlyRequestOptionKeys(value) {
+  const keys = Object.keys(value);
+  return keys.length > 0 && keys.every((key) => REQUEST_OPTION_KEYS.has(key));
+}
+
+function isUnifiedMutationOptions(value) {
+  return isPlainObject(value) && hasOnlyRequestOptionKeys(value);
+}
+
+function isFormDataPayload(value) {
+  return typeof FormData !== "undefined" && value instanceof FormData;
+}
+
+function normalizeMutationBody(body) {
+  if (body === undefined) return {};
+  if (isFormDataPayload(body)) return { formData: body };
+
+  return { json: body };
+}
+
+function normalizeMutationOptions(bodyOrOptions, options) {
+  if (options !== undefined) {
+    return {
+      ...normalizeMutationBody(bodyOrOptions),
+      ...options,
+    };
+  }
+
+  if (bodyOrOptions === undefined) return {};
+  if (isUnifiedMutationOptions(bodyOrOptions)) return bodyOrOptions;
+
+  return normalizeMutationBody(bodyOrOptions);
 }
 
 function needsCsrfToken(method) {
@@ -59,7 +151,8 @@ async function parseResponse(response) {
 
 function readAccessToken(tokenOrResponse) {
   if (typeof tokenOrResponse === "string") return tokenOrResponse;
-  if (typeof tokenOrResponse?.accessToken === "string") return tokenOrResponse.accessToken;
+  if (typeof tokenOrResponse?.accessToken === "string")
+    return tokenOrResponse.accessToken;
   return null;
 }
 
@@ -92,7 +185,9 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
 
   async function ensureApiConfigured() {
     if (!prefix) {
-      throw new Error("API base URL is not configured. Mock data should be used instead.");
+      throw new Error(
+        "API base URL is not configured. Mock data should be used instead.",
+      );
     }
   }
 
@@ -200,18 +295,30 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
 
   async function request(path, options = {}) {
     await ensureApiConfigured();
-    const response = await client(String(path || "").replace(/^\/+/, ""), normalizeOptions(options));
+    const response = await client(
+      String(path || "").replace(/^\/+/, ""),
+      normalizeOptions(options),
+    );
     return parseResponse(response);
   }
 
   return {
     get: (path, options) => request(path, { method: "GET", ...options }),
-    post: (path, body, options) =>
-      request(path, { method: "POST", ...(body === undefined ? {} : { json: body }), ...options }),
-    put: (path, body, options) =>
-      request(path, { method: "PUT", ...(body === undefined ? {} : { json: body }), ...options }),
-    patch: (path, body, options) =>
-      request(path, { method: "PATCH", ...(body === undefined ? {} : { json: body }), ...options }),
+    post: (path, bodyOrOptions, options) =>
+      request(path, {
+        method: "POST",
+        ...normalizeMutationOptions(bodyOrOptions, options),
+      }),
+    put: (path, bodyOrOptions, options) =>
+      request(path, {
+        method: "PUT",
+        ...normalizeMutationOptions(bodyOrOptions, options),
+      }),
+    patch: (path, bodyOrOptions, options) =>
+      request(path, {
+        method: "PATCH",
+        ...normalizeMutationOptions(bodyOrOptions, options),
+      }),
     delete: (path, options) => request(path, { method: "DELETE", ...options }),
     clearAccessToken,
     getAccessToken,
