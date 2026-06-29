@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useCallback, useState } from 'react';
 
 const CATEGORIES = ["전체 카테고리", "커피", "디저트", "상품"];
 const PRODUCTS = [
@@ -26,6 +26,10 @@ const INITIAL_LOSSES = [
   { id: 'l3', reasonCategory: "재고 폐기", productCategory: "상품", name: "원두 500g", memo: "포장 봉투 파손으로 인한 원두 폐기", price: "35,000원" }
 ];
 
+const DEFAULT_SALES_FILTERS = { channel: "전체 판매채널", method: "전체 결제수단", category: "전체 카테고리", product: "전체 상품" };
+const DEFAULT_EXPENSE_FILTERS = { category: "전체 카테고리", type: "전체 유형" };
+const DEFAULT_LOSS_FILTERS = { reasonCategory: "전체 사유", productCategory: "전체 카테고리", product: "전체 상품" };
+
 export default function LedgerFactorsDetailPage({ ctx }) {
   const {
     Screen, go, goFactor, goLedger, goSalesInput, page, requestConfirm, showMessage, ledgerTab,
@@ -33,15 +37,8 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   } = ctx;
 
   const currentFactor = ledgerTab === "매출" ? "sales" : ledgerTab === "지출" ? "expense" : "loss";
-  
-  if (page !== "ledger-factor-detail") return null;
 
   const entry = (ledgerEntries || []).find((item) => item.id === selectedLedgerId) || (ledgerEntries || [])[0];
-
-  // 각 필터의 명확한 초기 기본 객체 선언
-  const DEFAULT_SALES_FILTERS = { channel: "전체 판매채널", method: "전체 결제수단", category: "전체 카테고리", product: "전체 상품" };
-  const DEFAULT_EXPENSE_FILTERS = { category: "전체 카테고리", type: "전체 유형" };
-  const DEFAULT_LOSS_FILTERS = { reasonCategory: "전체 사유", productCategory: "전체 카테고리", product: "전체 상품" };
 
   const [salesFilters, setSalesFilters] = useState(DEFAULT_SALES_FILTERS);
   const [displayedSales, setDisplayedSales] = useState(INITIAL_SALES);
@@ -61,12 +58,8 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   const [expenseLimit, setExpenseLimit] = useState(20);
   const [lossLimit, setLossLimit] = useState(20);
 
-  useEffect(() => {
-    handleResetAllFilters(false); // 탭 전환 시 자동 리셋 트리거
-  }, [currentFactor]);
-
   // 변경 사항 ⭐️: 검색 필터 일괄 리셋을 총괄하는 코어 핸들러 로직 구현
-  const handleResetAllFilters = (notify = true) => {
+  const handleResetAllFilters = useCallback((notify = true) => {
     if (currentFactor === "sales") {
       setSalesFilters(DEFAULT_SALES_FILTERS);
       setDisplayedSales(INITIAL_SALES);
@@ -81,7 +74,9 @@ export default function LedgerFactorsDetailPage({ ctx }) {
       setLossLimit(20);
     }
     if (notify) showMessage("검색 필터가 초기화되었습니다.");
-  };
+  }, [currentFactor, showMessage]);
+
+  if (page !== "ledger-factor-detail") return null;
 
   const handleApplySalesFilter = () => {
     const filtered = INITIAL_SALES.filter(row => {

@@ -27,7 +27,6 @@ import {
   InfoTable,
   LedgerActionTable,
   LedgerPreviewColumn,
-  IngredientManager,
   MetricGrid,
   MiniStat,
   Pagination,
@@ -69,6 +68,7 @@ import { useAuth } from "@/auth/auth-context";
 import {
   defaultExpenseCategories,
   defaultProductCategories,
+  defaultProductIngredients,
   defaultWasteReasons,
   getDiagnosisPeriodPreview,
   getOwnerWorkspaceDataset,

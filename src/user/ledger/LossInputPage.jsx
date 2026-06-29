@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 // DB의 product 테이블 Mock Data 구조 정의 (재료 및 재료별 단가 데이터 추가 확장)
 const DB_PRODUCTS = {
@@ -77,27 +77,14 @@ export default function LossInputScreen({ ctx }) {
   const [memo, setMemo] = useState("");
   const [newLossCategory, setNewLossCategory] = useState("");
 
-  // 1. 카테고리 변경 시 상품 초기화
-  useEffect(() => {
-    const products = DB_PRODUCTS[selectedCategory] || [];
-    if (products.length > 0) {
-      updateProductDetails(products[0].name, selectedCategory);
-    }
-  }, [selectedCategory]);
-
-  // 2. 상품 변경 핸들러
-  const handleProductChange = (e) => {
-    updateProductDetails(e.target.value, selectedCategory);
-  };
-
   // 3. 상품 및 재료 상태 일괄 업데이트 함수 (핵심 로직)
-  const updateProductDetails = (prodName, category) => {
+  function updateProductDetails(prodName, category) {
     setSelectedProductName(prodName);
-    
+
     const matchedProduct = DB_PRODUCTS[category]?.find(p => p.name === prodName);
     if (matchedProduct) {
       const ingredients = matchedProduct.ingredients || [];
-      
+
       if (ingredients.length > 0) {
         // 등록된 재료가 있으면 첫 번째 재료를 기본값으로 세팅하고 재료 단가 적용
         setSelectedIngredientName(ingredients[0].name);
@@ -110,6 +97,22 @@ export default function LossInputScreen({ ctx }) {
         setProductPrice(matchedProduct.price);
       }
     }
+  }
+
+  // 1. 카테고리 변경 시 상품 초기화
+  const handleCategoryChange = (e) => {
+    const nextCategory = e.target.value;
+    setSelectedCategory(nextCategory);
+
+    const products = DB_PRODUCTS[nextCategory] || [];
+    if (products.length > 0) {
+      updateProductDetails(products[0].name, nextCategory);
+    }
+  };
+
+  // 2. 상품 변경 핸들러
+  const handleProductChange = (e) => {
+    updateProductDetails(e.target.value, selectedCategory);
   };
 
   // 4. 재료 드롭다운 선택 변경 핸들러
@@ -212,7 +215,7 @@ export default function LossInputScreen({ ctx }) {
             <div className="input-grid-two-column">
               <div className="form-control-group">
                 <label>품목 카테고리</label>
-                <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
+                <select value={selectedCategory} onChange={handleCategoryChange}>
                   {Object.keys(DB_PRODUCTS).map(cat => (
                     <option key={cat} value={cat}>{cat}</option>
                   ))}

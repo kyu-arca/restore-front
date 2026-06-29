@@ -32,6 +32,21 @@ import FreeEditPage from "./free/FreeEditPage";
 import CollaborationEditPage from "./collab/CollaborationEditPage";
 import TradeEditPage from "./trade/TradeEditPage";
 
+function PageLayout({ headerProps, sidebarProps, chatProps, sidebarMenu, children }) {
+  return (
+    <div className="community-page community-flow-page v80">
+      <CommunityHeader {...headerProps} />
+      <div className="community-center-wrap">
+        <div className="community-layout">
+          <CommunitySidebar {...sidebarProps} selectedMenu={sidebarMenu} />
+          <main className="community-main">{children}</main>
+        </div>
+      </div>
+      <FloatingChat {...chatProps} />
+    </div>
+  );
+}
+
 export default function CommunityHomePage() {
   const navigate = useNavigate();
   const auth = useAuth();
@@ -309,22 +324,11 @@ export default function CommunityHomePage() {
     unreadCount: rooms.length,
   };
 
-  const PageLayout = ({ sidebarMenu, children }) => (
-    <div className="community-page community-flow-page v80">
-      <CommunityHeader {...headerProps} />
-      <div className="community-center-wrap">
-        <div className="community-layout">
-          <CommunitySidebar {...sidebarProps} selectedMenu={sidebarMenu} />
-          <main className="community-main">{children}</main>
-        </div>
-      </div>
-      <FloatingChat {...chatProps} />
-    </div>
-  );
+  const layoutProps = { headerProps, sidebarProps, chatProps };
 
   if (writeMode) {
     return (
-      <PageLayout sidebarMenu={activeTab}>
+      <PageLayout {...layoutProps} sidebarMenu={activeTab}>
         <CommunityWritePage
           mode={writeMode}
           nickname={nickname}
@@ -340,7 +344,7 @@ export default function CommunityHomePage() {
   if (freeEditId) {
     const post = freePosts.find((p) => p.id === freeEditId);
     return (
-      <PageLayout sidebarMenu="free">
+      <PageLayout {...layoutProps} sidebarMenu="free">
         <FreeEditPage
           post={post}
           onSave={(id, form) => {
@@ -360,7 +364,7 @@ export default function CommunityHomePage() {
   if (freeDetailId) {
     const post = freePosts.find((p) => p.id === freeDetailId);
     return (
-      <PageLayout sidebarMenu={activeTab === "applications" ? reverseActivityMap[myPostTab] ?? "applications" : activeTab}>
+      <PageLayout {...layoutProps} sidebarMenu={activeTab === "applications" ? reverseActivityMap[myPostTab] ?? "applications" : activeTab}>
         <FreeDetailPage
           post={post}
           liked={likedIds.includes(freeDetailId)}
@@ -379,7 +383,7 @@ export default function CommunityHomePage() {
   if (collabEditId) {
     const post = collabPosts.find((p) => p.id === collabEditId);
     return (
-      <PageLayout sidebarMenu="collab">
+      <PageLayout {...layoutProps} sidebarMenu="collab">
         <CollaborationEditPage
           post={post}
           onSave={(id, changes) => {
@@ -400,7 +404,7 @@ export default function CommunityHomePage() {
   if (collabDetailId) {
     const post = collabPosts.find((p) => p.id === collabDetailId);
     return (
-      <PageLayout sidebarMenu="collab">
+      <PageLayout {...layoutProps} sidebarMenu="collab">
         <CollaborationDetailPage
           post={post}
           nickname={nickname}
@@ -421,7 +425,7 @@ export default function CommunityHomePage() {
   if (tradeEditId) {
     const post = tradePosts.find((p) => p.id === tradeEditId);
     return (
-      <PageLayout sidebarMenu="trade">
+      <PageLayout {...layoutProps} sidebarMenu="trade">
         <TradeEditPage
           post={post}
           onSave={(id, form) => {
@@ -451,7 +455,7 @@ export default function CommunityHomePage() {
   if (tradeDetailId) {
     const post = tradePosts.find((p) => p.id === tradeDetailId);
     return (
-      <PageLayout sidebarMenu="trade">
+      <PageLayout {...layoutProps} sidebarMenu="trade">
         <TradeDetailPage
           post={post}
           nickname={nickname}

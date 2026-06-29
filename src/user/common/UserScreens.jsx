@@ -76,12 +76,13 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     case "ledger-detail":
       return <LedgerDetailScreen ctx={screenContext} />;
 
-    case "ledger-factor-detail":
-     const contextForFactors = {
-       ...screenContext,
-       factor: screenContext.factor
-     };
-    return <LedgerFactorsDetailPage ctx={contextForFactors} />;
+    case "ledger-factor-detail": {
+      const contextForFactors = {
+        ...screenContext,
+        factor: screenContext.factor,
+      };
+      return <LedgerFactorsDetailPage key={screenContext.ledgerTab} ctx={contextForFactors} />;
+    }
 
     // AI 진단 및 실행 계획
     case "diagnosis-start":
