@@ -1,3 +1,5 @@
+const BUSINESS_WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
+
 export default function BusinessDetailScreen({ ctx }) {
   const {
     page,
@@ -16,6 +18,24 @@ export default function BusinessDetailScreen({ ctx }) {
   const selected = businesses.find((item) => item.id === selectedBusinessId);
   const updateSelected = (field, value) => {
     setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? { ...item, [field]: value } : item));
+  };
+  const selectedOperatingDays = selected
+    ? (selected.operatingDays?.length ? selected.operatingDays : BUSINESS_WEEKDAYS.filter((day) => !(selected.closedDays || []).includes(day)))
+    : BUSINESS_WEEKDAYS;
+  const updateSelectedOperatingDays = (next) => {
+    setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
+      ...item,
+      operatingDays: next,
+      closedDays: BUSINESS_WEEKDAYS.filter((item) => !next.includes(item)),
+    } : item));
+  };
+  const toggleOperatingDay = (day) => {
+    const nextDays = new Set(selectedOperatingDays);
+    if (nextDays.has(day)) nextDays.delete(day);
+    else nextDays.add(day);
+    const next = BUSINESS_WEEKDAYS.filter((item) => nextDays.has(item));
+    if (!next.length) return;
+    updateSelectedOperatingDays(next);
   };
 
   return (
@@ -44,12 +64,31 @@ export default function BusinessDetailScreen({ ctx }) {
               <span className="material-symbols-rounded" aria-hidden="true">storefront</span>
               <div>
                 <h3>{selected.name}</h3>
-                <p>사업자등록번호와 업종은 조회용으로 고정하고, 주소·홍보 링크를 수정합니다.</p>
+                <p>사업자등록번호와 업종은 조회용으로 고정하고, 주소·영업 요일·홍보 링크를 수정합니다.</p>
               </div>
             </div>
             <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종", selected.category], ["상태", selected.status]]} />
             <div className="account-edit-form business-detail-edit-form">
               <div className="account-field-block"><label className="account-field-label">주소</label><input value={selected.address} onChange={(event) => updateSelected("address", event.target.value)} /></div>
+              <div className="account-field-block business-day-select-block">
+                <label className="account-field-label">영업 요일</label>
+                <div className="business-day-button-row">
+                  {BUSINESS_WEEKDAYS.map((day) => {
+                    const active = selectedOperatingDays.includes(day);
+                    return (
+                      <button
+                        type="button"
+                        key={day}
+                        className={active ? "active" : ""}
+                        onClick={() => toggleOperatingDay(day)}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+                <small className="field-help">선택 해제한 요일은 휴무일로 저장되어 실행 계획 일정에서 제외됩니다.</small>
+              </div>
               <div className="account-field-block"><label className="account-field-label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={selected.snsUrl || ""} onChange={(event) => updateSelected("snsUrl", event.target.value)} placeholder="https://restoreai.store/" />{selected.snsUrl && <a className="business-sns-link preview" href={selected.snsUrl} target="_blank" rel="noreferrer">등록 링크 미리보기 ↗</a>}</div>
               <div className="account-field-block"><label className="account-field-label">영업 시간</label><input defaultValue="09:00 ~ 22:00" /></div>
             </div>
