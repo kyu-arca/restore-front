@@ -1,10 +1,10 @@
-import CommunityHeader from "./CommunityHeader";
+import UserHeader from "../../user/common/UserHeader";
 import CommunitySidebar from "./CommunitySidebar";
 
 export default function CommunityLayoutFrame({ children, floatingChat = null, headerProps, showBanner = false, sidebarProps }) {
   return (
     <div className="community-page community-flow-page v80">
-      <CommunityHeader {...headerProps} />
+      <UserHeader {...headerProps} />
 
       <div className="community-center-wrap">
         {showBanner && (

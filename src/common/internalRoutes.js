@@ -46,7 +46,6 @@ const APP_PAGE_TO_SLUG = {
   "waste-stats": "waste-stats",
   points: "points",
   notifications: "notifications",
-  "direct-chat": "direct-chat",
   mypage: "mypage",
   "account-profile": "mypage",
   "account-withdraw": "account-withdraw",
@@ -70,8 +69,6 @@ const APP_SLUG_TO_PAGE = Object.entries(APP_PAGE_TO_SLUG).reduce((acc, [page, sl
   product: "product-list",
   point: "points",
   notification: "notifications",
-  messages: "direct-chat",
-  chat: "direct-chat",
   mypage: "account-profile",
   "my-page": "account-profile",
 });

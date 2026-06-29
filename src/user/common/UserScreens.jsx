@@ -29,7 +29,6 @@ import LedgerFactorsDetailPage from "../ledger/LedgerFactorsDetail";
 import PointManagementScreen from "../point/PointManagementPage";
 import NotificationListScreen from "../notification/NotificationListPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
-import DirectChatScreen from "../../community/chat/DirectChatPage";
 import ProductListScreen from "../product/ProductListPage";
 import ProductRegisterScreen from "../product/ProductRegisterPage";
 import ProductDetailScreen from "../product/ProductDetailPage";
@@ -137,8 +136,6 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <PointManagementScreen ctx={screenContext} />;
     case "notifications":
       return <NotificationListScreen ctx={screenContext} />;
-    case "direct-chat":
-      return <DirectChatScreen ctx={screenContext} />;
     case "subscription-detail":
       return (
         <Screen title="구독 관리" subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다.">

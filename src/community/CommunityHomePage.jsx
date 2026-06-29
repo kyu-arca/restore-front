@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { ownerAccountsSeed } from "../user/business/businessMockData";
+import { businessListSeed, ownerAccountsSeed } from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
 import "../styles/community/Community-layout.css";
 import "../styles/community/Community-board.css";
@@ -9,10 +9,13 @@ import "../styles/community/Community-detail.css";
 import "../styles/community/Community-write.css";
 import "../styles/community/Community-Search.css";
 import { readStorage, removeStorage } from "../common/storage";
+import { getAppPathForPage } from "../common/internalRoutes";
 import { useAuth } from "@/auth/auth-context";
 
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems, receivedApplications, sentApplications } from "./communityMockData";
-import CommunityHeader from "./common/CommunityHeader";
+import UserHeader from "../user/common/UserHeader";
+import UserSidebar from "../user/common/UserSidebar";
+import { notificationSeed } from "../user/common/notificationMockData";
 import { makeRoom } from "./common";
 import CommunitySidebar from "./common/CommunitySidebar";
 import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
@@ -32,10 +35,37 @@ import FreeEditPage from "./free/FreeEditPage";
 import CollaborationEditPage from "./collab/CollaborationEditPage";
 import TradeEditPage from "./trade/TradeEditPage";
 
-function PageLayout({ headerProps, sidebarProps, chatProps, sidebarMenu, children }) {
+function AppSidebarShell({ sidebarProps }) {
+  return (
+    <div className={`restore-app community-app-sidebar-shell ${sidebarProps.sidebarOpen ? "sidebar-overlay-open" : ""} ${!sidebarProps.sidebarOpen && sidebarProps.sidebarHoverOpen ? "sidebar-hover-open" : ""}`.trim()}>
+      {!sidebarProps.sidebarOpen && (
+        <div
+          className="sidebar-hover-strip"
+          aria-hidden="true"
+          onMouseEnter={sidebarProps.openSidebarPreview}
+          onMouseLeave={sidebarProps.closeSidebarPreview}
+        />
+      )}
+      <UserSidebar
+        page="community"
+        openMenu={sidebarProps.openMenu}
+        setOpenMenu={sidebarProps.setOpenMenu}
+        go={sidebarProps.go}
+        goLedger={sidebarProps.goLedger}
+        currentPlanResult={null}
+        sidebarOpen={sidebarProps.sidebarOpen}
+        onSidebarHoverEnter={sidebarProps.openSidebarPreview}
+        onSidebarHoverLeave={sidebarProps.closeSidebarPreview}
+      />
+    </div>
+  );
+}
+
+function PageLayout({ headerProps, appSidebarProps, sidebarProps, chatProps, sidebarMenu, children }) {
   return (
     <div className="community-page community-flow-page v80">
-      <CommunityHeader {...headerProps} />
+      <AppSidebarShell sidebarProps={appSidebarProps} />
+      <UserHeader {...headerProps} />
       <div className="community-center-wrap">
         <div className="community-layout">
           <CommunitySidebar {...sidebarProps} selectedMenu={sidebarMenu} />
@@ -63,7 +93,43 @@ export default function CommunityHomePage() {
   const currentIndustry = currentOwner.community.industry;
   const currentDistrict = currentOwner.community.district;
   const currentDong = currentOwner.community.dong;
-  const currentBusinessName = currentOwner.community.mainBusiness;
+  const ownerBusinesses = businessListSeed.filter((item) => currentOwner.businessIds.includes(item.id));
+  const [selectedBusinessId, setSelectedBusinessId] = useState(() => {
+    const storedBusinessId = readStorage("restore-business-id");
+    return currentOwner.businessIds.includes(storedBusinessId) ? storedBusinessId : currentOwner.defaultBusinessId;
+  });
+  const currentBusiness = ownerBusinesses.find((item) => item.id === selectedBusinessId) || ownerBusinesses[0];
+  const currentBusinessName = currentBusiness?.name || currentOwner.community.mainBusiness;
+  const headerBusiness = currentBusiness || {
+    id: selectedBusinessId || currentOwner.defaultBusinessId,
+    name: currentBusinessName,
+  };
+  const headerBusinesses = ownerBusinesses.length > 0 ? ownerBusinesses : [headerBusiness];
+  const [businessSwitcherOpen, setBusinessSwitcherOpen] = useState(false);
+  const [notificationOpen, setNotificationOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
+  const sidebarHoverCloseTimer = useRef(null);
+  const [openMenu, setOpenMenu] = useState({
+    business: false,
+    ledger: false,
+    inventory: false,
+    diagnosisPlan: false,
+    performance: false,
+    market: false,
+    diagnosis: false,
+    plan: false,
+    support: false,
+  });
+  const [notifications, setNotifications] = useState(notificationSeed);
+  const unreadNotificationCount = notifications.filter((item) => !item.read).length;
+
+  useEffect(() => {
+    return () => {
+      if (sidebarHoverCloseTimer.current) window.clearTimeout(sidebarHoverCloseTimer.current);
+    };
+  }, []);
 
   // ── 탭 & 검색 상태 ──
   const [activeTab, setActiveTab] = useState(() => {
@@ -109,6 +175,47 @@ export default function CommunityHomePage() {
   const [rooms, setRooms] = useState([]);
   const [selectedRoomId, setSelectedRoomId] = useState(null);
   const [draft, setDraft] = useState("");
+
+  const goApp = (page) => {
+    navigate(getAppPathForPage(page));
+    setBusinessSwitcherOpen(false);
+    setNotificationOpen(false);
+    setProfileMenuOpen(false);
+    setSidebarOpen(false);
+    setSidebarHoverOpen(false);
+  };
+
+  const goLedger = (page) => {
+    goApp(page);
+  };
+
+  const openNotification = (notification) => {
+    setNotifications((prev) => prev.map((item) => item.id === notification.id ? { ...item, read: true } : item));
+    goApp(notification.page);
+  };
+
+  const selectBusiness = (businessId) => {
+    const next = ownerBusinesses.find((item) => item.id === businessId);
+    if (!next) return;
+    setSelectedBusinessId(next.id);
+    setBusinessSwitcherOpen(false);
+  };
+
+  const logout = () => {
+    auth.logout().finally(() => navigate("/"));
+  };
+
+  const openSidebarPreview = () => {
+    if (sidebarOpen) return;
+    if (sidebarHoverCloseTimer.current) window.clearTimeout(sidebarHoverCloseTimer.current);
+    setSidebarHoverOpen(true);
+  };
+
+  const closeSidebarPreview = () => {
+    if (sidebarOpen) return;
+    if (sidebarHoverCloseTimer.current) window.clearTimeout(sidebarHoverCloseTimer.current);
+    sidebarHoverCloseTimer.current = window.setTimeout(() => setSidebarHoverOpen(false), 140);
+  };
 
   // ── 로그인 가드 ──
   const requireUser = (callback) => {
@@ -311,11 +418,47 @@ export default function CommunityHomePage() {
   const myTradePosts = ownedPostsWithFallback(tradePosts, nickname);
   const myCollabPosts = ownedPostsWithFallback(collabPosts, nickname);
 
-  const headerProps = { nickname, currentBusinessName, navigate, activeTab, onTabChange: changeTab };
+  const headerProps = {
+    account: { ...currentOwner, nickname },
+    business: headerBusiness,
+    businesses: headerBusinesses,
+    businessSwitcherOpen,
+    go: goApp,
+    logout,
+    notificationOpen,
+    notifications,
+    onPrimaryAction: () => goApp("dashboard"),
+    openNotification,
+    ownerAccountsSeed,
+    primaryActionLabel: "내 관리 화면",
+    profileMenuOpen,
+    selectedBusinessId,
+    selectedOwnerId: currentOwner.id,
+    selectBusiness,
+    setBusinessSwitcherOpen,
+    setHelpPopupOpen: () => {},
+    setNotificationOpen,
+    setNotifications,
+    setProfileMenuOpen,
+    setSidebarOpen,
+    sidebarOpen,
+    switchOwnerAccount: () => {},
+    unreadNotificationCount,
+  };
   const sidebarProps = {
     setSelectedMenu: changeTab, nickname,
     currentIndustry, currentDistrict,
     currentBusinessName, joinedAt: currentOwner.joinedAt,
+  };
+  const appSidebarProps = {
+    closeSidebarPreview,
+    go: goApp,
+    goLedger,
+    openMenu,
+    openSidebarPreview,
+    setOpenMenu,
+    sidebarHoverOpen,
+    sidebarOpen,
   };
   const chatProps = {
     rooms, visibleRooms, selectedRoom, selectedRoomId,
@@ -324,7 +467,7 @@ export default function CommunityHomePage() {
     unreadCount: rooms.length,
   };
 
-  const layoutProps = { headerProps, sidebarProps, chatProps };
+  const layoutProps = { headerProps, appSidebarProps, sidebarProps, chatProps };
 
   if (writeMode) {
     return (
@@ -482,7 +625,8 @@ export default function CommunityHomePage() {
 
   return (
     <div className="community-page community-flow-page v80">
-      <CommunityHeader {...headerProps} />
+      <AppSidebarShell sidebarProps={appSidebarProps} />
+      <UserHeader {...headerProps} />
       <div className="community-center-wrap">
         <div className="community-banner">
           <img src="/community-banner.png" alt="RE:STORE 커뮤니티 배너" className="community-banner-img" />

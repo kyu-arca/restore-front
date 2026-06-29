@@ -55,7 +55,6 @@ export default function UserSidebar({
           </SidebarGroup>
           <button className={clsx("nav-item", page === "points" && "active")} onClick={() => go("points")}><AppIcon name="toll" className="nav-icon" /><span>포인트 & 결제 관리</span></button>
           <button className={clsx("nav-item", page === "notifications" && "active")} onClick={() => go("notifications")}><AppIcon name="notifications" className="nav-icon" /><span>알림 목록</span></button>
-          <button className={clsx("nav-item", page === "direct-chat" && "active")} onClick={() => go("direct-chat")}><AppIcon name="contact_support" className="nav-icon" /><span>다이렉트 채팅</span></button>
           <button className={clsx("nav-item", page.startsWith("account") && "active")} onClick={() => go("account-profile")}><AppIcon name="manage_accounts" className="nav-icon" /><span>마이페이지</span></button>
         </nav>
 

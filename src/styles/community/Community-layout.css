@@ -40,6 +40,25 @@
   gap: 0px;
 }
 
+.restore-app.community-app-sidebar-shell {
+  position: fixed !important;
+  inset: 0;
+  z-index: 90;
+  display: block !important;
+  width: 0 !important;
+  height: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  pointer-events: none;
+}
+
+.community-app-sidebar-shell .sidebar,
+.community-app-sidebar-shell .sidebar-hover-strip {
+  pointer-events: auto;
+}
+
 /* 사이드바 상단 */
 .community-sidebar {
   width: 200px;
