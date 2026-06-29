@@ -5,7 +5,6 @@ export default function DiagnosisStartScreen({ ctx }) {
     InfoTable,
     Screen,
     activeBusiness,
-    activeBusinessUsesPos,
     business,
     businesses,
     diagnosisConcern,
@@ -58,7 +57,8 @@ export default function DiagnosisStartScreen({ ctx }) {
                 {!diagnosisReady && (
                   <div className="missing-data-actions compact">
                     <b>필수 데이터 입력</b>
-                    <button onClick={activeBusinessUsesPos ? goPosUpload : goSalesInput}>{activeBusinessUsesPos ? "POS 매출 파일 업로드" : "매출 입력"}</button>
+                    <button onClick={goSalesInput}>매출 입력</button>
+                    <button onClick={goPosUpload}>POS 매출 파일 업로드</button>
                     <button onClick={() => go("expense-input")}>지출 입력</button>
                     <button onClick={() => go("product-list")}>상품 원가</button>
                   </div>

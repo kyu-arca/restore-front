@@ -1,4 +1,5 @@
 import DateField from "../../atoms/DateField";
+
 export default function BusinessRegisterScreen({ ctx }) {
   const {
     page,
@@ -83,9 +84,7 @@ export default function BusinessRegisterScreen({ ctx }) {
             <div className="address-code-preview"><span><small>법정동 코드</small><b>1120011500</b></span><span><small>행정동 코드</small><b>1120069000</b></span></div>
             <div className="account-form-grid">
               <div className="account-field-block"><label className="account-field-label">운영 방식</label><select value={newBusinessForm.operationType || "오프라인 매장"} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, operationType: event.target.value }))}><option>오프라인 매장</option><option>온라인 병행</option><option>배달 중심</option><option>예약제 운영</option></select></div>
-              <div className="account-field-block"><label className="account-field-label">POS 사용 여부</label><select value={newBusinessForm.usesPos ? "yes" : "no"} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, usesPos: event.target.value === "yes" }))}><option value="yes">사용</option><option value="no">미사용</option></select></div>
             </div>
-            <small className="field-help">POS 사용 여부에 따라 매출 입력 방식이 POS 파일 업로드 또는 직접 입력으로 안내됩니다.</small>
             <div className="account-field-block business-day-select-block">
               <label className="account-field-label">영업 요일</label>
               <div className="business-day-button-row">
@@ -131,7 +130,7 @@ export default function BusinessRegisterScreen({ ctx }) {
         if (!newBusinessForm.name.trim() || !newBusinessForm.registrationNumber.trim()) return showMessage("사업장명과 사업자등록번호를 입력하세요.");
         if (businessVerification.status !== "verified") return showMessage("국세청 사업자 확인을 먼저 완료하세요.");
         const newBusiness = { id: `BIZ-${String(businesses.length + 1).padStart(3, "0")}`, ...newBusinessForm, status: "운영 중", representative: false };
-        setBusinesses((prev) => [...prev, newBusiness]); setSelectedBusinessId(newBusiness.id); setNewBusinessForm({ name: "새 사업장", registrationNumber: "", representativeName: "", openingDate: "", category: "카페", address: "", usesPos: false, operationType: "오프라인 매장", operatingDays: ["월", "화", "수", "목", "금", "토", "일"], openTime: "09:00", closeTime: "22:00", snsUrl: "" }); setBusinessVerification({ status: "idle", result: null }); showMessage("사업장이 등록되었습니다."); go("business-list");
+        setBusinesses((prev) => [...prev, newBusiness]); setSelectedBusinessId(newBusiness.id); setNewBusinessForm({ name: "새 사업장", registrationNumber: "", representativeName: "", openingDate: "", category: "카페", address: "", operationType: "오프라인 매장", operatingDays: ["월", "화", "수", "목", "금", "토", "일"], openTime: "09:00", closeTime: "22:00", snsUrl: "" }); setBusinessVerification({ status: "idle", result: null }); showMessage("사업장이 등록되었습니다."); go("business-list");
       }}>사업장 등록</button></FooterActions>
     </Screen>
   );

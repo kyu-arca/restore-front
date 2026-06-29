@@ -44,13 +44,12 @@ export default function BusinessDetailScreen({ ctx }) {
               <span className="material-symbols-rounded" aria-hidden="true">storefront</span>
               <div>
                 <h3>{selected.name}</h3>
-                <p>사업자등록번호와 업종은 조회용으로 고정하고, 주소·POS·홍보 링크를 수정합니다.</p>
+                <p>사업자등록번호와 업종은 조회용으로 고정하고, 주소·홍보 링크를 수정합니다.</p>
               </div>
             </div>
-            <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종", selected.category], ["상태", selected.status], ["POS 사용 여부", selected.usesPos ? "사용함 · 매출은 POS 파일 업로드" : "미사용 · 매출은 직접 입력"]]} />
+            <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종", selected.category], ["상태", selected.status]]} />
             <div className="account-edit-form business-detail-edit-form">
               <div className="account-field-block"><label className="account-field-label">주소</label><input value={selected.address} onChange={(event) => updateSelected("address", event.target.value)} /></div>
-              <div className="account-field-block"><label className="account-field-label">POS 사용 여부</label><select value={selected.usesPos ? "yes" : "no"} onChange={(event) => updateSelected("usesPos", event.target.value === "yes")}><option value="yes">사용함 - 매출은 POS 파일 업로드로만 입력</option><option value="no">사용하지 않음 - 매출은 직접 입력만 허용</option></select><small className="field-help">이 설정을 바꾸면 매출 입력 화면과 POS 파일 업로드 접근 권한이 함께 변경됩니다.</small></div>
               <div className="account-field-block"><label className="account-field-label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={selected.snsUrl || ""} onChange={(event) => updateSelected("snsUrl", event.target.value)} placeholder="https://restoreai.store/" />{selected.snsUrl && <a className="business-sns-link preview" href={selected.snsUrl} target="_blank" rel="noreferrer">등록 링크 미리보기 ↗</a>}</div>
               <div className="account-field-block"><label className="account-field-label">영업 시간</label><input defaultValue="09:00 ~ 22:00" /></div>
             </div>

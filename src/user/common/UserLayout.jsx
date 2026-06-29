@@ -184,7 +184,6 @@ export default function UserLayout() {
     openingDate: "2025-01-01",
     category: "카페",
     address: "서울특별시 마포구",
-    usesPos: false,
     snsUrl: "",
   });
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
@@ -217,6 +216,7 @@ export default function UserLayout() {
   const [termsTab, setTermsTab] = useState("terms");
   const [savedDiagnosisIds, setSavedDiagnosisIds] = useState([]);
   const [ledgerEntries, setLedgerEntries] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.ledgerEntries || ownerWorkspaceMockByBusinessId["BIZ-001"].ledgerEntries);
+  const [uploadedFile, setUploadedFile] = useState(null);
   const [selectedLedgerId, setSelectedLedgerId] = useState("LED-001");
   const [ledgerTab, setLedgerTab] = useState("매출");
   const [ledgerViewMode, setLedgerViewMode] = useState("월");
@@ -227,7 +227,6 @@ export default function UserLayout() {
   const [confirmDialog, setConfirmDialog] = useState(null);
 
   const activeBusiness = businesses.find((item) => item.id === selectedBusinessId) || businesses[0] || business;
-  const activeBusinessUsesPos = Boolean(activeBusiness?.usesPos);
   const activeBusinessData = getOwnerWorkspaceDataset(activeBusiness?.id);
   const activeDiagnosisSummary = activeBusinessData.diagnosisSummary || diagnosisSummary;
   const activeDiagnosisHistory = activeBusinessData.diagnosisHistory || diagnosisHistory;
@@ -410,12 +409,12 @@ export default function UserLayout() {
   }) => setConfirmDialog({ title, message, confirmLabel, cancelLabel, tone, onConfirm });
 
   const goSalesInput = () => {
-    if (activeBusinessUsesPos) {
-      showMessage("POS 사용 사업장은 직접 입력 대신 연동 데이터를 기준으로 매출을 확인합니다. 실제 연동은 장부 API 연결 시 처리합니다.");
-      goLedger("ledger-sales", "매출");
-      return;
-    }
     go("sales-input");
+  };
+
+  const goPosUpload = () => {
+    setUploadedFile(null);
+    goLedger("ledger-sales", "매출");
   };
 
   const verifyBusinessRegistration = () => {
@@ -493,6 +492,7 @@ export default function UserLayout() {
     setProducts(dataset.products || productsSeed);
     setWasteHistory(dataset.wasteHistory || wasteHistorySeed);
     setLedgerEntries(dataset.ledgerEntries || ownerWorkspaceMockByBusinessId["BIZ-001"].ledgerEntries);
+    setUploadedFile(null);
     setProductCategories(dataset.productCategories || defaultProductCategories);
     setProductIngredients(dataset.productIngredients || defaultProductIngredients);
     setExpenseCategories(dataset.expenseCategories || defaultExpenseCategories);
@@ -660,7 +660,7 @@ export default function UserLayout() {
     LedgerPreviewColumn, MetricGrid, MiniStat, Pagination, PlanHistoryList, PlanStepper, PlanWeekAccordions,
     ProductEditor, ReasonManager, Screen, SidebarGroup, SidebarSectionLabel, SidebarSubItem,
     StepCards, TaskList, WasteEditor, WeekAssignmentAccordions, WeekSelectionWarnings, WeekTaskAccordions,
-    account, accountProfile, activeBusiness, activeBusinessData, activeClosedDays, activeBusinessPerformance, activeBusinessUsesPos, activeDiagnosis,
+    account, accountProfile, activeBusiness, activeBusinessData, activeClosedDays, activeBusinessPerformance, activeDiagnosis,
     activeMarketBenchmark, activeMarketGroup, adminBusinessesSeed, adminLoggedIn, adminMembersSeed,
     assignedTasks, assignmentModal, assignmentTaskGroup, assignments, availableTasksForSelectedWeek, benefits,
     benefitsSeed, business, businessListSeed, businessSwitcherOpen, businessVerification, businesses,
@@ -672,7 +672,7 @@ export default function UserLayout() {
     diagnosisReady, diagnosisRequested, diagnosisSummary: activeDiagnosisSummary, filteredLedgerTransactions, filteredProducts,
     filteredWasteHistory, formatKoreanCurrency, frontendApiContract, generatePlanTasks, generatedPlanConfig, getPlanGroups,
     getRecommendedTaskGroups, getTaskGroupForDate, getWeeklyCheckMetric, getWeeklyCompletionCriteria, getChecklistItemsByOpenDays, getTaskChecklistProgress, go,
-    goLedger, goFactor, goSalesInput, includeMarketData, isActiveNav,
+    goLedger, goFactor, goPosUpload, goSalesInput, includeMarketData, isActiveNav,
     latestExpenseTransactions, latestLossTransactions, latestSalesTransactions, ledgerEntries, ledgerPeriod,
     ledgerPeriodTotals, ledgerTab, ledgerTransactions, ledgerViewMode, logout, marketComparisonInsights,
     marketComparisonRows, marketComparisonSummary, marketData, marketDayComparison, marketFavorite,
@@ -704,6 +704,7 @@ export default function UserLayout() {
     setWasteKeyword, setWasteModal, setWastePage, setWasteReasonFilter, setWasteReasonModalOpen, setWasteReasons,
     setWasteStartDate, showMessage, sidebarOpen, signedPercent, signedPoint, targetMarginRate,
     tasksGenerated, termsTab, toggleComplete, toggleChecklistItem, toggleLimitedDashboardSelection, toggleTask,
+    uploadedFile, setUploadedFile,
     unassignedTasks, unreadNotificationCount,
     verifyBusinessRegistration, wasteEndDate, wasteHistory, wasteHistorySeed, wasteKeyword, wasteModal,
     wastePage, wasteReasonFilter, wasteReasonModalOpen, wasteReasons, wasteStartDate,

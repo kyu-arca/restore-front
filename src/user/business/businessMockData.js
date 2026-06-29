@@ -32,7 +32,6 @@ export const businessListSeed = [
     "address": "서울특별시 마포구 연남동 1층",
     "status": "운영 중",
     "representative": true,
-    "usesPos": true,
     "closedDays": [
       "월"
     ],
@@ -47,7 +46,6 @@ export const businessListSeed = [
     "address": "서울특별시 광진구 아차산로 200",
     "status": "운영 중",
     "representative": false,
-    "usesPos": true,
     "closedDays": [
       "화"
     ],
@@ -62,7 +60,6 @@ export const businessListSeed = [
     "address": "서울특별시 성동구 왕십리로 120",
     "status": "운영 중",
     "representative": true,
-    "usesPos": false,
     "closedDays": [
       "월"
     ],
@@ -77,7 +74,6 @@ export const businessListSeed = [
     "address": "서울특별시 광진구 화양동 2층",
     "status": "운영 중",
     "representative": true,
-    "usesPos": true,
     "closedDays": [
       "일"
     ],
@@ -164,4 +160,3 @@ export const businessClosedDaysById = {
     "일"
   ]
 };
-

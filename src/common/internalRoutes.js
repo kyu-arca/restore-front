@@ -33,6 +33,7 @@ const APP_PAGE_TO_SLUG = {
   "ledger-expense": "ledger-expense",
   "ledger-loss": "ledger-loss",
   "sales-input": "sales-input",
+  "sales-mapping-review": "sales-mapping-review",
   "expense-input": "expense-input",
   "loss-input": "loss-input",
   "ledger-detail": "ledger-detail",

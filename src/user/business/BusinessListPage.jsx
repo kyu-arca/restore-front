@@ -72,7 +72,6 @@ export default function BusinessListScreen({ ctx }) {
                   </div>
                   <div className="business-account-meta-grid">
                     <div><span>사업자등록번호</span><b>{item.registrationNumber}</b></div>
-                    <div><span>매출 입력 방식</span><b>{item.usesPos ? "POS 파일 업로드" : "직접 입력"}</b></div>
                   </div>
                   {item.snsUrl ? <a className="business-sns-link" href={item.snsUrl} target="_blank" rel="noreferrer">홍보 SNS 열기 ↗</a> : <span className="business-sns-empty">등록된 홍보 SNS가 없습니다.</span>}
                   <div className="business-account-actions">

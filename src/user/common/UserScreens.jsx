@@ -74,6 +74,8 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       
     case "ledger-detail":
       return <LedgerDetailScreen ctx={screenContext} />;
+    case "sales-mapping-review":
+      return <LedgerMainScreen ctx={screenContext} />;
 
     case "ledger-factor-detail": {
       const contextForFactors = {
