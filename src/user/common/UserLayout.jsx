@@ -23,7 +23,6 @@ import {
   Chip,
   DashboardOptionGroup,
   FooterActions,
-  ExpenseInputForm,
   HistoryList,
   InfoTable,
   LedgerActionTable,
@@ -36,7 +35,6 @@ import {
   PlanStepper,
   ProductEditor,
   ReasonManager,
-  SalesInputForm,
   Screen,
   SidebarGroup,
   SidebarSectionLabel,
@@ -389,6 +387,17 @@ export default function UserLayout() {
     setLedgerTab(tab);
     go(next, options);
   };
+  const goFactor = (next, params) => {
+    setLedgerTab(params);
+    setPage(next);
+    setBusinessSwitcherOpen(false);
+    setNotificationOpen(false);
+    setProfileMenuOpen(false);
+    setChatPopupOpen(false);
+    setNoticePopupOpen(false);
+    setHelpPopupOpen(false);
+    setSidebarHoverOpen(false);
+  }
 
   const showMessage = (message) => setToastMessage(message);
   const requestConfirm = ({
@@ -647,9 +656,9 @@ export default function UserLayout() {
 
   const screenContext = {
     Accordion, AdminSimpleTable, AdminToolbar, CategoryManager, Chip, DashboardOptionGroup,
-    DiagnosisHistoryCards, ExpenseInputForm, FooterActions, HistoryList, InfoTable, LedgerActionTable,
+    DiagnosisHistoryCards, FooterActions, HistoryList, InfoTable, LedgerActionTable,
     LedgerPreviewColumn, MetricGrid, MiniStat, Pagination, PlanHistoryList, PlanStepper, PlanWeekAccordions,
-    ProductEditor, ReasonManager, SalesInputForm, Screen, SidebarGroup, SidebarSectionLabel, SidebarSubItem,
+    ProductEditor, ReasonManager, Screen, SidebarGroup, SidebarSectionLabel, SidebarSubItem,
     StepCards, TaskList, WasteEditor, WeekAssignmentAccordions, WeekSelectionWarnings, WeekTaskAccordions,
     account, accountProfile, activeBusiness, activeBusinessData, activeClosedDays, activeBusinessPerformance, activeBusinessUsesPos, activeDiagnosis,
     activeMarketBenchmark, activeMarketGroup, adminBusinessesSeed, adminLoggedIn, adminMembersSeed,
@@ -663,7 +672,7 @@ export default function UserLayout() {
     diagnosisReady, diagnosisRequested, diagnosisSummary: activeDiagnosisSummary, filteredLedgerTransactions, filteredProducts,
     filteredWasteHistory, formatKoreanCurrency, frontendApiContract, generatePlanTasks, generatedPlanConfig, getPlanGroups,
     getRecommendedTaskGroups, getTaskGroupForDate, getWeeklyCheckMetric, getWeeklyCompletionCriteria, getChecklistItemsByOpenDays, getTaskChecklistProgress, go,
-    goLedger, goSalesInput, includeMarketData, isActiveNav,
+    goLedger, goFactor, goSalesInput, includeMarketData, isActiveNav,
     latestExpenseTransactions, latestLossTransactions, latestSalesTransactions, ledgerEntries, ledgerPeriod,
     ledgerPeriodTotals, ledgerTab, ledgerTransactions, ledgerViewMode, logout, marketComparisonInsights,
     marketComparisonRows, marketComparisonSummary, marketData, marketDayComparison, marketFavorite,
