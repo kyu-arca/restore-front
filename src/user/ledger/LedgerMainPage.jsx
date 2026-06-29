@@ -23,7 +23,6 @@ const DB_PRODUCTS = {
 
 const formatLedgerWon = (value) => `${Math.round(Number(value || 0)).toLocaleString()}원`;
 
-// 두 날짜 문자열(YYYY-MM-DD) 사이의 날짜 배열을 생성하는 헬퍼 함수
 function getDatesStartToEn(startDate, endDate) {
   const regex = /^\d{4}-\d{2}-\d{2}$/;
   if (!regex.test(startDate) || !regex.test(endDate)) return [];
@@ -92,7 +91,6 @@ function LedgerDetailStatCard({ stats, compact = false }) {
   const breakdown = stats.type === "매출" ? stats.sourceBreakdown : stats.categoryBreakdown;
   return (
     <section className={`card ledger-detail-stat-card ${stats.meta.tone} ${compact ? "compact" : ""}`}>
-      {/* [1] 공통 상단 타이틀 헤더 */}
       <div className="ledger-detail-stat-head">
         <span className="material-symbols-rounded">{stats.meta.icon}</span>
         <div>
@@ -101,10 +99,7 @@ function LedgerDetailStatCard({ stats, compact = false }) {
         </div>
       </div>
       <br/>
-      {/* [2] 메인 콘텐츠 바디 영역: 좌측과 우측을 완벽히 독립된 구역으로 분리 */}
       <div className="ledger-stat-split-layout">
-        
-        {/* [왼쪽 독립 섹션]: 제목 바로 아래 왼쪽에 최대/최소 카드가 세로로 배치 */}
         <div className="layout-left-zone">
           <div className="focus-stack-item deep-brown-theme">
             <div className="focus-item-header">
@@ -129,10 +124,7 @@ function LedgerDetailStatCard({ stats, compact = false }) {
           </div>
         </div>
 
-        {/* [오른쪽 독립 섹션]: 4대 지표 카드 세트와 매출 그래프 세트가 결합되어 한 기둥을 형성 */}
         <div className="layout-right-zone">
-          
-          {/* 오른쪽 상단: 4개의 지표 카드 가로 나열 */}
           <div className="ledger-detail-metrics-grid">
             <div className="metric-mini-card">
               <span className="metric-label">{stats.meta.amountLabel}</span>
@@ -154,7 +146,6 @@ function LedgerDetailStatCard({ stats, compact = false }) {
             </div>
           </div>
 
-          {/* 오른쪽 하단: 4대 지표 바로 아래에 동등하게 달라붙는 그래프 영역 */}
           <div className="ledger-category-breakdown unscrollable-list">
             {(breakdown.length ? breakdown : [{ name: "조회 내역 없음", value: 0, percent: 0 }]).slice(0, 4).map((item) => (
               <div className="ledger-breakdown-row" key={`${stats.type}-${item.name}`}>
@@ -164,9 +155,7 @@ function LedgerDetailStatCard({ stats, compact = false }) {
               </div>
             ))}
           </div>
-
         </div>
-
       </div>
     </section>
   );
@@ -196,7 +185,7 @@ function RefactoredPreviewTable({ title, rows = [], emptyText, onHeaderClick, on
               <div 
                 className="table-tr clickable-row" 
                 key={item.id || item.entryId || index}
-                onClick={() => onRowClick && onRowClick(item.entryId || item.id)}
+                onClick={() => onRowClick && onRowClick({...item, type: title})}
                 title="클릭 시 장부 상세 내역 페이지로 이동"
               >
                 <span className="td-cell cell-date text-center">{item.date?.substring(5) || "-"}</span>
@@ -305,11 +294,22 @@ export default function LedgerMainScreen({ ctx }) {
     showMessage(`[${mainStartDate} ~ ${mainEndDate}] 총 ${targetDates.length}일간의 분석 범위로 모든 요약 통계가 변동되었습니다.`);
   };
 
-  const handleRowNavigateToDetail = (id) => {
-    if (!id) return;
-    setSelectedLedgerId(id);
-    go("ledger-detail");
-    showMessage(`선택한 내역(ID: ${id})의 장부 상세 정보 화면으로 연결합니다.`);
+  const handleRowNavigateToDetail = (item) => {
+    if (!item) return;
+    const targetId = item.id || item.entryId;
+    if (!targetId) return;
+
+    setSelectedLedgerId(targetId);
+
+    // [추가 설정] 상세 페이지로 가기 전에 컨텍스트의 전역 탭 상태 자체를 강제로 클릭한 타입으로 변경합니다.
+  // ctx 내부에 setLedgerTab 이나 관련 상태 변경 함수가 있다면 호출해야 합니다.
+  if (ctx.setLedgerTab) {
+     // 현재 기획된 탭 상태를 강제 동기화 유도
+     ctx.setLedgerTab(item.type); 
+  }
+
+    go("ledger-factor-detail", { type: item.type, date: item.date });
+    showMessage(`${item.type} 내역(날짜: ${item.date})의 상세 화면으로 이동합니다.`);
   };
 
   const ledgerRowsByType = {
@@ -467,21 +467,30 @@ export default function LedgerMainScreen({ ctx }) {
                   rows={latestSalesTransactions} 
                   emptyText="최근 매출 내역이 없습니다." 
                   onHeaderClick={() => goLedger("ledger-sales", "매출")} 
-                  onRowClick={handleRowNavigateToDetail}
+                  onRowClick={(rowItem) => {
+                    const fullItem = { ...rowItem, type: "매출" };
+                      handleRowNavigateToDetail(fullItem);
+                  }}
                 />
                 <RefactoredPreviewTable 
                   title="지출" 
                   rows={latestExpenseTransactions} 
                   emptyText="최근 지출 내역이 없습니다." 
                   onHeaderClick={() => goLedger("ledger-expense", "지출")} 
-                  onRowClick={handleRowNavigateToDetail}
+                  onRowClick={(rowItem) => {
+                    const fullItem = { ...rowItem, type: "지출" };
+                    handleRowNavigateToDetail(fullItem);
+                  }}
                 />
                 <RefactoredPreviewTable 
                   title="손실" 
                   rows={latestLossTransactions} 
                   emptyText="최근 손실 내역이 없습니다." 
                   onHeaderClick={() => goLedger("ledger-loss", "손실")} 
-                  onRowClick={handleRowNavigateToDetail}
+                  onRowClick={(rowItem) => {
+                    const fullItem = { ...rowItem, type: "손실" };
+                     handleRowNavigateToDetail(fullItem);
+                  }}
                 />
               </div>
             </section>
@@ -583,7 +592,6 @@ export default function LedgerMainScreen({ ctx }) {
                   <span className="cell-center">항목</span>
                   <span className="cell-center">금액</span>
                   <span className="cell-left">상세 메모</span>
-                  <span className="cell-center">입력 방식</span>
                   <span className="cell-center">관리</span>
                 </div>
                 {filteredLedgerTransactions.length === 0 ? (
@@ -600,13 +608,8 @@ export default function LedgerMainScreen({ ctx }) {
                         {item.type === "매출" ? "+" : "-"}{item.amount.toLocaleString()}원
                       </span>
                       <span className="cell-left text-memo" title={item.memo}>{item.memo || "-"}</span>
-                      <span className="cell-center">
-                        <span className={`source-pill-tag ${item.source?.includes("파일") ? "source-file" : "source-manual"}`}>
-                          {item.source?.includes("파일") ? "📁 파일 업로드" : "✍️ 직접 입력"}
-                        </span>
-                      </span>
                       <span className="cell-center ledger-row-actions">
-                        <button className="ghost small" onClick={() => { setSelectedLedgerId(item.entryId); go("ledger-detail"); }}>상세</button>
+                        <button className="ghost small" onClick={() => { setSelectedLedgerId(item.entryId || item.id); go("ledger-factor-detail", { type: item.type, date: item.date }); }}>상세</button>
                       </span>
                     </div>
                   ))
@@ -616,14 +619,14 @@ export default function LedgerMainScreen({ ctx }) {
           </Screen>
         )}
 
-        {/*✨ 매핑 검토 페이지 조건부 렌더링 구역 */}
-     {page === "sales-mapping-review" && (
-      <Screen title="AI 정산 데이터 검토" subtitle="업로드된 파일 명세서를 AI가 분석하여 장부 규격에 맞게 분류한 단계입니다.">
-         <SalesMappingReviewScreen ctx={ctx} uploadedFile={ctx.uploadedFile} />
-      </Screen>
-    )}
+        {page === "sales-mapping-review" && (
+          <Screen title="AI 정산 데이터 검토" subtitle="업로드된 파일 명세서를 AI가 분석하여 장부 규격에 맞게 분류한 단계입니다.">
+            <SalesMappingReviewScreen ctx={ctx} uploadedFile={ctx.uploadedFile} />
+          </Screen>
+        )}
 
       <style>{`
+        /* 기존 스타일 서식 유지 */
         .ledger-filter-bar,
         .ledger-entry-toolbar,
         .ledger-date-range,
@@ -632,12 +635,10 @@ export default function LedgerMainScreen({ ctx }) {
           position: relative !important;
           z-index: 110 !important;
         }
-
         .unscrollable-list {
           overflow-y: visible !important;
           max-height: none !important;
         }
-
         .unified-filter-row {
           display: flex;
           flex-direction: row !important;
@@ -647,18 +648,15 @@ export default function LedgerMainScreen({ ctx }) {
           padding: 14px 20px !important;
           margin-bottom: 24px;
         }
-
         .compact-filter-layout {
           width: fit-content;
           min-width: 460px;
           background-color: #ffffff;
           border: 1px solid #eaddcf;
         }
-
         .filter-date-field-wrapper {
           width: 140px;
         }
-
         .fixed-wide-btn {
           min-width: 85px !important;
           height: 38px;
@@ -667,7 +665,6 @@ export default function LedgerMainScreen({ ctx }) {
           white-space: nowrap !important;
           padding: 0 16px !important;
         }
-
         .warning-notice-highlight-box {
           display: flex;
           align-items: flex-start;
@@ -678,13 +675,11 @@ export default function LedgerMainScreen({ ctx }) {
           border-radius: 6px;
           margin-top: 8px;
         }
-
         .warning-notice-highlight-box .warning-icon {
           font-size: 14px;
           flex-shrink: 0;
           margin-top: 1px;
         }
-
         .warning-notice-highlight-box .warning-notice-text {
           color: #dc2626 !important;
           font-weight: 600;
@@ -692,7 +687,6 @@ export default function LedgerMainScreen({ ctx }) {
           line-height: 1.4;
           margin: 0;
         }
-
         .dynamic-layered-summary-container {
           display: grid;
           grid-template-columns: 1fr 1fr !important;
@@ -700,18 +694,15 @@ export default function LedgerMainScreen({ ctx }) {
           margin-bottom: 24px;
           width: 100%;
         }
-
         .full-width-chart-card {
           grid-column: 1 / -1;
           padding: 22px;
           display: flex;
           flex-direction: column;
         }
-
         .split-bottom-card {
           grid-column: span 1;
         }
-
         .flexible-range-chart-container {
           display: flex;
           justify-content: center; 
@@ -726,7 +717,6 @@ export default function LedgerMainScreen({ ctx }) {
           overflow-x: auto !important; 
           gap: 12px; 
         }
-
         .flexible-range-chart-container .bar-wrapper {
           display: flex;
           flex-direction: column;
@@ -739,18 +729,15 @@ export default function LedgerMainScreen({ ctx }) {
           position: relative;
           cursor: pointer;
         }
-
         .flexible-range-chart-container .bar-pillar {
           width: 65%;
           background-color: #6b5343;
           border-radius: 3px 3px 0 0;
           transition: background-color 0.2s, height 0.3s ease-out;
         }
-
         .flexible-range-chart-container .bar-wrapper:hover .bar-pillar {
           background-color: #556b2f;
         }
-
         .flexible-range-chart-container .bar-value-bubble {
           position: absolute;
           top: -22px;
@@ -762,7 +749,6 @@ export default function LedgerMainScreen({ ctx }) {
           padding: 1px 4px;
           border-radius: 4px;
         }
-
         .flexible-range-chart-container .bar-label {
           font-size: 11px;
           font-weight: 600;
@@ -770,8 +756,6 @@ export default function LedgerMainScreen({ ctx }) {
           margin-top: 8px;
           white-space: nowrap;
         }
-
-        /* 변경된 최고/최저 세로형 스택(Vertical Stack) 컴포넌트 브라운 시스템 */
         .ledger-stat-focus-stack {
           display: flex;
           flex-direction: column;
@@ -779,7 +763,6 @@ export default function LedgerMainScreen({ ctx }) {
           margin: 14px 0 20px 0;
           width: 100%;
         }
-
         .focus-stack-item {
           display: flex;
           flex-direction: column;
@@ -788,8 +771,6 @@ export default function LedgerMainScreen({ ctx }) {
           border: 1px solid #eaddcf;
           box-shadow: 0 1px 3px rgba(0,0,0,0.01);
         }
-
-/* 통계 카드 메인 컨테이너 */
         .ledger-detail-stat-card {
           padding: 24px !important;
           display: flex;
@@ -797,36 +778,28 @@ export default function LedgerMainScreen({ ctx }) {
           box-sizing: border-box;
           width: 100%;
         }
-
-        /* 좌측 기둥과 우측 기둥을 양갈래로 갈라주는 메인 레이아웃 트랙 */
         .ledger-stat-split-layout {
           display: flex;
           flex-direction: row;
           gap: 24px;
           margin-top: 18px;
           width: 100%;
-          align-items: flex-start; /* 중요: 양쪽 기둥의 높이가 서로를 억지로 잡아늘리지 않도록 설정 */
+          align-items: flex-start; 
         }
-
-        /* [좌측 섹션 기둥]: 제목 아래 왼쪽에 최대/최소 카드가 세로(Column)로 배치 */
         .layout-left-zone {
           display: flex;
           flex-direction: column;
           gap: 12px;
-          flex: 1;             /* 왼쪽 너비 비율 */
-          min-width: 400px;    /* 찌그러짐 방지 경계선 */
+          flex: 1;             
+          min-width: 400px;    
         }
-
-        /* [우측 섹션 기둥]: 지표그리드 + 그래프가 한 세트로 묶여 위아래 세로 배치 */
         .layout-right-zone {
           display: flex;
           flex-direction: column;
           gap: 16px;
-          flex: 2.2;           /* 오른쪽 너비 비율 */
+          flex: 2.2;           
           width: 100%;
         }
-
-        /* 우측 상단: 4개의 카드가 가로로 나열되는 그리드 */
         .ledger-detail-metrics-grid {
           display: grid;
           grid-template-columns: repeat(4, 1fr) !important;
@@ -835,8 +808,6 @@ export default function LedgerMainScreen({ ctx }) {
           box-sizing: border-box;
           margin: 0 !important;
         }
-
-        /* 개별 사각형 미니 메트릭 카드 디자인 */
         .metric-mini-card {
           background-color: #fdfcfb;
           border: 1px solid #ebd9c8;
@@ -848,13 +819,11 @@ export default function LedgerMainScreen({ ctx }) {
           align-items: flex-start;
           box-sizing: border-box;
         }
-
         .metric-mini-card .metric-label {
           font-size: 12px;
           font-weight: 600;
           color: #8c766c;
         }
-
         .metric-mini-card .metric-value {
           font-size: 15px;
           font-weight: 700;
@@ -864,13 +833,10 @@ export default function LedgerMainScreen({ ctx }) {
           text-overflow: ellipsis;
           width: 100%;
         }
-
         .metric-mini-card .metric-value.highlight-branch {
           color: #6b5343;
           font-size: 14px;
         }
-
-        /* 왼쪽 최대/최소 포커스 카드 디자인 (우측 데이터가 길어져도 세로높이 변동 없음) */
         .focus-stack-item {
           display: flex;
           flex-direction: column;
@@ -880,18 +846,14 @@ export default function LedgerMainScreen({ ctx }) {
           box-sizing: border-box;
           background-color: #faf9f7;
         }
-
         .focus-stack-item.deep-brown-theme {
           background-color: #f8f6f4;
           border-left: 4px solid #5c4b40;
         }
-
         .focus-stack-item.light-brown-theme {
           background-color: #faf9f7;
           border-left: 4px solid #bdaaa0;
         }
-
-        /* 우측 하단 카테고리 비율 그래프 바 영역 */
         .ledger-category-breakdown {
           margin: 0 !important;
           padding: 18px;
@@ -901,8 +863,6 @@ export default function LedgerMainScreen({ ctx }) {
           box-sizing: border-box;
           width: 800px;
         }
-
-        /* 태블릿/모바일 반응형 레이아웃 분기 */
         @media (max-width: 1100px) {
           .ledger-stat-split-layout {
             flex-direction: column !important;
@@ -912,33 +872,15 @@ export default function LedgerMainScreen({ ctx }) {
             grid-template-columns: repeat(2, 1fr) !important;
           }
         }
-
-        /* 1) 짙은 브라운 테마 (가장 큰 내역) */
-        .focus-stack-item.deep-brown-theme {
-          background-color: #f8f6f4;
-          border-left: 4px solid #5c4b40;
-        }
         .deep-brown-theme .focus-value-text {
           color: #4a3e3d;
         }
-
-        /* 2) 옅은 브라운 테마 (가장 적은 내역) */
-        .focus-stack-item.light-brown-theme {
-          background-color: #faf9f7;
-          border-left: 4px solid #bdaaa0;
-        }
-        .light-brown-theme .focus-value-text {
-          color: #8c766c;
-        }
-
         .focus-item-header {
           display: flex;
           align-items: center;
           gap: 8px;
           margin-bottom: 6px;
         }
-
-        /* 명확한 텍스트 기반 태그 배지 */
         .badge-text-tag {
           font-size: 10.5px;
           font-weight: 700;
@@ -954,20 +896,17 @@ export default function LedgerMainScreen({ ctx }) {
           background-color: #eaddcf;
           color: #6b5343;
         }
-
         .focus-title {
           font-size: 13px;
           font-weight: 700;
           color: #5c4b40;
         }
-
         .focus-item-body {
           display: flex;
           justify-content: space-between;
           align-items: center;
           gap: 12px;
         }
-
         .focus-meta-desc {
           font-size: 13px;
           font-weight: 500;
@@ -976,12 +915,10 @@ export default function LedgerMainScreen({ ctx }) {
           overflow: hidden;
           text-overflow: ellipsis;
         }
-
         .focus-value-text {
           font-size: 15px;
           font-weight: 700;
         }
-
         .loss-interactive-selector-row {
           display: flex;
           align-items: center;
@@ -992,7 +929,6 @@ export default function LedgerMainScreen({ ctx }) {
           border-radius: 6px;
           border: 1px dashed #e6dfd9;
         }
-
         .filter-select.mini-select {
           min-width: 100px;
           height: 32px;
@@ -1001,7 +937,6 @@ export default function LedgerMainScreen({ ctx }) {
           border-radius: 6px;
           color: #4a3e3d;
         }
-
         .search-trend-btn {
           height: 32px;
           padding: 0 12px;
@@ -1010,7 +945,6 @@ export default function LedgerMainScreen({ ctx }) {
           white-space: nowrap;
           border-radius: 4px;
         }
-
         .loss-line-graph-container {
           margin-top: 14px;
           display: flex;
@@ -1019,7 +953,6 @@ export default function LedgerMainScreen({ ctx }) {
           min-height: 130px;
           justify-content: center;
         }
-
         .graph-target-indicator {
           font-size: 12px;
           color: #6b7280;
@@ -1028,7 +961,6 @@ export default function LedgerMainScreen({ ctx }) {
           color: #556b2f;
           font-weight: 700;
         }
-
         .svg-line-chart-space {
           background-color: #f9f9f6;
           border: 1px solid #eaddcf;
@@ -1037,14 +969,12 @@ export default function LedgerMainScreen({ ctx }) {
           display: flex;
           flex-direction: column;
         }
-
         .trend-line-svg {
           width: 100%;
           height: 75px;
           overflow: visible;
           display: block;
         }
-
         .svg-x-axis-labels {
           display: flex;
           justify-content: space-between;
@@ -1052,7 +982,6 @@ export default function LedgerMainScreen({ ctx }) {
           font-size: 10px;
           color: #9ca3af;
         }
-
         .beautiful-summary-badge {
           display: flex;
           align-items: center;
@@ -1065,7 +994,6 @@ export default function LedgerMainScreen({ ctx }) {
         .wide-badge-box {
           margin-top: 16px !important;
         }
-
         .positive-badge { background-color: #f4f6f0; border: 1px solid #d2dbcb; }
         .positive-badge .ledger-summary-line { color: #3b4e24 !important; }
         .negative-badge { background-color: #fbf8f5; border: 1px solid #ecc9c5; }
@@ -1075,17 +1003,14 @@ export default function LedgerMainScreen({ ctx }) {
         .beautiful-summary-badge .badge-icon { font-size: 18px; flex-shrink: 0; }
         .beautiful-summary-badge .ledger-summary-line { margin: 0; font-size: 13.5px; line-height: 1.5; font-weight: 500; }
         .beautiful-summary-badge .ledger-summary-line strong { font-weight: 700; text-decoration: underline; }
-
-        .ledger-recent-preview-section { padding: 22px; border-radius: 8px; background: #ffffff; }
+        .ledger-recent-preview-section { padding: 22px; border-radius: 8px; background: #ffffff; position: relative; }
         .ledger-separated-preview-table-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-top: 16px; }
-        .preview-table-column { display: flex; flex-direction: column; gap: 10px; }
+        .preview-table-column { display: flex; flex-direction: column; gap: 10px; width: 100%; overflow: hidden; }
         .table-column-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4px; border-bottom: 2px solid #556b2f; }
         .table-column-header h4 { margin: 0; font-size: 14px; font-weight: 700; color: #4a3e3d; }
         .table-column-header .more-btn { font-size: 11px; font-weight: 600; color: #6b5343; background: none; border: none; cursor: pointer; }
-        
         .custom-preview-table { display: flex; flex-direction: column; width: 100%; font-size: 13px; }
         .custom-preview-table .table-thead { display: grid; grid-template-columns: 55px 85px 1fr; background-color: #f7f6f3; border-bottom: 1px solid #dcd7d0; padding: 6px 4px; font-weight: 600; color: #556b2f; }
-        
         .custom-preview-table .table-tr { display: grid; grid-template-columns: 55px 85px 1fr; padding: 8px 4px; border-bottom: 1px solid #eee; align-items: center; color: #4b5563; }
         .clickable-row {
           cursor: pointer !important;
@@ -1095,174 +1020,48 @@ export default function LedgerMainScreen({ ctx }) {
           background-color: #f4f2ee !important;
           color: #111111 !important;
         }
-
         .custom-preview-table .th-cell, .custom-preview-table .td-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
-        .text-center { text-align: center; } .text-right { text-align: center; } .text-left { text-align: center; } .font-bold { font-weight: 600; }
+        
+        /* 🛠️ 정렬 버그 전면 수정 */
+        .text-center { text-align: center; } 
+        .text-right { text-align: right; } 
+        .text-left { text-align: left; } 
+        
+        .font-bold { font-weight: 600; }
         .cell-date { color: #8c837a; font-size: 12px; } .cell-amount { color: #5c4d44; } .cell-memo { color: #6b7280; font-size: 12px; }
         .table-empty-row { text-align: center; padding: 32px 0; color: #9ca3af; font-size: 12px; border-bottom: 1px solid #eee; }
         .btn-unified { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 20px; font-size: 14px; font-weight: 500; border-radius: 6px; cursor: pointer; border: none; }
         .btn-brown-primary { background-color: #6b5343; color: #ffffff; }
         .btn-brown-secondary { background-color: #f7f5f3; color: #5c4b40; border: 1px solid #d9d2cc; }
-
-        .ledger-entry-card {
-          padding: 24px;
-          background: #ffffff;
-          border-radius: 12px;
-          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-          margin-top: 20px;
-        }
-        
-        .ledger-list-heading {
-          margin-bottom: 20px;
-        }
-
-        .responsive-data-table {
-          display: flex;
-          flex-direction: column;
-          border: 1px solid #eaddcf;
-          border-radius: 8px;
-          overflow: hidden;
-          background-color: #ffffff;
-        }
-
-        .ledger-transaction-row {
-          display: grid;
-          grid-template-columns: 110px 80px 110px 130px 1fr 130px 80px;
-          align-items: center;
-          padding: 12px 16px;
-          border-bottom: 1px solid #f3effa;
-          font-size: 13.5px;
-          transition: background-color 0.2s ease;
-        }
-
-        .responsive-data-table .ledger-transaction-row:not(.data-head):hover {
-          background-color: #fdfcf9;
-        }
-
-        .ledger-transaction-row.data-head {
-          background-color: #f8f6f2;
-          border-bottom: 2px solid #dcd6cd;
-          font-weight: 700;
-          color: #4a3e3d;
-          height: 42px;
-          padding: 0 16px;
-        }
-
+        .ledger-entry-card { padding: 24px; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); margin-top: 20px; }
+        .ledger-list-heading { margin-bottom: 20px; }
+        .responsive-data-table { display: flex; flex-direction: column; border: 1px solid #eaddcf; border-radius: 8px; overflow: hidden; background-color: #ffffff; }
+        .ledger-transaction-row { display: grid; grid-template-columns: 110px 80px 110px 140px 1fr 90px; align-items: center; padding: 12px 16px; border-bottom: 1px solid #f3effa; font-size: 13.5px; transition: background-color 0.2s ease; }
+        .responsive-data-table .ledger-transaction-row:not(.data-head):hover { background-color: #fdfcf9; }
+        .ledger-transaction-row.data-head { background-color: #f8f6f2; border-bottom: 2px solid #dcd6cd; font-weight: 700; color: #4a3e3d; height: 42px; padding: 0 16px; }
         .cell-center { display: flex; justify-content: center; align-items: center; text-align: center; width: 100%; }
         .cell-left { display: flex; justify-content: center; align-items: center; text-align: center; width: 100%; padding-left: 8px; padding-right: 8px; }
-        .text-muted { color: #8b837a; font-size: 12.5px; }
-        .text-dark { color: #1f2937; }
-        .font-medium { font-weight: 500; }
-        .font-bold { font-weight: 700; }
-        
-        .text-memo {
-          color: #555555;
-          font-size: 13px;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          display: block !important;
-        }
-
+        .text-muted { color: #8b837a; font-size: 12.5px; } .text-dark { color: #1f2937; } .font-medium { font-weight: 500; } .font-bold { font-weight: 700; }
+        .text-memo { color: #555555; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block !important; }
         .positive-text { color: #2e7d32; background-color: #e3f7df !important;}
         .negative-text { color: #c62828; background-color: #f5dcdc !important;}
-
-        .source-pill-tag {
-          display: inline-flex;
-          align-items: center;
-          justify-content: center;
-          padding: 4px 10px;
-          font-size: 11.5px;
-          font-weight: 600;
-          border-radius: 30px;
-          white-space: nowrap;
-          box-shadow: 0 1px 2px rgba(0,0,0,0.02);
-        }
-
-        .source-pill-tag.source-file { background-color: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
-        .source-pill-tag.source-manual { background-color: #efebe9; color: #4e342e; border: 1px solid #d7ccc8; }
-
-        .ledger-row-actions button.ghost.small {
-          margin-left: 12px;
-          padding: 4px 10px;
-          font-size: 12px;
-          border: 1px solid #d1c7bd;
-          background: #ffffff;
-          color: #5c4d44;
-          border-radius: 4px;
-          cursor: pointer;
-          font-weight: 500;
-          transition: all 0.15s ease;
-        }
+        .ledger-row-actions button.ghost.small { margin-left: 12px; padding: 4px 10px; font-size: 12px; border: 1px solid #d1c7bd; background: #ffffff; color: #5c4d44; border-radius: 4px; cursor: pointer; font-weight: 500; transition: all 0.15s ease; }
         .ledger-row-actions button.ghost.small:hover { background-color: #6b5343; color: #ffffff; border-color: #6b5343; }
         .empty-management-state { text-align: center; padding: 48px 0; color: #9ca3af; font-size: 14px; }
-
-  .loading-analysis-box {
-  text-align: center;
-  padding: 60px 20px;
-}
-.spinner-animation {
-  font-size: 40px;
-  animation: spin 2s linear infinite;
-  margin-bottom: 16px;
-}
-@keyframes spin { 100% { transform:rotate(360deg); } }
-
-.mapping-review-container {
-  padding: 24px;
-}
-.review-header {
-  margin-bottom: 20px;
-  border-bottom: 1px solid #eaddcf;
-  padding-bottom: 14px;
-}
-.review-summary-kpis {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 20px;
-}
-.kpi-chip {
-  background: #faf9f7;
-  border: 1px solid #eaddcf;
-  padding: 12px 20px;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.kpi-chip.success-rate {
-  background-color: #f4f6f0;
-  border-color: #d2dbcb;
-  color: #3b4e24;
-}
-
-.mapping-grid-layout {
-  display: grid;
-  grid-template-columns: 2fr 1.2fr 1.2fr 80px 120px 120px !important;
-  align-items: center;
-}
-.item-status-warning {
-  background-color: #fffbeb;
-}
-.status-tag {
-  font-size: 11px;
-  padding: 3px 8px;
-  border-radius: 4px;
-  font-weight: 600;
-}
-.status-tag.success { background: #e3f7df; color: #2e7d32; }
-.status-tag.warning { background: #fef3c7; color: #d97706; }
-
-.review-action-row {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 24px;
-  border-top: 1px solid #eaddcf;
-  padding-top: 20px;
-}
-     
-     
+        .loading-analysis-box { text-align: center; padding: 60px 20px; }
+        .spinner-animation { font-size: 40px; animation: spin 2s linear infinite; margin-bottom: 16px; }
+        @keyframes spin { 100% { transform:rotate(360deg); } }
+        .mapping-review-container { padding: 24px; }
+        .review-header { margin-bottom: 20px; border-bottom: 1px solid #eaddcf; padding-bottom: 14px; }
+        .review-summary-kpis { display: flex; gap: 16px; margin-bottom: 20px; }
+        .kpi-chip { background: #faf9f7; border: 1px solid #eaddcf; padding: 12px 20px; border-radius: 8px; display: flex; flex-direction: column; gap: 4px; }
+        .kpi-chip.success-rate { background-color: #f4f6f0; border-color: #d2dbcb; color: #3b4e24; }
+        .mapping-grid-layout { display: grid; grid-template-columns: 2fr 1.2fr 1.2fr 80px 120px 120px !important; align-items: center; }
+        .item-status-warning { background-color: #fffbeb; }
+        .status-tag { font-size: 11px; padding: 3px 8px; border-radius: 4px; font-weight: 600; }
+        .status-tag.success { background: #e3f7df; color: #2e7d32; }
+        .status-tag.warning { background: #fef3c7; color: #d97706; }
+        .review-action-row { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; border-top: 1px solid #eaddcf; padding-top: 20px; }
      `}</style>
     </>
   );
