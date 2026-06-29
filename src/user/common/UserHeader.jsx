@@ -36,7 +36,7 @@ export default function UserHeader({
               <span className="header-logo-text">RE:STORE</span>
             </button>
             <div className="header-primary-actions">
-              <button className="header-action-button" onClick={() => { writeStorage("restore-community-tab", "free"); window.location.href = "/community"; }}>커뮤니티 가기</button>
+              <button className="header-action-button" onClick={() => { writeStorage("restore-community-tab", "all"); window.location.href = "/community"; }}>커뮤니티 가기</button>
             </div>
           </div>
           <div className="header-right-zone">

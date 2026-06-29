@@ -50,6 +50,7 @@ function PageLayout({ headerProps, sidebarProps, chatProps, sidebarMenu, childre
 export default function CommunityHomePage() {
   const navigate = useNavigate();
   const auth = useAuth();
+  const { logout } = useAuth();
   const loggedIn = auth.isAuthenticated;
 
   // ── 현재 사용자 ──
@@ -311,7 +312,11 @@ export default function CommunityHomePage() {
   const myTradePosts = ownedPostsWithFallback(tradePosts, nickname);
   const myCollabPosts = ownedPostsWithFallback(collabPosts, nickname);
 
-  const headerProps = { nickname, currentBusinessName, navigate, activeTab, onTabChange: changeTab };
+  const headerProps = { nickname, currentBusinessName, navigate, activeTab, onTabChange: changeTab, 
+    onLogout: () => {
+    logout();
+    navigate("/login");
+  }, };
   const sidebarProps = {
     setSelectedMenu: changeTab, nickname,
     currentIndustry, currentDistrict,

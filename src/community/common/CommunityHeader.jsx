@@ -28,7 +28,7 @@ export default function CommunityHeader({
 
   const openAppPage = (page) => {
     writeStorage("restore-open-page", page);
-    navigate("/app");
+    navigate("/app/mypage");
   };
 
   return (
