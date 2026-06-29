@@ -13,6 +13,8 @@ export default function ProductRegisterScreen({ ctx }) {
         {page === "product-register" && (
           <Screen title="상품·메뉴 등록" subtitle="판매가와 원가를 기준으로 마진과 권장 판매가를 계산합니다.">
             <ProductEditor
+              categories={ctx.productCategories}
+              ingredients={ctx.productIngredients}
               targetMarginRate={targetMarginRate}
               onCancel={() => go("product-list")}
               onSave={(item) => {

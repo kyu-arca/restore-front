@@ -1,4 +1,4 @@
-import { CategoryManager, ProductEditor, ReasonManager, WasteEditor } from "../../atoms";
+import { CategoryManager, IngredientManager, ProductEditor, ReasonManager, WasteEditor } from "../../atoms";
 
 const PRODUCT_MODAL_DEFAULT = { open: false, mode: "create", productId: null };
 const WASTE_MODAL_DEFAULT = { open: false, mode: "create", wasteId: null };
@@ -11,13 +11,18 @@ export default function UserLayoutModals({
   closeAssignmentModal,
   confirmAssignment,
   confirmDialog,
+  activeBusiness,
+  ingredientModalOpen,
   productCategories,
+  productIngredients,
   productModal,
   products,
   setAssignmentModal,
   setCategoryModalOpen,
   setConfirmDialog,
+  setIngredientModalOpen,
   setProductCategories,
+  setProductIngredients,
   setProductModal,
   setProducts,
   setWasteHistory,
@@ -47,6 +52,8 @@ export default function UserLayoutModals({
             <div className="crud-modal-body">
               <ProductEditor
                 initialProduct={productModal.mode === "edit" ? products.find((item) => item.id === productModal.productId) : undefined}
+                categories={productCategories}
+                ingredients={productIngredients}
                 targetMarginRate={targetMarginRate}
                 onCancel={() => setProductModal(PRODUCT_MODAL_DEFAULT)}
                 onSave={(item) => {
@@ -68,8 +75,20 @@ export default function UserLayoutModals({
           <CategoryManager
             categories={productCategories}
             products={products}
+            business={activeBusiness}
             onChange={setProductCategories}
             onClose={() => setCategoryModalOpen(false)}
+          />
+        </div>
+      )}
+
+      {ingredientModalOpen && (
+        <div className="modal-backdrop" onMouseDown={() => setIngredientModalOpen(false)}>
+          <IngredientManager
+            ingredients={productIngredients}
+            products={products}
+            onChange={setProductIngredients}
+            onClose={() => setIngredientModalOpen(false)}
           />
         </div>
       )}

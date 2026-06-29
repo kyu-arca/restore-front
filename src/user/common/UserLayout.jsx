@@ -28,6 +28,7 @@ import {
   InfoTable,
   LedgerActionTable,
   LedgerPreviewColumn,
+  IngredientManager,
   MetricGrid,
   MiniStat,
   Pagination,
@@ -198,9 +199,11 @@ export default function UserLayout() {
   const [wasteHistory, setWasteHistory] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.wasteHistory || wasteHistorySeed);
   const [targetMarginRate, setTargetMarginRate] = useState(65);
   const [productCategories, setProductCategories] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.productCategories || defaultProductCategories);
+  const [productIngredients, setProductIngredients] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.productIngredients || defaultProductIngredients);
   const [expenseCategories, setExpenseCategories] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.expenseCategories || defaultExpenseCategories);
   const [productModal, setProductModal] = useState({ open: false, mode: "create", productId: null });
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
+  const [ingredientModalOpen, setIngredientModalOpen] = useState(false);
   const [productKeyword, setProductKeyword] = useState("");
   const [productCategoryFilter, setProductCategoryFilter] = useState("전체");
   const [productStatusFilter, setProductStatusFilter] = useState("전체");
@@ -482,6 +485,7 @@ export default function UserLayout() {
     setWasteHistory(dataset.wasteHistory || wasteHistorySeed);
     setLedgerEntries(dataset.ledgerEntries || ownerWorkspaceMockByBusinessId["BIZ-001"].ledgerEntries);
     setProductCategories(dataset.productCategories || defaultProductCategories);
+    setProductIngredients(dataset.productIngredients || defaultProductIngredients);
     setExpenseCategories(dataset.expenseCategories || defaultExpenseCategories);
     setWasteReasons(dataset.wasteReasons || defaultWasteReasons);
     setNotifications(dataset.notifications || notificationSeed);
@@ -667,7 +671,7 @@ export default function UserLayout() {
     marketStoreStats, marketSummaryCards, marketTab, marketTimeOpportunity, navItems, newBusinessForm,
     noticePopupOpen, notices, noticesSeed, notificationOpen, notificationSeed, notifications, openAccordion,
     openAssignmentModal, openMenu, openNotification, ownerAccountsSeed, page, periodLedgerTransactions, planConfig, planHistory: activePlanHistory, publicApiCatalog, planOverview: activePlanOverview,
-    expenseCategories, setExpenseCategories, productCategories, productCategoryFilter, productKeyword, productModal, productPage, productStatusFilter,
+    expenseCategories, setExpenseCategories, productCategories, productCategoryFilter, productIngredients, productKeyword, productModal, productPage, productStatusFilter,
     products, productsSeed, profileMenuOpen, recommendedTasksSeed: activeRecommendedTasks, refreshMarketAnalysis, removeAssignment,
     requestConfirm,
     resetPlanGeneration, saveDiagnosisResult, savedDiagnosisIds, savedPlan, selectBusiness, switchOwnerAccount, selectedOwnerId, currentPlanComplete, currentPlanProgress, currentPlanResult,
@@ -678,11 +682,11 @@ export default function UserLayout() {
     setCategoryModalOpen, setChatPopupOpen, setCompletedTaskIds, setDashboardCustomizeOpen,
     setDashboardQuickLinks, setDashboardSummaryCards, setDashboardWidgets, setDiagnosisConcern,
     setDiagnosisCustomPeriod, setDiagnosisPeriod, setDiagnosisPurpose, setDiagnosisReady, setDiagnosisRequested,
-    setGeneratedPlanConfig, setIncludeMarketData, setLedgerEntries, setLedgerMode,
+    setGeneratedPlanConfig, setIncludeMarketData, setIngredientModalOpen, setLedgerEntries, setLedgerMode,
     setLedgerPeriod, setLedgerTab, setLedgerViewMode, setMarketFavorite, setMarketLastQuery, setMarketLoading,
     setMarketPeriod, setMarketTab, setNewBusinessForm, setNoticePopupOpen, setNotices,
     setNotificationOpen, setNotifications, setOpenAccordion, setOpenMenu, setPage, setPlanConfig,
-    setProductCategories, setProductCategoryFilter, setProductKeyword, setProductModal, setProductPage,
+    setProductCategories, setProductCategoryFilter, setProductIngredients, setProductKeyword, setProductModal, setProductPage,
     setProductStatusFilter, setProducts, setProfileMenuOpen, setSavedDiagnosisIds, setSavedPlan, setSelectedOwnerId,
     setSelectedAdminBusiness, setSelectedAdminMember, setSelectedBusinessId, setSelectedDiagnosisDetail,
     setSelectedHistoryDiagnosis, setSelectedLedgerId, setSelectedPerformanceResultId, setSelectedPlanHistoryId, setSelectedProductId,
@@ -755,13 +759,18 @@ export default function UserLayout() {
     closeAssignmentModal,
     confirmAssignment,
     confirmDialog,
+    activeBusiness,
+    ingredientModalOpen,
     productCategories,
+    productIngredients,
     productModal,
     products,
     setAssignmentModal,
     setCategoryModalOpen,
     setConfirmDialog,
+    setIngredientModalOpen,
     setProductCategories,
+    setProductIngredients,
     setProductModal,
     setProducts,
     setWasteHistory,
