@@ -28,13 +28,13 @@ export default function SupportPage({ initialTab = "inquiry" }) {
 
   const [supportSection, setSupportSection] = useState(normalizedInitialTab);
   const [inquiries, setInquiries] = useState(() => readStoredList("restore-inquiries", defaultInquiries));
+  const [faqs] = useState(() => readStoredList("restore-faqs", supportFaqs));
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [form, setForm] = useState({
     type: loggedIn ? "서비스 이용" : "가입 전 문의",
     title: "",
     content: "",
     email: loggedIn ? memberEmail : "",
-    password: "",
   });
   const visibleSupportMenu = useMemo(
     () => supportMenu.filter((item) => {
@@ -42,6 +42,25 @@ export default function SupportPage({ initialTab = "inquiry" }) {
       return loggedIn || item.key !== "mine";
     }),
     [isAdmin, loggedIn]
+  );
+  const faqItems = useMemo(
+    () => faqs
+      .map((item, index) => {
+        if (Array.isArray(item)) {
+          return {
+            id: item[0] || `FAQ-${index}`,
+            question: item[0],
+            answer: item[1],
+          };
+        }
+        return {
+          id: item.id || item.title || `FAQ-${index}`,
+          question: item.title,
+          answer: item.content,
+        };
+      })
+      .filter((item) => item.question && item.answer),
+    [faqs]
   );
   const activeSupportSection = visibleSupportMenu.some((item) => item.key === supportSection)
     ? supportSection
@@ -118,10 +137,12 @@ export default function SupportPage({ initialTab = "inquiry" }) {
                 <small>{item.description}</small>
               </button>
             ))}
-            {!isAdmin && <div className="support-local-note">
-              <b>{loggedIn ? "회원 문의" : "비회원 문의"}</b>
-              <p>{loggedIn ? "현재 로그인 계정으로 문의가 저장됩니다." : "입력한 이메일로 문의 답변을 받을 수 있습니다."}</p>
-            </div>}
+            {!isAdmin && (
+              <div className="support-local-note">
+                <b>{loggedIn ? "회원 문의" : "비회원 문의"}</b>
+                <p>{loggedIn ? "현재 로그인 계정으로 문의가 저장됩니다." : "입력한 이메일로 문의 답변을 받을 수 있습니다."}</p>
+              </div>
+            )}
           </aside>
 
           <section className="support-content-area">
@@ -154,9 +175,9 @@ export default function SupportPage({ initialTab = "inquiry" }) {
 
             {activeSupportSection === "faq" && (
               <section className="support-card faq-board">
-                <div className="support-card-title"><div><small>빠른 안내</small><h2>자주 묻는 질문</h2></div><span>{supportFaqs.length}개</span></div>
+                <div className="support-card-title"><div><small>빠른 안내</small><h2>자주 묻는 질문</h2></div><span>{faqItems.length}개</span></div>
                 <div className="support-faq-list">
-                  {supportFaqs.map(([question, answer]) => <details key={question}><summary>{question}</summary><p>{answer}</p></details>)}
+                  {faqItems.map(({ id, question, answer }) => <details key={id}><summary>{question}</summary><p>{answer}</p></details>)}
                 </div>
               </section>
             )}

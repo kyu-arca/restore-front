@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import DateField from "../../atoms/DateField";
 import { ledgerTypeMeta } from "./ledgerPageMockData";
+import SalesMappingReviewScreen from "./LedgerFileInput";
 
 const DB_PRODUCTS = {
   "커피": [
@@ -22,11 +23,39 @@ const DB_PRODUCTS = {
 
 const formatLedgerWon = (value) => `${Math.round(Number(value || 0)).toLocaleString()}원`;
 
+// 두 날짜 문자열(YYYY-MM-DD) 사이의 날짜 배열을 생성하는 헬퍼 함수
+function getDatesStartToEn(startDate, endDate) {
+  const regex = /^\d{4}-\d{2}-\d{2}$/;
+  if (!regex.test(startDate) || !regex.test(endDate)) return [];
+  
+  const result = [];
+  const curDate = new Date(startDate);
+  const lastDate = new Date(endDate);
+  
+  if (curDate > lastDate) return [];
+
+  while (curDate <= lastDate) {
+    const month = String(curDate.getMonth() + 1).padStart(2, '0');
+    const day = String(curDate.getDate()).padStart(2, '0');
+    result.push(`${month}.${day}`);
+    curDate.setDate(curDate.getDate() + 1);
+    
+    if (result.length > 90) break;
+  }
+  return result;
+}
+
 function buildLedgerTypeStats(type, rows, salesTotal = 0) {
   const total = rows.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const count = rows.length;
   const average = count ? Math.round(total / count) : 0;
+  
   const topRow = rows.reduce((top, item) => Number(item.amount || 0) > Number(top?.amount || 0) ? item : top, null);
+  const bottomRow = rows.reduce((bot, item) => {
+    if (!bot) return item;
+    return Number(item.amount || 0) < Number(bot?.amount || 0) ? item : bot;
+  }, null);
+
   const categoryMap = rows.reduce((map, item) => {
     const key = item.category || "기타";
     map[key] = (map[key] || 0) + Number(item.amount || 0);
@@ -51,6 +80,8 @@ function buildLedgerTypeStats(type, rows, salesTotal = 0) {
     average,
     topLabel: topRow ? `${topRow.date} · ${topRow.category}` : "조회 내역 없음",
     topAmount: topRow ? Number(topRow.amount || 0) : 0,
+    bottomLabel: bottomRow ? `${bottomRow.date} · ${bottomRow.category}` : "조회 내역 없음",
+    bottomAmount: bottomRow ? Number(bottomRow.amount || 0) : 0,
     ratio: salesTotal ? Math.round((total / salesTotal) * 1000) / 10 : 0,
     categoryBreakdown,
     sourceBreakdown,
@@ -61,38 +92,87 @@ function LedgerDetailStatCard({ stats, compact = false }) {
   const breakdown = stats.type === "매출" ? stats.sourceBreakdown : stats.categoryBreakdown;
   return (
     <section className={`card ledger-detail-stat-card ${stats.meta.tone} ${compact ? "compact" : ""}`}>
+      {/* [1] 공통 상단 타이틀 헤더 */}
       <div className="ledger-detail-stat-head">
         <span className="material-symbols-rounded">{stats.meta.icon}</span>
         <div>
-          <h3>일일 {stats.meta.label} 상세 통계</h3>
+          <h3>조회된 {stats.meta.label} 통계</h3>
           <p>{stats.meta.label} 내역을 금액, 건수, 평균 기준으로 확인합니다.</p>
         </div>
       </div>
-      <div className="ledger-detail-metrics">
-        <div><span>{stats.meta.amountLabel}</span><b>{formatLedgerWon(stats.total)}</b></div>
-        <div><span>{stats.meta.countLabel}</span><b>{stats.count}건</b></div>
-        <div><span>{stats.meta.avgLabel}</span><b>{formatLedgerWon(stats.average)}</b></div>
-        <div><span>{stats.meta.ratioLabel}</span><b>{stats.type === "매출" ? `${breakdown[0]?.name || "입력 없음"}` : `${stats.ratio}%`}</b></div>
-      </div>
-      <div className="ledger-stat-focus-row">
-        <span>{stats.meta.topLabel}</span>
-        <b>{stats.topLabel}</b>
-        <em>{formatLedgerWon(stats.topAmount)}</em>
-      </div>
-      <div className="ledger-category-breakdown unscrollable-list">
-        {(breakdown.length ? breakdown : [{ name: "조회 내역 없음", value: 0, percent: 0 }]).slice(0, 4).map((item) => (
-          <div className="ledger-breakdown-row" key={`${stats.type}-${item.name}`}>
-            <div className="ledger-breakdown-label"><span>{item.name}</span><b>{formatLedgerWon(item.value)}</b></div>
-            <div className="ledger-breakdown-track"><i style={{ width: `${Math.max(item.percent, item.value > 0 ? 8 : 0)}%` }} /></div>
-            <small>{item.percent}%</small>
+      <br/>
+      {/* [2] 메인 콘텐츠 바디 영역: 좌측과 우측을 완벽히 독립된 구역으로 분리 */}
+      <div className="ledger-stat-split-layout">
+        
+        {/* [왼쪽 독립 섹션]: 제목 바로 아래 왼쪽에 최대/최소 카드가 세로로 배치 */}
+        <div className="layout-left-zone">
+          <div className="focus-stack-item deep-brown-theme">
+            <div className="focus-item-header">
+              <span className="badge-text-tag deep-tag">최대</span>
+              <span className="focus-title">가장 큰 {stats.meta.label}</span>
+            </div>
+            <div className="focus-item-body">
+              <span className="focus-meta-desc">{stats.topLabel}</span>
+              <strong className="focus-value-text">{formatLedgerWon(stats.topAmount)}</strong>
+            </div>
           </div>
-        ))}
+
+          <div className="focus-stack-item light-brown-theme">
+            <div className="focus-item-header">
+              <span className="badge-text-tag light-tag">최소</span>
+              <span className="focus-title">가장 적은 {stats.meta.label}</span>
+            </div>
+            <div className="focus-item-body">
+              <span className="focus-meta-desc">{stats.bottomLabel}</span>
+              <strong className="focus-value-text">{formatLedgerWon(stats.bottomAmount)}</strong>
+            </div>
+          </div>
+        </div>
+
+        {/* [오른쪽 독립 섹션]: 4대 지표 카드 세트와 매출 그래프 세트가 결합되어 한 기둥을 형성 */}
+        <div className="layout-right-zone">
+          
+          {/* 오른쪽 상단: 4개의 지표 카드 가로 나열 */}
+          <div className="ledger-detail-metrics-grid">
+            <div className="metric-mini-card">
+              <span className="metric-label">{stats.meta.amountLabel}</span>
+              <strong className="metric-value">{formatLedgerWon(stats.total)}</strong>
+            </div>
+            <div className="metric-mini-card">
+              <span className="metric-label">{stats.meta.countLabel}</span>
+              <strong className="metric-value">{stats.count}건</strong>
+            </div>
+            <div className="metric-mini-card">
+              <span className="metric-label">{stats.meta.avgLabel}</span>
+              <strong className="metric-value">{formatLedgerWon(stats.average)}</strong>
+            </div>
+            <div className="metric-mini-card">
+              <span className="metric-label">{stats.meta.ratioLabel}</span>
+              <strong className="metric-value highlight-branch">
+                {stats.type === "매출" ? `${breakdown[0]?.name || "입력 없음"}` : `${stats.ratio}%`}
+              </strong>
+            </div>
+          </div>
+
+          {/* 오른쪽 하단: 4대 지표 바로 아래에 동등하게 달라붙는 그래프 영역 */}
+          <div className="ledger-category-breakdown unscrollable-list">
+            {(breakdown.length ? breakdown : [{ name: "조회 내역 없음", value: 0, percent: 0 }]).slice(0, 4).map((item) => (
+              <div className="ledger-breakdown-row" key={`${stats.type}-${item.name}`}>
+                <div className="ledger-breakdown-label"><span>{item.name}</span><b>{formatLedgerWon(item.value)}</b></div>
+                <div className="ledger-breakdown-track"><i style={{ width: `${Math.max(item.percent, item.value > 0 ? 8 : 0)}%` }} /></div>
+                <small>{item.percent}%</small>
+              </div>
+            ))}
+          </div>
+
+        </div>
+
       </div>
     </section>
   );
 }
 
-function RefactoredPreviewTable({ title, rows = [], emptyText, onHeaderClick }) {
+function RefactoredPreviewTable({ title, rows = [], emptyText, onHeaderClick, onRowClick }) {
   const displayRows = rows.slice(0, 4);
 
   return (
@@ -113,7 +193,12 @@ function RefactoredPreviewTable({ title, rows = [], emptyText, onHeaderClick }) 
             <div className="table-empty-row">{emptyText}</div>
           ) : (
             displayRows.map((item, index) => (
-              <div className="table-tr" key={item.id || index}>
+              <div 
+                className="table-tr clickable-row" 
+                key={item.id || item.entryId || index}
+                onClick={() => onRowClick && onRowClick(item.entryId || item.id)}
+                title="클릭 시 장부 상세 내역 페이지로 이동"
+              >
                 <span className="td-cell cell-date text-center">{item.date?.substring(5) || "-"}</span>
                 <span className="td-cell cell-amount text-right font-bold">
                   {Number(item.amount || 0).toLocaleString()}원
@@ -150,21 +235,82 @@ export default function LedgerMainScreen({ ctx }) {
     setLedgerMode,
     setLedgerPeriod,
     setSelectedLedgerId,
-    setLossHistory,
-    setLossModal,
     showMessage,
   } = ctx;
 
   const fileInputRef = useRef(null);
 
+  const [mainStartDate, setMainStartDate] = useState("2026-06-01");
+  const [mainEndDate, setMainEndDate] = useState("2026-06-30");
+
+  const [dynamicTotals, setDynamicTotals] = useState({
+    sales: ledgerPeriodTotals?.sales || 14250000,
+    expense: ledgerPeriodTotals?.expense || 6920000,
+    loss: ledgerPeriodTotals?.loss || 340000,
+    managementProfit: ledgerPeriodTotals?.managementProfit || 699000
+  });
+
+  const initialDates = getDatesStartToEn("2026-06-01", "2026-06-30");
+  const [dynamicSalesChart, setDynamicSalesChart] = useState(
+    initialDates.map((dateStr, i) => ({
+      label: dateStr,
+      amount: 410000 + (i % 5) * 95000 + (i % 3 === 0 ? 110000 : 0)
+    }))
+  );
+
+  const [dynamicExpenseBreakdown, setDynamicExpenseBreakdown] = useState([
+    ["재료비", "2,680,000원", 38],
+    ["인건비", "1,950,000원", 28],
+    ["임대료", "1,500,000원", 22],
+    ["광고·수수료", "790,000원", 12]
+  ]);
+
   const [selectedCategory, setSelectedCategory] = useState("커피");
   const [selectedProduct, setSelectedProduct] = useState("아메리카노");
-  const [searchedLossTarget, setSearchedLossTarget] = useState({ category: "커피", product: "아메리카노" });
-  
-  const mockThirtyDaysSales = Array.from({ length: 30 }, (_, i) => {
-    const baseAmount = 450000 + (i % 7) * 85000 + (i % 3 === 0 ? 120000 : 0) - (i % 5 === 0 ? 60000 : 0);
-    return { day: i + 1, amount: baseAmount };
-  });
+  const [searchedLossTarget, setSearchedLossTarget] = useState({ category: "커피", product: "아메이너" });
+
+  const handleMainFilterSearch = () => {
+    const targetDates = getDatesStartToEn(mainStartDate, mainEndDate);
+    
+    if (targetDates.length === 0) {
+      showMessage("종료일은 시작일보다 빠를 수 없습니다. 올바른 열람 날짜 범위를 정해주세요.");
+      return;
+    }
+
+    const computedChartData = targetDates.map((dateStr, idx) => {
+      const pseudoAmount = 380000 + (idx % 4) * 110000 + (idx % 5 === 0 ? 80000 : 0);
+      return { label: dateStr, amount: pseudoAmount };
+    });
+
+    const calculatedSalesSum = computedChartData.reduce((acc, curr) => acc + curr.amount, 0);
+    const calculatedExpenseSum = Math.round(calculatedSalesSum * 0.48);
+    const calculatedLossSum = Math.round(calculatedSalesSum * 0.024);
+
+    setDynamicTotals({
+      sales: calculatedSalesSum,
+      expense: calculatedExpenseSum,
+      loss: calculatedLossSum,
+      managementProfit: calculatedSalesSum - calculatedExpenseSum - calculatedLossSum
+    });
+
+    setDynamicSalesChart(computedChartData);
+
+    setDynamicExpenseBreakdown([
+      ["재료비", formatLedgerWon(calculatedExpenseSum * 0.40), 40],
+      ["인건비", formatLedgerWon(calculatedExpenseSum * 0.26), 26],
+      ["임대료", formatLedgerWon(calculatedExpenseSum * 0.20), 20],
+      ["광고·수수료", formatLedgerWon(calculatedExpenseSum * 0.14), 14]
+    ]);
+
+    showMessage(`[${mainStartDate} ~ ${mainEndDate}] 총 ${targetDates.length}일간의 분석 범위로 모든 요약 통계가 변동되었습니다.`);
+  };
+
+  const handleRowNavigateToDetail = (id) => {
+    if (!id) return;
+    setSelectedLedgerId(id);
+    go("ledger-detail");
+    showMessage(`선택한 내역(ID: ${id})의 장부 상세 정보 화면으로 연결합니다.`);
+  };
 
   const ledgerRowsByType = {
     "매출": periodLedgerTransactions.filter((item) => item.type === "매출"),
@@ -202,50 +348,40 @@ export default function LedgerMainScreen({ ctx }) {
         {page === "ledger-main" && (
           <Screen title="장부 메인" subtitle="기간별 매출, 지출, 손실을 분리해서 조회하고 관리 손익을 확인합니다.">
             
-            <section className="ledger-detail-stat-grid unified-height-grid">
-              <LedgerDetailStatCard stats={ledgerDetailedStats["매출"]} />
-              <LedgerDetailStatCard stats={ledgerDetailedStats["지출"]} />
-              <LedgerDetailStatCard stats={ledgerDetailedStats["손실"]} />
-            </section>
-
-            <hr className="section-divider" />
-
-            <section className="card ledger-filter-bar unified-filter-row">
+            <section className="card ledger-filter-bar unified-filter-row compact-filter-layout">
               <div className="filter-date-field-wrapper">
-                <DateField value="2026-06-01" onChange={() => {}} placeholder="시작일" />
+                <DateField value={mainStartDate} onChange={(v) => setMainStartDate(v)} placeholder="열람 시작일" />
               </div>
               <span className="filter-separator">~</span>
               <div className="filter-date-field-wrapper">
-                <DateField value="2026-06-30" min="2026-06-01" onChange={() => {}} placeholder="종료일" />
+                <DateField value={mainEndDate} min={mainStartDate} onChange={(v) => setMainEndDate(v)} placeholder="열람 종료일" />
               </div>
-              <select className="filter-select"><option>전체 거래</option><option>매출</option><option>지출</option></select>
-              <select className="filter-select"><option>전체 채널</option><option>오프라인</option><option>배달앱</option><option>스마트스토어</option><option>예약 플랫폼</option></select>
-              <button className="primary filter-btn fixed-wide-btn" onClick={() => showMessage("선택한 조건으로 장부를 조회했습니다.")}>조회</button>
+              <button className="primary filter-btn fixed-wide-btn search-submit-action" style={{marginLeft: "12px"}} onClick={handleMainFilterSearch}>검색</button>
             </section>
 
             <section className="dashboard-kpis">
-              <MiniStat label="기간 총 매출" value={`${ledgerPeriodTotals.sales.toLocaleString()}원`} />
-              <MiniStat label="기간 총지출" value={`${ledgerPeriodTotals.expense.toLocaleString()}원`} />
-              <MiniStat label="기간 총손실" value={`${ledgerPeriodTotals.loss.toLocaleString()}원`} />
-              <MiniStat label="관리 손익" value={`${ledgerPeriodTotals.managementProfit.toLocaleString()}원`} />
+              <MiniStat label="기간 총 매출" value={formatLedgerWon(dynamicTotals.sales)} />
+              <MiniStat label="기간 총지출" value={formatLedgerWon(dynamicTotals.expense)} />
+              <MiniStat label="기간 총손실" value={formatLedgerWon(dynamicTotals.loss)} />
+              <MiniStat label="관리 손익" value={formatLedgerWon(dynamicTotals.managementProfit)} />
             </section>
 
             <div className="grid dynamic-layered-summary-container">
               
               <section className="card full-width-chart-card">
                 <div className="section-heading-row simple">
-                  <h3>매출 요약 (06.01 ~ 06.30 일별 총매출 금액 변동 추이)</h3>
+                  <h3> 매출 추이 ({mainStartDate} - {mainEndDate})</h3>
                 </div>
                 
-                <div className="thirty-days-scroll-chart">
-                  {mockThirtyDaysSales.map((item) => {
+                <div className="thirty-days-scroll-chart flexible-range-chart-container">
+                  {dynamicSalesChart.map((item, index) => {
                     const maxHeight = 100;
-                    const calculatedHeight = (item.amount / 700000) * maxHeight;
+                    const calculatedHeight = item.amount > 0 ? (item.amount / 850000) * maxHeight : 0;
                     return (
-                      <div className="bar-wrapper" key={item.day} title={`${item.day}일 매출: ${item.amount.toLocaleString()}원`}>
-                        <div className="bar-value-bubble">{Math.round(item.amount / 1000)}k</div>
+                      <div className="bar-wrapper" key={index} title={`${item.label} 매출: ${item.amount.toLocaleString()}원`}>
+                        <div className="bar-value-bubble">{item.amount > 0 ? `${Math.round(item.amount / 1000)}k` : "0"}</div>
                         <span className="bar-pillar" style={{ height: `${Math.min(calculatedHeight, maxHeight)}%` }} />
-                        <small className="bar-label">{item.day}일</small>
+                        <small className="bar-label">{item.label}</small>
                       </div>
                     );
                   })}
@@ -254,25 +390,31 @@ export default function LedgerMainScreen({ ctx }) {
                 <div className="beautiful-summary-badge positive-badge wide-badge-box">
                   <span className="badge-icon">📈</span>
                   <p className="ledger-summary-line">
-                    이번 달 최고 매출은 <strong>{formatLedgerWon(685000)}</strong>이며, 주말 시간대 평균 총매출이 주중 대비 14.2% 높게 집계되었습니다.
+                    선택 구간 내 총 조회 일수는 <strong>{dynamicSalesChart.length}일</strong>이며, 일별 최고 거래 매출은 <strong>{formatLedgerWon(Math.max(...dynamicSalesChart.map(o=>o.amount), 0))}</strong>입니다.
                   </p>
                 </div>
               </section>
 
               <section className="card summary-chart-card split-bottom-card">
-                <div className="section-heading-row simple"><h3>지출 요약</h3></div>
+                <div className="section-heading-row simple"><h3>지출 추이</h3></div><br/>
                 <div className="expense-breakdown">
-                  {[ ["재료비","2,680,000원",38], ["인건비","1,950,000원",28], ["임대료","1,500,000원",22], ["광고·수수료","790,000원",12] ].map(([name,value,width])=><div key={name}><span>{name}</span><div><i style={{width:`${width}%`}}/></div><b>{value}</b></div>)}
+                  {dynamicExpenseBreakdown.map(([name, value, width]) => (
+                    <div key={name}>
+                      <span>{name}</span>
+                      <div><i style={{ width: `${width}%` }} /></div>
+                      <b>{value}</b>
+                    </div>
+                  ))}
                 </div>
                 <div className="beautiful-summary-badge negative-badge">
                   <span className="badge-icon">⚠️</span>
-                  <p className="ledger-summary-line">광고·수수료 지출이 이전 기간보다 <strong>11.7% 증가</strong>했습니다.</p>
+                  <p className="ledger-summary-line">조회된 총 날짜 가중치 지출액 기준 부문별 누적 현황 비율 데이터입니다.</p>
                 </div>
               </section>
 
               <section className="card summary-chart-card split-bottom-card">
                 <div className="section-heading-row simple">
-                  <h3>손실 요약 (물품별 손실 추이 조회)</h3>
+                  <h3>손실 추이</h3>
                 </div>
                 
                 <div className="loss-interactive-selector-row">
@@ -309,7 +451,7 @@ export default function LedgerMainScreen({ ctx }) {
                 <div className="beautiful-summary-badge loss-badge">
                   <span className="badge-icon">📉</span>
                   <p className="ledger-summary-line">
-                    선택하신 <strong>{searchedLossTarget.product}</strong> 제품의 유통기한 임박 손실률 흐름을 감시 중입니다.
+                    선택하신 <strong>{searchedLossTarget.product}</strong> 제품의 지정구간 누계 손실 관제 흐름입니다.
                   </p>
                 </div>
               </section>
@@ -325,18 +467,21 @@ export default function LedgerMainScreen({ ctx }) {
                   rows={latestSalesTransactions} 
                   emptyText="최근 매출 내역이 없습니다." 
                   onHeaderClick={() => goLedger("ledger-sales", "매출")} 
+                  onRowClick={handleRowNavigateToDetail}
                 />
                 <RefactoredPreviewTable 
                   title="지출" 
                   rows={latestExpenseTransactions} 
                   emptyText="최근 지출 내역이 없습니다." 
                   onHeaderClick={() => goLedger("ledger-expense", "지출")} 
+                  onRowClick={handleRowNavigateToDetail}
                 />
                 <RefactoredPreviewTable 
                   title="손실" 
                   rows={latestLossTransactions} 
                   emptyText="최근 손실 내역이 없습니다." 
                   onHeaderClick={() => goLedger("ledger-loss", "손실")} 
+                  onRowClick={handleRowNavigateToDetail}
                 />
               </div>
             </section>
@@ -344,7 +489,7 @@ export default function LedgerMainScreen({ ctx }) {
         )}
 
         {["ledger-entry", "ledger-sales", "ledger-expense", "ledger-loss"].includes(page) && (
-          <Screen title={`${ledgerTab} 입력·내역`} subtitle={`${ledgerTab} 내역만 따로 입력하고 확인합니다. 장부 메인에서는 매출·지출·손실 요약을 함께 볼 수 있습니다.`}>
+          <Screen title={`${ledgerTab} 입력 및 내역`} subtitle={`${ledgerTab} 내역만 따로 입력하고 확인합니다. 장부 메인에서는 매출·지출·손실 요약을 함께 볼 수 있습니다.`}>
             {ledgerTab === "매출" && (
               <section className="card sales-entry-rule-card manual">
                 <div>
@@ -371,7 +516,7 @@ export default function LedgerMainScreen({ ctx }) {
                           ctx.setUploadedFile(file); 
                         }
                         if (typeof go === "function") {
-                          go("sales-input");
+                          go("sales-mapping-review");
                         }
                       }
                     }} 
@@ -417,7 +562,7 @@ export default function LedgerMainScreen({ ctx }) {
               <MiniStat label="조회 매출" value={`${ledgerPeriodTotals.sales.toLocaleString()}원`} />
               <MiniStat label="조회 지출" value={`${ledgerPeriodTotals.expense.toLocaleString()}원`} />
               <MiniStat label="조회 손실" value={`${ledgerPeriodTotals.loss.toLocaleString()}원`} />
-              <MiniStat label="관리 손익" value={`${ledgerPeriodTotals.managementProfit.toLocaleString()}원`} />
+              <MiniStat label="순수익" value={`${ledgerPeriodTotals.managementProfit.toLocaleString()}원`} />
             </section>
 
             <div className="ledger-single-stat-wrap">
@@ -432,19 +577,53 @@ export default function LedgerMainScreen({ ctx }) {
                 </div>
               </div>
               <div className="responsive-data-table">
-                <div className="data-row ledger-transaction-row data-head"><span>날짜</span><span>구분</span><span>항목</span><span>금액</span><span>메모</span><span>입력 방식</span><span></span></div>
-                {filteredLedgerTransactions.length === 0 ? <div className="empty-management-state">선택한 기간에 조회되는 장부 내역이 없습니다.</div> : filteredLedgerTransactions.map((item) => (
-                  <div className="data-row ledger-transaction-row" key={item.id}>
-                    <span>{item.date}</span><span><b className={`ledger-type ${item.type === "매출" ? "sales" : item.type === "손실" ? "loss" : "expense"}`}>{item.type}</b></span><span>{item.category}</span><span className={item.type === "매출" ? "positive-text" : "negative-text"}>{item.type === "매출" ? "+" : "-"}{item.amount.toLocaleString()}원</span><span>{item.memo}</span><span className={`source-tag ${item.source?.includes("파일") ? "pos" : "manual"}`}>{item.source}</span><span className="ledger-row-actions">{item.type === "손실" ? <><button className="ghost small" onClick={() => setLossModal({ open: true, mode: "edit", lossId: item.entryId })}>수정</button><button className="danger" onClick={() => requestConfirm({ title: "손실 내역 삭제", message: "선택한 손실 내역을 삭제하시겠습니까?", confirmLabel: "삭제", onConfirm: () => setLossHistory((prev) => prev.filter((loss) => loss.id !== item.entryId)) })}>삭제</button></> : <button className="ghost small" onClick={() => { setSelectedLedgerId(item.entryId); go("ledger-detail"); }}>상세</button>}</span>
-                  </div>
-                ))}
+                <div className="data-row ledger-transaction-row data-head">
+                  <span className="cell-center">날짜</span>
+                  <span className="cell-center">구분</span>
+                  <span className="cell-center">항목</span>
+                  <span className="cell-center">금액</span>
+                  <span className="cell-left">상세 메모</span>
+                  <span className="cell-center">입력 방식</span>
+                  <span className="cell-center">관리</span>
+                </div>
+                {filteredLedgerTransactions.length === 0 ? (
+                  <div className="empty-management-state">선택한 기간에 조회되는 장부 내역이 없습니다.</div>
+                ) : (
+                  filteredLedgerTransactions.map((item) => (
+                    <div className="data-row ledger-transaction-row" key={item.id}>
+                      <span className="cell-center text-muted">{item.date}</span>
+                      <span className="cell-center">
+                        <b className={`ledger-type ${item.type === "매출" ? "sales" : item.type === "손실" ? "loss" : "expense"}`}>{item.type}</b>
+                      </span>
+                      <span className="cell-center text-dark font-medium">{item.category}</span>
+                      <span className={`cell-center font-bold ${item.type === "매출" ? "positive-text" : "negative-text"}`}>
+                        {item.type === "매출" ? "+" : "-"}{item.amount.toLocaleString()}원
+                      </span>
+                      <span className="cell-left text-memo" title={item.memo}>{item.memo || "-"}</span>
+                      <span className="cell-center">
+                        <span className={`source-pill-tag ${item.source?.includes("파일") ? "source-file" : "source-manual"}`}>
+                          {item.source?.includes("파일") ? "📁 파일 업로드" : "✍️ 직접 입력"}
+                        </span>
+                      </span>
+                      <span className="cell-center ledger-row-actions">
+                        <button className="ghost small" onClick={() => { setSelectedLedgerId(item.entryId); go("ledger-detail"); }}>상세</button>
+                      </span>
+                    </div>
+                  ))
+                )}
               </div>
             </section>
           </Screen>
         )}
 
+        {/*✨ 매핑 검토 페이지 조건부 렌더링 구역 */}
+     {page === "sales-mapping-review" && (
+      <Screen title="AI 정산 데이터 검토" subtitle="업로드된 파일 명세서를 AI가 분석하여 장부 규격에 맞게 분류한 단계입니다.">
+         <SalesMappingReviewScreen ctx={ctx} uploadedFile={ctx.uploadedFile} />
+      </Screen>
+    )}
+
       <style>{`
-        /* 검색 필터 바 및 입력 내역 상세 툴바 내부 달력 잘림 해결 설정 */
         .ledger-filter-bar,
         .ledger-entry-toolbar,
         .ledger-date-range,
@@ -454,33 +633,9 @@ export default function LedgerMainScreen({ ctx }) {
           z-index: 110 !important;
         }
 
-        .unified-height-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr 1fr;
-          gap: 20px;
-          align-items: start;
-          margin-bottom: 12px;
-        }
-
-        .unified-height-grid .ledger-detail-stat-card {
-          height: 480px;
-          box-sizing: border-box;
-          display: flex;
-          flex-direction: column;
-          justify-content: flex-start;
-        }
-
         .unscrollable-list {
           overflow-y: visible !important;
           max-height: none !important;
-        }
-
-        .section-divider {
-          border: 0;
-          height: 1px;
-          background: #eae6e1;
-          margin: 16px 0 24px 0;
-          width: 100%;
         }
 
         .unified-filter-row {
@@ -493,25 +648,15 @@ export default function LedgerMainScreen({ ctx }) {
           margin-bottom: 24px;
         }
 
+        .compact-filter-layout {
+          width: fit-content;
+          min-width: 460px;
+          background-color: #ffffff;
+          border: 1px solid #eaddcf;
+        }
+
         .filter-date-field-wrapper {
           width: 140px;
-        }
-
-        .filter-select {
-          min-width: 120px;
-          height: 38px;
-          border: 1px solid #d9d2cc;
-          border-radius: 6px;
-          padding: 0 10px;
-          font-size: 13px;
-          color: #4a3e3d;
-          background-color: #ffffff;
-        }
-
-        .filter-select.mini-select {
-          min-width: 100px;
-          height: 32px;
-          font-size: 12px;
         }
 
         .fixed-wide-btn {
@@ -521,7 +666,6 @@ export default function LedgerMainScreen({ ctx }) {
           font-weight: 600;
           white-space: nowrap !important;
           padding: 0 16px !important;
-          margin-left: auto;
         }
 
         .warning-notice-highlight-box {
@@ -568,54 +712,274 @@ export default function LedgerMainScreen({ ctx }) {
           grid-column: span 1;
         }
 
-        .thirty-days-scroll-chart {
+        .flexible-range-chart-container {
           display: flex;
-          justify-content: space-between;
+          justify-content: center; 
           align-items: flex-end;
-          height: 180px;
+          height: 190px;
           background-color: #fcfbfa;
           border: 1px solid #f0edea;
           border-radius: 6px;
-          padding: 24px 14px 10px 14px;
+          padding: 28px 14px 12px 14px;
           margin-top: 14px;
           box-sizing: border-box;
+          overflow-x: auto !important; 
+          gap: 12px; 
         }
 
-        .thirty-days-scroll-chart .bar-wrapper {
+        .flexible-range-chart-container .bar-wrapper {
           display: flex;
           flex-direction: column;
           align-items: center;
+          min-width: 38px; 
+          max-width: 50px;
           flex: 1;
           height: 100%;
           justify-content: flex-end;
           position: relative;
+          cursor: pointer;
         }
 
-        .thirty-days-scroll-chart .bar-pillar {
+        .flexible-range-chart-container .bar-pillar {
           width: 65%;
           background-color: #6b5343;
-          border-radius: 2px 2px 0 0;
-          transition: background-color 0.2s;
+          border-radius: 3px 3px 0 0;
+          transition: background-color 0.2s, height 0.3s ease-out;
         }
 
-        .thirty-days-scroll-chart .bar-wrapper:hover .bar-pillar {
+        .flexible-range-chart-container .bar-wrapper:hover .bar-pillar {
           background-color: #556b2f;
         }
 
-        .thirty-days-scroll-chart .bar-value-bubble {
+        .flexible-range-chart-container .bar-value-bubble {
           position: absolute;
-          top: -20px;
-          font-size: 9px;
-          font-weight: bold;
-          color: #7c746c;
+          top: -22px;
+          font-size: 10.5px;
+          font-weight: 700;
+          color: #3e2723;
+          white-space: nowrap;
+          background-color: #f5f2ee;
+          padding: 1px 4px;
+          border-radius: 4px;
+        }
+
+        .flexible-range-chart-container .bar-label {
+          font-size: 11px;
+          font-weight: 600;
+          color: #374151;
+          margin-top: 8px;
           white-space: nowrap;
         }
 
-        .thirty-days-scroll-chart .bar-label {
-          font-size: 10px;
-          color: #9ca3af;
-          margin-top: 6px;
-          transform: scale(0.9);
+        /* 변경된 최고/최저 세로형 스택(Vertical Stack) 컴포넌트 브라운 시스템 */
+        .ledger-stat-focus-stack {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          margin: 14px 0 20px 0;
+          width: 100%;
+        }
+
+        .focus-stack-item {
+          display: flex;
+          flex-direction: column;
+          padding: 12px 16px;
+          border-radius: 8px;
+          border: 1px solid #eaddcf;
+          box-shadow: 0 1px 3px rgba(0,0,0,0.01);
+        }
+
+/* 통계 카드 메인 컨테이너 */
+        .ledger-detail-stat-card {
+          padding: 24px !important;
+          display: flex;
+          flex-direction: column;
+          box-sizing: border-box;
+          width: 100%;
+        }
+
+        /* 좌측 기둥과 우측 기둥을 양갈래로 갈라주는 메인 레이아웃 트랙 */
+        .ledger-stat-split-layout {
+          display: flex;
+          flex-direction: row;
+          gap: 24px;
+          margin-top: 18px;
+          width: 100%;
+          align-items: flex-start; /* 중요: 양쪽 기둥의 높이가 서로를 억지로 잡아늘리지 않도록 설정 */
+        }
+
+        /* [좌측 섹션 기둥]: 제목 아래 왼쪽에 최대/최소 카드가 세로(Column)로 배치 */
+        .layout-left-zone {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          flex: 1;             /* 왼쪽 너비 비율 */
+          min-width: 400px;    /* 찌그러짐 방지 경계선 */
+        }
+
+        /* [우측 섹션 기둥]: 지표그리드 + 그래프가 한 세트로 묶여 위아래 세로 배치 */
+        .layout-right-zone {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          flex: 2.2;           /* 오른쪽 너비 비율 */
+          width: 100%;
+        }
+
+        /* 우측 상단: 4개의 카드가 가로로 나열되는 그리드 */
+        .ledger-detail-metrics-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr) !important;
+          gap: 10px;
+          width: 800px;
+          box-sizing: border-box;
+          margin: 0 !important;
+        }
+
+        /* 개별 사각형 미니 메트릭 카드 디자인 */
+        .metric-mini-card {
+          background-color: #fdfcfb;
+          border: 1px solid #ebd9c8;
+          border-radius: 8px;
+          padding: 14px 10px;
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+          align-items: flex-start;
+          box-sizing: border-box;
+        }
+
+        .metric-mini-card .metric-label {
+          font-size: 12px;
+          font-weight: 600;
+          color: #8c766c;
+        }
+
+        .metric-mini-card .metric-value {
+          font-size: 15px;
+          font-weight: 700;
+          color: #4a3e3d;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          width: 100%;
+        }
+
+        .metric-mini-card .metric-value.highlight-branch {
+          color: #6b5343;
+          font-size: 14px;
+        }
+
+        /* 왼쪽 최대/최소 포커스 카드 디자인 (우측 데이터가 길어져도 세로높이 변동 없음) */
+        .focus-stack-item {
+          display: flex;
+          flex-direction: column;
+          padding: 16px 20px;
+          border-radius: 8px;
+          border: 1px solid #eaddcf;
+          box-sizing: border-box;
+          background-color: #faf9f7;
+        }
+
+        .focus-stack-item.deep-brown-theme {
+          background-color: #f8f6f4;
+          border-left: 4px solid #5c4b40;
+        }
+
+        .focus-stack-item.light-brown-theme {
+          background-color: #faf9f7;
+          border-left: 4px solid #bdaaa0;
+        }
+
+        /* 우측 하단 카테고리 비율 그래프 바 영역 */
+        .ledger-category-breakdown {
+          margin: 0 !important;
+          padding: 18px;
+          background: #faf9f7;
+          border: 1px solid #ebd9c8;
+          border-radius: 8px;
+          box-sizing: border-box;
+          width: 800px;
+        }
+
+        /* 태블릿/모바일 반응형 레이아웃 분기 */
+        @media (max-width: 1100px) {
+          .ledger-stat-split-layout {
+            flex-direction: column !important;
+            gap: 16px;
+          }
+          .ledger-detail-metrics-grid {
+            grid-template-columns: repeat(2, 1fr) !important;
+          }
+        }
+
+        /* 1) 짙은 브라운 테마 (가장 큰 내역) */
+        .focus-stack-item.deep-brown-theme {
+          background-color: #f8f6f4;
+          border-left: 4px solid #5c4b40;
+        }
+        .deep-brown-theme .focus-value-text {
+          color: #4a3e3d;
+        }
+
+        /* 2) 옅은 브라운 테마 (가장 적은 내역) */
+        .focus-stack-item.light-brown-theme {
+          background-color: #faf9f7;
+          border-left: 4px solid #bdaaa0;
+        }
+        .light-brown-theme .focus-value-text {
+          color: #8c766c;
+        }
+
+        .focus-item-header {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 6px;
+        }
+
+        /* 명확한 텍스트 기반 태그 배지 */
+        .badge-text-tag {
+          font-size: 10.5px;
+          font-weight: 700;
+          padding: 2px 6px;
+          border-radius: 4px;
+          line-height: 1;
+        }
+        .badge-text-tag.deep-tag {
+          background-color: #5c4b40;
+          color: #ffffff;
+        }
+        .badge-text-tag.light-tag {
+          background-color: #eaddcf;
+          color: #6b5343;
+        }
+
+        .focus-title {
+          font-size: 13px;
+          font-weight: 700;
+          color: #5c4b40;
+        }
+
+        .focus-item-body {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .focus-meta-desc {
+          font-size: 13px;
+          font-weight: 500;
+          color: #6b7280;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        .focus-value-text {
+          font-size: 15px;
+          font-weight: 700;
         }
 
         .loss-interactive-selector-row {
@@ -627,6 +991,15 @@ export default function LedgerMainScreen({ ctx }) {
           padding: 8px;
           border-radius: 6px;
           border: 1px dashed #e6dfd9;
+        }
+
+        .filter-select.mini-select {
+          min-width: 100px;
+          height: 32px;
+          font-size: 12px;
+          border: 1px solid #d9d2cc;
+          border-radius: 6px;
+          color: #4a3e3d;
         }
 
         .search-trend-btn {
@@ -644,6 +1017,7 @@ export default function LedgerMainScreen({ ctx }) {
           flex-direction: column;
           gap: 8px;
           min-height: 130px;
+          justify-content: center;
         }
 
         .graph-target-indicator {
@@ -708,18 +1082,188 @@ export default function LedgerMainScreen({ ctx }) {
         .table-column-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 4px; border-bottom: 2px solid #556b2f; }
         .table-column-header h4 { margin: 0; font-size: 14px; font-weight: 700; color: #4a3e3d; }
         .table-column-header .more-btn { font-size: 11px; font-weight: 600; color: #6b5343; background: none; border: none; cursor: pointer; }
+        
         .custom-preview-table { display: flex; flex-direction: column; width: 100%; font-size: 13px; }
         .custom-preview-table .table-thead { display: grid; grid-template-columns: 55px 85px 1fr; background-color: #f7f6f3; border-bottom: 1px solid #dcd7d0; padding: 6px 4px; font-weight: 600; color: #556b2f; }
+        
         .custom-preview-table .table-tr { display: grid; grid-template-columns: 55px 85px 1fr; padding: 8px 4px; border-bottom: 1px solid #eee; align-items: center; color: #4b5563; }
-        .custom-preview-table .table-tr:hover { background-color: #faf9f6; }
+        .clickable-row {
+          cursor: pointer !important;
+          transition: background-color 0.15s ease-in-out;
+        }
+        .clickable-row:hover {
+          background-color: #f4f2ee !important;
+          color: #111111 !important;
+        }
+
         .custom-preview-table .th-cell, .custom-preview-table .td-cell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px; }
-        .text-center { text-align: center; } .text-right { text-align: right; } .text-left { text-align: left; } .font-bold { font-weight: 600; }
+        .text-center { text-align: center; } .text-right { text-align: center; } .text-left { text-align: center; } .font-bold { font-weight: 600; }
         .cell-date { color: #8c837a; font-size: 12px; } .cell-amount { color: #5c4d44; } .cell-memo { color: #6b7280; font-size: 12px; }
         .table-empty-row { text-align: center; padding: 32px 0; color: #9ca3af; font-size: 12px; border-bottom: 1px solid #eee; }
         .btn-unified { display: inline-flex; align-items: center; justify-content: center; height: 40px; padding: 0 20px; font-size: 14px; font-weight: 500; border-radius: 6px; cursor: pointer; border: none; }
         .btn-brown-primary { background-color: #6b5343; color: #ffffff; }
         .btn-brown-secondary { background-color: #f7f5f3; color: #5c4b40; border: 1px solid #d9d2cc; }
-      `}</style>
+
+        .ledger-entry-card {
+          padding: 24px;
+          background: #ffffff;
+          border-radius: 12px;
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+          margin-top: 20px;
+        }
+        
+        .ledger-list-heading {
+          margin-bottom: 20px;
+        }
+
+        .responsive-data-table {
+          display: flex;
+          flex-direction: column;
+          border: 1px solid #eaddcf;
+          border-radius: 8px;
+          overflow: hidden;
+          background-color: #ffffff;
+        }
+
+        .ledger-transaction-row {
+          display: grid;
+          grid-template-columns: 110px 80px 110px 130px 1fr 130px 80px;
+          align-items: center;
+          padding: 12px 16px;
+          border-bottom: 1px solid #f3effa;
+          font-size: 13.5px;
+          transition: background-color 0.2s ease;
+        }
+
+        .responsive-data-table .ledger-transaction-row:not(.data-head):hover {
+          background-color: #fdfcf9;
+        }
+
+        .ledger-transaction-row.data-head {
+          background-color: #f8f6f2;
+          border-bottom: 2px solid #dcd6cd;
+          font-weight: 700;
+          color: #4a3e3d;
+          height: 42px;
+          padding: 0 16px;
+        }
+
+        .cell-center { display: flex; justify-content: center; align-items: center; text-align: center; width: 100%; }
+        .cell-left { display: flex; justify-content: center; align-items: center; text-align: center; width: 100%; padding-left: 8px; padding-right: 8px; }
+        .text-muted { color: #8b837a; font-size: 12.5px; }
+        .text-dark { color: #1f2937; }
+        .font-medium { font-weight: 500; }
+        .font-bold { font-weight: 700; }
+        
+        .text-memo {
+          color: #555555;
+          font-size: 13px;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          display: block !important;
+        }
+
+        .positive-text { color: #2e7d32; background-color: #e3f7df !important;}
+        .negative-text { color: #c62828; background-color: #f5dcdc !important;}
+
+        .source-pill-tag {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          padding: 4px 10px;
+          font-size: 11.5px;
+          font-weight: 600;
+          border-radius: 30px;
+          white-space: nowrap;
+          box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+        }
+
+        .source-pill-tag.source-file { background-color: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
+        .source-pill-tag.source-manual { background-color: #efebe9; color: #4e342e; border: 1px solid #d7ccc8; }
+
+        .ledger-row-actions button.ghost.small {
+          margin-left: 12px;
+          padding: 4px 10px;
+          font-size: 12px;
+          border: 1px solid #d1c7bd;
+          background: #ffffff;
+          color: #5c4d44;
+          border-radius: 4px;
+          cursor: pointer;
+          font-weight: 500;
+          transition: all 0.15s ease;
+        }
+        .ledger-row-actions button.ghost.small:hover { background-color: #6b5343; color: #ffffff; border-color: #6b5343; }
+        .empty-management-state { text-align: center; padding: 48px 0; color: #9ca3af; font-size: 14px; }
+
+  .loading-analysis-box {
+  text-align: center;
+  padding: 60px 20px;
+}
+.spinner-animation {
+  font-size: 40px;
+  animation: spin 2s linear infinite;
+  margin-bottom: 16px;
+}
+@keyframes spin { 100% { transform:rotate(360deg); } }
+
+.mapping-review-container {
+  padding: 24px;
+}
+.review-header {
+  margin-bottom: 20px;
+  border-bottom: 1px solid #eaddcf;
+  padding-bottom: 14px;
+}
+.review-summary-kpis {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.kpi-chip {
+  background: #faf9f7;
+  border: 1px solid #eaddcf;
+  padding: 12px 20px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kpi-chip.success-rate {
+  background-color: #f4f6f0;
+  border-color: #d2dbcb;
+  color: #3b4e24;
+}
+
+.mapping-grid-layout {
+  display: grid;
+  grid-template-columns: 2fr 1.2fr 1.2fr 80px 120px 120px !important;
+  align-items: center;
+}
+.item-status-warning {
+  background-color: #fffbeb;
+}
+.status-tag {
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+.status-tag.success { background: #e3f7df; color: #2e7d32; }
+.status-tag.warning { background: #fef3c7; color: #d97706; }
+
+.review-action-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+  border-top: 1px solid #eaddcf;
+  padding-top: 20px;
+}
+     
+     
+     `}</style>
     </>
   );
 }

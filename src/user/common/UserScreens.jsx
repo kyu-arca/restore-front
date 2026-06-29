@@ -25,8 +25,11 @@ import SalesInputScreen from "../ledger/SalesInputPage";
 import ExpenseInputScreen from "../ledger/ExpenseInputPage";
 import LossInputScreen from "../ledger/LossInputPage";
 import LedgerDetailScreen from "../ledger/LedgerDetailPage";
+import LedgerFactorsDetailPage from "../ledger/LedgerFactorsDetail";
 import PointManagementScreen from "../point/PointManagementPage";
+import NotificationListScreen from "../notification/NotificationListPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
+import DirectChatScreen from "../../community/chat/DirectChatPage";
 import ProductListScreen from "../product/ProductListPage";
 import ProductRegisterScreen from "../product/ProductRegisterPage";
 import ProductDetailScreen from "../product/ProductDetailPage";
@@ -72,6 +75,14 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       
     case "ledger-detail":
       return <LedgerDetailScreen ctx={screenContext} />;
+
+    case "ledger-factor-detail": {
+      const contextForFactors = {
+        ...screenContext,
+        factor: screenContext.factor,
+      };
+      return <LedgerFactorsDetailPage key={screenContext.ledgerTab} ctx={contextForFactors} />;
+    }
 
     // AI 진단 및 실행 계획
     case "diagnosis-start":
@@ -124,6 +135,10 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     // 포인트 및 커뮤니티 / 상품 / 폐기
     case "points":
       return <PointManagementScreen ctx={screenContext} />;
+    case "notifications":
+      return <NotificationListScreen ctx={screenContext} />;
+    case "direct-chat":
+      return <DirectChatScreen ctx={screenContext} />;
     case "subscription-detail":
       return (
         <Screen title="구독 관리" subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다.">

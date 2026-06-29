@@ -1,0 +1,191 @@
+/* =========================================================
+   COMMUNITY LAYOUT
+   ├─ 전체 레이아웃
+   ├─ 헤더
+   ├─ 배너
+   ├─ 사이드바
+   └─ 메인 컨텐츠 영역
+   ========================================================= */
+
+/* 전체 페이지 */
+.community-page {}
+
+/* 중앙 컨테이너 */
+.community-center-wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+/* 배너 */
+.community-banner {
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 0 0 12px 12px; /* 상단은 헤더에 붙으므로 하단만 */
+}
+
+.community-banner-img {
+  width: 100%;
+  display: block;
+  border-radius: 16px;
+  margin-bottom: 24px;
+}
+
+/* 메인 2컬럼 */
+.community-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 0px;
+}
+
+/* 사이드바 상단 */
+.community-sidebar {
+  width: 200px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 72px; /* 헤더 높이에 맞게 조정 */
+  height: calc(100vh - 72px);
+  overflow-y: auto;
+  border-right: 1px solid #e5e7eb
+}
+
+.sidebar-profile-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+}
+
+.sidebar-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #1a1a1a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.sidebar-profile-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sidebar-nickname {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-joined,
+.sidebar-business,
+.sidebar-region {
+  font-size: 12px;
+  color: #888;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar-business {
+  color: #555;
+  font-weight: 500;
+}
+
+.sidebar-divider {
+  border: none;
+  border-top: 1px solid #ebebeb;
+  margin: 0 16px;
+}
+
+/* 사이드바 하단 */
+.sidebar-section {
+  padding: 12px 0;
+}
+
+.sidebar-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #222;
+  padding: 6px 16px 8px;
+}
+
+.sidebar-menu-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sidebar-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 16px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  font-size: 13px;
+  color: #333;
+}
+
+.sidebar-menu-item:hover {
+  background: #f5f5f5;
+}
+
+.sidebar-menu-item.active {
+  font-weight: 700;
+  color: #1a1a1a;
+  background: #f0f0f0;
+}
+
+.sidebar-menu-icon {
+  font-size: 11px;
+  color: #aaa;
+  flex-shrink: 0;
+}
+
+/* 게시판 영역 */
+.community-main {
+  flex: 1;
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid rgba(207,218,203,.86);
+  border-radius: 0 16px 16px 0;   /* 사이드바와 맞닿는 좌측은 각지게 */
+  box-shadow: 0 12px 32px rgba(31,42,36,.055);
+  position: relative;
+  background-color: #f6f2ea;
+}
+
+/* 상단 장식 패턴 */
+.community-main::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      #d9d1c6 0px,
+      #d9d1c6 8px,
+      transparent 8px,
+      transparent 18px
+    );
+
+  border-radius: 0 15px 0 0;
+}

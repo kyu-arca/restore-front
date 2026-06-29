@@ -71,8 +71,6 @@ export const communityMenuConfig = [
 export const adminMenuConfig = [
   { key: "admin-dashboard", label: "관리자 대시보드" },
   { key: "admin-members", label: "회원 관리" },
-  { key: "admin-businesses", label: "사업장 관리" },
-  { key: "admin-diagnoses", label: "AI 진단 관리" },
   { key: "admin-notices", label: "공지사항 & FAQ 관리" },
   { key: "admin-benefits", label: "정부 지원 혜택 관리" },
   { key: "admin-board", label: "게시판 관리" },

@@ -1,4 +1,4 @@
-import apiClient from "../../common/apiClient";
+import apiClient from "../../common/apiClient.js";
 
 export const authApi = {
   async login(credentials) {
@@ -25,6 +25,32 @@ export const authApi = {
 
   getCurrentMember() {
     return apiClient.get("/members/me");
+  },
+
+  sendVerificationCode(email) {
+    return apiClient.post(
+      "/auth/email-verification-code",
+      { email },
+      {
+        context: { skipAuth: true, skipAuthRefresh: true },
+      },
+    );
+  },
+
+  confirmVerificationCode(email, code) {
+    return apiClient.post(
+      "/auth/email-verification",
+      { email, code },
+      {
+        context: { skipAuth: true, skipAuthRefresh: true },
+      },
+    );
+  },
+
+  signUp(payload) {
+    return apiClient.post("/auth/signup", payload, {
+      context: { skipAuth: true, skipAuthRefresh: true },
+    });
   },
 };
 

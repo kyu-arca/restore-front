@@ -4,384 +4,50 @@
 @import "react-datepicker/dist/react-datepicker.css";
 @import "./styles/legacy/service-consistency.css";
 @import "./styles/legacy/service-consistency-v45.css";
-
-* {
-  box-sizing: border-box;
-}
-
-html,
-body,
-#root {
-  width: 100%;
-  min-width: 100%;
-  min-height: 100%;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  min-width: 320px;
-  min-height: 100vh;
-}
-
-.material-symbols-rounded {
-  font-family: "Material Symbols Rounded";
-  font-weight: normal;
-  font-style: normal;
-  font-size: 22px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  font-feature-settings: "liga";
-  -webkit-font-feature-settings: "liga";
-  -webkit-font-smoothing: antialiased;
-  font-variation-settings: "FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;
-}
-
-.material-symbols-rounded.filled {
-  font-variation-settings: "FILL" 1, "wght" 600, "GRAD" 0, "opsz" 24;
-}
-
-.material-symbols-outlined {
-  font-family: "Material Symbols Outlined";
-  font-weight: normal;
-  font-style: normal;
-  font-size: 22px;
-  line-height: 1;
-  letter-spacing: normal;
-  text-transform: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-  word-wrap: normal;
-  direction: ltr;
-  font-feature-settings: "liga";
-  -webkit-font-feature-settings: "liga";
-  -webkit-font-smoothing: antialiased;
-}
-
-.app-lucide-icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-  vertical-align: middle;
-}
-
-.nav-icon.app-lucide-icon,
-.dashboard-card-icon.app-lucide-icon,
-.dashboard-summary-icon.app-lucide-icon {
-  color: currentColor;
-}
-
-.nav-chevron.app-lucide-icon,
-.header-business-chevron.app-lucide-icon {
-  transition: transform 0.18s ease;
-}
-
-.nav-chevron.app-lucide-icon.open,
-.header-business-chevron.app-lucide-icon.open {
-  transform: rotate(180deg);
-}
-
-.mini-line-chart {
-  margin: 12px 0 4px;
-  color: var(--restore-green, #3f6f52);
-}
-
-.mini-line-chart .recharts-line-curve {
-  stroke: currentColor;
-}
-
-/* React date picker shared form style */
-.restore-date-field {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  width: 100%;
-  min-width: 0;
-}
-
-.restore-date-field > span:empty {
-  display: none;
-}
-
-.restore-date-picker-wrapper,
-.restore-date-picker-wrapper .react-datepicker__input-container {
-  display: block;
-  width: 100%;
-}
-
-.restore-date-input {
-  width: 100%;
-  min-height: 42px;
-  border: 1px solid rgba(63, 111, 82, 0.22);
-  border-radius: 12px;
-  background: #fff;
-  color: #25352d;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  padding: 11px 38px 11px 13px;
-  outline: none;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
-  background-image: linear-gradient(transparent, transparent), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%233f6f52' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 17px 17px;
-}
-
-.restore-date-input:hover {
-  border-color: rgba(63, 111, 82, 0.38);
-  background-color: #fbfdf9;
-}
-
-.restore-date-input:focus {
-  border-color: #5f8f70;
-  box-shadow: 0 0 0 3px rgba(95, 143, 112, 0.14);
-}
-
-.restore-date-input:disabled {
-  cursor: not-allowed;
-  color: #8a988f;
-  background-color: #f4f6f4;
-}
-
-.restore-date-popper {
-  z-index: 1200;
-}
-
-.restore-date-calendar.react-datepicker {
-  overflow: hidden;
-  border: 1px solid rgba(63, 111, 82, 0.18);
-  border-radius: 18px;
-  box-shadow: 0 18px 44px rgba(34, 53, 43, 0.18);
-  font-family: inherit;
-}
-
-.restore-date-calendar .react-datepicker__header {
-  border-bottom: 1px solid rgba(63, 111, 82, 0.14);
-  background: linear-gradient(135deg, #eff7ef, #f8fbf6);
-  padding-top: 14px;
-}
-
-.restore-date-calendar .react-datepicker__current-month,
-.restore-date-calendar .react-datepicker-time__header,
-.restore-date-calendar .react-datepicker-year-header {
-  color: #25352d;
-  font-weight: 800;
-}
-
-.restore-date-calendar .react-datepicker__day-name,
-.restore-date-calendar .react-datepicker__day,
-.restore-date-calendar .react-datepicker__time-name {
-  width: 2.15rem;
-  line-height: 2.15rem;
-  margin: 0.08rem;
-  color: #33463a;
-}
-
-.restore-date-calendar .react-datepicker__day-name {
-  color: #6b7c70;
-  font-weight: 700;
-}
-
-.restore-date-calendar .react-datepicker__day:hover {
-  border-radius: 999px;
-  background: #eef6ed;
-}
-
-.restore-date-calendar .react-datepicker__day--selected,
-.restore-date-calendar .react-datepicker__day--keyboard-selected,
-.restore-date-calendar .react-datepicker__day--in-selecting-range,
-.restore-date-calendar .react-datepicker__day--in-range {
-  border-radius: 999px;
-  background: #3f6f52;
-  color: #fff;
-  font-weight: 800;
-}
-
-.restore-date-calendar .react-datepicker__day--disabled {
-  color: #c3cbc6;
-}
-
-.restore-date-calendar .react-datepicker__navigation {
-  top: 12px;
-}
-
-.restore-date-calendar .react-datepicker__close-icon::after {
-  background-color: #7f9587;
-  font-size: 13px;
-  line-height: 17px;
-  height: 17px;
-  width: 17px;
-}
-
-
-/* v111: public header logo font and notification icon unification */
-:root {
-  --restore-logo-font: 'Space Grotesk', 'Noto Sans KR', system-ui, sans-serif;
-  --restore-logo-color: #5d4037;
-  --restore-logo-dot: #79542e;
-}
-
-.header-logo-button,
-.admin-brand,
-.community-header-logo-v86,
-.community-header-logo-v87,
-.community-header-logo-v88 {
-  font-family: var(--restore-logo-font) !important;
-}
-
-.header-logo-button .header-logo-text,
-.community-header-logo-v86 .header-logo-text,
-.community-header-logo-v87 .header-logo-text,
-.community-header-logo-v88 .header-logo-text,
-.admin-brand {
-  color: var(--restore-logo-color) !important;
-  font-family: var(--restore-logo-font) !important;
-  font-weight: 900 !important;
-  letter-spacing: -0.04em !important;
-  text-transform: uppercase !important;
-}
-
-.header-logo-button .header-logo-text,
-.community-header-logo-v86 .header-logo-text,
-.community-header-logo-v87 .header-logo-text,
-.community-header-logo-v88 .header-logo-text {
-  font-size: 24px !important;
-  line-height: 1 !important;
-}
-
-.header-logo-button::after,
-.admin-brand::after,
-.community-header-logo-v86::after,
-.community-header-logo-v87::after,
-.community-header-logo-v88::after {
-  content: '' !important;
-  width: 7px !important;
-  height: 7px !important;
-  border-radius: 999px !important;
-  background: var(--restore-logo-dot) !important;
-  display: inline-block !important;
-  transform: translateY(2px) !important;
-  box-shadow: none !important;
-}
-
-.header-logo-button {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 5px !important;
-}
-
-.community-logo-lockup-v87,
-.community-logo-lockup-v88 {
-  display: inline-flex !important;
-  align-items: baseline !important;
-  gap: 6px !important;
-}
-
-.community-logo-dot-v87,
-.community-logo-dot-v88 {
-  display: none !important;
-}
-
-.community-logo-sub-v87,
-.community-logo-sub-v88,
-.admin-brand span {
-  color: rgba(93, 64, 55, 0.72) !important;
-  font-family: 'Noto Sans KR', Pretendard, system-ui, sans-serif !important;
-  font-size: 10px !important;
-  font-weight: 900 !important;
-  letter-spacing: 0.13em !important;
-  text-transform: uppercase !important;
-}
-
-.admin-brand {
-  display: inline-flex !important;
-  align-items: baseline !important;
-  gap: 6px !important;
-  color: var(--restore-logo-color) !important;
-  font-size: 24px !important;
-  line-height: 1 !important;
-  padding: 0 10px 24px !important;
-}
-
-.admin-brand span {
-  display: inline-block !important;
-  margin-top: 0 !important;
-}
-
-.header-icon-button.header-bell-button,
-.admin-icon-button.admin-bell-button {
-  position: relative !important;
-  display: inline-grid !important;
-  place-items: center !important;
-  width: 44px !important;
-  height: 44px !important;
-  border: 1px solid rgba(215, 204, 200, 0.78) !important;
-  border-radius: 14px !important;
-  background: #fdfaf3 !important;
-  color: #5d4037 !important;
-  cursor: pointer !important;
-  padding: 0 !important;
-  transition: border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .16s ease !important;
-}
-
-.header-icon-button.header-bell-button:hover,
-.admin-icon-button.admin-bell-button:hover {
-  border-color: rgba(121, 84, 46, 0.30) !important;
-  background: rgba(121, 84, 46, 0.07) !important;
-  box-shadow: 0 8px 18px rgba(45, 36, 30, 0.06) !important;
-  transform: translateY(-1px) !important;
-}
-
-.header-icon-button.header-bell-button .app-lucide-icon,
-.admin-icon-button.admin-bell-button .app-lucide-icon {
-  color: currentColor !important;
-}
-
-.header-alert-dot {
-  position: absolute !important;
-  top: 8px !important;
-  right: 8px !important;
-  width: 8px !important;
-  height: 8px !important;
-  border: 2px solid #fdfaf3 !important;
-  border-radius: 999px !important;
-  background: #d66a4c !important;
-}
-
-/* v111 specificity guard for community legacy header overrides */
-.community-page .community-header-logo-v86 .header-logo-text,
-.community-page .community-header-logo-v87 .header-logo-text,
-.community-page .community-header-logo-v88 .header-logo-text,
-.community-page .community-logo-main-v87,
-.community-page .community-logo-main-v88 {
-  color: var(--restore-logo-color) !important;
-  font-family: var(--restore-logo-font) !important;
-  font-size: 24px !important;
-  font-weight: 900 !important;
-  letter-spacing: -0.04em !important;
-  line-height: 1 !important;
-  text-transform: uppercase !important;
-}
-
-.community-page .community-header-logo-v86::after,
-.community-page .community-header-logo-v87::after,
-.community-page .community-header-logo-v88::after {
-  content: '' !important;
-  width: 7px !important;
-  height: 7px !important;
-  border-radius: 999px !important;
-  background: var(--restore-logo-dot) !important;
-  display: inline-block !important;
-  transform: translateY(2px) !important;
-  box-shadow: none !important;
-}
+*{box-sizing:border-box;}
+html,body,#root{width:100%;min-width:100%;min-height:100%;margin:0;padding:0;}
+body{min-width:320px;min-height:100vh;}
+.material-symbols-rounded{font-family:"Material Symbols Rounded";font-weight:normal;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;word-wrap:normal;direction:ltr;font-feature-settings:"liga";-webkit-font-feature-settings:"liga";-webkit-font-smoothing:antialiased;font-variation-settings:"FILL" 0, "wght" 500, "GRAD" 0, "opsz" 24;}
+.material-symbols-rounded.filled{font-variation-settings:"FILL" 1, "wght" 600, "GRAD" 0, "opsz" 24;}
+.material-symbols-outlined{font-family:"Material Symbols Outlined";font-weight:normal;font-style:normal;font-size:22px;line-height:1;letter-spacing:normal;text-transform:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;word-wrap:normal;direction:ltr;font-feature-settings:"liga";-webkit-font-feature-settings:"liga";-webkit-font-smoothing:antialiased;}
+.app-lucide-icon{display:inline-flex;flex:0 0 auto;vertical-align:middle;}
+.nav-icon.app-lucide-icon,.dashboard-card-icon.app-lucide-icon,.dashboard-summary-icon.app-lucide-icon{color:currentColor;}
+.nav-chevron.app-lucide-icon,.header-business-chevron.app-lucide-icon{transition:transform 0.18s ease;}
+.nav-chevron.app-lucide-icon.open,.header-business-chevron.app-lucide-icon.open{transform:rotate(180deg);}
+.mini-line-chart{margin:12px 0 4px;color:var(--restore-green, #3f6f52);}
+.mini-line-chart .recharts-line-curve{stroke:currentColor;}
+.restore-date-field{display:flex;flex-direction:column;gap:7px;width:100%;min-width:0;}
+.restore-date-field>span:empty{display:none;}
+.restore-date-picker-wrapper,.restore-date-picker-wrapper .react-datepicker__input-container{display:block;width:100%;}
+.restore-date-input{width:100%;min-height:42px;border:1px solid rgba(63, 111, 82, 0.22);border-radius:12px;background:#fff;color:#25352d;font-family:inherit;font-size:14px;font-weight:600;line-height:1.35;padding:11px 38px 11px 13px;outline:none;transition:border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;background-image:linear-gradient(transparent, transparent), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%233f6f52' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:17px 17px;}
+.restore-date-input:hover{border-color:rgba(63, 111, 82, 0.38);background-color:#fbfdf9;}
+.restore-date-input:focus{border-color:#5f8f70;box-shadow:0 0 0 3px rgba(95, 143, 112, 0.14);}
+.restore-date-input:disabled{cursor:not-allowed;color:#8a988f;background-color:#f4f6f4;}
+.restore-date-popper{z-index:1200;}
+.restore-date-calendar.react-datepicker{overflow:hidden;border:1px solid rgba(63, 111, 82, 0.18);border-radius:18px;box-shadow:0 18px 44px rgba(34, 53, 43, 0.18);font-family:inherit;}
+.restore-date-calendar .react-datepicker__header{border-bottom:1px solid rgba(63, 111, 82, 0.14);background:linear-gradient(135deg, #eff7ef, #f8fbf6);padding-top:14px;}
+.restore-date-calendar .react-datepicker__current-month,.restore-date-calendar .react-datepicker-time__header,.restore-date-calendar .react-datepicker-year-header{color:#25352d;font-weight:800;}
+.restore-date-calendar .react-datepicker__day-name,.restore-date-calendar .react-datepicker__day,.restore-date-calendar .react-datepicker__time-name{width:2.15rem;line-height:2.15rem;margin:0.08rem;color:#33463a;}
+.restore-date-calendar .react-datepicker__day-name{color:#6b7c70;font-weight:700;}
+.restore-date-calendar .react-datepicker__day:hover{border-radius:999px;background:#eef6ed;}
+.restore-date-calendar .react-datepicker__day--selected,.restore-date-calendar .react-datepicker__day--keyboard-selected,.restore-date-calendar .react-datepicker__day--in-selecting-range,.restore-date-calendar .react-datepicker__day--in-range{border-radius:999px;background:#3f6f52;color:#fff;font-weight:800;}
+.restore-date-calendar .react-datepicker__day--disabled{color:#c3cbc6;}
+.restore-date-calendar .react-datepicker__navigation{top:12px;}
+.restore-date-calendar .react-datepicker__close-icon::after{background-color:#7f9587;font-size:13px;line-height:17px;height:17px;width:17px;}
+:root{--restore-logo-font:"Space Grotesk", "Noto Sans KR", system-ui, sans-serif;--restore-logo-color:#5d4037;--restore-logo-dot:#79542e;}
+.header-logo-button,.admin-brand,.community-header-logo-v86,.community-header-logo-v87,.community-header-logo-v88{font-family:var(--restore-logo-font) !important;}
+.header-logo-button .header-logo-text,.community-header-logo-v86 .header-logo-text,.community-header-logo-v87 .header-logo-text,.community-header-logo-v88 .header-logo-text,.admin-brand{color:var(--restore-logo-color) !important;font-family:var(--restore-logo-font) !important;font-weight:900 !important;letter-spacing:-0.04em !important;text-transform:uppercase !important;}
+.header-logo-button .header-logo-text,.community-header-logo-v86 .header-logo-text,.community-header-logo-v87 .header-logo-text,.community-header-logo-v88 .header-logo-text{font-size:24px !important;line-height:1 !important;}
+.header-logo-button::after,.admin-brand::after,.community-header-logo-v86::after,.community-header-logo-v87::after,.community-header-logo-v88::after{content:"" !important;width:7px !important;height:7px !important;border-radius:999px !important;background:var(--restore-logo-dot) !important;display:inline-block !important;transform:translateY(2px) !important;box-shadow:none !important;}
+.header-logo-button{display:inline-flex !important;align-items:center !important;gap:5px !important;}
+.community-logo-lockup-v87,.community-logo-lockup-v88{display:inline-flex !important;align-items:baseline !important;gap:6px !important;}
+.community-logo-dot-v87,.community-logo-dot-v88{display:none !important;}
+.community-logo-sub-v87,.community-logo-sub-v88,.admin-brand span{color:rgba(93, 64, 55, 0.72) !important;font-family:"Noto Sans KR", Pretendard, system-ui, sans-serif !important;font-size:10px !important;font-weight:900 !important;letter-spacing:0.13em !important;text-transform:uppercase !important;}
+.admin-brand{display:inline-flex !important;align-items:baseline !important;gap:6px !important;color:var(--restore-logo-color) !important;font-size:24px !important;line-height:1 !important;padding:0 10px 24px !important;}
+.admin-brand span{display:inline-block !important;margin-top:0 !important;}
+.header-icon-button.header-bell-button,.admin-icon-button.admin-bell-button{position:relative !important;display:inline-grid !important;place-items:center !important;width:44px !important;height:44px !important;border:1px solid rgba(215, 204, 200, 0.78) !important;border-radius:14px !important;background:#fdfaf3 !important;color:#5d4037 !important;cursor:pointer !important;padding:0 !important;transition:border-color .16s ease, background .16s ease, box-shadow .16s ease, transform .16s ease !important;}
+.header-icon-button.header-bell-button:hover,.admin-icon-button.admin-bell-button:hover{border-color:rgba(121, 84, 46, 0.30) !important;background:rgba(121, 84, 46, 0.07) !important;box-shadow:0 8px 18px rgba(45, 36, 30, 0.06) !important;transform:translateY(-1px) !important;}
+.header-icon-button.header-bell-button .app-lucide-icon,.admin-icon-button.admin-bell-button .app-lucide-icon{color:currentColor !important;}
+.header-alert-dot{position:absolute !important;top:8px !important;right:8px !important;width:8px !important;height:8px !important;border:2px solid #fdfaf3 !important;border-radius:999px !important;background:#d66a4c !important;}
+.community-page .community-header-logo-v86 .header-logo-text,.community-page .community-header-logo-v87 .header-logo-text,.community-page .community-header-logo-v88 .header-logo-text,.community-page .community-logo-main-v87,.community-page .community-logo-main-v88{color:var(--restore-logo-color) !important;font-family:var(--restore-logo-font) !important;font-size:24px !important;font-weight:900 !important;letter-spacing:-0.04em !important;line-height:1 !important;text-transform:uppercase !important;}
+.community-page .community-header-logo-v86::after,.community-page .community-header-logo-v87::after,.community-page .community-header-logo-v88::after{content:"" !important;width:7px !important;height:7px !important;border-radius:999px !important;background:var(--restore-logo-dot) !important;display:inline-block !important;transform:translateY(2px) !important;box-shadow:none !important;}

@@ -1,0 +1,193 @@
+const trimSlashes = (value = "") => String(value).replace(/^\/+|\/+$/g, "");
+const getTail = (pathname = "", base = "") => {
+  const normalizedPath = `/${trimSlashes(pathname)}`;
+  const normalizedBase = `/${trimSlashes(base)}`;
+  if (normalizedPath === normalizedBase) return "";
+  if (!normalizedPath.startsWith(`${normalizedBase}/`)) return "";
+  return trimSlashes(normalizedPath.slice(normalizedBase.length));
+};
+
+const APP_PAGE_TO_SLUG = {
+  dashboard: "dashboard",
+  "diagnosis-start": "diagnosis",
+  "diagnosis-history": "diagnosis-history",
+  "diagnosis-result": "diagnosis-result",
+  "plan-generate": "plan-generate",
+  "plan-assign": "plan-assign",
+  "plan-preview": "plan-preview",
+  "plan-detail": "plan-detail",
+  "plan-result": "plan-result",
+  "plan-history": "plan-history",
+  "plan-history-detail": "plan-history-detail",
+  performance: "performance",
+  "performance-result": "performance-result",
+  "performance-history": "performance-history",
+  "performance-detail": "performance-detail",
+  market: "market",
+  "market-history": "market-history",
+  "business-list": "businesses",
+  "business-register": "business-register",
+  "business-detail": "business-detail",
+  "ledger-main": "ledger",
+  "ledger-sales": "ledger-sales",
+  "ledger-expense": "ledger-expense",
+  "ledger-loss": "ledger-loss",
+  "sales-input": "sales-input",
+  "expense-input": "expense-input",
+  "loss-input": "loss-input",
+  "ledger-detail": "ledger-detail",
+  "product-list": "products",
+  "product-register": "product-register",
+  "product-detail": "product-detail",
+  "product-category": "product-category",
+  "product-margin": "product-margin",
+  "waste-list": "waste-list",
+  "waste-register": "waste-register",
+  "waste-stats": "waste-stats",
+  points: "points",
+  notifications: "notifications",
+  "direct-chat": "direct-chat",
+  mypage: "mypage",
+  "account-profile": "mypage",
+  "account-withdraw": "account-withdraw",
+  "my-posts": "my-posts",
+};
+
+const APP_SLUG_TO_PAGE = Object.entries(APP_PAGE_TO_SLUG).reduce((acc, [page, slug]) => {
+  acc[slug] = page;
+  acc[page] = page;
+  return acc;
+}, {
+  "": "dashboard",
+  app: "dashboard",
+  diagnosis: "diagnosis-start",
+  "ai-diagnosis": "diagnosis-start",
+  "action-plan": "plan-generate",
+  businesses: "business-list",
+  business: "business-list",
+  ledger: "ledger-main",
+  products: "product-list",
+  product: "product-list",
+  point: "points",
+  notification: "notifications",
+  messages: "direct-chat",
+  chat: "direct-chat",
+  mypage: "account-profile",
+  "my-page": "account-profile",
+});
+
+export function getAppPageFromPath(pathname = "") {
+  const [slug = ""] = getTail(pathname, "/app").split("/");
+  return APP_SLUG_TO_PAGE[slug] || null;
+}
+
+export function getAppPathForPage(page = "dashboard") {
+  const slug = APP_PAGE_TO_SLUG[page] || page || "dashboard";
+  return `/app/${slug}`;
+}
+
+export function getAutoOpenOwnerMenus(page = "dashboard") {
+  return {
+    diagnosisPlan: page.startsWith("diagnosis") || (page.startsWith("plan") && page !== "plan-result"),
+    performance: page.startsWith("performance"),
+    ledger: page.startsWith("ledger") || page.startsWith("sales-") || page.startsWith("expense-") || page.startsWith("loss-"),
+    inventory: page.startsWith("product") || page.startsWith("waste"),
+    market: page.startsWith("market"),
+  };
+}
+
+const ADMIN_PAGE_TO_SLUG = {
+  dashboard: "dashboard",
+  members: "members",
+  businesses: "businesses",
+  diagnoses: "diagnoses",
+  prompts: "prompts",
+  points: "points",
+  notices: "notices",
+  benefits: "benefits",
+  inquiries: "inquiries",
+  board: "board",
+};
+
+const ADMIN_SLUG_TO_PAGE = Object.entries(ADMIN_PAGE_TO_SLUG).reduce((acc, [page, slug]) => {
+  acc[slug] = page;
+  acc[page] = page;
+  return acc;
+}, {
+  "": "dashboard",
+  reports: "board",
+  community: "board",
+  diagnosis: "diagnoses",
+  point: "points",
+});
+
+export function getAdminPageFromPath(pathname = "") {
+  const [slug = ""] = getTail(pathname, "/admin").split("/");
+  return ADMIN_SLUG_TO_PAGE[slug] || null;
+}
+
+export function getAdminPathForPage(page = "dashboard") {
+  const slug = ADMIN_PAGE_TO_SLUG[page] || page || "dashboard";
+  return `/admin/${slug}`;
+}
+
+const COMMUNITY_BOARD_ROUTES = new Set(["all", "popular", "free", "trade", "collab"]);
+const ACTIVITY_ROUTE_TO_TAB = {
+  "my-posts": "free",
+  "my-comments": "free",
+  "my-commented": "free",
+  "my-liked": "free",
+};
+
+export function getCommunityStateFromPath(pathname = "") {
+  const [first = "", second = ""] = getTail(pathname, "/community").split("/");
+
+  if (!first) return { activeTab: "free", writeMode: null, freeDetailId: null, expandedId: null, myPostTab: "free" };
+
+  if (first === "write") {
+    const mode = ["free", "trade", "collab"].includes(second) ? second : "free";
+    return { activeTab: mode, writeMode: mode, freeDetailId: null, expandedId: null, myPostTab: "free" };
+  }
+
+  if (first === "messages" || first === "chat") {
+    return { activeTab: "messages", writeMode: null, freeDetailId: null, expandedId: null, myPostTab: "free" };
+  }
+
+  if (first === "posts") {
+    const myPostTab = ["free", "trade", "collab"].includes(second) ? second : "free";
+    return { activeTab: "applications", writeMode: null, freeDetailId: null, expandedId: null, myPostTab };
+  }
+
+  if (ACTIVITY_ROUTE_TO_TAB[first]) {
+    return { activeTab: "applications", writeMode: null, freeDetailId: null, expandedId: null, myPostTab: ACTIVITY_ROUTE_TO_TAB[first] };
+  }
+
+  const normalizedBoard = first === "collaboration" ? "collab" : first;
+  if (COMMUNITY_BOARD_ROUTES.has(normalizedBoard)) {
+    return {
+      activeTab: normalizedBoard,
+      writeMode: null,
+      freeDetailId: normalizedBoard === "free" && second ? second : null,
+      expandedId: ["trade", "collab"].includes(normalizedBoard) && second ? second : null,
+      myPostTab: "free",
+    };
+  }
+
+  return null;
+}
+
+export function getCommunityPathForTab(tab = "free") {
+  if (tab === "applications") return "/community/posts";
+  if (tab === "messages") return "/community/messages";
+  if (tab === "collaboration") return "/community/collab";
+  return `/community/${tab || "free"}`;
+}
+
+export function getCommunityPathForActivity(tab = "free") {
+  if (["trade", "collab"].includes(tab)) return `/community/posts/${tab}`;
+  return "/community/posts";
+}
+
+export function getCommunityWritePath(mode = "free") {
+  return `/community/write/${["free", "trade", "collab"].includes(mode) ? mode : "free"}`;
+}

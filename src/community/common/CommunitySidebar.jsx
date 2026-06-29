@@ -1,9 +1,8 @@
 const boardMenus = [
   { key: "all", label: "전체글보기" },
-  { key: "popular", label: "인기글" },
   { key: "free", label: "자유게시판" },
-  { key: "trade", label: "재고거래게시판" },
   { key: "collab", label: "협업게시판" },
+  { key: "trade", label: "재고거래게시판" },
 ];
 
 const myActivityMenus = [
@@ -11,6 +10,11 @@ const myActivityMenus = [
   { key: "my-comments", label: "작성댓글" },
   { key: "my-commented", label: "댓글단 글" },
   { key: "my-liked", label: "좋아요한 글" },
+];
+
+const applicationMenus = [
+  { key: "received-applications", label: "받은 신청" },
+  { key: "sent-applications", label: "보낸 신청" },
 ];
 
 export default function CommunitySidebar({
@@ -68,6 +72,31 @@ export default function CommunitySidebar({
             <li key={key}>
               <button
                 className={`sidebar-menu-item ${selectedMenu === key ? "active" : ""}`}
+                onClick={() => setSelectedMenu(key)}
+              >
+                <span className="sidebar-menu-icon">▣</span>
+                <span className="sidebar-menu-label">{label}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* 협업 신청 */}
+      <hr className="sidebar-divider" />
+
+      <div className="sidebar-section">
+        <div className="sidebar-section-title">
+          협업 신청
+        </div>
+
+        <ul className="sidebar-menu-list">
+          {applicationMenus.map(({ key, label }) => (
+            <li key={key}>
+              <button
+                className={`sidebar-menu-item ${
+                  selectedMenu === key ? "active" : ""
+                }`}
                 onClick={() => setSelectedMenu(key)}
               >
                 <span className="sidebar-menu-icon">▣</span>

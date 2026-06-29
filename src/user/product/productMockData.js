@@ -8,7 +8,8 @@ export const productsSeed = [
     "salePrice": 4500,
     "costPrice": 1350,
     "status": "판매 중",
-    "marginRate": 70
+    "marginRate": 70,
+    "ingredients": ["원두", "물"]
   },
   {
     "id": "PROD-002",
@@ -49,7 +50,8 @@ export const productMockByBusinessId = {
         "salePrice": 4500,
         "costPrice": 1350,
         "status": "판매 중",
-        "marginRate": 70
+        "marginRate": 70,
+        "ingredients": ["원두", "물"]
       },
       {
         "id": "PROD-002",
@@ -58,7 +60,8 @@ export const productMockByBusinessId = {
         "salePrice": 5200,
         "costPrice": 1850,
         "status": "판매 중",
-        "marginRate": 64.4
+        "marginRate": 64.4,
+        "ingredients": ["원두", "우유"]
       },
       {
         "id": "PROD-003",
@@ -67,7 +70,8 @@ export const productMockByBusinessId = {
         "salePrice": 6200,
         "costPrice": 2750,
         "status": "판매 중",
-        "marginRate": 55.6
+        "marginRate": 55.6,
+        "ingredients": ["원두", "우유", "바닐라 시럽", "생크림"]
       },
       {
         "id": "PROD-004",
@@ -215,4 +219,3 @@ export const productMockByBusinessId = {
     ]
   }
 };
-
