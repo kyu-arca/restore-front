@@ -64,8 +64,8 @@
   width: 200px;
   flex-shrink: 0;
   position: sticky;
-  top: 72px; /* 헤더 높이에 맞게 조정 */
-  height: calc(100vh - 72px);
+  top: 92px;
+  height: calc(100vh - 92px);
   overflow-y: auto;
   border-right: 1px solid #e5e7eb
 }
