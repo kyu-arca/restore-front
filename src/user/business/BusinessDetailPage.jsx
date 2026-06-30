@@ -1,3 +1,9 @@
+import {
+  BUSINESS_INDUSTRY_GROUPS,
+  getBusinessIndustryMinorOptions,
+  normalizeBusinessIndustry,
+} from "./businessIndustryOptions";
+
 const BUSINESS_WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
 export default function BusinessDetailScreen({ ctx }) {
@@ -18,6 +24,24 @@ export default function BusinessDetailScreen({ ctx }) {
   const selected = businesses.find((item) => item.id === selectedBusinessId);
   const updateSelected = (field, value) => {
     setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? { ...item, [field]: value } : item));
+  };
+  const selectedIndustry = normalizeBusinessIndustry(selected);
+  const selectedIndustryMinorOptions = getBusinessIndustryMinorOptions(selectedIndustry.industryMajor);
+  const updateSelectedIndustryMajor = (industryMajor) => {
+    const industryMinor = getBusinessIndustryMinorOptions(industryMajor)[0];
+    setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
+      ...item,
+      industryMajor,
+      industryMinor,
+      category: industryMinor,
+    } : item));
+  };
+  const updateSelectedIndustryMinor = (industryMinor) => {
+    setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
+      ...item,
+      industryMinor,
+      category: industryMinor,
+    } : item));
   };
   const selectedOperatingDays = selected
     ? (selected.operatingDays?.length ? selected.operatingDays : BUSINESS_WEEKDAYS.filter((day) => !(selected.closedDays || []).includes(day)))
@@ -64,11 +88,16 @@ export default function BusinessDetailScreen({ ctx }) {
               <span className="material-symbols-rounded" aria-hidden="true">storefront</span>
               <div>
                 <h3>{selected.name}</h3>
-                <p>사업자등록번호와 업종은 조회용으로 고정하고, 주소·영업 요일·홍보 링크를 수정합니다.</p>
+                <p>사업자등록번호는 조회용으로 고정하고, 업종·직원 수·주소·영업 요일·홍보 링크를 수정합니다.</p>
               </div>
             </div>
-            <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종", selected.category], ["상태", selected.status]]} />
+            <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종 대분류", selectedIndustry.industryMajor], ["업종 소분류", selectedIndustry.industryMinor], ["직원 수", selected.employeeCount === undefined || selected.employeeCount === "" ? "미입력" : `${selected.employeeCount}명`], ["상태", selected.status]]} />
             <div className="account-edit-form business-detail-edit-form">
+              <div className="account-form-grid">
+                <div className="account-field-block"><label className="account-field-label">업종 대분류</label><select value={selectedIndustry.industryMajor} onChange={(event) => updateSelectedIndustryMajor(event.target.value)}>{BUSINESS_INDUSTRY_GROUPS.map((group) => <option key={group.major}>{group.major}</option>)}</select></div>
+                <div className="account-field-block"><label className="account-field-label">업종 소분류</label><select value={selectedIndustry.industryMinor} onChange={(event) => updateSelectedIndustryMinor(event.target.value)}>{selectedIndustryMinorOptions.map((minor) => <option key={minor}>{minor}</option>)}</select></div>
+              </div>
+              <div className="account-field-block"><label className="account-field-label">직원 수</label><input type="number" min="0" inputMode="numeric" value={selected.employeeCount ?? ""} onChange={(event) => updateSelected("employeeCount", event.target.value)} placeholder="예: 3" /></div>
               <div className="account-field-block"><label className="account-field-label">주소</label><input value={selected.address} onChange={(event) => updateSelected("address", event.target.value)} /></div>
               <div className="account-field-block business-day-select-block">
                 <label className="account-field-label">영업 요일</label>
