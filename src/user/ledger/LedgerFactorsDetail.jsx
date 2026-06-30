@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 
 const CATEGORIES = ["전체 카테고리", "커피", "디저트", "상품"];
 const PRODUCTS = [
@@ -9,10 +9,11 @@ const PRODUCTS = [
 ];
 
 const INITIAL_SALES = [
-{ id: 's1', channel: "오프라인", name: "아메리카노", category: "커피", method: "카드", price: "4,500원", date: "2026-06-12 10:00", qty: 1, option: "시럽 추가, 얼음 적게", status: "정상", memo: "단골손님" },
-  { id: 's2', channel: "배달앱", name: "카페라떼", category: "커피", method: "플랫폼 정산", price: "5,000원", date: "2026-06-12 11:30", qty: 2, option: "디카페인", status: "취소", cancelDate: "2026-06-12 12:00", cancelPrice: "10,000원", memo: "오배송" },
-  { id: 's3', channel: "스마트스토어", name: "원두 500g", category: "상품", method: "카드", price: "15,000원", date: "2026-06-12 13:00", qty: 1, option: "없음", status: "정상", memo: "" },
-  { id: 's4', channel: "오프라인", name: "조각케이크", category: "디저트", method: "현금", price: "6,500원", date: "2026-06-12 14:00", qty: 1, option: "포장", status: "정상", memo: "" }
+  { id: 's1', channel: "오프라인", name: "아메리카노", category: "커피", method: "카드", price: 4500, date: "2026-06-12 10:00", qty: 1, option: "시럽 추가, 얼음 적게", status: "정상", memo: "단골손님" },
+  { id: 's2', channel: "배달앱", name: "카페라떼", category: "커피", method: "플랫폼 정산", price: 5000, date: "2026-06-12 11:30", qty: 2, option: "디카페인", status: "취소", cancelDate: "2026-06-12 12:00", cancelPrice: "10,000원", memo: "오배송" },
+  { id: 's3', channel: "스마트스토어", name: "원두 500g", category: "상품", method: "카드", price: 25000, date: "2026-06-12 15:45", qty: 1, option: "분쇄 안함", status: "정상", memo: "대량 구매 선입금" },
+  { id: 's4', channel: "오프라인", name: "조각케이크", category: "디저트", method: "현금", price: 6500, date: "2026-06-12 13:20", qty: 1, option: "포장", status: "정상", memo: "영수증 미발행" },
+  { id: 's5', channel: "배달앱", name: "아메리카노", category: "커피", method: "플랫폼 정산", price: 4500, date: "2026-06-12 18:10", qty: 3, option: "기본", status: "정상", memo: "" }
 ];
 
 const INITIAL_EXPENSES = [
@@ -40,11 +41,41 @@ export default function LedgerFactorsDetailPage({ ctx }) {
 
   const entry = (ledgerEntries || []).find((item) => item.id === selectedLedgerId) || (ledgerEntries || [])[0];
 
+  const [salesList, setSalesList] = useState(INITIAL_SALES);
+
+  const[selectedChannel, setSelectedChannel] = useState('전체 채널');
+  const [selectedCategory, setSelectedCategory] = useState('전체 카테고리');
+  const [selectedProduct, setSelectedProduct] = useState('전체 상품');
+  const [searchKeyword, setSearchKeyword] = useState('');
+
+  const [selectedIds, setSelectedIds] = useState([]);
+
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [currentMemoId, setCurrentMemoId] = useState(null);
+  const [memoInputValue, setMemoInputValue] = useState('');
+
   // 각 필터의 명확한 초기 기본 객체 선언
   const DEFAULT_SALES_FILTERS = { channel: "전체 판매채널", method: "전체 결제수단", category: "전체 카테고리", product: "전체 상품" };
   const DEFAULT_EXPENSE_FILTERS = { category: "전체 카테고리", type: "전체 유형" };
   const DEFAULT_LOSS_FILTERS = { reasonCategory: "전체 사유", productCategory: "전체 카테고리", product: "전체 상품" };
   const DEFAULT_ORDER_FILTERS ={ date: "", channel: "전체 판매채널", method: "전체 결제수단", category: "전체 카테고리", product: "전체 상품"};
+  
+  // 시간별 차트용
+  const hourlyChartData = [
+    { name: '00-04', amount: 0 },
+    { name: '04-08', amount: 4500 },
+    { name: '08-12', amount: 14500 },
+    { name: '12-16', amount: 31500 }, // 최댓값 (오늘의 피크 타임)
+    { name: '16-20', amount: 13500 },
+    { name: '20-24', amount: 0 },
+  ];
+
+  const maxAmount = useMemo(() => {
+    const amounts = hourlyChartData.map(d => d.amount);
+    const max = Math.max(...amounts);
+    return max === 0 ? 1 : max;
+  }, [hourlyChartData]);
+
 
   const [salesFilters, setSalesFilters] = useState(DEFAULT_SALES_FILTERS);
   const [displayedSales, setDisplayedSales] = useState(INITIAL_SALES);
@@ -69,7 +100,6 @@ const [displayedOrderSales, setDisplayedOrderSales] = useState(INITIAL_SALES);
 const [isOrderSelectMode, setIsOrderSelectMode] = useState(false);
 const [selectedOrderIds, setSelectedOrderIds] = useState([]);
 
-const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 const [editingItem, setEditingItem] = useState(null);
 const [editType, setEditType] = useState(null);
 
@@ -130,6 +160,61 @@ const handleResetOrderFilters = () => {
     handleResetAllFilters(false); // 탭 전환 시 자동 리셋 트리거
   }, [currentFactor]);
 
+  // ----------------------------------------------------------------------------------
+
+  const filteredSales = useMemo(() => {
+    return salesList.filter(item => {
+      if (selectedChannel !== '전체 채널' && item.channel !== selectedChannel) return false;
+      if (selectedCategory !== '전체 카테고리' && item.category !== selectedCategory) return false;
+      if (selectedProduct !== '전체 상품' && item.name !== selectedProduct) return false;
+      
+      if (searchKeyword.trim() !== '') {
+        const keyword = searchKeyword.toLowerCase();
+        const matchName = item.name.toLowerCase().includes(keyword);
+        const matchMemo = item.memo && item.memo.toLowerCase().includes(keyword);
+        const matchOption = item.option && item.option.toLowerCase().includes(keyword);
+        if (!matchName && !matchMemo && !matchOption) return false;
+      }
+      return true;
+    });
+  }, [salesList, selectedChannel, selectedCategory, selectedProduct, searchKeyword]);
+
+  const handleSelectAll = (e) => {
+    if (e.target.checked) {
+      const allIds = filteredSales.map(item => item.id);
+      setSelectedIds(allIds);
+    } else {
+      setSelectedIds([]);
+    }
+  };
+
+  const handleSelectOne = (id, checked) => {
+    if (checked) {
+      setSelectedIds(prev => [...prev, id]);
+    } else {
+      setSelectedIds(prev => prev.filter(item => item !== id));
+    }
+  };
+
+  const openMemoModal = (id, currentMemo) => {
+    setCurrentMemoId(id);
+    setMemoInputValue(currentMemo || '');
+    setIsModalOpen(true);
+  };
+
+  const saveMemo = () => {
+    setSalesList(prev => prev.map(item => {
+      if (item.id === currentMemoId) {
+        return { ...item, memo: memoInputValue };
+      }
+      return item;
+    }));
+    setIsModalOpen(false);
+    setCurrentMemoId(null);
+    setMemoInputValue('');
+  };
+
+  //-----------------------------------------------------------------------
 
   const handleApplySalesFilter = () => {
     const filtered = INITIAL_SALES.filter(row => {
@@ -422,7 +507,7 @@ const handleUpdateExpense = () => {
 
         {/* 매출 구역 */}
         {currentFactor === "sales" && (
-          <>
+       <>
           <section className="card new-design-section">
             <div className="section-heading-row">
               <button className="custom-btn btn-ghost" onClick={() => goLedger("ledger-sales", "매출")}>&lt; 매출 내역으로</button>
@@ -464,9 +549,119 @@ const handleUpdateExpense = () => {
             {displayedSales.length > salesLimit && <button className="custom-btn btn-ghost" style={{width: '100%', marginTop: '16px'}} onClick={() => setSalesLimit(p => p + 20)}>더보기</button>}
           </section>
 
+        {/* ===================================================================================*/}
+
+        <div className="ledger-factors-container" style={{ padding: '24px', backgroundColor: '#faf9f6', fontFamily: 'sans-serif', marginBottom:"20px"}}>
+      
+        {/* 상단 타이틀 영역 */}
+        <div className="factors-header" style={{ marginBottom: '24px' }}>
+         <h2 style={{ margin: 0, fontSize: '20px', color: '#2b2524' }}>당일 매출 요인 분석 및 주문 상세</h2>
+         <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: '#8c827e' }}>AI 정산 검토가 끝난 확정 매출 데이터를 기반으로 시간대 및 다차원 요인을 심층 분석합니다.</p>
+         </div>
+
+         {/* 두 카드 섹션 격자 레이아웃 */}
+         <div className="factors-cards-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', marginBottom: '20px' }}>
+        
+         {/* 왼쪽 카드: 매출 요약 카드 */}
+         <div className="factor-summary-card" style={{ background: '#fff', border: '1px solid #eaddcf', borderRadius: '12px', padding: '20px' }}>
+          <h3 style={{ margin: '0 0 16px 0', fontSize: '14px', color: '#544742', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            🪙 확정 매출 핵심 지표
+          </h3>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div style={{ background: '#faf9f7', padding: '12px', borderRadius: '8px', border: '1px solid #f0eae4' }}>
+              <span style={{ fontSize: '11px', color: '#8c827e' }}>총 매출액</span>
+              <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#2e7d32', marginTop: '4px' }}>53,500원</div>
+            </div>
+            <div style={{ background: '#faf9f7', padding: '12px', borderRadius: '8px', border: '1px solid #f0eae4' }}>
+              <span style={{ fontSize: '11px', color: '#8c827e' }}>정상 주문건수</span>
+              <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#2b2524', marginTop: '4px' }}>4건 (품목 수: 6개)</div>
+            </div>
+            <div style={{ background: '#faf9f7', padding: '12px', borderRadius: '8px', border: '1px solid #f0eae4' }}>
+              <span style={{ fontSize: '11px', color: '#8c827e' }}>주문당 평균 단가(객단가)</span>
+              <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#4e342e', marginTop: '4px' }}>13,375원</div>
+            </div>
+            <div style={{ background: '#fff3f3', padding: '12px', borderRadius: '8px', border: '1px solid #fde8e8' }}>
+              <span style={{ fontSize: '11px', color: '#c62828' }}>취소/환불 내역</span>
+              <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#c62828', marginTop: '4px' }}>1건 (-10,000원)</div>
+            </div>
+           </div>
+          </div>
+
+         {/* 오른쪽 카드: 요인 분석 카드 */}
+         <div className="factor-analysis-card" style={{ background: '#fff', border: '1px solid #eaddcf', borderRadius: '12px', padding: '20px' }}>
+          <h3 style={{ margin: '0 0 14px 0', fontSize: '14px', color: '#544742' }}>📈 매출 기여도 요인 분석</h3>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: '13px', color: '#544742' }}>최고 매출 채널</span>
+              <span className="badge channel-badge" style={{ padding: '4px 8px', borderRadius: '4px', background: '#e8f5e9', color: '#2e7d32', fontSize: '12px', fontWeight: 'bold' }}>스마트스토어 (25,000원)</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #faf9f7', paddingTop: '8px' }}>
+              <span style={{ fontSize: '13px', color: '#544742' }}>효자 카테고리</span>
+              <strong style={{ fontSize: '13px', color: '#2b2524' }}>커피 부문 <span style={{ color: '#2e7d32' }}>(22,000원)</span></strong>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #faf9f7', paddingTop: '8px' }}>
+              <span style={{ fontSize: '13px', color: '#544742' }}>주요 결제 수단</span>
+              <span style={{ fontSize: '13px', color: '#8c827e' }}>신용카드 (29,500원) / 플랫폼 정산 (24,000원)</span>
+             </div>
+           </div>
+          </div>
+         </div>
+
+         {/* 3. [NEW] 두 카드 섹션과 아래 검색필터/테이블 사이에 배치된 순수 CSS 시간대별 그래프 */}
+         <div className="hourly-chart-section" style={{ background: '#fff', border: '1px solid #eaddcf', borderRadius: '12px', padding: '20px', marginBottom: '20px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '14px', color: '#544742', fontWeight: 'bold' }}>📊 시간대별 매출 흐름</h3>
+            <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: '#8c827e' }}>오늘 하루 동안의 시간 구간별 매출 집중도를 막대 그래프로 요약합니다.</p>
+           </div>
+           <div style={{ fontSize: '11px', color: '#2e7d32', fontWeight: 'bold', background: '#e8f5e9', padding: '4px 10px', borderRadius: '20px' }}>
+            🔥 오늘 가장 바빴던 시간: 12시 - 16시
+            </div>
+           </div>
+        
+          {/* 그래프 축 및 기둥 정렬 컨테이너 */}
+          <div style={{ display: 'flex', justifyContent: 'space-around', alignItems: 'flex-end', height: '110px', padding: '0 20px', borderBottom: '1px solid #eaddcf', position: 'relative' }}>
+          {hourlyChartData.map((item, idx) => {
+            // 백분율 기반 동적 높이값 계산
+            const barHeight = `${(item.amount / maxAmount) * 100}%`;
+            
+            return (
+              <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: '60px', height: '100%', justifyContent: 'flex-end', position: 'relative' }}>
+                {/* 기둥 위 금액 표시 (0원 초과일 때만 노출) */}
+                {item.amount > 0 && (
+                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#4e342e', marginBottom: '4px', whiteSpace: 'nowrap' }}>
+                    {item.amount.toLocaleString()}원
+                  </span>
+                )}
+                
+                {/* 순수 CSS 막대 기둥 */}
+                <div 
+                  style={{ 
+                    width: '28px', 
+                    height: item.amount === 0 ? '3px' : barHeight, 
+                    background: item.amount === maxAmount ? '#52b788' : '#c7e9d2', // 최고 매출 구간 강조 컬러링
+                    borderRadius: '4px 4px 0 0',
+                    transition: 'all 0.2s ease-in-out'
+                  }} 
+                  title={`${item.name} 구간 매출: ${item.amount.toLocaleString()}원`}
+                />
+                
+                {/* X축 시간 라벨 */}
+                <span style={{ fontSize: '11px', color: '#8c827e', position: 'absolute', bottom: '-22px', whiteSpace: 'nowrap' }}>
+                  {`${Number(item.name.split('-')[0])}시~${Number(item.name.split('-')[1])}시`}
+                </span>
+              </div>
+            );
+          })}
+          </div>
+          <div style={{ height: '14px' }}></div> {/* 하단 축 라벨 공간 마진 패딩 대용 */}
+         </div>
+         </div>
+           {/* ================================================================================================*/}
+ 
           <section className="card new-design-section">
             <div className="section-heading-row">
-              <h3>상세 주문 내역</h3>
+              <h3>📋 상세 주문 내역</h3>
               <div className="custom-button-group">
                 {isOrderSelectMode && <button className="custom-btn btn-ghost" onClick={() => { setIsOrderSelectMode(false); setSelectedOrderIds([]); }}>취소</button>}
                 <button className="custom-btn btn-ghost" onClick={() => handleResetOrderFilters(true)}>검색필터 초기화</button>
@@ -499,12 +694,14 @@ const handleUpdateExpense = () => {
                 <thead>
                   <tr>
                     {isOrderSelectMode && <th style={{width: '30px'}}></th>}
-                    <th style={{width: '120px'}}>날짜/시간</th>
+                    <th style={{width: '150px'}}>날짜/시간</th>
+                    <th style={{width: '90px'}}>카테고리</th>
                     <th>메뉴/옵션</th>
-                    <th style={{width: '100px'}}>수량/금액</th>
-                    <th style={{width: '70px'}}>상태</th>
-                    <th>취소사유</th>
-                    <th style={{minWidth: '140px', textAlign: "center"}}>메모</th>
+                    <th style={{width: '120px'}}>결제수단</th>
+                    <th style={{width: '200px'}}>수량/금액</th>
+                    <th style={{width: '60px'}}>상태</th>
+                    <th style={{width: '150px', textAlign: "center"}}>취소사유</th>
+                    <th style={{width: '150px', textAlign: "center"}}>메모</th>
                     <th style={{width: '80px'}}>관리</th>
                   </tr>
                 </thead>
@@ -515,10 +712,13 @@ const handleUpdateExpense = () => {
                       <tr key={item.id} className={`${isChecked ? 'item-selected' : ''}`}>
                         {isOrderSelectMode && <td><div className="custom-checkbox-ui" onClick={() => toggleOrderSelection(item.id)}></div></td>}
                         <td>{item.date}</td>
+                        <td><span className="badge channel-badge" style={{ backgroundColor: '#f0eae1', color: '#4a3e3d' }}>{item.category}</span></td>
                         <td>{item.name}<br/><span style={{fontSize:'12px', color:'#888'}}>{item.option}</span></td>
-                        <td>{item.qty}개<br/><strong>{item.price}</strong></td>
-                        <td><span style={{ fontWeight: 'bold', color: item.status === "취소" ? '#c62828' : '#2e7d32' }}>{item.status}</span></td>
-                        <td className="loss-color">{item.status === "취소" ? (item.cancelReason || "사유 미입력") : "-"}</td>
+                        <td>{item.method}</td>
+                       <td style={{ lineHeight: '1.3', padding: '8px' }}>
+                        <span style={{ fontSize: '14px' }}>{item.qty}개 </span><span style={{ fontSize: '12px', color: '#837f7f' }}>/ {Number(item.price).toLocaleString()}원</span><br/><strong style={{ fontSize: '15px' }}>{(Number(item.qty) * Number(item.price)).toLocaleString()}원</strong></td>
+                        <td><span style={{ fontWeight: 'bold', color: item.status === "취소" ? '#c62828' : '#437e43' }}>{item.status}</span></td>
+                        <td className="loss-color" style={{textAlign: "center"}}>{item.status === "취소" ? (item.cancelReason || "사유 미입력") : "-"}</td>
                         <td style={{textAlign: "center"}}>{item.memo || "-"}</td>
                         <td style={{textAlign: 'right'}}><button className="custom-btn btn-ghost" style={{height: '28px', fontSize: '12px'}} onClick={() => handleEditItem(item)}>수정</button></td>
                       </tr>
@@ -528,7 +728,7 @@ const handleUpdateExpense = () => {
               </table>
             </div>
           </section>
-          </>
+      </>
         )}
 
         {/* 지출 구역 */}
@@ -820,6 +1020,12 @@ const handleUpdateExpense = () => {
                 <div><label>날짜/시간</label><input type="datetime-local" value={editingItem.date} onChange={e => setEditingItem({...editingItem, date: e.target.value})} /></div>
                 <div><label>카테고리</label><select value={editingItem.category} onChange={e => setEditingItem({...editingItem, category: e.target.value})}>{CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}</select></div>
                 <div><label>상품명</label><select value={editingItem.name} onChange={e => setEditingItem({...editingItem, name: e.target.value})}>{PRODUCTS.filter(p => p.category === editingItem.category).map(p => <option key={p.id} value={p.name}>{p.name}</option>)}</select></div>
+                <div><label>결제수단</label><select value={editingItem.method} onChange={e => setEditingItem({...editingItem, method: e.target.value})}>
+                  <option value="카드">카드</option>
+                  <option value="현금">현금</option>
+                  <option value="플랫폼 정산">플랫폼 정산</option>
+                  </select>
+                  </div>
                 <div><label>수량</label><input type="number" value={editingItem.qty} onChange={e => setEditingItem({...editingItem, qty: e.target.value})} /></div>
                 <div><label>금액</label><input type="text" value={editingItem.price} onChange={e => setEditingItem({...editingItem, price: e.target.value})} /></div>
                 <div style={{gridColumn: 'span 2'}}><label>옵션/사이드</label><input value={editingItem.option} onChange={e => setEditingItem({...editingItem, option: e.target.value})} /></div>
