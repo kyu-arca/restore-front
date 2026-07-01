@@ -1,7 +1,8 @@
 import { useState, useRef } from "react";
 import DateField from "../../atoms/DateField";
 import { ledgerTypeMeta } from "./ledgerPageMockData";
-import SalesMappingReviewScreen from "./LedgerFileInput";
+import SalesMappingReviewScreen, { parseCsvToLedger, parseXlsxToLedger } from "./LedgerFileInput";
+import { ReceiptTurkishLiraIcon } from "lucide-react";
 
 const DB_PRODUCTS = {
   "커피": [
@@ -227,7 +228,12 @@ export default function LedgerMainScreen({ ctx }) {
     showMessage,
   } = ctx;
 
+  // 파일 파싱 , 파싱 원본 결과
   const fileInputRef = useRef(null);
+  const [parsedRawData, setParsedRawData] = useState([]);
+
+  // 실제 장부 반영할 매출 내역 상태
+  const[salesList, setSalesList] = useState([]);
 
   const [mainStartDate, setMainStartDate] = useState("2026-06-01");
   const [mainEndDate, setMainEndDate] = useState("2026-06-30");
@@ -256,7 +262,7 @@ export default function LedgerMainScreen({ ctx }) {
 
   const [selectedCategory, setSelectedCategory] = useState("커피");
   const [selectedProduct, setSelectedProduct] = useState("아메리카노");
-  const [searchedLossTarget, setSearchedLossTarget] = useState({ category: "커피", product: "아메이너" });
+  const [searchedLossTarget, setSearchedLossTarget] = useState({ category: "커피", product: "아메리카노" });
 
   const handleMainFilterSearch = () => {
     const targetDates = getDatesStartToEn(mainStartDate, mainEndDate);
@@ -342,6 +348,78 @@ export default function LedgerMainScreen({ ctx }) {
     setSearchedLossTarget({ category: selectedCategory, product: selectedProduct });
     showMessage(`[${selectedCategory} > ${selectedProduct}] 상품의 기간별 실시간 손실 추이 그래프를 갱신했습니다.`);
   };
+
+  // 파일 업로드 
+  const handleFileChange = (e) => {
+    console.log("➔ handleFileChange 함수가 성공적으로 호출되었습니다!", e);
+
+    // const file = e.target.files[0];
+    let file = null;
+  if (e && e.target && e.target.files) {
+    file = e.target.files[0];
+  } else if (e instanceof File || (e && e.name)) {
+    file = e; // 이미 파일 객체로 넘어온 경우 처리
+  }
+
+    if (!file) {
+    console.log("❌ 파일 객체를 찾지 못해 함수를 종료합니다.");
+    return;
+  }
+
+    const filename = file.name.toLowerCase();
+    console.log(`📂 감지된 파일명: ${file.name} (확장자 분석: ${filename})`);
+    const reader = new FileReader();
+
+    if(filename.endsWith(".xlsx") || filename.endsWith(".xls")) {
+      reader.onload = (evt) => {
+        const data = evt.target.result;
+        const mappedData = parseXlsxToLedger(data, typeof DB_PRODUCTS !== 'undefined' ? DB_PRODUCTS : dbProducts);
+        
+        console.log("🎯 [XLSX 파싱 완료] 부모에서 파싱한 결과 데이터:", mappedData);
+
+        setParsedRawData(mappedData);
+        go("sales-mapping-review");
+      };
+      reader.readAsBinaryString(file);
+    
+    }  else if(fileName.endsWith(".csv")) {
+      reader.onload = (evt) => {
+        const text = evt.target.result;
+        const mappedData = parseCsvToLedger(text, DB_PRODUCTS);
+        
+        console.log("🎯 [CSV 파싱 완료] 부모에서 파싱한 결과 데이터:", mappedData);
+
+        setParsedRawData(mappedData);
+        go("sales-mapping-review");
+      };
+      reader.readAsText(file, "utf-8");
+    
+    } else {
+      console.log("❌ 지원하지 않는 파일 형식 확장자입니다:", filename);
+    showMessage("지원하지 않는 파일 형식입니다. 엑셀 또는 CSV 파일을 올려주세요.");
+    }
+  };
+
+  // 매핑까지 한 파일 받아서 장부 반영
+  const handleAppendFileSales = (confirmedData) => {
+    
+    const formattedSales = confirmedData.map(item => ({
+      id: `file-${Date.now()}-${item.id}`,
+      channel: "배달앱(업로드)",
+      name: item.mappedProduct,
+      category: item.mappedCategory,
+      method : "플랫폼 정산",
+      price: item.amount / item.qty, // 단가 계산
+      date: new Date().toISOString().slice(0, 16).replace('T', ' '), // 현재 일시 타임스탬프
+      qty: item.qty,
+      option: item.isOption? "옵션 항목" : "",
+      status: "정상",
+      memo: "명세서 파일 자동 등록"
+    }));
+
+    // 기존 리스트에 파일로 읽어온 매출 데이터 누적 합산
+    setSalesList(prev => [...prev, ...formattedSales]);
+  }
 
   return (
     <>
@@ -505,9 +583,8 @@ export default function LedgerMainScreen({ ctx }) {
                   <p>매출 등록 방식을 선택해 주세요.</p>
                   <p style={{ marginBottom: "4px" }}>배달앱 거래 명세서 및 POS 정산 명세서를 업로드 하실 수 있습니다.</p>
                   <div className="warning-notice-highlight-box">
-                    <span className="warning-icon">⚠️</span>
                     <span className="warning-notice-text">
-                      배달앱/POS 정산 파일 업로드를 하실 경우 직접 입력은 불가능한 점을 말씀드립니다.
+                      배달앱/POS 정산 파일 업로드 하신 후 직접 입력을 통해 보충해주시는 것을 추천드립니다.
                     </span>
                   </div>
                 </div>
@@ -524,8 +601,10 @@ export default function LedgerMainScreen({ ctx }) {
                         if (typeof ctx.setUploadedFile === "function") {
                           ctx.setUploadedFile(file); 
                         }
-                        if (typeof go === "function") {
-                          go("sales-mapping-review");
+                        if (typeof handleFileChange === "function") {
+                          handleFileChange(e);
+                        } else {
+                          console.error("handleFileChange 함수가 정의되지 않았습니다.");
                         }
                       }
                     }} 
@@ -620,8 +699,13 @@ export default function LedgerMainScreen({ ctx }) {
         )}
 
         {page === "sales-mapping-review" && (
-          <Screen title="AI 정산 데이터 검토" subtitle="업로드된 파일 명세서를 AI가 분석하여 장부 규격에 맞게 분류한 단계입니다.">
-            <SalesMappingReviewScreen ctx={ctx} uploadedFile={ctx.uploadedFile} />
+          <Screen title="AI 정산 데이터 검토" 
+          subtitle="업로드된 파일 명세서를 AI가 분석하여 장부 규격에 맞게 분류한 단계입니다.">
+            <SalesMappingReviewScreen 
+            ctx={ctx} 
+            uploadedFile={ctx.uploadedFile}
+            initialMappedData ={parsedRawData} 
+            onSaveToLedger={handleAppendFileSales}/>
           </Screen>
         )}
 
