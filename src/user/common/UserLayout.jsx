@@ -92,12 +92,13 @@ import {
 
 export default function UserLayout() {
   const auth = useAuth();
+  const isUser = auth.hasRole("user");
   const location = useLocation();
   const navigate = useNavigate();
   const [page, setPage] = useState(() => getInitialUserPage(location.pathname, consumeRequestedPage));
   const initialSession = {
     accountId:
-      (auth.hasRole("user") && auth.member?.memberId) ||
+      (isUser && auth.member?.memberId) ||
       readStorage("restore-account-id"),
     businessId: readStorage("restore-business-id"),
     nickname: auth.member?.nickname || readStorage("restore-nickname"),
@@ -152,7 +153,13 @@ export default function UserLayout() {
   const [completedTaskIds, setCompletedTaskIds] = useState(initialWorkflow.completedTaskIds || []);
   const [checklistCompletionMap, setChecklistCompletionMap] = useState({});
   const [selectedOwnerId, setSelectedOwnerId] = useState(() => initialOwnerId);
-  const [account, setAccount] = useState(() => ({ ...initialOwner, nickname: initialSession.nickname || initialOwner.nickname }));
+  const [account, setAccount] = useState(() => ({
+    ...initialOwner,
+    id: auth.member?.memberId || initialOwner.id,
+    email: auth.member?.email || initialOwner.email,
+    name: auth.member?.name || initialOwner.name,
+    nickname: initialSession.nickname || initialOwner.nickname,
+  }));
   const [businesses, setBusinesses] = useState(() => businessListSeed.filter((item) => initialOwner.businessIds.includes(item.id)));
   const [selectedBusinessId, setSelectedBusinessId] = useState(() => initialBusinessId);
   const [businessSwitcherOpen, setBusinessSwitcherOpen] = useState(false);
@@ -262,6 +269,37 @@ export default function UserLayout() {
     const timer = window.setTimeout(() => setToastMessage(""), 2400);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
+
+  useEffect(() => {
+    if (!auth.isAuthenticated || auth.isMock || !isUser || !canUseBusinessApi()) {
+      return undefined;
+    }
+
+    let active = true;
+    businessApi.list()
+      .then((nextBusinesses) => {
+        if (!active) return;
+        setBusinesses(nextBusinesses);
+        setSelectedBusinessId((current) => {
+          const nextSelected = nextBusinesses.some((item) => item.id === current)
+            ? current
+            : nextBusinesses[0]?.id || "";
+          if (nextSelected) {
+            storeSelectedBusinessId(nextSelected);
+          }
+          return nextSelected;
+        });
+      })
+      .catch((error) => {
+        if (active) {
+          console.warn("Failed to load businesses.", error);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [auth.isAuthenticated, auth.isMock, auth.member?.memberId, isUser]);
 
   useEffect(() => {
     const openCurrentPageHelp = (event) => {
@@ -431,10 +469,18 @@ export default function UserLayout() {
       showMessage("사업자등록번호 10자리를 확인하세요.");
       return;
     }
+    if (!newBusinessForm.openingDate) {
+      setBusinessVerification({ status: "error", result: null });
+      showMessage("개업일을 입력하세요.");
+      return;
+    }
 
     if (canUseBusinessApi()) {
       try {
-        const active = await businessApi.getRegistrationStatus(normalized);
+        const active = await businessApi.verifyRegistration({
+          ...newBusinessForm,
+          registrationNumber: normalized,
+        });
         if (!active) {
           setBusinessVerification({ status: "error", result: null });
           showMessage("국세청 사업자 상태가 유효하지 않습니다.");

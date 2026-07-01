@@ -116,15 +116,21 @@ export function toBusinessViewModel(response) {
 }
 
 export const businessApi = {
+  list: async () => {
+    const responses = await apiClient.get(BASE_PATH);
+    return Array.isArray(responses) ? responses.map(toBusinessViewModel) : [];
+  },
   create: async (form) =>
     toBusinessViewModel(await apiClient.post(BASE_PATH, toBusinessCreatePayload(form))),
   update: async (businessId, business) =>
     toBusinessViewModel(
       await apiClient.put(`${BASE_PATH}/${businessId}`, toBusinessUpdatePayload(business)),
     ),
-  getRegistrationStatus: (registrationNumber) =>
-    apiClient.post(`${BASE_PATH}/registration/status`, {
-      registrationNumber: normalizeRegistrationNumber(registrationNumber),
+  verifyRegistration: (form) =>
+    apiClient.post(`${BASE_PATH}/registration/verify`, {
+      name: form.representativeName?.trim() || undefined,
+      registrationNumber: normalizeRegistrationNumber(form.registrationNumber),
+      openingDate: form.openingDate,
     }),
 };
 

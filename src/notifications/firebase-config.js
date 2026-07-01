@@ -1,0 +1,177 @@
+const REQUIRED_FIREBASE_CONFIG_FIELDS = [
+  "apiKey",
+  "projectId",
+  "messagingSenderId",
+  "appId",
+];
+const FID_STORAGE_KEY = "restore-firebase-installation-ids";
+
+export const FOREGROUND_PUSH_MESSAGE_EVENT = "restore:foreground-push-message";
+
+let currentMemberId = null;
+let listenersReady = false;
+const pendingFidSyncs = new Map();
+
+export function readFirebaseMessagingEnv(env) {
+  return {
+    firebaseConfig: {
+      apiKey: env?.VITE_FIREBASE_API_KEY,
+      authDomain: env?.VITE_FIREBASE_AUTH_DOMAIN,
+      projectId: env?.VITE_FIREBASE_PROJECT_ID,
+      storageBucket: env?.VITE_FIREBASE_STORAGE_BUCKET,
+      messagingSenderId: env?.VITE_FIREBASE_MESSAGING_SENDER_ID,
+      appId: env?.VITE_FIREBASE_APP_ID,
+      measurementId: env?.VITE_FIREBASE_MEASUREMENT_ID,
+    },
+    vapidKey: env?.VITE_FIREBASE_VAPID_KEY,
+  };
+}
+
+export function getMissingFirebaseMessagingConfig(config = {}) {
+  const firebaseConfig = config.firebaseConfig || {};
+  const missingFields = REQUIRED_FIREBASE_CONFIG_FIELDS.filter(
+    (key) => !firebaseConfig[key],
+  ).map((key) => `firebaseConfig.${key}`);
+
+  if (!config.vapidKey) missingFields.push("vapidKey");
+  return missingFields;
+}
+
+function readStoredFids() {
+  if (typeof localStorage === "undefined") return {};
+
+  try {
+    return JSON.parse(localStorage.getItem(FID_STORAGE_KEY) || "{}") || {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredFid(memberId, fid) {
+  if (typeof localStorage === "undefined") return;
+
+  const storedFids = readStoredFids();
+  storedFids[memberId] = fid;
+  localStorage.setItem(FID_STORAGE_KEY, JSON.stringify(storedFids));
+}
+
+async function syncFid(apiClient, fid) {
+  if (!currentMemberId || !fid) return;
+
+  const memberId = currentMemberId;
+  if (readStoredFids()[memberId] === fid) return;
+
+  const syncKey = `${memberId}:${fid}`;
+  if (pendingFidSyncs.has(syncKey)) return pendingFidSyncs.get(syncKey);
+
+  const syncPromise = apiClient
+    .put("/members/me/fid", { fid })
+    .then(() => writeStoredFid(memberId, fid))
+    .finally(() => pendingFidSyncs.delete(syncKey));
+
+  pendingFidSyncs.set(syncKey, syncPromise);
+  return syncPromise;
+}
+
+function getServiceWorkerUrl() {
+  return import.meta.env.DEV
+    ? "/src/notifications/firebase-messaging-sw.js"
+    : "/firebase-messaging-sw.js";
+}
+
+async function getServiceWorkerRegistration() {
+  if (typeof navigator === "undefined" || !navigator.serviceWorker) {
+    throw new Error("Service workers are not supported in this browser.");
+  }
+
+  return navigator.serviceWorker.register(getServiceWorkerUrl(), {
+    type: "module",
+  });
+}
+
+function showForegroundNotification(payload) {
+  const title = payload?.notification?.title;
+  if (!title || typeof Notification === "undefined") return;
+  if (Notification.permission !== "granted") return;
+
+  new Notification(title, {
+    body: payload?.notification?.body,
+    data: payload?.data,
+    icon: payload?.notification?.icon || "/favicon.png",
+  });
+}
+
+function handleForegroundMessage(payload) {
+  showForegroundNotification(payload);
+
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent(FOREGROUND_PUSH_MESSAGE_EVENT, { detail: payload }),
+    );
+  }
+}
+
+function startMessagingListeners(firebaseMessaging, messaging, apiClient) {
+  if (listenersReady) return;
+
+  firebaseMessaging.onRegistered(messaging, (fid) => {
+    void syncFid(apiClient, fid).catch((error) => {
+      console.warn("Failed to sync Firebase Installation ID.", error);
+    });
+  });
+
+  firebaseMessaging.onMessage(messaging, handleForegroundMessage);
+  listenersReady = true;
+}
+
+async function requestNotificationPermission() {
+  if (typeof Notification === "undefined") return "unsupported";
+  if (Notification.permission === "granted") return "granted";
+  return Notification.requestPermission();
+}
+
+export async function syncCurrentUserPushRegistration(member) {
+  const memberId = member?.memberId ?? member?.id;
+  if (!memberId) return { status: "anonymous" };
+
+  const config = readFirebaseMessagingEnv(import.meta.env);
+  const missingConfig = getMissingFirebaseMessagingConfig(config);
+  if (missingConfig.length > 0) {
+    return { status: "missing-config", missingConfig };
+  }
+
+  const [{ default: apiClient }, firebaseApp, firebaseMessaging] =
+    await Promise.all([
+      import("../common/apiClient.js"),
+      import("firebase/app"),
+      import("firebase/messaging"),
+    ]);
+
+  if (!(await firebaseMessaging.isSupported())) {
+    return { status: "unsupported" };
+  }
+
+  const permission = await requestNotificationPermission();
+  if (permission !== "granted") {
+    return { status: "permission-denied", permission };
+  }
+
+  currentMemberId = memberId;
+  const app = firebaseApp.getApps().length
+    ? firebaseApp.getApp()
+    : firebaseApp.initializeApp(config.firebaseConfig);
+  const messaging = firebaseMessaging.getMessaging(app);
+
+  startMessagingListeners(firebaseMessaging, messaging, apiClient);
+
+  await firebaseMessaging.register(messaging, {
+    vapidKey: config.vapidKey,
+    serviceWorkerRegistration: await getServiceWorkerRegistration(),
+  });
+
+  return { status: "registered" };
+}
+
+export function resetPushRegistrationSession() {
+  currentMemberId = null;
+}
