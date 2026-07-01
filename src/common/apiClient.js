@@ -201,11 +201,6 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
 
     await csrfClient.get("auth/csrf");
     csrfToken = readCookie(CSRF_COOKIE_NAME);
-
-    if (!csrfToken) {
-      throw new Error("CSRF cookie was not set.");
-    }
-
     return csrfToken;
   }
 
@@ -266,7 +261,9 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
 
           if (needsCsrfToken(request.method)) {
             const token = await ensureCsrfToken();
-            request.headers.set(CSRF_HEADER_NAME, token);
+            if (token) {
+              request.headers.set(CSRF_HEADER_NAME, token);
+            }
           }
         },
       ],
