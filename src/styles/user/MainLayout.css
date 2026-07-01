@@ -6343,6 +6343,130 @@ textarea {
   margin-top: 12px !important;
 }
 
+.kakao-address-search {
+  display: grid !important;
+  gap: 10px !important;
+}
+.kakao-address-panel {
+  display: grid !important;
+  gap: 12px !important;
+  padding: 14px !important;
+  border: 1px solid #dfe8dc !important;
+  border-radius: 16px !important;
+  background: #fbfdf9 !important;
+}
+.kakao-address-searchbar {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto auto !important;
+  gap: 10px !important;
+}
+.kakao-address-searchbar .account-dark-button,
+.kakao-address-searchbar .account-stationery-button {
+  min-height: 48px !important;
+  padding: 0 16px !important;
+}
+.kakao-address-status {
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  background: #fff8e8 !important;
+  color: #79542e !important;
+  font-size: 12px !important;
+  font-weight: 850 !important;
+  line-height: 1.5 !important;
+}
+.kakao-address-content {
+  display: grid !important;
+  grid-template-columns: minmax(230px, 1fr) minmax(260px, .85fr) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+}
+.kakao-address-results {
+  display: grid !important;
+  align-content: start !important;
+  gap: 8px !important;
+  max-height: 300px !important;
+  overflow: auto !important;
+}
+.kakao-address-results button {
+  display: grid !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-height: 70px !important;
+  padding: 11px 13px !important;
+  border: 1px solid #e1e9de !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #2b1613 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+.kakao-address-results button.active {
+  border-color: #2f7d45 !important;
+  background: #f1f8f3 !important;
+}
+.kakao-address-results b {
+  font-size: 13px !important;
+  font-weight: 950 !important;
+  line-height: 1.35 !important;
+}
+.kakao-address-results span,
+.kakao-address-results small {
+  color: #667085 !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+}
+.kakao-address-map-wrap {
+  display: grid !important;
+  gap: 10px !important;
+  min-width: 0 !important;
+}
+.kakao-address-map {
+  min-height: 240px !important;
+  border: 1px solid #dfe8dc !important;
+  border-radius: 14px !important;
+  background: #eef3ec !important;
+  overflow: hidden !important;
+}
+.kakao-address-map-wrap .account-dark-button {
+  width: 100% !important;
+  min-height: 48px !important;
+}
+.kakao-address-map-wrap p {
+  margin: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  min-height: 240px !important;
+  border: 1px dashed #d6e0d2 !important;
+  border-radius: 14px !important;
+  background: #fff !important;
+  color: #667085 !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  line-height: 1.5 !important;
+  text-align: center !important;
+  padding: 18px !important;
+}
+.kakao-address-code-preview {
+  align-items: stretch !important;
+  flex-wrap: wrap !important;
+}
+.kakao-address-code-preview span {
+  min-width: 150px !important;
+}
+
+@media (max-width: 760px) {
+  .kakao-address-searchbar,
+  .kakao-address-content {
+    grid-template-columns: 1fr !important;
+  }
+
+  .kakao-address-searchbar .account-dark-button,
+  .kakao-address-searchbar .account-stationery-button {
+    width: 100% !important;
+  }
+}
+
 .loss-reason-inline-manager {
   margin-top: 18px !important;
   padding: 16px !important;

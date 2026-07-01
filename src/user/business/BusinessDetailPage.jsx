@@ -1,8 +1,10 @@
+import KakaoAddressSearch from "./KakaoAddressSearch";
 import {
   BUSINESS_INDUSTRY_GROUPS,
   getBusinessIndustryMinorOptions,
   normalizeBusinessIndustry,
 } from "./businessIndustryOptions";
+import { getAddressMetadataReset } from "@/common/kakaoMapAddress";
 
 const BUSINESS_WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
@@ -24,6 +26,25 @@ export default function BusinessDetailScreen({ ctx }) {
   const selected = businesses.find((item) => item.id === selectedBusinessId);
   const updateSelected = (field, value) => {
     setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? { ...item, [field]: value } : item));
+  };
+  const updateSelectedAddressManually = (address) => {
+    setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
+      ...item,
+      address,
+      ...getAddressMetadataReset(),
+    } : item));
+  };
+  const selectKakaoAddress = (addressResult) => {
+    setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
+      ...item,
+      ...addressResult,
+    } : item));
+  };
+  const formatCoordinates = (coordinates) => {
+    const lat = Number(coordinates?.lat);
+    const lng = Number(coordinates?.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return "검색 후 표시";
+    return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   };
   const selectedIndustry = normalizeBusinessIndustry(selected);
   const selectedIndustryMinorOptions = getBusinessIndustryMinorOptions(selectedIndustry.industryMajor);
@@ -98,7 +119,21 @@ export default function BusinessDetailScreen({ ctx }) {
                 <div className="account-field-block"><label className="account-field-label">업종 소분류</label><select value={selectedIndustry.industryMinor} onChange={(event) => updateSelectedIndustryMinor(event.target.value)}>{selectedIndustryMinorOptions.map((minor) => <option key={minor}>{minor}</option>)}</select></div>
               </div>
               <div className="account-field-block"><label className="account-field-label">직원 수</label><input type="number" min="0" inputMode="numeric" value={selected.employeeCount ?? ""} onChange={(event) => updateSelected("employeeCount", event.target.value)} placeholder="예: 3" /></div>
-              <div className="account-field-block"><label className="account-field-label">주소</label><input value={selected.address} onChange={(event) => updateSelected("address", event.target.value)} /></div>
+              <div className="account-field-block">
+                <label className="account-field-label">주소</label>
+                <KakaoAddressSearch
+                  value={selected.address}
+                  onChange={updateSelectedAddressManually}
+                  onSelect={selectKakaoAddress}
+                  searchHint={selected.name}
+                  showMessage={showMessage}
+                />
+              </div>
+              <div className="address-code-preview kakao-address-code-preview">
+                <span><small>법정동 코드</small><b>{selected.legalDongCode || "검색 후 표시"}</b></span>
+                <span><small>행정동 코드</small><b>{selected.administrativeDongCode || "검색 후 표시"}</b></span>
+                <span><small>카카오맵 좌표</small><b>{formatCoordinates(selected.coordinates)}</b></span>
+              </div>
               <div className="account-field-block business-day-select-block">
                 <label className="account-field-label">영업 요일</label>
                 <div className="business-day-button-row">
