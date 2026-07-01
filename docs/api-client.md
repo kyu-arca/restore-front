@@ -40,6 +40,58 @@ await apiClient.post("/product", formData, {
 body가 없고 `context`, `headers`, `signal` 같은 요청 옵션만 필요하면 두 번째 인자로 options 객체를 넘길 수 있습니다.
 단, 실제 JSON body가 `context`, `headers`, `params`, `json` 같은 옵션 키만 가진 객체라면 `{ json: payload }`로 감싸서 보냅니다.
 
+## 채팅과 WebSocket
+
+`apiClient`는 REST 요청용입니다. SockJS/STOMP 채팅 연결에는 직접 사용하지 않습니다.
+대신 연결 직전에 `apiClient.getAccessToken()` 또는 `apiClient.refreshAccessToken()`으로 access token을 확보한 뒤, STOMP `CONNECT` 헤더에 넣습니다.
+
+`@stomp/stompjs`에서는 `connectHeaders`를 `Client` 생성 시 넘기거나, `activate()` 호출 전에 설정합니다.
+
+```js
+import { Client } from "@stomp/stompjs";
+import SockJS from "sockjs-client";
+import apiClient from "../common/apiClient";
+
+const token =
+  apiClient.getAccessToken() || (await apiClient.refreshAccessToken());
+
+const client = new Client({
+  webSocketFactory: () => new SockJS("/ws/chat"),
+  connectHeaders: {
+    Authorization: `Bearer ${token}`,
+  },
+});
+
+client.activate();
+```
+
+이미 생성된 `Client`를 재사용한다면 `activate()` 전에 `connectHeaders`를 갱신합니다.
+
+```js
+const token =
+  apiClient.getAccessToken() || (await apiClient.refreshAccessToken());
+
+client.connectHeaders = {
+  Authorization: `Bearer ${token}`,
+};
+
+client.activate();
+```
+
+채팅 연결이 인증 문제로 실패하면 access token을 다시 refresh한 뒤, 기존 연결을 종료하고 `connectHeaders`를 새 토큰으로 바꿔 재연결합니다.
+
+```js
+const token = await apiClient.refreshAccessToken();
+
+await client.deactivate();
+
+client.connectHeaders = {
+  Authorization: `Bearer ${token}`,
+};
+
+client.activate();
+```
+
 ## GET + query params
 
 `params`로 넘기면 query string으로 붙습니다.
