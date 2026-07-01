@@ -182,8 +182,11 @@ export default function UserLayout() {
     registrationNumber: "345-67-89012",
     representativeName: "김사장",
     openingDate: "2025-01-01",
+    industryMajor: "음식/외식",
+    industryMinor: "카페",
     category: "카페",
     address: "서울특별시 마포구",
+    employeeCount: "3",
     snsUrl: "",
   });
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
