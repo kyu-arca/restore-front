@@ -1,3 +1,329 @@
+import { useEffect, useMemo, useState } from "react";
+import { readJsonStorage, readStorage, writeJsonStorage, writeStorage } from "../../common/storage";
+import { getDiagnosisResult } from "../aiDiagnosis/aiDiagnosisApi";
+import { getPlanDetail, updatePlanTaskChecklist } from "./actionPlanApi";
+import { normalizePlanDetailResponse } from "./actionPlanApiMapper";
+import { LAST_ACTION_PLAN_STORAGE_KEY, LAST_DIAGNOSIS_ID_STORAGE_KEY, LAST_DIAGNOSIS_RESULT_STORAGE_KEY } from "../aiDiagnosis/diagnosisStorage";
+import { mapDiagnosisResultResponse } from "../aiDiagnosis/diagnosisResultMapper";
+import {
+  getPlanExecutionSummary,
+  isChecklistCompleted,
+  toggleChecklistCompleted,
+  upsertActionPlanHistory,
+} from "./actionPlanExecutionStorage";
+
+function formatPeriod(startDate, endDate) {
+  if (startDate && endDate) return `${startDate} ~ ${endDate}`;
+  if (startDate) return `${startDate} ~`;
+  if (endDate) return `~ ${endDate}`;
+  return "기간 미확인";
+}
+
+function statusLabel(status = "") {
+  if (status === "READY") return "진행 예정";
+  if (status === "IN_PROGRESS") return "진행 중";
+  if (status === "DONE" || status === "COMPLETED") return "완료";
+  return status || "진행 예정";
+}
+
+function normalizeChecklistItem(item, index = 0) {
+  if (item && typeof item === "object") {
+    return {
+      dayOfWeek: item.dayOfWeek || item.day_of_week || "",
+      content: item.content || item.taskDescription || item.task_description || item.taskTitle || item.task_title || "",
+      isCompleted: Boolean(item.isCompleted ?? item.is_completed ?? false),
+      dayNo: item.dayNo ?? item.day_no ?? index + 1,
+      taskTitle: item.taskTitle || item.task_title || "",
+      taskDescription: item.taskDescription || item.task_description || "",
+      expectedOutput: item.expectedOutput || item.expected_output || "",
+      relatedMetric: item.relatedMetric || item.related_metric || "",
+      relatedMetricKeys: Array.isArray(item.relatedMetricKeys)
+        ? item.relatedMetricKeys
+        : Array.isArray(item.related_metric_keys)
+          ? item.related_metric_keys
+          : [],
+    };
+  }
+
+  return {
+    dayOfWeek: "",
+    content: String(item || ""),
+    isCompleted: false,
+    dayNo: index + 1,
+    taskTitle: String(item || ""),
+    taskDescription: String(item || ""),
+    expectedOutput: "",
+    relatedMetric: "",
+    relatedMetricKeys: [],
+  };
+}
+
+function normalizeChecklist(value) {
+  if (Array.isArray(value)) return value.map((item, index) => normalizeChecklistItem(item, index));
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      if (Array.isArray(parsed)) return parsed.map((item, index) => normalizeChecklistItem(item, index));
+    } catch {
+      return [normalizeChecklistItem(value, 0)];
+    }
+  }
+  return [];
+}
+
+function normalizePlanPayload(payload) {
+  const plan = payload?.plan;
+  if (!plan) return null;
+
+  return {
+    ...payload,
+    plan: {
+      ...plan,
+      trackingSeedJson: plan.trackingSeedJson || plan.tracking_seed_json || {},
+      tasks: Array.isArray(plan.tasks)
+        ? plan.tasks
+            .map((task, index) => ({
+              ...task,
+              taskId: task.taskId || task.task_id || index + 1,
+              weekNo: Number(task.weekNo ?? task.week_no ?? index + 1),
+              taskOrder: Number(task.taskOrder ?? task.task_order ?? 1),
+              category: task.category || "실행",
+              taskTitle: task.taskTitle || task.task_title || `${index + 1}주차 실행`,
+              taskContent: task.taskContent || task.task_content || "",
+              expectedResult: task.expectedResult || task.expected_result || "",
+              completionCriteria: task.completionCriteria || task.completion_criteria || "",
+              metric: task.metric || "",
+              checklistJson: normalizeChecklist(task.checklistJson ?? task.checklist_json),
+              executed: Boolean(task.executed),
+            }))
+            .sort((a, b) => a.weekNo - b.weekNo || a.taskOrder - b.taskOrder)
+        : [],
+    },
+  };
+}
+
+function buildLatestActionPlanPayload(diagnosis = {}) {
+  const firstPlan = Array.isArray(diagnosis.plans) ? diagnosis.plans[0] : null;
+  if (!firstPlan) return null;
+
+  return {
+    diagnosisId: diagnosis.diagnosisId,
+    diagnosisName: diagnosis.diagnosisName || diagnosis.diagnosis_name || "AI 진단 결과",
+    startDate: diagnosis.startDate || diagnosis.start_date || "",
+    endDate: diagnosis.endDate || diagnosis.end_date || "",
+    oneLine: diagnosis.oneLine || diagnosis.one_line || "",
+    summary: diagnosis.summary || diagnosis.mainSummary || "",
+    metricJson: diagnosis.metricJson || diagnosis.metric_json || null,
+    detailJson: diagnosis.detailJson || diagnosis.raw_detail_json || null,
+    plan: firstPlan,
+  };
+}
+
+function countChecklistItems(tasks = []) {
+  return tasks.reduce((sum, task) => sum + (task.checklistJson?.length || 0), 0);
+}
+
+function getTrackingMetrics(plan = {}) {
+  const seed = plan.trackingSeedJson || {};
+  return Array.isArray(seed.trackingMetrics) ? seed.trackingMetrics : [];
+}
+
+function directionText(direction = "") {
+  const value = String(direction || "").toUpperCase();
+  if (value === "DECREASE") return "줄이기";
+  if (value === "INCREASE") return "늘리기";
+  if (value === "MAINTAIN_OR_INCREASE") return "유지 또는 늘리기";
+  if (value === "MAINTAIN") return "유지하기";
+  return "확인하기";
+}
+
+function buildDailyRoutines(plan = {}, trackingSeed = {}) {
+  const source = trackingSeed.dailyRoutines || trackingSeed.daily_routines || plan.dailyRoutines || plan.daily_routines;
+  if (Array.isArray(source) && source.length) {
+    return source.map((item, index) => ({
+      title: item.title || item.routine_title || `운영 루틴 ${index + 1}`,
+      content: item.content || item.routine_content || item.description || String(item || ""),
+    }));
+  }
+
+  const selectedProblem = trackingSeed.selectedProblem || "선정된 문제";
+  const metrics = getTrackingMetrics(plan);
+  const mainMetric = metrics[0]?.metric_name || metrics[0]?.metricName || "주요 변화";
+
+  return [
+    {
+      title: "마감 전 기록",
+      content: `${selectedProblem}와 관련된 판매량, 남은 수량, 폐기 또는 손실 금액을 마감 전에 간단히 기록합니다.`,
+    },
+    {
+      title: "다음 영업일 준비량 조정",
+      content: `오늘 기록한 판매량과 남은 수량을 보고 다음 영업일의 준비량이나 발주량을 한 번 조정합니다.`,
+    },
+    {
+      title: "변화 확인",
+      content: `${mainMetric}이 계획한 방향으로 움직이는지 하루 단위로 짧게 확인합니다.`,
+    },
+  ];
+}
+
+function ApiPlanDetail({ payload, InfoTable, FooterActions, go, onChecklistToggle, updatingKey }) {
+  const normalizedPayload = normalizePlanPayload(payload);
+  const plan = normalizedPayload?.plan;
+  if (!plan) return null;
+
+  const trackingSeed = plan.trackingSeedJson || {};
+  const trackingMetrics = getTrackingMetrics(plan);
+  const tasks = plan.tasks || [];
+  const checklistCount = countChecklistItems(tasks);
+  const currentStatus = statusLabel(plan.status);
+  const dailyRoutines = buildDailyRoutines(plan, trackingSeed);
+  const planStorageId = normalizedPayload.storageId || `${normalizedPayload.diagnosisId || "DIAG"}-${plan.planName || "PLAN"}`;
+  const [executionVersion, setExecutionVersion] = useState(0);
+  const executionSummary = normalizedPayload.progress
+    ? {
+        total: Number(normalizedPayload.progress.totalChecklistCount || 0),
+        completed: Number(normalizedPayload.progress.completedChecklistCount || 0),
+        progress: Number(normalizedPayload.progress.progress || 0),
+      }
+    : getPlanExecutionSummary(normalizedPayload);
+
+  const handleChecklistToggle = async (taskId, dayNo, nextCompleted) => {
+    if (typeof onChecklistToggle === "function" && taskId) {
+      await onChecklistToggle(taskId, dayNo, nextCompleted);
+      return;
+    }
+
+    toggleChecklistCompleted(planStorageId, taskId, dayNo, nextCompleted);
+    setExecutionVersion((prev) => prev + 1);
+  };
+
+  return (
+    <>
+      <section className="result-hero plan-history-hero seller-plan-hero">
+        <div className="card grow">
+          <div className="section-heading-row">
+            <div>
+              <span className="tag green">{currentStatus}</span>
+              <h2>{plan.planName}</h2>
+              <p className="muted">{plan.planGoal || "진단 결과를 바탕으로 4주 동안 실행할 계획입니다."}</p>
+            </div>
+            <span className="plan-format-badge">4주 실행 계획</span>
+          </div>
+          <InfoTable rows={[
+            ["연결 진단", normalizedPayload.diagnosisName || `진단 #${normalizedPayload.diagnosisId}`],
+            ["진단 기간", formatPeriod(normalizedPayload.startDate, normalizedPayload.endDate)],
+            ["실행 기간", formatPeriod(plan.startDate, plan.endDate)],
+            ["우선 해결할 문제", trackingSeed.selectedProblem || normalizedPayload.oneLine || "확인 필요"],
+          ]} />
+        </div>
+        <div className="score-card">
+          <small>실행 체크</small>
+          <strong>{executionSummary.completed}/{executionSummary.total}</strong>
+          <span>{executionSummary.progress}% 완료</span>
+        </div>
+      </section>
+
+      <section className="card seller-plan-context-card">
+        <div className="section-heading-row">
+          <div>
+            <h3>이 계획이 필요한 이유</h3>
+            <p className="muted">AI가 선택한 문제와 실행 시 기대되는 변화를 사장님이 바로 볼 수 있게 정리했습니다.</p>
+          </div>
+        </div>
+        <div className="seller-plan-context-grid">
+          <article>
+            <b>선정 이유</b>
+            <p>{trackingSeed.reasonForSelection || "AI 진단에서 우선 해결할 문제로 선택되었습니다."}</p>
+          </article>
+          <article>
+            <b>기대 효과</b>
+            <p>{trackingSeed.expectedEffect || plan.planGoal || "계획을 실행하면서 손실과 매출 흐름의 변화를 확인합니다."}</p>
+          </article>
+          <article>
+            <b>주의 사항</b>
+            <p>{trackingSeed.caution || "판매 기회를 놓치지 않도록 판매량과 남은 수량을 함께 확인해 주세요."}</p>
+          </article>
+        </div>
+      </section>
+
+      <section className="card seller-daily-routine-card">
+        <div className="section-heading-row">
+          <div>
+            <h3>매일 운영 루틴</h3>
+            <p className="muted">주차와 상관없이 한 달 동안 계속 지켜보면 좋은 기본 루틴입니다.</p>
+          </div>
+        </div>
+        <div className="seller-daily-routine-list">
+          {dailyRoutines.map((routine, index) => (
+            <article key={`${routine.title}-${index}`}>
+              <span>{index + 1}</span>
+              <div>
+                <b>{routine.title}</b>
+                <p>{routine.content}</p>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="card api-plan-week-card seller-week-plan-card">
+        <div className="section-heading-row">
+          <div>
+            <h3>4주 실행 계획</h3>
+            <p className="muted">각 주차 제목을 눌러 요일별 계획을 확인합니다.</p>
+          </div>
+          <span className="tag green">{tasks.length}주차</span>
+        </div>
+
+        <div className="api-plan-week-list seller-week-plan-list">
+          {tasks.map((task) => (
+            <details className="api-plan-week-item seller-week-plan-item" key={task.taskId} open={task.weekNo === 1}>
+              <summary>
+                <span className="tag green">{task.weekNo}주차</span>
+                <div>
+                  <h4>{task.taskTitle}</h4>
+                  <p>{task.taskContent}</p>
+                </div>
+              </summary>
+              <InfoTable rows={[
+                ["주차 목표", task.expectedResult || "-"],
+                ["확인 방법", task.completionCriteria || "-"],
+                ["연결 지표", task.metric || "-"],
+              ]} />
+              <div className="api-plan-checklist-list">
+                <h5>요일별 계획</h5>
+                {(task.checklistJson || []).map((item, index) => (
+                  <label
+                    className={`api-plan-checklist-item executable ${(Boolean(item.isCompleted) || isChecklistCompleted(planStorageId, task.taskId, item.dayNo || index + 1)) ? "done" : ""}`}
+                    key={`${task.taskId}-${item.dayNo || index}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={Boolean(item.isCompleted) || isChecklistCompleted(planStorageId, task.taskId, item.dayNo || index + 1)}
+                      disabled={updatingKey === `${task.taskId}-${item.dayNo || index + 1}`}
+                      onChange={(event) => handleChecklistToggle(task.taskId, item.dayNo || index + 1, event.target.checked)}
+                    />
+                    <span className="history-task-status">{item.dayOfWeek || `DAY ${item.dayNo || index + 1}`}</span>
+                    <div>
+                      <b>{item.taskTitle || item.content}</b>
+                      <small>{item.content}</small>
+                      {item.expectedOutput && <em>확인할 것: {item.expectedOutput}</em>}
+                    </div>
+                  </label>
+                ))}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      <FooterActions>
+        <button className="ghost" type="button" onClick={() => go("diagnosis-result")}>진단 결과로 돌아가기</button>
+      </FooterActions>
+    </>
+  );
+}
+
 export default function PlanDetailScreen({ ctx }) {
   const {
     FooterActions,
@@ -21,6 +347,102 @@ export default function PlanDetailScreen({ ctx }) {
     setTasksGenerated,
   } = ctx;
 
+  const [latestPlanPayload, setLatestPlanPayload] = useState(() => normalizePlanPayload(readJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, null)));
+  const [planLoading, setPlanLoading] = useState(false);
+  const [planError, setPlanError] = useState("");
+  const [updatingChecklistKey, setUpdatingChecklistKey] = useState("");
+  const lastDiagnosisId = useMemo(() => readStorage(LAST_DIAGNOSIS_ID_STORAGE_KEY, ""), []);
+  const hasApiPlan = Boolean(latestPlanPayload?.plan);
+
+  const loadLatestPlan = () => {
+    if (!lastDiagnosisId) return;
+    setPlanLoading(true);
+    setPlanError("");
+
+    getDiagnosisResult(lastDiagnosisId)
+      .then((response) => {
+        const mapped = mapDiagnosisResultResponse(response);
+        writeStorage(LAST_DIAGNOSIS_ID_STORAGE_KEY, String(mapped.diagnosisId || lastDiagnosisId));
+        writeJsonStorage(LAST_DIAGNOSIS_RESULT_STORAGE_KEY, mapped);
+        const nextPayload = buildLatestActionPlanPayload(mapped);
+        if (nextPayload) {
+          const normalized = upsertActionPlanHistory(normalizePlanPayload(nextPayload));
+          if (normalized?.plan?.planId) {
+            loadPlanDetailById(normalized.plan.planId).catch(() => {
+              writeJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, normalized);
+              setLatestPlanPayload(normalized);
+            });
+          } else {
+            writeJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, normalized);
+            setLatestPlanPayload(normalized);
+          }
+          setGeneratedPlanConfig?.({
+            ...planConfig,
+            format: "4주 실행 체크리스트형",
+            periodStart: normalized.plan.startDate || planConfig.periodStart,
+            periodEnd: normalized.plan.endDate || planConfig.periodEnd,
+            direction: normalized.plan.trackingSeedJson?.selectedProblem || normalized.plan.planGoal || planConfig.direction,
+          });
+          setTasksGenerated?.(true);
+          setSavedPlan?.(true);
+          setSelectedTaskIds?.((normalized.plan.tasks || []).map((task) => String(task.taskId)));
+          setCompletedTaskIds?.([]);
+        } else {
+          setPlanError("최근 진단 결과에 연결된 실행계획이 없습니다.");
+        }
+      })
+      .catch((error) => {
+        console.error("[re:store] latest action plan fetch failed", error);
+        setPlanError("최근 진단 결과의 실행계획을 불러오지 못했습니다.");
+      })
+      .finally(() => setPlanLoading(false));
+  };
+
+  const loadPlanDetailById = async (planId) => {
+    if (!planId) return null;
+
+    const response = await getPlanDetail(planId);
+    const normalized = normalizePlanPayload(normalizePlanDetailResponse(response));
+
+    writeJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, normalized);
+    setLatestPlanPayload(normalized);
+    return normalized;
+  };
+
+  const handleChecklistToggle = async (taskId, dayNo, nextCompleted) => {
+    const planId = latestPlanPayload?.plan?.planId;
+    const itemKey = `${taskId}-${dayNo}`;
+
+    if (!planId || !taskId) {
+      toggleChecklistCompleted(latestPlanPayload?.storageId || "LOCAL-PLAN", taskId, dayNo, nextCompleted);
+      setLatestPlanPayload((prev) => prev ? { ...prev } : prev);
+      return;
+    }
+
+    setUpdatingChecklistKey(itemKey);
+    setPlanError("");
+
+    try {
+      await updatePlanTaskChecklist(taskId, {
+        dayNo,
+        isCompleted: nextCompleted,
+      });
+      await loadPlanDetailById(planId);
+    } catch (error) {
+      console.error("[re:store] plan checklist update failed", error);
+      setPlanError("체크 상태를 백엔드에 저장하지 못했습니다.");
+    } finally {
+      setUpdatingChecklistKey("");
+    }
+  };
+
+  useEffect(() => {
+    if (page !== "plan-detail") return;
+    if (hasApiPlan || !lastDiagnosisId) return;
+    loadLatestPlan();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, hasApiPlan, lastDiagnosisId]);
+
   const planRecord = selectedPlanHistory || {
     title: planOverview?.title || "매출 회복 집중 실행 계획",
     createdAt: "2026.06.02",
@@ -39,21 +461,34 @@ export default function PlanDetailScreen({ ctx }) {
 
   return (
     <>
-        {page === "plan-detail" && !savedPlan && (
-          <Screen title="확정된 실행 조회" subtitle="생성된 실행 계획이 있을 때만 조회할 수 있습니다." className="plan-history-detail-screen">
+        {page === "plan-detail" && !savedPlan && !hasApiPlan && (
+          <Screen title="실행 계획 확인" subtitle="생성된 실행 계획이 있을 때만 조회할 수 있습니다." className="plan-history-detail-screen">
             <section className="empty-state plan-locked-state">
               <span className="tag">계획 없음</span>
-              <h3>아직 확정된 실행 계획이 없습니다.</h3>
-              <p>AI 진단 결과를 바탕으로 주간 계획을 다듬고 미리보기에서 저장하면 이 화면에서 상세 내용을 확인할 수 있습니다.</p>
+              <h3>{planLoading ? "최근 진단의 실행계획을 확인하는 중입니다." : "아직 확정된 실행 계획이 없습니다."}</h3>
+              <p>{planError || "AI 진단 결과를 바탕으로 생성된 실행계획이 있으면 이 화면에서 상세 내용을 확인할 수 있습니다."}</p>
               <FooterActions>
-                <button className="primary" disabled={!diagnosisRequested} onClick={() => { setGeneratedPlanConfig?.({ ...planConfig, format: "4주 실행 체크리스트형" }); setTasksGenerated?.(true); setSavedPlan?.(false); setSelectedTaskIds?.((recommendedTasksSeed || []).map((task) => task.id)); setCompletedTaskIds?.([]); go("plan-assign"); }}>주간 계획 다듬기</button>
+                <button className="ghost" type="button" onClick={() => go("diagnosis-result")}>진단 결과로 돌아가기</button>
               </FooterActions>
             </section>
           </Screen>
         )}
 
-        {page === "plan-detail" && savedPlan && (
-          <Screen title="확정된 실행 조회" subtitle="확정된 실행 계획을 계획 이력 상세와 같은 구조로 확인합니다." className="plan-history-detail-screen">
+        {page === "plan-detail" && hasApiPlan && (
+          <Screen title="실행 계획 확인" subtitle="AI 진단으로 저장된 4주 실행계획과 요일별 계획을 확인합니다." className="plan-history-detail-screen api-plan-detail-screen">
+            <ApiPlanDetail
+              payload={latestPlanPayload}
+              InfoTable={InfoTable}
+              FooterActions={FooterActions}
+              go={go}
+              onChecklistToggle={handleChecklistToggle}
+              updatingKey={updatingChecklistKey}
+            />
+          </Screen>
+        )}
+
+        {page === "plan-detail" && !hasApiPlan && savedPlan && (
+          <Screen title="실행 계획 확인" subtitle="저장된 실행 계획을 확인합니다." className="plan-history-detail-screen">
             <section className="result-hero plan-history-hero">
               <div className="card grow">
                 <div className="section-heading-row"><div><span className="tag green">{planRecord.status}</span><h2>{planRecord.title}</h2></div><span className="plan-format-badge">{planRecord.format}</span></div>

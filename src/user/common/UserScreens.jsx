@@ -1,9 +1,8 @@
 import DiagnosisStartScreen from "../aiDiagnosis/AiDiagnosisStartPage";
 import DiagnosisHistoryScreen from "../aiDiagnosis/AiDiagnosisHistoryPage";
 import DiagnosisResultScreen from "../aiDiagnosis/AiDiagnosisResultPage";
+import AiDiagnosisLoadingPage from "../aiDiagnosis/AiDiagnosisLoadingPage";
 import PlanGenerateScreen from "../actionPlan/ActionPlanGeneratePage";
-import PlanAssignScreen from "../actionPlan/ActionPlanAssignPage";
-import PlanPreviewScreen from "../actionPlan/ActionPlanPreviewPage";
 import PlanDetailScreen from "../actionPlan/ActionPlanDetailPage";
 import PlanResultScreen from "../actionPlan/ActionPlanResultPage";
 import PlanHistoryScreen from "../actionPlan/ActionPlanHistoryPage";
@@ -90,14 +89,14 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <DiagnosisStartScreen ctx={screenContext} />;
     case "diagnosis-history":
       return <DiagnosisHistoryScreen ctx={screenContext} />;
+    case "diagnosis-loading":
+      return <AiDiagnosisLoadingPage ctx={screenContext} />;
     case "diagnosis-result":
       return <DiagnosisResultScreen ctx={screenContext} />;
     case "plan-generate":
       return <PlanGenerateScreen ctx={screenContext} />;
     case "plan-assign":
-      return <PlanAssignScreen ctx={screenContext} />;
     case "plan-preview":
-      return <PlanPreviewScreen ctx={screenContext} />;
     case "plan-detail":
       return <PlanDetailScreen ctx={screenContext} />;
     case "plan-result":
