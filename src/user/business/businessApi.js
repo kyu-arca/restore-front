@@ -1,12 +1,131 @@
-﻿import { canUseResourceApi, createResourceApi } from "../../common/resourceApi";
+import apiClient, { isApiConnected } from "../../common/apiClient.js";
+import {
+  getBusinessIndustryMajorForMinor,
+  normalizeBusinessIndustry,
+} from "./businessIndustryOptions.js";
 
-const BASE_PATH = "/business";
+const BASE_PATH = "/businesses";
 
 export function canUseBusinessApi() {
-  return canUseResourceApi();
+  return isApiConnected();
 }
 
-export const businessApi = createResourceApi(BASE_PATH);
+export function normalizeRegistrationNumber(registrationNumber = "") {
+  return String(registrationNumber).replace(/\D/g, "");
+}
+
+function normalizeEmployeeCount(employeeCount) {
+  if (employeeCount === "" || employeeCount === null || employeeCount === undefined) {
+    return null;
+  }
+
+  const count = Number(employeeCount);
+  return Number.isFinite(count) ? count : null;
+}
+
+function normalizeCoordinates(form = {}) {
+  const latitude = Number(form.latitude ?? form.coordinates?.lat);
+  const longitude = Number(form.longitude ?? form.coordinates?.lng);
+
+  return {
+    latitude: Number.isFinite(latitude) ? latitude : null,
+    longitude: Number.isFinite(longitude) ? longitude : null,
+  };
+}
+
+function normalizeOperatingDays(operatingDays) {
+  if (Array.isArray(operatingDays)) return operatingDays.join(",");
+  return operatingDays || "";
+}
+
+export function toBusinessCreatePayload(form) {
+  const industry = normalizeBusinessIndustry(form);
+  const { latitude, longitude } = normalizeCoordinates(form);
+
+  return {
+    name: form.name?.trim(),
+    registrationNumber: normalizeRegistrationNumber(form.registrationNumber),
+    openingDate: form.openingDate,
+    category: industry.industryMinor,
+    representative: Boolean(form.representative),
+    operationType: form.operationType || "오프라인 매장",
+    employeeCount: normalizeEmployeeCount(form.employeeCount),
+    address: form.address || "",
+    legalDongCode: form.legalDongCode || "",
+    adminDongCode: form.adminDongCode || form.administrativeDongCode || "",
+    latitude,
+    longitude,
+    openTime: form.openTime || null,
+    closeTime: form.closeTime || null,
+    operatingDays: normalizeOperatingDays(form.operatingDays),
+    snsUrl: form.snsUrl || "",
+  };
+}
+
+export function toBusinessUpdatePayload(business) {
+  const industry = normalizeBusinessIndustry(business);
+  const { latitude, longitude } = normalizeCoordinates(business);
+
+  return {
+    name: business.name?.trim(),
+    category: industry.industryMinor,
+    operationType: business.operationType || "오프라인 매장",
+    employeeCount: normalizeEmployeeCount(business.employeeCount),
+    address: business.address || "",
+    legalDongCode: business.legalDongCode || "",
+    adminDongCode: business.adminDongCode || business.administrativeDongCode || "",
+    latitude,
+    longitude,
+    openTime: business.openTime || null,
+    closeTime: business.closeTime || null,
+    operatingDays: normalizeOperatingDays(business.operatingDays),
+    snsUrl: business.snsUrl || "",
+  };
+}
+
+export function toBusinessViewModel(response) {
+  const industryMinor = response.category;
+  const operatingDays = response.operatingDays
+    ? String(response.operatingDays).split(",").filter(Boolean)
+    : [];
+
+  return {
+    id: response.businessId,
+    name: response.name,
+    registrationNumber: response.registrationNumber,
+    openingDate: response.openingDate,
+    category: industryMinor,
+    industryMajor: getBusinessIndustryMajorForMinor(industryMinor),
+    industryMinor,
+    representative: Boolean(response.representative),
+    operationType: response.operationType || "오프라인 매장",
+    employeeCount: response.employeeCount ?? "",
+    address: response.address || "",
+    legalDongCode: response.legalDongCode || "",
+    administrativeDongCode: response.adminDongCode || "",
+    coordinates: {
+      lat: response.latitude,
+      lng: response.longitude,
+    },
+    openTime: response.openTime || "09:00",
+    closeTime: response.closeTime || "22:00",
+    operatingDays,
+    snsUrl: response.snsUrl || "",
+    status: "운영 중",
+  };
+}
+
+export const businessApi = {
+  create: async (form) =>
+    toBusinessViewModel(await apiClient.post(BASE_PATH, toBusinessCreatePayload(form))),
+  update: async (businessId, business) =>
+    toBusinessViewModel(
+      await apiClient.put(`${BASE_PATH}/${businessId}`, toBusinessUpdatePayload(business)),
+    ),
+  getRegistrationStatus: (registrationNumber) =>
+    apiClient.post(`${BASE_PATH}/registration/status`, {
+      registrationNumber: normalizeRegistrationNumber(registrationNumber),
+    }),
+};
 
 export default businessApi;
-

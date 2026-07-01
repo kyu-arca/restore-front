@@ -4,6 +4,10 @@ import "../../styles/user/MainLayout.css";
 import { frontendApiContract, marketQuarterOptions, publicApiCatalog } from "./publicApiCatalog";
 import { accountProfile } from "../mypage/mypageMockData";
 import { ownerAccountsSeed, business, businessListSeed } from "../business/businessMockData";
+import businessApi, {
+  canUseBusinessApi,
+  normalizeRegistrationNumber,
+} from "../business/businessApi";
 import { adminBusinessesSeed, adminMembersSeed } from "../../admin/common/adminMockData";
 import { benefitsSeed } from "../../landing/benefit/benefitMockData";
 import { dashboardMainOptionLabels, dashboardQuickLinkOptions, dashboardSummaryOptionLabels } from "../dashboard/dashboardMockData";
@@ -420,18 +424,30 @@ export default function UserLayout() {
     goLedger("ledger-sales", "매출");
   };
 
-  const verifyBusinessRegistration = () => {
-    const normalized = newBusinessForm.registrationNumber.replace(/\D/g, "");
+  const verifyBusinessRegistration = async () => {
+    const normalized = normalizeRegistrationNumber(newBusinessForm.registrationNumber);
     if (normalized.length !== 10) {
       setBusinessVerification({ status: "error", result: null });
       showMessage("사업자등록번호 10자리를 확인하세요.");
       return;
     }
-    if (!newBusinessForm.representativeName.trim() || !newBusinessForm.openingDate) {
-      setBusinessVerification({ status: "error", result: null });
-      showMessage("대표자명과 개업일을 입력해야 국세청 진위 확인을 진행할 수 있습니다.");
-      return;
+
+    if (canUseBusinessApi()) {
+      try {
+        const active = await businessApi.getRegistrationStatus(normalized);
+        if (!active) {
+          setBusinessVerification({ status: "error", result: null });
+          showMessage("국세청 사업자 상태가 유효하지 않습니다.");
+          return;
+        }
+      } catch {
+        setBusinessVerification({ status: "error", result: null });
+        showMessage("국세청 사업자 상태 확인에 실패했습니다.");
+        return;
+      }
     }
+
+    setNewBusinessForm((prev) => ({ ...prev, registrationNumber: normalized }));
     setBusinessVerification({
       status: "verified",
       result: {
