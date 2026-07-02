@@ -47,6 +47,7 @@ import AdminDiagnosesScreen from "../../admin/diagnosis/AdminDiagnosesPage";
 import AdminNoticesScreen from "../../admin/notice/AdminNoticesPage";
 import AdminBenefitsScreen from "../../admin/benefit/AdminBenefitsPage";
 import AdminBoardScreen from "../../admin/community/AdminBoardPage";
+import SalesMappingReviewScreen from "../ledger/LedgerFileInput";
 
 export default function OwnerWorkspaceScreens({ screenContext, page, navItems }) {
   const { Screen } = screenContext;
@@ -65,6 +66,9 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       
     case "sales-input":
       return <SalesInputScreen ctx={screenContext} />;
+
+    case "sales-mapping-review":
+      return <SalesMappingReviewScreen ctx={screenContext} />;
       
     case "expense-input":
       return <ExpenseInputScreen ctx={screenContext} />;
