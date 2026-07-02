@@ -1,9 +1,27 @@
-import { useState } from "react";
-import { buildScoreDetailContent } from "./aiDiagnosisResultPageMockData";
+import { useEffect, useMemo, useState } from "react";
+import {
+  readStorage,
+  writeJsonStorage,
+  writeStorage,
+} from "../../common/storage";
+import { getDiagnosisResult } from "./aiDiagnosisApi";
+import {
+  LAST_ACTION_PLAN_STORAGE_KEY,
+  LAST_DIAGNOSIS_ID_STORAGE_KEY,
+  LAST_DIAGNOSIS_RESULT_STORAGE_KEY,
+} from "./diagnosisStorage";
+import { mapDiagnosisResultResponse } from "./diagnosisResultMapper";
+import { upsertActionPlanHistory } from "../actionPlan/actionPlanExecutionStorage";
+import DiagnosisMonthlyTrendChart from "./DiagnosisMonthlyTrendChart";
 
-
-function DiagnosisDetailCard({ title, content, onOpen, wide = false, detail = true }) {
-  const preview = String(content || "").trim();
+function DiagnosisDetailCard({
+  title,
+  content,
+  onOpen,
+  wide = false,
+  detail = true,
+}) {
+  const preview = String(content || "").trim() || "표시할 내용이 없습니다.";
   const interactive = detail && typeof onOpen === "function";
   const handleOpen = () => {
     if (interactive) onOpen(title, preview);
@@ -36,19 +54,61 @@ function DiagnosisDetailCard({ title, content, onOpen, wide = false, detail = tr
 function DiagnosisDetailModal({ detail, onClose }) {
   if (!detail) return null;
   return (
-    <div className="diagnosis-detail-overlay" role="dialog" aria-modal="true" aria-label={`${detail.title} 상세 내용`} onClick={onClose}>
-      <section className="diagnosis-detail-modal" onClick={(event) => event.stopPropagation()}>
+    <div
+      className="diagnosis-detail-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${detail.title} 상세 내용`}
+      onClick={onClose}
+    >
+      <section
+        className="diagnosis-detail-modal"
+        onClick={(event) => event.stopPropagation()}
+      >
         <div className="diagnosis-detail-head">
           <div>
             <small>AI 진단 상세</small>
             <h3>{detail.title}</h3>
           </div>
-          <button type="button" onClick={onClose} aria-label="상세 내용 닫기">×</button>
+          <button type="button" onClick={onClose} aria-label="상세 내용 닫기">
+            ×
+          </button>
         </div>
-        <div className="diagnosis-detail-body diagnosis-preline">{detail.content}</div>
+        <div className="diagnosis-detail-body diagnosis-preline">
+          {detail.content}
+        </div>
       </section>
     </div>
   );
+}
+
+function buildLatestActionPlanPayload(diagnosis = {}) {
+  const firstPlan = Array.isArray(diagnosis.plans) ? diagnosis.plans[0] : null;
+  if (!firstPlan) return null;
+
+  return {
+    diagnosisId: diagnosis.diagnosisId,
+    diagnosisName:
+      diagnosis.diagnosisName || diagnosis.diagnosis_name || "AI 진단 결과",
+    startDate: diagnosis.startDate || diagnosis.start_date || "",
+    endDate: diagnosis.endDate || diagnosis.end_date || "",
+    oneLine: diagnosis.oneLine || diagnosis.one_line || "",
+    summary: diagnosis.summary || diagnosis.mainSummary || "",
+    metricJson: diagnosis.metricJson || diagnosis.metric_json || null,
+    detailJson: diagnosis.detailJson || diagnosis.raw_detail_json || null,
+    plan: firstPlan,
+  };
+}
+
+function persistLatestDiagnosisAndPlan(diagnosis = {}) {
+  writeJsonStorage(LAST_DIAGNOSIS_RESULT_STORAGE_KEY, diagnosis);
+  const actionPlanPayload = buildLatestActionPlanPayload(diagnosis);
+  if (actionPlanPayload) {
+    const storedPlan = upsertActionPlanHistory(actionPlanPayload);
+    writeJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, storedPlan);
+    return storedPlan;
+  }
+  return actionPlanPayload;
 }
 
 export default function DiagnosisResultScreen({ ctx }) {
@@ -57,6 +117,7 @@ export default function DiagnosisResultScreen({ ctx }) {
     MetricGrid,
     Screen,
     activeDiagnosis,
+    currentDiagnosisJob,
     go,
     page,
     planConfig,
@@ -76,25 +137,128 @@ export default function DiagnosisResultScreen({ ctx }) {
   } = ctx;
 
   const [openDetail, setOpenDetail] = useState(null);
-  const openDiagnosisDetail = (title, content) => setOpenDetail({ title, content });
+  const [apiDiagnosis, setApiDiagnosis] = useState(null);
+  const [resultLoading, setResultLoading] = useState(false);
+  const [resultError, setResultError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
+  const openDiagnosisDetail = (title, content) =>
+    setOpenDetail({ title, content });
 
-  const diagnosisMetricCards = (activeDiagnosis.metric_json || activeDiagnosis.metrics || []).slice(0, 4);
-  const detailItems = activeDiagnosis.detail_json || Object.entries(activeDiagnosis.details || {}).map(([title, content]) => ({ title: title.replace(/^\d+\.\s*/, ""), content }));
-  const findDetail = (keyword) => detailItems.find((item) => item.title.includes(keyword))?.content || "";
-  const oneLine = activeDiagnosis.one_line || activeDiagnosis.oneLine;
-  const mainSummary = activeDiagnosis.summary || activeDiagnosis.mainSummary;
-  const scoreDetailContent = buildScoreDetailContent({ ...activeDiagnosis, oneLine, mainSummary, metrics: diagnosisMetricCards });
+  const storedDiagnosisId = useMemo(
+    () => readStorage(LAST_DIAGNOSIS_ID_STORAGE_KEY, ""),
+    [],
+  );
+  const resultDiagnosisId =
+    currentDiagnosisJob?.diagnosisId || storedDiagnosisId;
+  const shouldFetchApiResult =
+    page === "diagnosis-result" &&
+    resultDiagnosisId &&
+    !String(resultDiagnosisId).startsWith("PREVIEW");
 
+  useEffect(() => {
+    if (!shouldFetchApiResult) return undefined;
+
+    let stopped = false;
+    const loadingTimer = window.setTimeout(() => {
+      if (stopped) return;
+      setResultLoading(true);
+      setResultError("");
+    }, 0);
+
+    getDiagnosisResult(resultDiagnosisId)
+      .then((response) => {
+        if (stopped) return;
+        const mapped = mapDiagnosisResultResponse(response);
+        setApiDiagnosis(mapped);
+        if (mapped.diagnosisId) {
+          writeStorage(
+            LAST_DIAGNOSIS_ID_STORAGE_KEY,
+            String(mapped.diagnosisId),
+          );
+        }
+        persistLatestDiagnosisAndPlan(mapped);
+      })
+      .catch((error) => {
+        if (stopped) return;
+        console.error("[re:store] diagnosis result fetch failed", error);
+        setResultError(
+          "AI 진단 결과를 불러오지 못했습니다. 백엔드 result endpoint와 diagnosisId를 확인하세요.",
+        );
+      })
+      .finally(() => {
+        if (!stopped) setResultLoading(false);
+      });
+
+    return () => {
+      stopped = true;
+      window.clearTimeout(loadingTimer);
+    };
+  }, [resultDiagnosisId, shouldFetchApiResult, reloadKey]);
+
+  const displayDiagnosis = apiDiagnosis || activeDiagnosis || {};
+  const diagnosisMetricCards = (
+    displayDiagnosis.metric_json ||
+    displayDiagnosis.metrics ||
+    []
+  ).slice(0, 4);
+  const detailItems =
+    displayDiagnosis.detail_json ||
+    Object.entries(displayDiagnosis.details || {}).map(([title, content]) => ({
+      title: title.replace(/^\d+\.\s*/, ""),
+      content,
+    }));
+  const findDetail = (keyword) =>
+    detailItems.find((item) => item.title.includes(keyword))?.content || "";
+  const oneLine = displayDiagnosis.one_line || displayDiagnosis.oneLine;
+  const mainSummary = displayDiagnosis.summary || displayDiagnosis.mainSummary;
   const moveToLinkedPlan = () => {
-    const linkedPlan = planHistory.find((item) => item.id === selectedHistoryDiagnosis?.linkedPlanId) || planHistory[0];
+    const linkedPlan =
+      planHistory.find(
+        (item) => item.id === selectedHistoryDiagnosis?.linkedPlanId,
+      ) || planHistory[0];
     if (linkedPlan?.id) setSelectedPlanHistoryId(linkedPlan.id);
     go("plan-history-detail");
   };
 
   const moveToWeeklyPlan = () => {
-    if (!savedDiagnosisIds.includes(activeDiagnosis.id)) {
-      setSavedDiagnosisIds((prev) => [...prev, activeDiagnosis.id]);
+    if (!savedDiagnosisIds.includes(displayDiagnosis.id)) {
+      setSavedDiagnosisIds((prev) => [...prev, displayDiagnosis.id]);
     }
+
+    const actionPlanPayload = persistLatestDiagnosisAndPlan(displayDiagnosis);
+
+    if (actionPlanPayload?.plan) {
+      setGeneratedPlanConfig({
+        ...planConfig,
+        format: "4주 실행 체크리스트형",
+        periodStart: actionPlanPayload.plan.startDate || planConfig.periodStart,
+        periodEnd: actionPlanPayload.plan.endDate || planConfig.periodEnd,
+        direction:
+          actionPlanPayload.plan.trackingSeedJson?.selectedProblem ||
+          actionPlanPayload.plan.planGoal ||
+          planConfig.direction,
+      });
+      setPlanConfig((prev) => ({
+        ...prev,
+        format: "4주 실행 체크리스트형",
+        periodStart: actionPlanPayload.plan.startDate || prev.periodStart,
+        periodEnd: actionPlanPayload.plan.endDate || prev.periodEnd,
+        direction:
+          actionPlanPayload.plan.trackingSeedJson?.selectedProblem ||
+          actionPlanPayload.plan.planGoal ||
+          prev.direction,
+      }));
+      setTasksGenerated(true);
+      setSavedPlan(true);
+      setSelectedTaskIds(
+        (actionPlanPayload.plan.tasks || []).map((task) => String(task.taskId)),
+      );
+      setCompletedTaskIds([]);
+      setSelectedHistoryDiagnosis(null);
+      go("plan-detail");
+      return;
+    }
+
     setGeneratedPlanConfig({ ...planConfig, format: "4주 실행 체크리스트형" });
     setPlanConfig((prev) => ({ ...prev, format: "4주 실행 체크리스트형" }));
     setTasksGenerated(true);
@@ -105,89 +269,171 @@ export default function DiagnosisResultScreen({ ctx }) {
     go("plan-assign");
   };
 
+  if (page !== "diagnosis-result") return null;
+
+  if (shouldFetchApiResult && resultLoading && !apiDiagnosis) {
+    return (
+      <Screen
+        className="diagnosis-result-screen compact-one-page"
+        title="AI 진단 결과"
+        subtitle="완료된 진단 결과를 불러오는 중입니다."
+      >
+        <section className="card ai-job-loading-card">
+          <div className="ai-job-loading-hero">
+            <div className="ai-job-loading-orb">
+              <span className="ai-loading-spinner large" aria-hidden="true" />
+            </div>
+            <div>
+              <span className="tag green">결과 조회 중</span>
+              <h3>진단 결과를 불러오고 있습니다.</h3>
+              <p className="muted">
+                GET /diagnoses/{resultDiagnosisId}/result 응답을 화면 구조로
+                매핑합니다.
+              </p>
+            </div>
+          </div>
+        </section>
+      </Screen>
+    );
+  }
+
+  if (shouldFetchApiResult && resultError && !apiDiagnosis) {
+    return (
+      <Screen
+        className="diagnosis-result-screen compact-one-page"
+        title="AI 진단 결과"
+        subtitle="결과 조회 중 오류가 발생했습니다."
+      >
+        <section className="empty-state">
+          <h3>진단 결과를 불러오지 못했습니다.</h3>
+          <p>{resultError}</p>
+          <div className="ai-job-loading-actions">
+            <button
+              className="ghost"
+              type="button"
+              onClick={() => go("diagnosis-start", { replace: true })}
+            >
+              진단 요청으로 이동
+            </button>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => setReloadKey((prev) => prev + 1)}
+            >
+              다시 불러오기
+            </button>
+          </div>
+        </section>
+      </Screen>
+    );
+  }
+
   return (
     <>
-        {page === "diagnosis-result" && (
-          <Screen
-            className="diagnosis-result-screen compact-one-page"
-            title="AI 진단 결과"
-            subtitle={`${activeDiagnosis.period || `${activeDiagnosis.start_date} ~ ${activeDiagnosis.end_date}`} 데이터를 바탕으로 현재 DB에서 확인 가능한 항목만 정리했습니다.`}
+      <Screen
+        className="diagnosis-result-screen compact-one-page"
+        title="AI 진단 결과"
+        subtitle={`${displayDiagnosis.diagnosisName || displayDiagnosis.diagnosis_name || "진단 결과"} · ${displayDiagnosis.period || `${displayDiagnosis.start_date} ~ ${displayDiagnosis.end_date}`} 데이터를 바탕으로 현재 DB에서 확인 가능한 항목만 정리했습니다.`}
+      >
+        <section className="result-hero">
+          <div className="score-card diagnosis-hero-summary-card diagnosis-score-preview-card diagnosis-static-score-card">
+            <div className="diagnosis-hero-card-head">
+              <small>종합 점수</small>
+            </div>
+            <strong>{displayDiagnosis.score}점</strong>
+            <small className="score-card-more-hint">
+              자세한 근거는 아래 핵심 확인 포인트에서 확인합니다.
+            </small>
+          </div>
+          <div
+            className="card grow diagnosis-hero-summary-card diagnosis-click-card"
+            role="button"
+            tabIndex={0}
+            onClick={() =>
+              openDiagnosisDetail("한줄평", `${oneLine}\n\n${mainSummary}`)
+            }
           >
-            <section className="result-hero">
-              <div
-                className="score-card diagnosis-hero-summary-card diagnosis-click-card diagnosis-score-preview-card"
-                role="button"
-                tabIndex={0}
-                onClick={() => openDiagnosisDetail("종합 점수", scoreDetailContent)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" || event.key === " ") {
-                    event.preventDefault();
-                    openDiagnosisDetail("종합 점수", scoreDetailContent);
-                  }
+            <div className="diagnosis-hero-card-head">
+              <h3>한줄평</h3>
+              <span className="detail-more-badge">상세 내용 있음</span>
+            </div>
+            <h2>{oneLine}</h2>
+            <p>{mainSummary}</p>
+          </div>
+        </section>
+
+        <MetricGrid metrics={diagnosisMetricCards} />
+
+        <div className="grid two diagnosis-first-stage-grid">
+          <DiagnosisDetailCard
+            title="데이터로 확인된 내용"
+            content={findDetail("데이터로 확인된 내용")}
+            onOpen={openDiagnosisDetail}
+          />
+          <DiagnosisDetailCard
+            title="핵심 확인 포인트"
+            content={findDetail("핵심 확인 포인트")}
+            onOpen={openDiagnosisDetail}
+          />
+        </div>
+
+        <DiagnosisMonthlyTrendChart
+          data={
+            displayDiagnosis.monthlyFlowData ||
+            displayDiagnosis.monthly_flow_data ||
+            []
+          }
+          summary={findDetail("월별 흐름")}
+          onOpen={openDiagnosisDetail}
+        />
+
+        <div className="grid two diagnosis-action-grid">
+          <DiagnosisDetailCard
+            title="우선 해결할 문제"
+            content={findDetail("우선 해결할 문제")}
+            onOpen={openDiagnosisDetail}
+          />
+          <DiagnosisDetailCard
+            title="AI 추천 1순위 실행"
+            content={findDetail("AI 추천 1순위 실행")}
+            onOpen={openDiagnosisDetail}
+          />
+        </div>
+
+        <FooterActions>
+          {selectedHistoryDiagnosis ? (
+            <>
+              <button
+                className="ghost"
+                onClick={() => {
+                  setSelectedHistoryDiagnosis(null);
+                  go("diagnosis-history");
                 }}
               >
-                <div className="diagnosis-hero-card-head">
-                  <small>종합 점수</small>
-                  <span className="detail-more-badge">상세 내용 있음</span>
-                </div>
-                <strong>{activeDiagnosis.score}점</strong>
-                <small className="score-card-more-hint">핵심 확인 포인트와 다음 확인 지표는 자세히 보기에서 이어서 확인합니다.</small>
-              </div>
-              <div className="card grow diagnosis-hero-summary-card diagnosis-click-card" role="button" tabIndex={0} onClick={() => openDiagnosisDetail("한줄평", `${oneLine}\n\n${mainSummary}`)}>
-                <div className="diagnosis-hero-card-head">
-                  <h3>한줄평</h3>
-                  <span className="detail-more-badge">상세 내용 있음</span>
-                </div>
-                <h2>{oneLine}</h2>
-                <p>{mainSummary}</p>
-              </div>
-            </section>
-
-            <MetricGrid metrics={diagnosisMetricCards} />
-
-            <div className="grid two diagnosis-first-stage-grid">
-              <DiagnosisDetailCard
-                title="데이터로 확인된 내용"
-                content={findDetail("데이터로 확인된 내용")}
-                onOpen={openDiagnosisDetail}
-              />
-              <DiagnosisDetailCard
-                title="핵심 확인 포인트"
-                content={findDetail("핵심 확인 포인트")}
-                onOpen={openDiagnosisDetail}
-              />
-            </div>
-
-            <div className="grid two diagnosis-action-grid">
-              <DiagnosisDetailCard
-                title="AI 추천 1순위 실행"
-                content={findDetail("AI 추천 1순위 실행")}
-                onOpen={openDiagnosisDetail}
-              />
-              <DiagnosisDetailCard
-                title="실행 계획으로 넘길 항목"
-                content={findDetail("실행 계획으로 넘길 항목") || findDetail("다음 달까지 볼")}
-                onOpen={openDiagnosisDetail}
-              />
-            </div>
-
-            <FooterActions>
-              {selectedHistoryDiagnosis ? (
-                <>
-                  <button className="ghost" onClick={() => { setSelectedHistoryDiagnosis(null); go("diagnosis-history"); }}>진단 이력 목록으로</button>
-                  <button className="primary" onClick={moveToLinkedPlan}>연결된 계획 보기</button>
-                </>
-              ) : (
-                <>
-                  <button className="ghost" onClick={() => go("diagnosis-start")}>다시 진단</button>
-                  <button className="primary" onClick={moveToWeeklyPlan}>실행 계획 만들기</button>
-                </>
-              )}
-            </FooterActions>
-            <DiagnosisDetailModal detail={openDetail} onClose={() => setOpenDetail(null)} />
-          </Screen>
-        )}
-
+                진단 이력 목록으로
+              </button>
+              <button className="primary" onClick={moveToLinkedPlan}>
+                연결된 계획 보기
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="ghost" onClick={() => go("diagnosis-start")}>
+                다시 진단
+              </button>
+              <button className="primary" onClick={moveToWeeklyPlan}>
+                {displayDiagnosis.plans?.length
+                  ? "실행 계획 보기"
+                  : "실행 계획 만들기"}
+              </button>
+            </>
+          )}
+        </FooterActions>
+        <DiagnosisDetailModal
+          detail={openDetail}
+          onClose={() => setOpenDetail(null)}
+        />
+      </Screen>
     </>
   );
 }

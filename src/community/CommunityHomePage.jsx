@@ -13,9 +13,8 @@ import { getAppPathForPage } from "../common/internalRoutes";
 import { useAuth } from "@/auth/auth-context";
 
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems, receivedApplications, sentApplications } from "./communityMockData";
-import UserHeader from "../user/common/UserHeader";
+import CommunityHeader from "./common/CommunityHeader";
 import UserSidebar from "../user/common/UserSidebar";
-import { notificationSeed } from "../user/common/notificationMockData";
 import { makeRoom } from "./common";
 import CommunitySidebar from "./common/CommunitySidebar";
 import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
@@ -65,7 +64,7 @@ function PageLayout({ headerProps, appSidebarProps, sidebarProps, chatProps, sid
   return (
     <div className="community-page community-flow-page v80">
       <AppSidebarShell sidebarProps={appSidebarProps} />
-      <UserHeader {...headerProps} />
+      <CommunityHeader {...headerProps} />
       <div className="community-center-wrap">
         <div className="community-layout">
           <CommunitySidebar {...sidebarProps} selectedMenu={sidebarMenu} />
@@ -105,9 +104,6 @@ export default function CommunityHomePage() {
     name: currentBusinessName,
   };
   const headerBusinesses = ownerBusinesses.length > 0 ? ownerBusinesses : [headerBusiness];
-  const [businessSwitcherOpen, setBusinessSwitcherOpen] = useState(false);
-  const [notificationOpen, setNotificationOpen] = useState(false);
-  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
@@ -122,9 +118,6 @@ export default function CommunityHomePage() {
     plan: false,
     support: false,
   });
-  const [notifications, setNotifications] = useState(notificationSeed);
-  const unreadNotificationCount = notifications.filter((item) => !item.read).length;
-
   useEffect(() => {
     return () => {
       if (sidebarHoverCloseTimer.current) window.clearTimeout(sidebarHoverCloseTimer.current);
@@ -178,9 +171,6 @@ export default function CommunityHomePage() {
 
   const goApp = (page) => {
     navigate(getAppPathForPage(page));
-    setBusinessSwitcherOpen(false);
-    setNotificationOpen(false);
-    setProfileMenuOpen(false);
     setSidebarOpen(false);
     setSidebarHoverOpen(false);
   };
@@ -189,16 +179,10 @@ export default function CommunityHomePage() {
     goApp(page);
   };
 
-  const openNotification = (notification) => {
-    setNotifications((prev) => prev.map((item) => item.id === notification.id ? { ...item, read: true } : item));
-    goApp(notification.page);
-  };
-
   const selectBusiness = (businessId) => {
     const next = ownerBusinesses.find((item) => item.id === businessId);
     if (!next) return;
     setSelectedBusinessId(next.id);
-    setBusinessSwitcherOpen(false);
   };
 
   const logout = () => {
@@ -419,31 +403,15 @@ export default function CommunityHomePage() {
   const myCollabPosts = ownedPostsWithFallback(collabPosts, nickname);
 
   const headerProps = {
-    account: { ...currentOwner, nickname },
-    business: headerBusiness,
     businesses: headerBusinesses,
-    businessSwitcherOpen,
-    go: goApp,
-    logout,
-    notificationOpen,
-    notifications,
-    onPrimaryAction: () => goApp("dashboard"),
-    openNotification,
-    ownerAccountsSeed,
-    primaryActionLabel: "내 관리 화면",
-    profileMenuOpen,
-    selectedBusinessId,
-    selectedOwnerId: currentOwner.id,
+    currentBusinessName,
+    navigate,
+    nickname,
+    onLogout: logout,
     selectBusiness,
-    setBusinessSwitcherOpen,
-    setHelpPopupOpen: () => {},
-    setNotificationOpen,
-    setNotifications,
-    setProfileMenuOpen,
+    selectedBusinessId,
     setSidebarOpen,
     sidebarOpen,
-    switchOwnerAccount: () => {},
-    unreadNotificationCount,
   };
   const sidebarProps = {
     setSelectedMenu: changeTab, nickname,
@@ -626,7 +594,7 @@ export default function CommunityHomePage() {
   return (
     <div className="community-page community-flow-page v80">
       <AppSidebarShell sidebarProps={appSidebarProps} />
-      <UserHeader {...headerProps} />
+      <CommunityHeader {...headerProps} />
       <div className="community-center-wrap">
         <div className="community-banner">
           <img src="/community-banner.png" alt="RE:STORE 커뮤니티 배너" className="community-banner-img" />
