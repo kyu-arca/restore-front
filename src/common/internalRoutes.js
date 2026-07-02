@@ -11,6 +11,7 @@ const APP_PAGE_TO_SLUG = {
   dashboard: "dashboard",
   "diagnosis-start": "diagnosis",
   "diagnosis-history": "diagnosis-history",
+  "diagnosis-loading": "diagnosis-loading",
   "diagnosis-result": "diagnosis-result",
   "diagnosis-loading": "diagnosis-loading",
   "plan-generate": "plan-generate",

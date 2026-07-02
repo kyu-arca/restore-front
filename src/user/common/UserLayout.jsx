@@ -59,6 +59,7 @@ import {
 } from "../actionPlan/components";
 import DiagnosisHistoryCards from "../aiDiagnosis/DiagnosisHistoryCards";
 import buildDiagnosisDetailView from "../aiDiagnosis/buildDiagnosisDetailView";
+import { DIAGNOSIS_JOB_STORAGE_KEY } from "../aiDiagnosis/diagnosisStorage";
 import UserLayoutShell from "./UserLayoutShell";
 import { clearAuthSession, setSelectedAccount, setSelectedBusinessId as storeSelectedBusinessId } from "../../common/authSession";
 import { getAppPathForPage } from "../../common/internalRoutes";
@@ -111,6 +112,7 @@ export default function UserLayout() {
 
   const [diagnosisReady, setDiagnosisReady] = useState(Boolean(initialWorkflow.diagnosisReady));
   const [diagnosisRequested, setDiagnosisRequested] = useState(Boolean(initialWorkflow.diagnosisRequested));
+  const [currentDiagnosisJob, setCurrentDiagnosisJob] = useState(() => readJsonStorage(DIAGNOSIS_JOB_STORAGE_KEY, null));
   const [selectedDiagnosisDetail, setSelectedDiagnosisDetail] = useState(null);
   const [selectedHistoryDiagnosis, setSelectedHistoryDiagnosis] = useState(null);
   const [openMenu, setOpenMenu] = useState({
@@ -755,7 +757,7 @@ export default function UserLayout() {
     selectedHistoryDiagnosis, selectedLedgerId, selectedPerformanceResultId, selectedPlanHistory, selectedPlanHistoryId, selectedPlanResult, selectedProductId,
     selectedTaskIds, selectedTasks, setAccount, setAdminLoggedIn, setAssignmentModal,
     setAssignments, setBenefits, setBusinessSwitcherOpen, setBusinessVerification, setBusinesses,
-    setCategoryModalOpen, setChatPopupOpen, setCompletedTaskIds, setDashboardCustomizeOpen,
+    setCategoryModalOpen, setChatPopupOpen, setCompletedTaskIds, setCurrentDiagnosisJob, setDashboardCustomizeOpen,
     setDashboardQuickLinks, setDashboardSummaryCards, setDashboardWidgets, setDiagnosisConcern,
     setDiagnosisCustomPeriod, setDiagnosisPeriod, setDiagnosisPurpose, setDiagnosisReady, setDiagnosisRequested,
     setGeneratedPlanConfig, setIncludeMarketData, setIngredientModalOpen, setLedgerEntries, setLedgerMode,

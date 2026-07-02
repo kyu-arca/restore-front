@@ -259,7 +259,7 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
             request.headers.set("Authorization", `Bearer ${accessToken}`);
           }
 
-          if (needsCsrfToken(request.method)) {
+          if (needsCsrfToken(request.method) && !options.context?.skipCsrf) {
             const token = await ensureCsrfToken();
             if (token) {
               request.headers.set(CSRF_HEADER_NAME, token);
