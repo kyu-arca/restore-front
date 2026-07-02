@@ -2316,6 +2316,33 @@ button:disabled{opacity:.48;cursor:not-allowed}
 .business-verification-result { margin-top: 14px; border-radius: 13px; padding: 14px; }
 .business-verification-guide { background: #f7f8f7; border: 1px solid #e7ebe6; }
 .business-verification-guide p { margin: 6px 0 0; color: #667085; line-height: 1.55; font-size: 12px; }
+.business-registration-lookup-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 54px;
+  border: 1px solid #ead8c6;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fffaf3 0%, #f7efe5 100%);
+  color: #4a2b1f;
+  font-size: 15px;
+  font-weight: 900;
+  box-shadow: 0 8px 18px rgba(75, 44, 28, .08);
+  cursor: pointer;
+  transition: transform .16s ease, border-color .16s ease, background .16s ease, box-shadow .16s ease;
+}
+.business-registration-lookup-button .material-symbols-rounded { font-size: 21px; color: #8a5a2b; }
+.business-registration-lookup-button:hover {
+  transform: translateY(-1px);
+  border-color: #d9bd9f;
+  background: linear-gradient(180deg, #fffdf8 0%, #f3e7d9 100%);
+  box-shadow: 0 12px 24px rgba(75, 44, 28, .12);
+}
+.business-registration-lookup-button:focus-visible {
+  outline: 3px solid rgba(138, 90, 43, .22);
+  outline-offset: 3px;
+}
 .business-verification-result.success { background: #f1f8f3; border: 1px solid #cfe4d4; }
 .business-verification-result > div:first-child { display: flex; gap: 8px; align-items: center; color: #2f7d45; margin-bottom: 10px; }
 .business-verification-result > div:first-child span { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #2f7d45; color: #fff; }
@@ -6471,6 +6498,245 @@ textarea {
   padding: 18px 0 0 !important;
   background: transparent !important;
 }
+
+/* Business detail page cleanup - scoped to avoid changing list/register pages. */
+.business-detail-page .business-detail-wrap {
+  max-width: 1040px !important;
+  gap: 22px !important;
+}
+.business-detail-page .business-account-tabs {
+  margin-bottom: 8px !important;
+}
+.business-detail-page .business-detail-card,
+.business-detail-page .business-detail-empty-card {
+  padding: 30px !important;
+  border: 1px solid #e3d9cf !important;
+  border-radius: 18px !important;
+  background: #fffdf8 !important;
+  box-shadow: 0 18px 42px rgba(43, 22, 19, .08) !important;
+}
+.business-detail-page .business-detail-card::after,
+.business-detail-page .business-detail-empty-card::after {
+  display: none !important;
+}
+.business-detail-page .business-detail-card .account-card-heading {
+  align-items: center !important;
+  gap: 14px !important;
+  margin-bottom: 20px !important;
+  padding-bottom: 18px !important;
+  border-bottom: 1px solid #eee4da !important;
+}
+.business-detail-page .business-detail-card .account-card-heading > .material-symbols-rounded {
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin-top: 0 !important;
+  border-radius: 14px !important;
+  background: #f3eadf !important;
+  color: #79542e !important;
+  font-size: 24px !important;
+}
+.business-detail-page .business-detail-card .account-card-heading h3 {
+  color: #2b1613 !important;
+  font-size: 24px !important;
+  letter-spacing: 0 !important;
+}
+.business-detail-page .business-detail-card .account-card-heading p {
+  margin-top: 5px !important;
+  color: rgba(43, 22, 19, .58) !important;
+  font-size: 14px !important;
+}
+.business-detail-summary-panel {
+  margin-bottom: 24px !important;
+  padding: 16px !important;
+  border: 1px solid #eadfd4 !important;
+  border-radius: 18px !important;
+  background: #faf6ef !important;
+}
+.business-detail-page .business-detail-summary-panel .info-table {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+.business-detail-page .business-detail-summary-panel .info-table > div {
+  min-width: 0 !important;
+  grid-template-columns: 1fr !important;
+  gap: 4px !important;
+  padding: 12px 14px !important;
+  border: 1px solid #eadfd4 !important;
+  border-radius: 14px !important;
+  background: #fffdf8 !important;
+  box-shadow: none !important;
+}
+.business-detail-page .business-detail-summary-panel .info-table span {
+  color: rgba(43, 22, 19, .5) !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  letter-spacing: 0 !important;
+}
+.business-detail-page .business-detail-summary-panel .info-table b {
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+  color: #2b1613 !important;
+  font-size: 15px !important;
+  font-weight: 900 !important;
+}
+.business-detail-page .business-detail-edit-form {
+  margin-top: 0 !important;
+  gap: 20px !important;
+}
+.business-detail-page .business-detail-edit-form .account-form-grid {
+  gap: 18px !important;
+}
+.business-detail-page .business-detail-edit-form .account-field-block {
+  min-width: 0 !important;
+}
+.business-detail-page .business-detail-edit-form input,
+.business-detail-page .business-detail-edit-form select {
+  min-height: 48px !important;
+  border: 1px solid #ded4ca !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #2b1613 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+.business-detail-page .business-detail-edit-form input:focus,
+.business-detail-page .business-detail-edit-form select:focus {
+  border-color: #79542e !important;
+  box-shadow: 0 0 0 4px rgba(121, 84, 46, .1) !important;
+}
+.business-detail-page .kakao-address-panel {
+  border-color: #e6ddd3 !important;
+  border-radius: 16px !important;
+  background: #fbf8f2 !important;
+}
+.business-detail-page .kakao-address-code-preview {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin: 0 !important;
+}
+.business-detail-page .kakao-address-code-preview span {
+  min-width: 0 !important;
+  padding: 11px 12px !important;
+  border: 1px solid #e5ddd4 !important;
+  border-radius: 13px !important;
+  background: #fff !important;
+}
+.business-detail-page .kakao-address-code-preview small {
+  color: rgba(43, 22, 19, .5) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0 !important;
+}
+.business-detail-page .kakao-address-code-preview b {
+  color: #4e6548 !important;
+  font-size: 13px !important;
+}
+.business-detail-page .business-day-select-block {
+  margin-top: 0 !important;
+}
+.business-detail-page .business-day-button-row {
+  grid-template-columns: repeat(7, minmax(42px, 1fr)) !important;
+  gap: 8px !important;
+}
+.business-detail-page .business-day-button-row button {
+  min-height: 38px !important;
+  border-color: #dfd5c9 !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  color: #6c5745 !important;
+  box-shadow: none !important;
+}
+.business-detail-page .business-day-button-row button.active {
+  border-color: rgba(78, 101, 72, .35) !important;
+  background: #eef6ed !important;
+  color: #3f6f52 !important;
+}
+.business-detail-page .business-detail-card > .footer-actions {
+  position: static !important;
+  justify-content: flex-end !important;
+  margin-top: 24px !important;
+  padding: 22px 0 0 !important;
+  border-top: 1px solid #eee4da !important;
+  background: transparent !important;
+}
+
+@media (max-width: 900px) {
+  .business-detail-page .business-detail-summary-panel .info-table,
+  .business-detail-page .kakao-address-code-preview {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .business-detail-page .business-detail-card,
+  .business-detail-page .business-detail-empty-card {
+    padding: 24px 20px !important;
+  }
+
+  .business-detail-page .business-detail-card .account-card-heading {
+    align-items: flex-start !important;
+  }
+
+  .business-detail-page .business-detail-summary-panel {
+    padding: 12px !important;
+  }
+
+  .business-detail-page .business-account-tabs.account-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    overflow: visible !important;
+    padding: 4px !important;
+    border: 1px solid #eadfd4 !important;
+    border-radius: 16px !important;
+    background: #fbf6ee !important;
+  }
+
+  .business-detail-page .business-account-tabs.account-tabs button {
+    justify-content: center !important;
+    min-height: 46px !important;
+    padding: 8px 6px !important;
+    border-radius: 12px !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    text-align: center !important;
+    white-space: normal !important;
+  }
+
+  .business-detail-page .business-account-tabs.account-tabs button.active {
+    background: #fff !important;
+    box-shadow: 0 6px 16px rgba(43, 22, 19, .07) !important;
+  }
+
+  .business-detail-page .business-account-tabs.account-tabs button.active::after {
+    display: none !important;
+  }
+
+  .business-detail-page .business-account-tabs.account-tabs .material-symbols-rounded {
+    font-size: 18px !important;
+  }
+
+  .business-detail-page .business-detail-summary-panel .info-table,
+  .business-detail-page .kakao-address-code-preview {
+    grid-template-columns: 1fr !important;
+  }
+
+  .business-detail-page .business-day-button-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  .business-detail-page .business-detail-card > .footer-actions {
+    align-items: stretch !important;
+  }
+
+  .business-detail-page .business-detail-card > .footer-actions button {
+    width: 100% !important;
+  }
+}
+
 .kakao-place-name-suggestion {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto !important;
@@ -6996,6 +7262,189 @@ textarea {
 .restore-app .empty-state,
 .restore-app .account-sketch-card {
   border-radius: 18px !important;
+}
+
+/* Business registration verification card */
+.restore-app .business-verification-card {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 18px !important;
+  padding: 30px !important;
+  border: 1px solid #e3d6c8 !important;
+  background: linear-gradient(180deg, #fffdf8 0%, #fff9f1 100%) !important;
+  box-shadow: 0 18px 42px rgba(43, 22, 19, .08), 4px 5px 0 rgba(150, 176, 132, .16) !important;
+}
+
+.restore-app .business-verification-card::after {
+  height: 4px !important;
+  background: linear-gradient(90deg, #4e6548 0%, #d7b98d 100%) !important;
+  opacity: .92 !important;
+}
+
+.business-verification-card-head {
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+  padding-bottom: 18px !important;
+  border-bottom: 1px solid #efe4d8 !important;
+}
+
+.business-verification-card .business-verification-heading {
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+.business-verification-card .business-verification-heading > .material-symbols-rounded {
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 44px !important;
+  height: 44px !important;
+  margin-top: 0 !important;
+  border-radius: 14px !important;
+  background: #f0e5d7 !important;
+  color: #79542e !important;
+  font-size: 24px !important;
+}
+
+.business-verification-card .business-verification-heading h3 {
+  color: #2b1613 !important;
+  font-size: 23px !important;
+  letter-spacing: 0 !important;
+}
+
+.business-verification-card .business-verification-heading p {
+  max-width: 520px !important;
+  margin-top: 6px !important;
+  color: rgba(43, 22, 19, .58) !important;
+  font-size: 13px !important;
+  line-height: 1.65 !important;
+}
+
+.business-verification-card .verification-state {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: flex-start !important;
+  justify-self: start !important;
+  width: fit-content !important;
+  min-height: 32px !important;
+  padding: 7px 12px !important;
+  border: 1px solid #ded4c7 !important;
+  background: #fff !important;
+  color: #6c5745 !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+.business-verification-card .verification-state.verified {
+  border-color: #c9dfcf !important;
+  background: #f0f8f1 !important;
+  color: #2f7d45 !important;
+}
+
+.business-verification-card .verification-state.error {
+  border-color: #efc6a7 !important;
+  background: #fff5ec !important;
+  color: #b65319 !important;
+}
+
+.business-verification-input-panel {
+  display: grid !important;
+  gap: 16px !important;
+  padding: 18px !important;
+  border: 1px solid #eadfd3 !important;
+  border-radius: 16px !important;
+  background: rgba(255, 255, 255, .74) !important;
+}
+
+.business-verification-card .account-field-label {
+  color: rgba(43, 22, 19, .54) !important;
+  letter-spacing: .05em !important;
+}
+
+.business-verification-card .account-field-block {
+  min-width: 0 !important;
+}
+
+.business-verification-card .account-field-block input,
+.business-verification-card .business-number-row input {
+  min-height: 50px !important;
+  border: 1px solid #ded2c6 !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #2b1613 !important;
+  font-size: 15px !important;
+  box-shadow: none !important;
+}
+
+.business-verification-card .business-verification-meta-grid {
+  gap: 14px !important;
+  margin: 0 !important;
+}
+
+.business-verification-card .business-registration-lookup-button {
+  width: 100% !important;
+  min-height: 52px !important;
+  margin: 2px 0 0 !important;
+}
+
+.business-verification-card .business-verification-guide,
+.business-verification-card .business-verification-result {
+  margin: 0 !important;
+  padding: 18px 20px !important;
+  border-radius: 16px !important;
+}
+
+.business-verification-card .business-verification-guide {
+  border: 1px solid #e6ddcf !important;
+  background: #fbf7ef !important;
+}
+
+.business-verification-card .business-verification-guide b,
+.business-verification-card .business-verification-result b {
+  margin-bottom: 6px !important;
+  color: #2b1613 !important;
+}
+
+.business-verification-card .business-verification-guide p {
+  color: rgba(43, 22, 19, .62) !important;
+  font-size: 13px !important;
+  line-height: 1.7 !important;
+}
+
+.business-verification-card .business-verification-result.success {
+  border: 1px solid #cfe4d4 !important;
+  background: #f5fbf6 !important;
+}
+
+@media (max-width: 760px) {
+  .restore-app .business-verification-card {
+    gap: 16px !important;
+    padding: 24px 20px !important;
+  }
+
+  .business-verification-card-head {
+    display: grid !important;
+    gap: 12px !important;
+  }
+
+  .business-verification-card .business-verification-heading {
+    align-items: flex-start !important;
+  }
+
+  .business-verification-input-panel {
+    padding: 14px !important;
+  }
+
+  .business-verification-card .business-verification-meta-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .business-verification-card .business-registration-lookup-button {
+    min-height: 50px !important;
+  }
 }
 
 /* ==== restore-16-feedback-plan-flow.css ==== */
@@ -8032,6 +8481,51 @@ textarea {
   box-shadow: 0 18px 44px rgba(15, 23, 42, .18);
   font-weight: 800;
   line-height: 1.5;
+}
+
+@media (max-width: 760px) {
+  .restore-app .unified-notification-popover {
+    position: fixed !important;
+    top: 148px !important;
+    right: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: calc(100dvh - 164px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    z-index: 12000 !important;
+  }
+
+  .restore-app .unified-notification-popover .notification-popover-head {
+    flex: 0 0 auto !important;
+  }
+
+  .restore-app .unified-notification-popover .notification-list {
+    min-height: 0 !important;
+    max-height: min(320px, calc(100dvh - 312px)) !important;
+    overflow-y: auto !important;
+  }
+
+  .restore-app .unified-notification-popover .notification-popover-footer {
+    flex: 0 0 auto !important;
+  }
+
+  .restore-app .unified-notification-popover .notification-popover-footer button {
+    min-width: 0 !important;
+    white-space: normal !important;
+    line-height: 1.35 !important;
+  }
+
+  .restore-toast {
+    right: 12px !important;
+    bottom: 16px !important;
+    left: 12px !important;
+    max-width: none !important;
+    width: auto !important;
+    padding: 13px 15px !important;
+  }
 }
 
 .confirm-dialog-backdrop {

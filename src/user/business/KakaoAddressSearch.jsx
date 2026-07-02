@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getRegionCodeSummary,
   loadKakaoMapsSdk,
@@ -74,11 +74,27 @@ export default function KakaoAddressSearch({
   const [statusMessage, setStatusMessage] = useState("");
   const mapElementRef = useRef(null);
   const mapRef = useRef(null);
+  const mapContainerRef = useRef(null);
   const markerRef = useRef(null);
+
+  const resetMapInstance = useCallback(() => {
+    markerRef.current?.setMap?.(null);
+    markerRef.current = null;
+    mapRef.current = null;
+    mapContainerRef.current = null;
+  }, []);
+
+  const closeSearch = () => {
+    resetMapInstance();
+    setOpen(false);
+  };
 
   const openSearch = () => {
     const nextQuery = value || searchHint || "";
+    resetMapInstance();
     setQuery(nextQuery);
+    setResults([]);
+    setSelectedPlace(null);
     setStatusMessage("");
     setOpen(true);
   };
@@ -117,16 +133,22 @@ export default function KakaoAddressSearch({
       const regionCodes = await findRegionCodes(kakao, place.coordinates);
       onSelect({ ...place, ...regionCodes });
       showMessage?.(`${place.placeName || "선택한 위치"} 주소를 입력했습니다.`);
-      setOpen(false);
+      closeSearch();
     } catch {
       onSelect(place);
-      showMessage?.("주소는 입력했지만 법정동·행정동 코드는 확인하지 못했습니다.");
-      setOpen(false);
+      showMessage?.("주소를 입력했습니다. 일부 지역 정보는 자동으로 확인되지 않을 수 있습니다.");
+      closeSearch();
     }
   };
 
   useEffect(() => {
-    if (!open || !selectedPlace?.coordinates || !mapElementRef.current) return undefined;
+    if (!open) {
+      resetMapInstance();
+      return undefined;
+    }
+
+    const mapElement = mapElementRef.current;
+    if (!selectedPlace?.coordinates || !mapElement) return undefined;
 
     let canceled = false;
 
@@ -139,18 +161,25 @@ export default function KakaoAddressSearch({
           selectedPlace.coordinates.lng,
         );
 
-        if (!mapRef.current) {
-          mapRef.current = new kakao.maps.Map(mapElementRef.current, {
+        if (!mapRef.current || mapContainerRef.current !== mapElement) {
+          resetMapInstance();
+          mapRef.current = new kakao.maps.Map(mapElement, {
             center: position,
             level: 3,
           });
+          mapContainerRef.current = mapElement;
           markerRef.current = new kakao.maps.Marker({ position });
           markerRef.current.setMap(mapRef.current);
-          return;
+        } else {
+          mapRef.current.setCenter(position);
+          markerRef.current?.setPosition(position);
         }
 
-        mapRef.current.setCenter(position);
-        markerRef.current?.setPosition(position);
+        window.requestAnimationFrame(() => {
+          if (canceled || !mapRef.current) return;
+          kakao.maps.event.trigger(mapRef.current, "resize");
+          mapRef.current.setCenter(position);
+        });
       })
       .catch(() => {
         if (!canceled) {
@@ -161,7 +190,7 @@ export default function KakaoAddressSearch({
     return () => {
       canceled = true;
     };
-  }, [open, selectedPlace]);
+  }, [open, resetMapInstance, selectedPlace]);
 
   return (
     <div className="kakao-address-search">
@@ -188,7 +217,7 @@ export default function KakaoAddressSearch({
             <button className="account-dark-button" type="submit" disabled={loading}>
               {loading ? "검색 중" : "검색"}
             </button>
-            <button className="account-stationery-button" type="button" onClick={() => setOpen(false)}>
+            <button className="account-stationery-button" type="button" onClick={closeSearch}>
               닫기
             </button>
           </form>

@@ -57,12 +57,6 @@ export default function BusinessDetailScreen({ ctx }) {
     } : item));
     showMessage("카카오 장소명을 사업장명에 적용했습니다.");
   };
-  const formatCoordinates = (coordinates) => {
-    const lat = Number(coordinates?.lat);
-    const lng = Number(coordinates?.lng);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return "검색 후 표시";
-    return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-  };
   const selectedIndustry = normalizeBusinessIndustry(selected);
   const selectedIndustryMinorOptions = getBusinessIndustryMinorOptions(selectedIndustry.industryMajor);
   const updateSelectedIndustryMajor = (industryMajor) => {
@@ -130,8 +124,8 @@ export default function BusinessDetailScreen({ ctx }) {
   };
 
   return (
-    <Screen title="사업장 정보 수정" subtitle="선택한 사업장의 기본 정보와 운영 정보를 마이페이지와 같은 카드 구조로 수정합니다." className="business-account-screen">
-      <div className="account-page-wrap business-account-wrap">
+    <Screen title="사업장 정보 수정" subtitle="선택한 사업장의 기본 정보와 운영 정보를 마이페이지와 같은 카드 구조로 수정합니다." className="business-account-screen business-detail-page">
+      <div className="account-page-wrap business-account-wrap business-detail-wrap">
         <div className="account-tabs business-account-tabs" role="tablist" aria-label="사업장 관리 탭">
           <button type="button" onClick={() => go("business-list")}>
             <span className="material-symbols-rounded" aria-hidden="true">storefront</span>
@@ -148,9 +142,9 @@ export default function BusinessDetailScreen({ ctx }) {
         </div>
 
         {!selected ? (
-          <section className="account-sketch-card business-account-card"><p>사업장을 선택하세요.</p></section>
+          <section className="account-sketch-card business-account-card business-detail-empty-card"><p>사업장을 선택하세요.</p></section>
         ) : (
-          <section className="account-sketch-card business-account-card">
+          <section className="account-sketch-card business-account-card business-detail-card">
             <div className="account-card-heading">
               <span className="material-symbols-rounded" aria-hidden="true">storefront</span>
               <div>
@@ -158,7 +152,9 @@ export default function BusinessDetailScreen({ ctx }) {
                 <p>사업자등록번호는 조회용으로 고정하고, 업종·직원 수·주소·영업 요일·홍보 링크를 수정합니다.</p>
               </div>
             </div>
-            <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종 대분류", selectedIndustry.industryMajor], ["업종 소분류", selectedIndustry.industryMinor], ["직원 수", selected.employeeCount === undefined || selected.employeeCount === "" ? "미입력" : `${selected.employeeCount}명`], ["상태", selected.status]]} />
+            <div className="business-detail-summary-panel">
+              <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종 대분류", selectedIndustry.industryMajor], ["업종 소분류", selectedIndustry.industryMinor], ["직원 수", selected.employeeCount === undefined || selected.employeeCount === "" ? "미입력" : `${selected.employeeCount}명`], ["상태", selected.status]]} />
+            </div>
             <div className="account-edit-form business-detail-edit-form">
               <div className="account-form-grid">
                 <div className="account-field-block"><label className="account-field-label">업종 대분류</label><select value={selectedIndustry.industryMajor} onChange={(event) => updateSelectedIndustryMajor(event.target.value)}>{BUSINESS_INDUSTRY_GROUPS.map((group) => <option key={group.major}>{group.major}</option>)}</select></div>
@@ -174,11 +170,6 @@ export default function BusinessDetailScreen({ ctx }) {
                   searchHint={selected.name}
                   showMessage={showMessage}
                 />
-              </div>
-              <div className="address-code-preview kakao-address-code-preview">
-                <span><small>법정동 코드</small><b>{selected.legalDongCode || "검색 후 표시"}</b></span>
-                <span><small>행정동 코드</small><b>{selected.administrativeDongCode || "검색 후 표시"}</b></span>
-                <span><small>카카오맵 좌표</small><b>{formatCoordinates(selected.coordinates)}</b></span>
               </div>
               {showPlaceNameSuggestion && (
                 <div className="kakao-place-name-suggestion">
@@ -210,7 +201,7 @@ export default function BusinessDetailScreen({ ctx }) {
                 </div>
                 <small className="field-help">선택 해제한 요일은 휴무일로 저장되어 실행 계획 일정에서 제외됩니다.</small>
               </div>
-              <div className="account-field-block"><label className="account-field-label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={selected.snsUrl || ""} onChange={(event) => updateSelected("snsUrl", event.target.value)} placeholder="https://restoreai.store/" />{selected.snsUrl && <a className="business-sns-link preview" href={selected.snsUrl} target="_blank" rel="noreferrer">등록 링크 미리보기 ↗</a>}</div>
+              <div className="account-field-block"><label className="account-field-label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={selected.snsUrl || ""} onChange={(event) => updateSelected("snsUrl", event.target.value)} placeholder="https://restoreai.store/" /></div>
               <div className="account-field-block"><label className="account-field-label">영업 시간</label><input defaultValue="09:00 ~ 22:00" /></div>
             </div>
             <FooterActions><button className="ghost" onClick={() => { setBusinesses((prev) => prev.map((item) => ({ ...item, representative: item.id === selectedBusinessId }))); showMessage("대표 사업장으로 지정되었습니다."); }}>대표 사업장 지정</button><button className="primary" disabled={saving} onClick={saveSelectedBusiness}>{saving ? "저장 중" : "저장"}</button></FooterActions>

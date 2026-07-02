@@ -4,7 +4,7 @@ import { writeStorage } from "../../common/storage";
 import mypageApi, { canUseMypageApi } from "./mypageApi";
 import { mypageStatusMessage } from "./mypageUiData";
 
-const TEST_PASSWORDS = new Set(["password", "restore1234!", "1234"]);
+const MOCK_ACCOUNT_PASSWORD = "1234";
 const RESERVED_NICKNAMES = new Set(["관리자", "admin", "운영자", "restore", "re:store"]);
 
 export default function AccountProfileScreen({ ctx }) {
@@ -22,6 +22,7 @@ export default function AccountProfileScreen({ ctx }) {
   const [verified, setVerified] = useState(false);
   const [verifyPassword, setVerifyPassword] = useState("");
   const [verifyError, setVerifyError] = useState("");
+  const [verifyingPassword, setVerifyingPassword] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
   const [consentDetailOpen, setConsentDetailOpen] = useState(false);
   const [nicknameCheck, setNicknameCheck] = useState("idle");
@@ -40,7 +41,7 @@ export default function AccountProfileScreen({ ctx }) {
     { label: "CONTACT NUMBER", title: "연락처", value: account.phone || "등록된 연락처 없음" },
   ]), [account.email, account.name, account.nickname, account.phone]);
 
-  const handleVerify = (event) => {
+  const handleVerify = async (event) => {
     event.preventDefault();
     const normalized = verifyPassword.trim();
 
@@ -49,14 +50,36 @@ export default function AccountProfileScreen({ ctx }) {
       return;
     }
 
-    if (!TEST_PASSWORDS.has(normalized)) {
-      setVerifyError("비밀번호가 일치하지 않습니다. 테스트 화면에서는 password 또는 1234로 확인할 수 있습니다.");
+    if (auth.isMock) {
+      if (normalized !== MOCK_ACCOUNT_PASSWORD) {
+        setVerifyError("mock 계정은 1234로 확인할 수 있습니다.");
+        return;
+      }
+
+      setVerified(true);
+      setVerifyPassword("");
+      setVerifyError("");
       return;
     }
 
-    setVerified(true);
-    setVerifyPassword("");
+    const email = auth.member?.email || account.email;
+    if (!email || !apiEnabled) {
+      setVerifyError("비밀번호 확인을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+
+    setVerifyingPassword(true);
     setVerifyError("");
+
+    try {
+      await auth.login({ email, password: normalized });
+      setVerified(true);
+      setVerifyPassword("");
+    } catch {
+      setVerifyError("비밀번호가 일치하지 않습니다.");
+    } finally {
+      setVerifyingPassword(false);
+    }
   };
 
   const updateAccountField = (field, value) => {
@@ -213,7 +236,9 @@ export default function AccountProfileScreen({ ctx }) {
                   autoComplete="current-password"
                 />
                 {verifyError && <p className="account-form-message error">{verifyError}</p>}
-                <button className="account-dark-button" type="submit">확인하고 들어가기</button>
+                <button className="account-dark-button" type="submit" disabled={verifyingPassword}>
+                  {verifyingPassword ? "확인 중" : "확인하고 들어가기"}
+                </button>
               </form>
             </div>
           </section>
