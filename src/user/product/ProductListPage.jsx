@@ -59,7 +59,11 @@ export default function ProductListScreen({ ctx }) {
 
   // 부모 컨텍스트의 검색어가 외부에서 바뀔 때만 동기화
   useEffect(() => {
-    setSearchQuery(productKeyword || "");
+    const timerId = window.setTimeout(
+      () => setSearchQuery(productKeyword || ""),
+      0,
+    );
+    return () => window.clearTimeout(timerId);
   }, [productKeyword]);
 
   // [실시간 필터 엔진]: 조회 버튼 없이 카테고리, 상태, 상품명(드롭다운/텍스트)을 실시간 결합

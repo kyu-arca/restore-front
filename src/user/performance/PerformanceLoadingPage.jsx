@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import AiJobLoadingChecklist from "../common/AiJobLoadingChecklist";
 import { getPerformanceTrackingStatus } from "./performanceApi";
-import { readJsonStorage, removeStorage, writeJsonStorage } from "../../common/storage";
+import {
+  readJsonStorage,
+  removeStorage,
+  writeJsonStorage,
+} from "../../common/storage";
 
 const PERFORMANCE_JOB_STORAGE_KEY = "restore-current-performance-job";
 
@@ -42,8 +46,11 @@ const PERFORMANCE_PREVIEW_MESSAGES = {
 };
 
 function getNextPreviewStep(currentStep) {
-  const currentIndex = PERFORMANCE_STEPS.findIndex((item) => item.key === currentStep);
-  const nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % PERFORMANCE_STEPS.length;
+  const currentIndex = PERFORMANCE_STEPS.findIndex(
+    (item) => item.key === currentStep,
+  );
+  const nextIndex =
+    currentIndex < 0 ? 0 : (currentIndex + 1) % PERFORMANCE_STEPS.length;
   return PERFORMANCE_STEPS[nextIndex];
 }
 
@@ -59,8 +66,12 @@ function normalizePerformanceJob(response = {}, fallback = {}) {
     performanceTrackingId,
     status: response.status || fallback.status || "PROCESSING",
     step: response.step || fallback.step || "COLLECTING_DATA",
-    message: response.message || fallback.message || "성과추적 요청을 처리하고 있습니다.",
-    createdAt: fallback.createdAt || response.createdAt || new Date().toISOString(),
+    message:
+      response.message ||
+      fallback.message ||
+      "성과추적 요청을 처리하고 있습니다.",
+    createdAt:
+      fallback.createdAt || response.createdAt || new Date().toISOString(),
   };
 }
 
@@ -75,16 +86,28 @@ export default function PerformanceLoadingPage({ ctx }) {
     showMessage,
   } = ctx;
 
-  const storedJob = useMemo(() => readJsonStorage(PERFORMANCE_JOB_STORAGE_KEY, null), []);
+  const storedJob = useMemo(
+    () => readJsonStorage(PERFORMANCE_JOB_STORAGE_KEY, null),
+    [],
+  );
   const [job, setJob] = useState(() => currentPerformanceJob || storedJob);
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    if (currentPerformanceJob) setJob(currentPerformanceJob);
+    if (!currentPerformanceJob) return undefined;
+
+    const timerId = window.setTimeout(() => setJob(currentPerformanceJob), 0);
+    return () => window.clearTimeout(timerId);
   }, [currentPerformanceJob]);
 
   useEffect(() => {
-    if (page !== "performance-loading" || !job?.performanceTrackingId || !job?.previewMode || errorMessage) return undefined;
+    if (
+      page !== "performance-loading" ||
+      !job?.performanceTrackingId ||
+      !job?.previewMode ||
+      errorMessage
+    )
+      return undefined;
 
     const intervalId = window.setInterval(() => {
       setJob((prevJob) => {
@@ -103,17 +126,31 @@ export default function PerformanceLoadingPage({ ctx }) {
     }, 1800);
 
     return () => window.clearInterval(intervalId);
-  }, [errorMessage, job?.performanceTrackingId, job?.previewMode, page, setCurrentPerformanceJob]);
+  }, [
+    errorMessage,
+    job?.performanceTrackingId,
+    job?.previewMode,
+    page,
+    setCurrentPerformanceJob,
+  ]);
 
   useEffect(() => {
-    if (page !== "performance-loading" || !job?.performanceTrackingId || job?.previewMode || errorMessage) return undefined;
+    if (
+      page !== "performance-loading" ||
+      !job?.performanceTrackingId ||
+      job?.previewMode ||
+      errorMessage
+    )
+      return undefined;
 
     let stopped = false;
     let completedTimer = null;
 
     const poll = async () => {
       try {
-        const response = await getPerformanceTrackingStatus(job.performanceTrackingId);
+        const response = await getPerformanceTrackingStatus(
+          job.performanceTrackingId,
+        );
         if (stopped) return;
 
         const nextJob = normalizePerformanceJob(response, job);
@@ -125,16 +162,23 @@ export default function PerformanceLoadingPage({ ctx }) {
           setSelectedPerformanceResultId(nextJob.performanceTrackingId);
           removeStorage(PERFORMANCE_JOB_STORAGE_KEY);
           showMessage("성과추적 결과 생성이 완료되었습니다.");
-          completedTimer = window.setTimeout(() => go("performance-result", { replace: true }), 700);
+          completedTimer = window.setTimeout(
+            () => go("performance-result", { replace: true }),
+            700,
+          );
         }
 
         if (nextJob.status === "FAILED") {
-          setErrorMessage(nextJob.message || "성과추적 결과 생성에 실패했습니다.");
+          setErrorMessage(
+            nextJob.message || "성과추적 결과 생성에 실패했습니다.",
+          );
         }
       } catch (error) {
         if (stopped) return;
         console.error("[re:store] performance status polling failed", error);
-        setErrorMessage("성과추적 상태를 조회하지 못했습니다. 백엔드 API 연결과 status endpoint를 확인하세요.");
+        setErrorMessage(
+          "성과추적 상태를 조회하지 못했습니다. 백엔드 API 연결과 status endpoint를 확인하세요.",
+        );
       }
     };
 
@@ -146,17 +190,35 @@ export default function PerformanceLoadingPage({ ctx }) {
       window.clearInterval(intervalId);
       if (completedTimer) window.clearTimeout(completedTimer);
     };
-  }, [errorMessage, go, job, page, setCurrentPerformanceJob, setSelectedPerformanceResultId, showMessage]);
+  }, [
+    errorMessage,
+    go,
+    job,
+    page,
+    setCurrentPerformanceJob,
+    setSelectedPerformanceResultId,
+    showMessage,
+  ]);
 
   if (page !== "performance-loading") return null;
 
   if (!job?.performanceTrackingId) {
     return (
-      <Screen className="ai-job-loading-screen" title="성과추적 요청" subtitle="진행 중인 성과추적 요청을 찾을 수 없습니다.">
+      <Screen
+        className="ai-job-loading-screen"
+        title="성과추적 요청"
+        subtitle="진행 중인 성과추적 요청을 찾을 수 없습니다."
+      >
         <section className="empty-state">
           <h3>성과추적 요청 정보가 없습니다.</h3>
           <p>성과추적 요청 화면에서 다시 요청해 주세요.</p>
-          <button className="primary" type="button" onClick={() => go("performance", { replace: true })}>성과추적 요청으로 이동</button>
+          <button
+            className="primary"
+            type="button"
+            onClick={() => go("performance", { replace: true })}
+          >
+            성과추적 요청으로 이동
+          </button>
         </section>
       </Screen>
     );
@@ -166,8 +228,16 @@ export default function PerformanceLoadingPage({ ctx }) {
     <AiJobLoadingChecklist
       Screen={Screen}
       title="성과추적 결과 생성 중"
-      subtitle={job.previewMode ? "백엔드 API 호출 없이 로딩 화면 디자인을 확인하는 미리보기입니다." : "요청 저장 후 백엔드에서 LLM 성과 해석을 진행합니다."}
-      guide={job.previewMode ? "미리보기 모드에서는 단계가 자동으로 반복됩니다. 실제 요청이나 LLM 호출은 발생하지 않습니다." : "보통 1~2분 정도 걸릴 수 있습니다. 완료되면 자동으로 결과 화면으로 이동합니다."}
+      subtitle={
+        job.previewMode
+          ? "백엔드 API 호출 없이 로딩 화면 디자인을 확인하는 미리보기입니다."
+          : "요청 저장 후 백엔드에서 LLM 성과 해석을 진행합니다."
+      }
+      guide={
+        job.previewMode
+          ? "미리보기 모드에서는 단계가 자동으로 반복됩니다. 실제 요청이나 LLM 호출은 발생하지 않습니다."
+          : "보통 1~2분 정도 걸릴 수 있습니다. 완료되면 자동으로 결과 화면으로 이동합니다."
+      }
       status={errorMessage ? "FAILED" : job.status}
       step={job.step}
       message={job.message}

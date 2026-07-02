@@ -49,44 +49,51 @@ import AdminBenefitsScreen from "../../admin/benefit/AdminBenefitsPage";
 import AdminBoardScreen from "../../admin/community/AdminBoardPage";
 import SalesMappingReviewScreen from "../ledger/LedgerFileInput";
 
-export default function OwnerWorkspaceScreens({ screenContext, page, navItems }) {
+export default function OwnerWorkspaceScreens({
+  screenContext,
+  page,
+  navItems,
+}) {
   const { Screen } = screenContext;
 
   // switch문을 사용하여 현재 'page' 상태값에 매칭되는 딱 하나의 화면만 return 하도록 제어합니다.
   switch (page) {
     case "dashboard":
       return <DashboardScreen ctx={screenContext} />;
-      
+
     case "ledger-main":
     case "ledger-entry":
     case "ledger-sales":
     case "ledger-expense":
     case "ledger-loss":
       return <LedgerMainScreen ctx={screenContext} />;
-      
+
     case "sales-input":
       return <SalesInputScreen ctx={screenContext} />;
 
     case "sales-mapping-review":
       return <SalesMappingReviewScreen ctx={screenContext} />;
-      
+
     case "expense-input":
       return <ExpenseInputScreen ctx={screenContext} />;
-      
+
     case "loss-input":
       return <LossInputScreen ctx={screenContext} />;
-      
+
     case "ledger-detail":
       return <LedgerDetailScreen ctx={screenContext} />;
-    case "sales-mapping-review":
-      return <LedgerMainScreen ctx={screenContext} />;
 
     case "ledger-factor-detail": {
       const contextForFactors = {
         ...screenContext,
         factor: screenContext.factor,
       };
-      return <LedgerFactorsDetailPage key={screenContext.ledgerTab} ctx={contextForFactors} />;
+      return (
+        <LedgerFactorsDetailPage
+          key={screenContext.ledgerTab}
+          ctx={contextForFactors}
+        />
+      );
     }
 
     // AI 진단 및 실행 계획
@@ -98,8 +105,6 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <AiDiagnosisLoadingPage ctx={screenContext} />;
     case "diagnosis-result":
       return <DiagnosisResultScreen ctx={screenContext} />;
-    case "diagnosis-loading":
-      return <AiDiagnosisLoadingPage ctx={screenContext} />;
     case "plan-generate":
       return <PlanGenerateScreen ctx={screenContext} />;
     case "plan-assign":
@@ -148,11 +153,21 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <NotificationListScreen ctx={screenContext} />;
     case "subscription-detail":
       return (
-        <Screen title="구독 관리" subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다.">
+        <Screen
+          title="구독 관리"
+          subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다."
+        >
           <section className="empty-state">
             <h3>구독 관리 화면</h3>
-            <p>구독 방식 대신 포인트를 충전하고 AI 진단 이용 시 차감하는 구조입니다.</p>
-            <button className="primary" type="button" onClick={() => screenContext.go("points")}>
+            <p>
+              구독 방식 대신 포인트를 충전하고 AI 진단 이용 시 차감하는
+              구조입니다.
+            </p>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => screenContext.go("points")}
+            >
               포인트 관리로 이동
             </button>
           </section>
@@ -192,12 +207,12 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <AdminBusinessDetailScreen ctx={screenContext} />;
     case "admin-diagnoses":
       return <AdminDiagnosesScreen ctx={screenContext} />;
-      
+
     case "admin-notices":
     case "notices":
     case "adminNotices":
       return <AdminNoticesScreen ctx={screenContext} />;
-      
+
     case "admin-benefits":
       return <AdminBenefitsScreen ctx={screenContext} />;
     case "admin-board":
@@ -207,10 +222,18 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     case "ledger":
     case "settings":
       return (
-        <Screen title="연결 준비 화면" subtitle="아직 세부 화면이 연결되지 않은 메뉴입니다.">
+        <Screen
+          title="연결 준비 화면"
+          subtitle="아직 세부 화면이 연결되지 않은 메뉴입니다."
+        >
           <section className="empty-state">
-            <h3>{navItems.find((item) => item[0] === page)?.[1] || "준비중"} 화면</h3>
-            <p>현재 선택한 메뉴는 화면 연결을 준비 중입니다. 필요한 기능부터 순서대로 추가할 수 있습니다.</p>
+            <h3>
+              {navItems.find((item) => item[0] === page)?.[1] || "준비중"} 화면
+            </h3>
+            <p>
+              현재 선택한 메뉴는 화면 연결을 준비 중입니다. 필요한 기능부터
+              순서대로 추가할 수 있습니다.
+            </p>
           </section>
         </Screen>
       );

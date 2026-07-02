@@ -304,7 +304,8 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   };
 
   useEffect(() => {
-    handleResetAllFilters(false); // 탭 전환 시 자동 리셋 트리거
+    const timerId = window.setTimeout(() => handleResetAllFilters(false), 0);
+    return () => window.clearTimeout(timerId);
   }, [handleResetAllFilters]);
 
   // ----------------------------------------------------------------------------------

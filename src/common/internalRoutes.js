@@ -13,7 +13,6 @@ const APP_PAGE_TO_SLUG = {
   "diagnosis-history": "diagnosis-history",
   "diagnosis-loading": "diagnosis-loading",
   "diagnosis-result": "diagnosis-result",
-  "diagnosis-loading": "diagnosis-loading",
   "plan-generate": "plan-generate",
   "plan-assign": "plan-assign",
   "plan-preview": "plan-preview",
@@ -56,26 +55,29 @@ const APP_PAGE_TO_SLUG = {
   "my-posts": "my-posts",
 };
 
-const APP_SLUG_TO_PAGE = Object.entries(APP_PAGE_TO_SLUG).reduce((acc, [page, slug]) => {
-  acc[slug] = page;
-  acc[page] = page;
-  return acc;
-}, {
-  "": "dashboard",
-  app: "dashboard",
-  diagnosis: "diagnosis-start",
-  "ai-diagnosis": "diagnosis-start",
-  "action-plan": "plan-generate",
-  businesses: "business-list",
-  business: "business-list",
-  ledger: "ledger-main",
-  products: "product-list",
-  product: "product-list",
-  point: "points",
-  notification: "notifications",
-  mypage: "account-profile",
-  "my-page": "account-profile",
-});
+const APP_SLUG_TO_PAGE = Object.entries(APP_PAGE_TO_SLUG).reduce(
+  (acc, [page, slug]) => {
+    acc[slug] = page;
+    acc[page] = page;
+    return acc;
+  },
+  {
+    "": "dashboard",
+    app: "dashboard",
+    diagnosis: "diagnosis-start",
+    "ai-diagnosis": "diagnosis-start",
+    "action-plan": "plan-generate",
+    businesses: "business-list",
+    business: "business-list",
+    ledger: "ledger-main",
+    products: "product-list",
+    product: "product-list",
+    point: "points",
+    notification: "notifications",
+    mypage: "account-profile",
+    "my-page": "account-profile",
+  },
+);
 
 export function getAppPageFromPath(pathname = "") {
   const [slug = ""] = getTail(pathname, "/app").split("/");
@@ -89,9 +91,15 @@ export function getAppPathForPage(page = "dashboard") {
 
 export function getAutoOpenOwnerMenus(page = "dashboard") {
   return {
-    diagnosisPlan: page.startsWith("diagnosis") || (page.startsWith("plan") && page !== "plan-result"),
+    diagnosisPlan:
+      page.startsWith("diagnosis") ||
+      (page.startsWith("plan") && page !== "plan-result"),
     performance: page.startsWith("performance"),
-    ledger: page.startsWith("ledger") || page.startsWith("sales-") || page.startsWith("expense-") || page.startsWith("loss-"),
+    ledger:
+      page.startsWith("ledger") ||
+      page.startsWith("sales-") ||
+      page.startsWith("expense-") ||
+      page.startsWith("loss-"),
     inventory: page.startsWith("product") || page.startsWith("waste"),
     market: page.startsWith("market"),
   };
@@ -110,17 +118,20 @@ const ADMIN_PAGE_TO_SLUG = {
   board: "board",
 };
 
-const ADMIN_SLUG_TO_PAGE = Object.entries(ADMIN_PAGE_TO_SLUG).reduce((acc, [page, slug]) => {
-  acc[slug] = page;
-  acc[page] = page;
-  return acc;
-}, {
-  "": "dashboard",
-  reports: "board",
-  community: "board",
-  diagnosis: "diagnoses",
-  point: "points",
-});
+const ADMIN_SLUG_TO_PAGE = Object.entries(ADMIN_PAGE_TO_SLUG).reduce(
+  (acc, [page, slug]) => {
+    acc[slug] = page;
+    acc[page] = page;
+    return acc;
+  },
+  {
+    "": "dashboard",
+    reports: "board",
+    community: "board",
+    diagnosis: "diagnoses",
+    point: "points",
+  },
+);
 
 export function getAdminPageFromPath(pathname = "") {
   const [slug = ""] = getTail(pathname, "/admin").split("/");
@@ -132,7 +143,13 @@ export function getAdminPathForPage(page = "dashboard") {
   return `/admin/${slug}`;
 }
 
-const COMMUNITY_BOARD_ROUTES = new Set(["all", "popular", "free", "trade", "collab"]);
+const COMMUNITY_BOARD_ROUTES = new Set([
+  "all",
+  "popular",
+  "free",
+  "trade",
+  "collab",
+]);
 const ACTIVITY_ROUTE_TO_TAB = {
   "my-posts": "free",
   "my-comments": "free",
@@ -143,24 +160,57 @@ const ACTIVITY_ROUTE_TO_TAB = {
 export function getCommunityStateFromPath(pathname = "") {
   const [first = "", second = ""] = getTail(pathname, "/community").split("/");
 
-  if (!first) return { activeTab: "free", writeMode: null, freeDetailId: null, expandedId: null, myPostTab: "free" };
+  if (!first)
+    return {
+      activeTab: "free",
+      writeMode: null,
+      freeDetailId: null,
+      expandedId: null,
+      myPostTab: "free",
+    };
 
   if (first === "write") {
     const mode = ["free", "trade", "collab"].includes(second) ? second : "free";
-    return { activeTab: mode, writeMode: mode, freeDetailId: null, expandedId: null, myPostTab: "free" };
+    return {
+      activeTab: mode,
+      writeMode: mode,
+      freeDetailId: null,
+      expandedId: null,
+      myPostTab: "free",
+    };
   }
 
   if (first === "messages" || first === "chat") {
-    return { activeTab: "messages", writeMode: null, freeDetailId: null, expandedId: null, myPostTab: "free" };
+    return {
+      activeTab: "messages",
+      writeMode: null,
+      freeDetailId: null,
+      expandedId: null,
+      myPostTab: "free",
+    };
   }
 
   if (first === "posts") {
-    const myPostTab = ["free", "trade", "collab"].includes(second) ? second : "free";
-    return { activeTab: "applications", writeMode: null, freeDetailId: null, expandedId: null, myPostTab };
+    const myPostTab = ["free", "trade", "collab"].includes(second)
+      ? second
+      : "free";
+    return {
+      activeTab: "applications",
+      writeMode: null,
+      freeDetailId: null,
+      expandedId: null,
+      myPostTab,
+    };
   }
 
   if (ACTIVITY_ROUTE_TO_TAB[first]) {
-    return { activeTab: "applications", writeMode: null, freeDetailId: null, expandedId: null, myPostTab: ACTIVITY_ROUTE_TO_TAB[first] };
+    return {
+      activeTab: "applications",
+      writeMode: null,
+      freeDetailId: null,
+      expandedId: null,
+      myPostTab: ACTIVITY_ROUTE_TO_TAB[first],
+    };
   }
 
   const normalizedBoard = first === "collaboration" ? "collab" : first;
@@ -169,7 +219,8 @@ export function getCommunityStateFromPath(pathname = "") {
       activeTab: normalizedBoard,
       writeMode: null,
       freeDetailId: normalizedBoard === "free" && second ? second : null,
-      expandedId: ["trade", "collab"].includes(normalizedBoard) && second ? second : null,
+      expandedId:
+        ["trade", "collab"].includes(normalizedBoard) && second ? second : null,
       myPostTab: "free",
     };
   }
