@@ -47,6 +47,33 @@ export const authApi = {
     );
   },
 
+  checkNicknameExists(nickname) {
+    return apiClient.get("/members/nickname/exists", {
+      params: { nickname },
+      context: { skipAuth: true, skipAuthRefresh: true },
+    });
+  },
+
+  sendPasswordFailureResetCode(email) {
+    return apiClient.post(
+      "/auth/password-failure-reset-code",
+      { email },
+      {
+        context: { skipAuth: true, skipAuthRefresh: true },
+      },
+    );
+  },
+
+  resetPasswordFailures(email, code) {
+    return apiClient.post(
+      "/auth/password-failure-reset",
+      { email, code },
+      {
+        context: { skipAuth: true, skipAuthRefresh: true },
+      },
+    );
+  },
+
   signUp(payload) {
     return apiClient.post("/auth/signup", payload, {
       context: { skipAuth: true, skipAuthRefresh: true },

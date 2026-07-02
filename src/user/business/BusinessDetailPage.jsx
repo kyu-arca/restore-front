@@ -1,10 +1,15 @@
+import { useState } from "react";
 import KakaoAddressSearch from "./KakaoAddressSearch";
+import businessApi, { canUseBusinessApi } from "./businessApi";
 import {
   BUSINESS_INDUSTRY_GROUPS,
   getBusinessIndustryMinorOptions,
   normalizeBusinessIndustry,
 } from "./businessIndustryOptions";
-import { getAddressMetadataReset } from "@/common/kakaoMapAddress";
+import {
+  getAddressMetadataReset,
+  hasKakaoPlaceNameSuggestion,
+} from "@/common/kakaoMapAddress";
 
 const BUSINESS_WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
 
@@ -20,10 +25,15 @@ export default function BusinessDetailScreen({ ctx }) {
     go,
     showMessage,
   } = ctx;
+  const [saving, setSaving] = useState(false);
 
   if (page !== "business-detail") return null;
 
   const selected = businesses.find((item) => item.id === selectedBusinessId);
+  const getPersistableBusinessId = (business) => {
+    const businessId = Number(business?.businessId ?? business?.id);
+    return Number.isInteger(businessId) && businessId > 0 ? businessId : null;
+  };
   const updateSelected = (field, value) => {
     setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? { ...item, [field]: value } : item));
   };
@@ -39,6 +49,13 @@ export default function BusinessDetailScreen({ ctx }) {
       ...item,
       ...addressResult,
     } : item));
+  };
+  const applyKakaoPlaceName = () => {
+    setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
+      ...item,
+      name: item.placeName,
+    } : item));
+    showMessage("카카오 장소명을 사업장명에 적용했습니다.");
   };
   const formatCoordinates = (coordinates) => {
     const lat = Number(coordinates?.lat);
@@ -67,6 +84,10 @@ export default function BusinessDetailScreen({ ctx }) {
   const selectedOperatingDays = selected
     ? (selected.operatingDays?.length ? selected.operatingDays : BUSINESS_WEEKDAYS.filter((day) => !(selected.closedDays || []).includes(day)))
     : BUSINESS_WEEKDAYS;
+  const showPlaceNameSuggestion = hasKakaoPlaceNameSuggestion(
+    selected?.name,
+    selected?.placeName,
+  );
   const updateSelectedOperatingDays = (next) => {
     setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
       ...item,
@@ -81,6 +102,32 @@ export default function BusinessDetailScreen({ ctx }) {
     const next = BUSINESS_WEEKDAYS.filter((item) => nextDays.has(item));
     if (!next.length) return;
     updateSelectedOperatingDays(next);
+  };
+  const saveSelectedBusiness = async () => {
+    if (!selected) return;
+    if (!selected.name?.trim()) {
+      showMessage("사업장명을 입력하세요.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const businessId = getPersistableBusinessId(selected);
+      if (canUseBusinessApi() && businessId) {
+        const updatedBusiness = await businessApi.update(businessId, selected);
+        setBusinesses((prev) => prev.map((item) => (
+          item.id === selectedBusinessId || Number(item.id) === businessId
+            ? updatedBusiness
+            : item
+        )));
+      }
+      showMessage("사업장 정보가 수정되었습니다.");
+      go("business-list");
+    } catch {
+      showMessage("사업장 정보 수정에 실패했습니다.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -134,6 +181,17 @@ export default function BusinessDetailScreen({ ctx }) {
                 <span><small>행정동 코드</small><b>{selected.administrativeDongCode || "검색 후 표시"}</b></span>
                 <span><small>카카오맵 좌표</small><b>{formatCoordinates(selected.coordinates)}</b></span>
               </div>
+              {showPlaceNameSuggestion && (
+                <div className="kakao-place-name-suggestion">
+                  <span>
+                    <small>카카오맵 장소명</small>
+                    <b>{selected.placeName}</b>
+                  </span>
+                  <button className="account-soft-button compact" type="button" onClick={applyKakaoPlaceName}>
+                    장소명 적용
+                  </button>
+                </div>
+              )}
               <div className="account-field-block business-day-select-block">
                 <label className="account-field-label">영업 요일</label>
                 <div className="business-day-button-row">
@@ -156,7 +214,7 @@ export default function BusinessDetailScreen({ ctx }) {
               <div className="account-field-block"><label className="account-field-label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={selected.snsUrl || ""} onChange={(event) => updateSelected("snsUrl", event.target.value)} placeholder="https://restoreai.store/" />{selected.snsUrl && <a className="business-sns-link preview" href={selected.snsUrl} target="_blank" rel="noreferrer">등록 링크 미리보기 ↗</a>}</div>
               <div className="account-field-block"><label className="account-field-label">영업 시간</label><input defaultValue="09:00 ~ 22:00" /></div>
             </div>
-            <FooterActions><button className="ghost" onClick={() => { setBusinesses((prev) => prev.map((item) => ({ ...item, representative: item.id === selectedBusinessId }))); showMessage("대표 사업장으로 지정되었습니다."); }}>대표 사업장 지정</button><button className="primary" onClick={() => { showMessage("사업장 정보가 수정되었습니다."); go("business-list"); }}>저장</button></FooterActions>
+            <FooterActions><button className="ghost" onClick={() => { setBusinesses((prev) => prev.map((item) => ({ ...item, representative: item.id === selectedBusinessId }))); showMessage("대표 사업장으로 지정되었습니다."); }}>대표 사업장 지정</button><button className="primary" disabled={saving} onClick={saveSelectedBusiness}>{saving ? "저장 중" : "저장"}</button></FooterActions>
           </section>
         )}
       </div>

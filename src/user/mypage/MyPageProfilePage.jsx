@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
+import { useAuth } from "@/auth/auth-context";
 import { writeStorage } from "../../common/storage";
+import mypageApi, { canUseMypageApi } from "./mypageApi";
 import { mypageStatusMessage } from "./mypageUiData";
 
 const TEST_PASSWORDS = new Set(["password", "restore1234!", "1234"]);
 const RESERVED_NICKNAMES = new Set(["관리자", "admin", "운영자", "restore", "re:store"]);
 
 export default function AccountProfileScreen({ ctx }) {
+  const auth = useAuth();
   const {
     Screen,
     account,
@@ -14,6 +17,7 @@ export default function AccountProfileScreen({ ctx }) {
     page,
     go,
   } = ctx;
+  const apiEnabled = canUseMypageApi() && !auth.isMock;
 
   const [verified, setVerified] = useState(false);
   const [verifyPassword, setVerifyPassword] = useState("");
@@ -21,16 +25,19 @@ export default function AccountProfileScreen({ ctx }) {
   const [activeTab, setActiveTab] = useState("profile");
   const [consentDetailOpen, setConsentDetailOpen] = useState(false);
   const [nicknameCheck, setNicknameCheck] = useState("idle");
+  const [currentNickname, setCurrentNickname] = useState(account.nickname || "");
   const [phoneCheck, setPhoneCheck] = useState(account.phone ? "verified" : "idle");
   const [saveStatus, setSaveStatus] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
   const [passwordError, setPasswordError] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
 
   const profileFields = useMemo(() => ([
     { label: "LEGAL NAME", title: "이름", value: account.name, lock: true },
     { label: "EMAIL ADDRESS", title: "이메일", value: account.email, lock: true },
     { label: "NICKNAME", title: "닉네임", value: account.nickname },
-    { label: "CONTACT NUMBER", title: "연락처", value: account.phone },
+    { label: "CONTACT NUMBER", title: "연락처", value: account.phone || "등록된 연락처 없음" },
   ]), [account.email, account.name, account.nickname, account.phone]);
 
   const handleVerify = (event) => {
@@ -59,10 +66,25 @@ export default function AccountProfileScreen({ ctx }) {
     setAccount((prev) => ({ ...prev, [field]: value }));
   };
 
-  const handleNicknameCheck = () => {
+  const handleNicknameCheck = async () => {
     const nickname = account.nickname.trim();
     if (nickname.length < 2) {
       setNicknameCheck("error");
+      return;
+    }
+    if (nickname === currentNickname) {
+      setNicknameCheck("checked");
+      return;
+    }
+    if (apiEnabled) {
+      setNicknameCheck("checking");
+      try {
+        const exists = await mypageApi.checkNicknameExists(nickname);
+        setNicknameCheck(exists ? "taken" : "checked");
+      } catch {
+        setNicknameCheck("error");
+        setSaveStatus("닉네임 중복 확인에 실패했습니다.");
+      }
       return;
     }
     if (RESERVED_NICKNAMES.has(nickname.toLowerCase())) {
@@ -73,30 +95,55 @@ export default function AccountProfileScreen({ ctx }) {
   };
 
   const handlePhoneVerify = () => {
-    const normalizedPhone = account.phone.trim();
+    const normalizedPhone = (account.phone || "").trim();
     const isValidPhone = /^01[016789]-?\d{3,4}-?\d{4}$/.test(normalizedPhone);
     setPhoneCheck(isValidPhone ? "verified" : "error");
   };
 
-  const handleProfileSave = (event) => {
+  const handleProfileSave = async (event) => {
     event.preventDefault();
+    const nextNickname = account.nickname.trim();
 
-    if (nicknameCheck !== "checked") {
+    if (nextNickname !== currentNickname && nicknameCheck !== "checked") {
       setSaveStatus("닉네임 중복 확인을 먼저 진행해 주세요.");
       return;
     }
 
-    if (phoneCheck !== "verified") {
+    if (!apiEnabled && phoneCheck !== "verified") {
       setSaveStatus("연락처 본인확인을 먼저 진행해 주세요.");
       return;
     }
 
-    writeStorage("restore-nickname", account.nickname.trim() || "리본사장");
-    setSaveStatus("개인정보 수정 내용이 저장되었습니다.");
-    showMessage?.("개인정보가 수정되었습니다.");
+    setSavingProfile(true);
+    setSaveStatus("");
+
+    try {
+      if (apiEnabled) {
+        const updatedMember = await mypageApi.updateNickname(nextNickname);
+        const updatedNickname = updatedMember?.nickname || nextNickname;
+        setAccount((prev) => ({
+          ...prev,
+          email: updatedMember?.email || prev.email,
+          name: updatedMember?.name || prev.name,
+          nickname: updatedNickname,
+        }));
+        setCurrentNickname(updatedNickname);
+        auth.updateMember?.({ ...(updatedMember || {}), nickname: updatedNickname });
+        writeStorage("restore-nickname", updatedNickname);
+      } else {
+        writeStorage("restore-nickname", nextNickname || "리본사장");
+      }
+      setNicknameCheck("checked");
+      setSaveStatus("개인정보 수정 내용이 저장되었습니다.");
+      showMessage?.("개인정보가 수정되었습니다.");
+    } catch {
+      setSaveStatus("개인정보 저장에 실패했습니다. 입력 정보를 확인해 주세요.");
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
-  const handlePasswordSave = (event) => {
+  const handlePasswordSave = async (event) => {
     event.preventDefault();
     setPasswordError("");
 
@@ -115,8 +162,19 @@ export default function AccountProfileScreen({ ctx }) {
       return;
     }
 
-    setPasswordForm({ current: "", next: "", confirm: "" });
-    showMessage?.("비밀번호가 변경되었습니다.");
+    setChangingPassword(true);
+
+    try {
+      if (apiEnabled) {
+        await mypageApi.changePassword(passwordForm.current, passwordForm.next);
+      }
+      setPasswordForm({ current: "", next: "", confirm: "" });
+      showMessage?.("비밀번호가 변경되었습니다.");
+    } catch {
+      setPasswordError("현재 비밀번호를 확인한 뒤 다시 시도해 주세요.");
+    } finally {
+      setChangingPassword(false);
+    }
   };
 
   const toggleSocial = (provider) => {
@@ -248,13 +306,27 @@ export default function AccountProfileScreen({ ctx }) {
                       <div className="account-inline-field">
                         <input
                           id="account-phone"
-                          value={account.phone}
+                          value={account.phone || ""}
                           onChange={(event) => updateAccountField("phone", event.target.value)}
                           placeholder="010-0000-0000"
+                          disabled={apiEnabled}
                         />
-                        <button className="account-stationery-button" type="button" onClick={handlePhoneVerify}>본인확인</button>
+                        <button
+                          className="account-stationery-button"
+                          type="button"
+                          onClick={handlePhoneVerify}
+                          disabled={apiEnabled}
+                        >
+                          본인확인
+                        </button>
                       </div>
-                      <p className={`account-form-message ${phoneCheck}`}>{phoneCheck === "error" ? "연락처 형식을 확인해 주세요." : statusMessage[phoneCheck]}</p>
+                      <p className={`account-form-message ${phoneCheck}`}>
+                        {apiEnabled
+                          ? "연락처 변경은 별도 본인확인 API 연동 후 사용할 수 있습니다."
+                          : phoneCheck === "error"
+                            ? "연락처 형식을 확인해 주세요."
+                            : statusMessage[phoneCheck]}
+                      </p>
                     </div>
 
                     <div className="account-consent-row">
@@ -284,7 +356,9 @@ export default function AccountProfileScreen({ ctx }) {
 
                     {saveStatus && <p className="account-form-message save">{saveStatus}</p>}
                     <div className="account-form-actions">
-                      <button className="account-dark-button" type="submit">저장하기</button>
+                      <button className="account-dark-button" type="submit" disabled={savingProfile}>
+                        {savingProfile ? "저장 중" : "저장하기"}
+                      </button>
                     </div>
                   </form>
                 </section>
@@ -328,7 +402,9 @@ export default function AccountProfileScreen({ ctx }) {
                   {passwordError && <p className="account-form-message error">{passwordError}</p>}
                   <div className="account-form-actions split">
                     <button className="account-soft-button" type="button" onClick={() => setPasswordForm({ current: "", next: "", confirm: "" })}>취소</button>
-                    <button className="account-dark-button" type="submit">변경하기</button>
+                    <button className="account-dark-button" type="submit" disabled={changingPassword}>
+                      {changingPassword ? "변경 중" : "변경하기"}
+                    </button>
                   </div>
                 </form>
               </section>

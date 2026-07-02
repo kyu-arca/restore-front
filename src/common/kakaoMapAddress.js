@@ -150,3 +150,19 @@ export function getAddressMetadataReset() {
     administrativeDongName: "",
   };
 }
+
+export function shouldAutoApplyKakaoPlaceName(currentName, placeName) {
+  const normalizedCurrentName = toText(currentName);
+  const normalizedPlaceName = toText(placeName);
+
+  return Boolean(normalizedPlaceName && !normalizedCurrentName);
+}
+
+export function hasKakaoPlaceNameSuggestion(currentName, placeName) {
+  const normalizedCurrentName = toText(currentName);
+  const normalizedPlaceName = toText(placeName);
+
+  return Boolean(
+    normalizedPlaceName && normalizedCurrentName !== normalizedPlaceName,
+  );
+}

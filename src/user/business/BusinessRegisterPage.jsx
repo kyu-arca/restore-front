@@ -1,5 +1,10 @@
+import { useState } from "react";
 import DateField from "../../atoms/DateField";
 import KakaoAddressSearch from "./KakaoAddressSearch";
+import businessApi, {
+  canUseBusinessApi,
+  normalizeRegistrationNumber,
+} from "./businessApi";
 import {
   BUSINESS_INDUSTRY_GROUPS,
   DEFAULT_BUSINESS_INDUSTRY_MAJOR,
@@ -7,7 +12,11 @@ import {
   getBusinessIndustryMinorOptions,
   normalizeBusinessIndustry,
 } from "./businessIndustryOptions";
-import { getAddressMetadataReset } from "@/common/kakaoMapAddress";
+import {
+  getAddressMetadataReset,
+  hasKakaoPlaceNameSuggestion,
+  shouldAutoApplyKakaoPlaceName,
+} from "@/common/kakaoMapAddress";
 
 export default function BusinessRegisterScreen({ ctx }) {
   const {
@@ -26,6 +35,7 @@ export default function BusinessRegisterScreen({ ctx }) {
     go,
     showMessage,
   } = ctx;
+  const [saving, setSaving] = useState(false);
 
   if (page !== "business-register") return null;
 
@@ -76,13 +86,76 @@ export default function BusinessRegisterScreen({ ctx }) {
     setNewBusinessForm((prev) => ({
       ...prev,
       ...addressResult,
+      name: shouldAutoApplyKakaoPlaceName(prev.name, addressResult.placeName)
+        ? addressResult.placeName
+        : prev.name,
     }));
+  };
+  const applyKakaoPlaceName = () => {
+    setNewBusinessForm((prev) => ({
+      ...prev,
+      name: prev.placeName,
+    }));
+    showMessage("카카오 장소명을 사업장명에 적용했습니다.");
   };
   const formatCoordinates = (coordinates) => {
     const lat = Number(coordinates?.lat);
     const lng = Number(coordinates?.lng);
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return "검색 후 표시";
     return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  };
+  const showPlaceNameSuggestion = hasKakaoPlaceNameSuggestion(
+    newBusinessForm.name,
+    newBusinessForm.placeName,
+  );
+  const registerBusiness = async () => {
+    const registrationNumber = normalizeRegistrationNumber(newBusinessForm.registrationNumber);
+    if (!newBusinessForm.name.trim() || registrationNumber.length !== 10) {
+      showMessage("사업장명과 사업자등록번호 10자리를 입력하세요.");
+      return;
+    }
+    if (!newBusinessForm.openingDate) {
+      showMessage("개업일을 입력하세요.");
+      return;
+    }
+    if (businessVerification.status !== "verified") {
+      showMessage("국세청 사업자 확인을 먼저 완료하세요.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      if (canUseBusinessApi()) {
+        const createdBusiness = await businessApi.create({
+          ...newBusinessForm,
+          registrationNumber,
+        });
+        setBusinesses((prev) => [...prev, createdBusiness]);
+        setSelectedBusinessId(createdBusiness.id);
+      } else {
+        const normalizedIndustry = normalizeBusinessIndustry(newBusinessForm);
+        const newBusiness = {
+          id: `BIZ-${String(businesses.length + 1).padStart(3, "0")}`,
+          ...newBusinessForm,
+          registrationNumber,
+          ...normalizedIndustry,
+          employeeCount: Number(newBusinessForm.employeeCount || 0),
+          status: "운영 중",
+          representative: false,
+        };
+        setBusinesses((prev) => [...prev, newBusiness]);
+        setSelectedBusinessId(newBusiness.id);
+      }
+
+      resetNewBusinessForm();
+      setBusinessVerification({ status: "idle", result: null });
+      showMessage("사업장이 등록되었습니다.");
+      go("business-list");
+    } catch {
+      showMessage("사업장 등록에 실패했습니다.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -141,6 +214,17 @@ export default function BusinessRegisterScreen({ ctx }) {
               </div>
             </div>
             <div className="account-field-block"><label className="account-field-label">사업장명</label><input value={newBusinessForm.name} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, name: event.target.value }))} /></div>
+            {showPlaceNameSuggestion && (
+              <div className="kakao-place-name-suggestion">
+                <span>
+                  <small>카카오맵 장소명</small>
+                  <b>{newBusinessForm.placeName}</b>
+                </span>
+                <button className="account-soft-button compact" type="button" onClick={applyKakaoPlaceName}>
+                  장소명 적용
+                </button>
+              </div>
+            )}
             <div className="account-form-grid">
               <div className="account-field-block"><label className="account-field-label">업종 대분류</label><select value={industry.industryMajor} onChange={(event) => updateIndustryMajor(event.target.value)}>{BUSINESS_INDUSTRY_GROUPS.map((group) => <option key={group.major}>{group.major}</option>)}</select></div>
               <div className="account-field-block"><label className="account-field-label">업종 소분류</label><select value={industry.industryMinor} onChange={(event) => updateIndustryMinor(event.target.value)}>{industryMinorOptions.map((minor) => <option key={minor}>{minor}</option>)}</select></div>
@@ -205,13 +289,7 @@ export default function BusinessRegisterScreen({ ctx }) {
           </div>
         </section>
       </div>
-      <FooterActions><button className="ghost" onClick={() => go("business-list")}>취소</button><button className="primary" disabled={businessVerification.status !== "verified"} onClick={() => {
-        if (!newBusinessForm.name.trim() || !newBusinessForm.registrationNumber.trim()) return showMessage("사업장명과 사업자등록번호를 입력하세요.");
-        if (businessVerification.status !== "verified") return showMessage("국세청 사업자 확인을 먼저 완료하세요.");
-        const normalizedIndustry = normalizeBusinessIndustry(newBusinessForm);
-        const newBusiness = { id: `BIZ-${String(businesses.length + 1).padStart(3, "0")}`, ...newBusinessForm, ...normalizedIndustry, employeeCount: Number(newBusinessForm.employeeCount || 0), status: "운영 중", representative: false };
-        setBusinesses((prev) => [...prev, newBusiness]); setSelectedBusinessId(newBusiness.id); resetNewBusinessForm(); setBusinessVerification({ status: "idle", result: null }); showMessage("사업장이 등록되었습니다."); go("business-list");
-      }}>사업장 등록</button></FooterActions>
+      <FooterActions><button className="ghost" onClick={() => go("business-list")}>취소</button><button className="primary" disabled={saving || businessVerification.status !== "verified"} onClick={registerBusiness}>{saving ? "등록 중" : "사업장 등록"}</button></FooterActions>
     </Screen>
   );
 }
