@@ -11469,3 +11469,12 @@ textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Keep the sidebar above every app-level overlay and dropdown. */
+.restore-app .sidebar {
+  z-index: 13000 !important;
+}
+
+.restore-app .sidebar-hover-strip {
+  z-index: 12999 !important;
+}

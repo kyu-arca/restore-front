@@ -440,7 +440,7 @@ export default function LedgerMainScreen({ ctx }) {
   };
 
   // 파일 업로드
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     console.log("➔ handleFileChange 함수가 성공적으로 호출되었습니다!", e);
 
     // const file = e.target.files[0];
@@ -458,12 +458,10 @@ export default function LedgerMainScreen({ ctx }) {
 
     const filename = file.name.toLowerCase();
     console.log(`📂 감지된 파일명: ${file.name} (확장자 분석: ${filename})`);
-    const reader = new FileReader();
-
-    if (filename.endsWith(".xlsx") || filename.endsWith(".xls")) {
-      reader.onload = (evt) => {
-        const data = evt.target.result;
-        const mappedData = parseXlsxToLedger(data, DB_PRODUCTS);
+    try {
+      if (filename.endsWith(".xlsx")) {
+        const data = await file.arrayBuffer();
+        const mappedData = await parseXlsxToLedger(data, DB_PRODUCTS);
 
         console.log(
           "🎯 [XLSX 파싱 완료] 부모에서 파싱한 결과 데이터:",
@@ -472,11 +470,8 @@ export default function LedgerMainScreen({ ctx }) {
 
         setParsedRawData(mappedData);
         go("sales-mapping-review");
-      };
-      reader.readAsBinaryString(file);
-    } else if (filename.endsWith(".csv")) {
-      reader.onload = (evt) => {
-        const text = evt.target.result;
+      } else if (filename.endsWith(".csv")) {
+        const text = await file.text();
         const mappedData = parseCsvToLedger(text, DB_PRODUCTS);
 
         console.log(
@@ -486,12 +481,16 @@ export default function LedgerMainScreen({ ctx }) {
 
         setParsedRawData(mappedData);
         go("sales-mapping-review");
-      };
-      reader.readAsText(file, "utf-8");
-    } else {
-      console.log("❌ 지원하지 않는 파일 형식 확장자입니다:", filename);
+      } else {
+        console.log("❌ 지원하지 않는 파일 형식 확장자입니다:", filename);
+        showMessage(
+          "지원하지 않는 파일 형식입니다. XLSX 또는 CSV 파일을 올려주세요.",
+        );
+      }
+    } catch (error) {
+      console.error("❌ 파일 파싱 중 오류가 발생했습니다:", error);
       showMessage(
-        "지원하지 않는 파일 형식입니다. 엑셀 또는 CSV 파일을 올려주세요.",
+        "파일 분석 중 오류가 발생했습니다. XLSX 또는 CSV 형식인지 확인해 주세요.",
       );
     }
   };
@@ -817,7 +816,7 @@ export default function LedgerMainScreen({ ctx }) {
                   type="file"
                   ref={fileInputRef}
                   style={{ display: "none" }}
-                  accept=".xls,.xlsx,.csv,.pdf"
+                  accept=".xlsx,.csv"
                   onChange={(e) => {
                     const file = e.target.files[0];
                     if (file) {

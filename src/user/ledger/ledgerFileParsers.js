@@ -1,4 +1,20 @@
-import * as XLSX from "xlsx";
+import ExcelJS from "exceljs";
+
+const normalizeXlsxCellValue = (value) => {
+  if (value == null) return "";
+
+  if (value instanceof Date) return value;
+
+  if (typeof value === "object") {
+    if ("result" in value) return value.result ?? "";
+    if ("text" in value) return value.text ?? "";
+    if (Array.isArray(value.richText)) {
+      return value.richText.map((part) => part.text || "").join("");
+    }
+  }
+
+  return value;
+};
 
 const buildProductCategoryMap = (dbProducts = {}) => {
   const productCategoryMap = {};
@@ -16,11 +32,18 @@ const buildProductCategoryMap = (dbProducts = {}) => {
   return productCategoryMap;
 };
 
-export function parseXlsxToLedger(fileData, dbProducts = {}) {
-  const workbook = XLSX.read(fileData, { type: "binary" });
-  const firstSheetName = workbook.SheetNames[0];
-  const worksheet = workbook.Sheets[firstSheetName];
-  const rows = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+export async function parseXlsxToLedger(fileData, dbProducts = {}) {
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(fileData);
+
+  const worksheet = workbook.worksheets[0];
+  if (!worksheet) return [];
+
+  const rows = [];
+  worksheet.eachRow((row) => {
+    rows[row.number - 1] = row.values.slice(1).map(normalizeXlsxCellValue);
+  });
+
   const productCategoryMap = buildProductCategoryMap(dbProducts);
   const mappedResults = [];
   let targetId = 1;
