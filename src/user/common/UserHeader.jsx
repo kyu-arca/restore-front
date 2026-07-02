@@ -40,7 +40,7 @@ export default function UserHeader({
 }) {
   const unreadNotifications = notifications.filter((item) => !item.read);
   const handleLogoClick = onLogoClick || (() => go("dashboard"));
-  const handlePrimaryAction = onPrimaryAction || (() => { writeStorage("restore-community-tab", "free"); window.location.href = "/community"; });
+  const handlePrimaryAction = onPrimaryAction || (() => { writeStorage("restore-community-tab", "all"); window.location.href = "/community"; });
   const handleNotificationAllClick = onNotificationAllClick || (() => {
     setNotificationOpen(false);
     go("notifications");
