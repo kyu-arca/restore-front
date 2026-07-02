@@ -11080,6 +11080,13 @@ textarea {
   letter-spacing: -0.4px;
 }
 
+.plan-execution-history-card h3 {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .seller-history-card p {
   margin: 0 0 16px;
   color: #667085;
@@ -11226,4 +11233,58 @@ textarea {
   .diagnosis-history-search.seller-history-toolbar.fixed {
     grid-template-columns: 1fr;
   }
+}
+
+.api-plan-checklist-item.executable.locked {
+  cursor: not-allowed;
+  border-color: #e5e7eb;
+  background: #f8f8f4;
+  opacity: 0.72;
+}
+
+.api-plan-checklist-item.executable.locked input {
+  cursor: not-allowed;
+  accent-color: #9ca3af;
+}
+
+.api-plan-checklist-item.executable.locked b {
+  text-decoration: none;
+}
+
+.plan-week-lock-message {
+  display: block;
+  margin-top: 4px;
+  color: #8a5a2b !important;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* Plan history: keep card title on one line */
+.plan-execution-history-card,
+.plan-execution-history-card .seller-history-card-main,
+.plan-execution-history-card .plan-history-title {
+  min-width: 0;
+}
+
+.plan-execution-history-card .plan-history-title {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plan-execution-history-card .plan-history-title span {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.diagnosis-history-clean-card h3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -1,3 +1,4 @@
+import { formatDiagnosisPurpose, formatDiagnosisPeriodType } from "./diagnosisDisplayUtils";
 function pick(source, camelKey, snakeKey, fallback = undefined) {
   if (source?.[camelKey] !== undefined && source?.[camelKey] !== null) return source[camelKey];
   if (source?.[snakeKey] !== undefined && source?.[snakeKey] !== null) return source[snakeKey];
@@ -307,7 +308,7 @@ function buildMetricCards(result) {
 function buildDetailItems(result, plans = []) {
   const startDate = pick(result, "startDate", "start_date", "");
   const endDate = pick(result, "endDate", "end_date", "");
-  const purpose = pick(result, "purpose", "purpose", "");
+  const purpose = formatDiagnosisPurpose(pick(result, "purpose", "purpose", ""), "");
   const concern = pick(result, "concern", "concern", "");
   const checkNote = pick(result, "checkNote", "check_note", "");
   const detailJson = pick(result, "detailJson", "detail_json", {}) || {};
@@ -405,13 +406,13 @@ export function mapDiagnosisResultResponse(response = {}) {
     diagnosis_name: diagnosisName,
     status: pick(response, "status", "status", "COMPLETED"),
     step: pick(response, "step", "step", "COMPLETED"),
-    periodType: pick(response, "periodType", "period_type", ""),
+    periodType: formatDiagnosisPeriodType(pick(response, "periodType", "period_type", ""), ""),
     startDate,
     endDate,
     start_date: startDate,
     end_date: endDate,
     period: formatDateRange(startDate, endDate),
-    purpose: pick(response, "purpose", "purpose", ""),
+    purpose: formatDiagnosisPurpose(pick(response, "purpose", "purpose", ""), ""),
     concern: pick(response, "concern", "concern", ""),
     salesTotal: pick(response, "salesTotal", "sales_total", 0),
     expenseTotal: pick(response, "expenseTotal", "expense_total", 0),

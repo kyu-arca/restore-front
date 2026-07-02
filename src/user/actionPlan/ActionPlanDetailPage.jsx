@@ -11,6 +11,11 @@ import {
   toggleChecklistCompleted,
   upsertActionPlanHistory,
 } from "./actionPlanExecutionStorage";
+import {
+  getCurrentPlanWeekNo,
+  getPlanWeekLockMessage,
+  isEditablePlanWeek,
+} from "./actionPlanHelpers";
 
 function formatPeriod(startDate, endDate) {
   if (startDate && endDate) return `${startDate} ~ ${endDate}`;
@@ -119,22 +124,9 @@ function buildLatestActionPlanPayload(diagnosis = {}) {
   };
 }
 
-function countChecklistItems(tasks = []) {
-  return tasks.reduce((sum, task) => sum + (task.checklistJson?.length || 0), 0);
-}
-
 function getTrackingMetrics(plan = {}) {
   const seed = plan.trackingSeedJson || {};
   return Array.isArray(seed.trackingMetrics) ? seed.trackingMetrics : [];
-}
-
-function directionText(direction = "") {
-  const value = String(direction || "").toUpperCase();
-  if (value === "DECREASE") return "줄이기";
-  if (value === "INCREASE") return "늘리기";
-  if (value === "MAINTAIN_OR_INCREASE") return "유지 또는 늘리기";
-  if (value === "MAINTAIN") return "유지하기";
-  return "확인하기";
 }
 
 function buildDailyRoutines(plan = {}, trackingSeed = {}) {
@@ -167,18 +159,19 @@ function buildDailyRoutines(plan = {}, trackingSeed = {}) {
 }
 
 function ApiPlanDetail({ payload, InfoTable, FooterActions, go, onChecklistToggle, updatingKey }) {
+  const [, setExecutionVersion] = useState(0);
   const normalizedPayload = normalizePlanPayload(payload);
   const plan = normalizedPayload?.plan;
   if (!plan) return null;
 
   const trackingSeed = plan.trackingSeedJson || {};
-  const trackingMetrics = getTrackingMetrics(plan);
   const tasks = plan.tasks || [];
-  const checklistCount = countChecklistItems(tasks);
   const currentStatus = statusLabel(plan.status);
   const dailyRoutines = buildDailyRoutines(plan, trackingSeed);
   const planStorageId = normalizedPayload.storageId || `${normalizedPayload.diagnosisId || "DIAG"}-${plan.planName || "PLAN"}`;
-  const [executionVersion, setExecutionVersion] = useState(0);
+  const isBackendSource = normalizedPayload.source === "backend";
+  const currentWeekNo = getCurrentPlanWeekNo(plan.startDate, plan.endDate);
+  const currentWeekText = currentWeekNo ? `${currentWeekNo}주차 체크 가능` : "현재 체크 불가";
   const executionSummary = normalizedPayload.progress
     ? {
         total: Number(normalizedPayload.progress.totalChecklistCount || 0),
@@ -210,7 +203,7 @@ function ApiPlanDetail({ payload, InfoTable, FooterActions, go, onChecklistToggl
             <span className="plan-format-badge">4주 실행 계획</span>
           </div>
           <InfoTable rows={[
-            ["연결 진단", normalizedPayload.diagnosisName || `진단 #${normalizedPayload.diagnosisId}`],
+            ["연결 진단", normalizedPayload.diagnosisName || "AI 진단 결과"],
             ["진단 기간", formatPeriod(normalizedPayload.startDate, normalizedPayload.endDate)],
             ["실행 기간", formatPeriod(plan.startDate, plan.endDate)],
             ["우선 해결할 문제", trackingSeed.selectedProblem || normalizedPayload.oneLine || "확인 필요"],
@@ -270,9 +263,9 @@ function ApiPlanDetail({ payload, InfoTable, FooterActions, go, onChecklistToggl
         <div className="section-heading-row">
           <div>
             <h3>4주 실행 계획</h3>
-            <p className="muted">각 주차 제목을 눌러 요일별 계획을 확인합니다.</p>
+            <p className="muted">각 주차 제목을 눌러 요일별 계획을 확인합니다. 체크는 현재 주차에서만 수정할 수 있습니다.</p>
           </div>
-          <span className="tag green">{tasks.length}주차</span>
+          <span className="tag green">{currentWeekText}</span>
         </div>
 
         <div className="api-plan-week-list seller-week-plan-list">
@@ -292,25 +285,35 @@ function ApiPlanDetail({ payload, InfoTable, FooterActions, go, onChecklistToggl
               ]} />
               <div className="api-plan-checklist-list">
                 <h5>요일별 계획</h5>
-                {(task.checklistJson || []).map((item, index) => (
-                  <label
-                    className={`api-plan-checklist-item executable ${(Boolean(item.isCompleted) || isChecklistCompleted(planStorageId, task.taskId, item.dayNo || index + 1)) ? "done" : ""}`}
-                    key={`${task.taskId}-${item.dayNo || index}`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(item.isCompleted) || isChecklistCompleted(planStorageId, task.taskId, item.dayNo || index + 1)}
-                      disabled={updatingKey === `${task.taskId}-${item.dayNo || index + 1}`}
-                      onChange={(event) => handleChecklistToggle(task.taskId, item.dayNo || index + 1, event.target.checked)}
-                    />
-                    <span className="history-task-status">{item.dayOfWeek || `DAY ${item.dayNo || index + 1}`}</span>
-                    <div>
-                      <b>{item.taskTitle || item.content}</b>
-                      <small>{item.content}</small>
-                      {item.expectedOutput && <em>확인할 것: {item.expectedOutput}</em>}
-                    </div>
-                  </label>
-                ))}
+                {(task.checklistJson || []).map((item, index) => {
+                  const dayNo = item.dayNo || index + 1;
+                  const checked = Boolean(item.isCompleted) || (!isBackendSource && isChecklistCompleted(planStorageId, task.taskId, dayNo));
+                  const itemKey = `${task.taskId}-${dayNo}`;
+                  const isEditableWeek = isEditablePlanWeek(task.weekNo, currentWeekNo);
+                  const lockMessage = isEditableWeek ? "" : getPlanWeekLockMessage(task.weekNo, currentWeekNo, plan.startDate, plan.endDate);
+
+                  return (
+                    <label
+                      className={`api-plan-checklist-item executable ${checked ? "done" : ""} ${isEditableWeek ? "" : "locked"}`}
+                      key={itemKey}
+                      title={lockMessage || undefined}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={updatingKey === itemKey || !isEditableWeek}
+                        onChange={(event) => handleChecklistToggle(task.taskId, dayNo, event.target.checked)}
+                      />
+                      <span className="history-task-status">{item.dayOfWeek || `DAY ${dayNo}`}</span>
+                      <div>
+                        <b>{item.taskTitle || item.content}</b>
+                        <small>{item.content}</small>
+                        {item.expectedOutput && <em>확인할 것: {item.expectedOutput}</em>}
+                        {lockMessage && <em className="plan-week-lock-message">{lockMessage}</em>}
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             </details>
           ))}
@@ -330,7 +333,6 @@ export default function PlanDetailScreen({ ctx }) {
     InfoTable,
     Screen,
     diagnosisHistory,
-    diagnosisRequested,
     go,
     page,
     planConfig,
@@ -437,9 +439,14 @@ export default function PlanDetailScreen({ ctx }) {
   };
 
   useEffect(() => {
-    if (page !== "plan-detail") return;
-    if (hasApiPlan || !lastDiagnosisId) return;
-    loadLatestPlan();
+    if (page !== "plan-detail") return undefined;
+    if (hasApiPlan || !lastDiagnosisId) return undefined;
+
+    const timerId = window.setTimeout(() => {
+      loadLatestPlan();
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, hasApiPlan, lastDiagnosisId]);
 

@@ -53,7 +53,7 @@ function normalizeLocalHistoryItem(payload = {}, index = 0) {
     checklistCount: countChecklistItems(plan),
     completedCount: summary.completed,
     progress: summary.progress,
-    diagnosisName: normalized.diagnosisName || "연결 진단",
+    diagnosisName: normalized.diagnosisName || "AI 진단 결과",
     source: "local",
   };
 }
@@ -67,10 +67,9 @@ function PlanHistoryCard({ item, onOpen }) {
             <span className="tag green">{statusText(item.status)}</span>
             <span className="tag">체크 {item.completedCount}/{item.checklistCount}</span>
           </div>
-          <small>{item.source === "backend" ? "백엔드 저장 계획" : "임시 저장 계획"}</small>
         </div>
 
-        <h3>{item.title}</h3>
+        <h3 className="plan-history-title" title={item.title} style={{ maxWidth: "100%" }}><span>{item.title}</span></h3>
         <p>{item.goal}</p>
 
         <div className="seller-history-meta-list">
@@ -142,8 +141,13 @@ export default function PlanHistoryScreen({ ctx }) {
   };
 
   useEffect(() => {
-    if (page !== "plan-history") return;
-    loadPlans();
+    if (page !== "plan-history") return undefined;
+
+    const timerId = window.setTimeout(() => {
+      loadPlans();
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, businessId]);
 
@@ -170,9 +174,6 @@ export default function PlanHistoryScreen({ ctx }) {
   const safeCurrentPage = Math.min(currentPage, totalPages);
   const pagedItems = items.slice((safeCurrentPage - 1) * PAGE_SIZE, safeCurrentPage * PAGE_SIZE);
 
-  const totalChecklist = items.reduce((sum, item) => sum + item.checklistCount, 0);
-  const completedChecklist = items.reduce((sum, item) => sum + item.completedCount, 0);
-
   const openPlan = (item) => {
     writeSelectedActionPlanHistory(item);
     if (item.plan) writeJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, item);
@@ -190,13 +191,6 @@ export default function PlanHistoryScreen({ ctx }) {
           <p>계획별로 어떤 요일별 계획을 실행했는지 체크 상태까지 볼 수 있습니다.</p>
         </div>
         <button className="primary" type="button" onClick={() => go("diagnosis-start")}>새 진단 시작</button>
-      </section>
-
-      <section className="dashboard-kpis seller-history-kpis">
-        <article className="mini-stat"><small>전체 계획</small><b>{items.length}개</b></article>
-        <article className="mini-stat"><small>요일별 계획</small><b>{totalChecklist}개</b></article>
-        <article className="mini-stat"><small>완료 체크</small><b>{completedChecklist}개</b></article>
-        <article className="mini-stat"><small>평균 완료율</small><b>{totalChecklist ? Math.round((completedChecklist / totalChecklist) * 100) : 0}%</b></article>
       </section>
 
       <section className="card history-toolbar seller-history-toolbar fixed">
@@ -217,7 +211,7 @@ export default function PlanHistoryScreen({ ctx }) {
       <section className="card seller-history-list-card">
         <div className="history-list-header">
           <b>계획 이력 {items.length}건</b>
-          <span>{keyword ? `검색어: ${keyword}` : "최근 저장 계획 우선"}</span>
+          <span>{loading ? "불러오는 중" : keyword ? `검색어: ${keyword}` : "최근 저장 계획 우선"}</span>
         </div>
         <div className="seller-history-card-list">
           {items.length ? pagedItems.map((item) => <PlanHistoryCard item={item} key={item.listId} onOpen={openPlan} />) : (

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { readJsonStorage } from "../../common/storage";
 import { LAST_DIAGNOSIS_RESULT_STORAGE_KEY } from "./diagnosisStorage";
+import { formatDiagnosisPurpose, formatDiagnosisPeriodType } from "./diagnosisDisplayUtils";
 
 const PAGE_SIZE = 5;
 
@@ -13,8 +14,9 @@ function statusText(status = "") {
 
 function formatPeriod(item = {}) {
   if (item.startDate && item.endDate) return `${item.startDate} ~ ${item.endDate}`;
+  if (item.start_date && item.end_date) return `${item.start_date} ~ ${item.end_date}`;
   if (item.period) return item.period;
-  return "기간 미확인";
+  return formatDiagnosisPeriodType(item.periodType || item.period_type);
 }
 
 function normalizeDiagnosisItem(item = {}, index = 0, source = "seed") {
@@ -27,7 +29,7 @@ function normalizeDiagnosisItem(item = {}, index = 0, source = "seed") {
     oneLine: item.oneLine || item.one_line || item.description || item.summary || "진단 결과 요약을 확인하세요.",
     score: item.score ?? "-",
     status: statusText(item.status),
-    purpose: item.purpose || item.diagnosisPurpose || "전체 진단",
+    purpose: formatDiagnosisPurpose(item.purpose || item.diagnosisPurpose),
     period: formatPeriod(item),
     createdAt: item.createdAt || item.created_at || item.requestedAt || "최근 진단",
     hasPlan: Array.isArray(item.plans) ? item.plans.length > 0 : Boolean(item.hasPlan || item.plan),
@@ -47,7 +49,7 @@ function DiagnosisHistoryCard({ item, onOpen }) {
           <small>{item.createdAt}</small>
         </div>
 
-        <h3>{item.diagnosisName}</h3>
+        <h3 title={item.diagnosisName}>{item.diagnosisName}</h3>
         <p>{item.oneLine}</p>
 
         <div className="seller-history-meta-list">

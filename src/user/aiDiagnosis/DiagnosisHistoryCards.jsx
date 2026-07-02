@@ -1,3 +1,4 @@
+import { formatDiagnosisPurpose } from "./diagnosisDisplayUtils";
 export default function DiagnosisHistoryCards({ items, onOpen }) {
   return (
     <div className="diagnosis-history-cards">
@@ -20,7 +21,7 @@ export default function DiagnosisHistoryCards({ items, onOpen }) {
 
             <div className="history-card-main">
               <div className="history-card-meta">
-                <span className="tag green">{item.purpose}</span>
+                <span className="tag green">{formatDiagnosisPurpose(item.purpose)}</span>
                 <span>{item.period}</span>
               </div>
               <h3>{item.summary}</h3>

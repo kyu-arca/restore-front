@@ -105,7 +105,7 @@ export function normalizePlanListResponse(item = {}, index = 0) {
     checklistCount: Number(item.totalChecklistCount ?? item.total_checklist_count ?? 0),
     completedCount: Number(item.completedChecklistCount ?? item.completed_checklist_count ?? 0),
     progress: Number(item.progress ?? 0),
-    diagnosisName: item.diagnosisName || item.diagnosis_name || (item.diagnosisId ? `진단 #${item.diagnosisId}` : "연결 진단"),
+    diagnosisName: item.diagnosisName || item.diagnosis_name || "AI 진단 결과",
     source: "backend",
   };
 }

@@ -113,11 +113,16 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
   const initialJobRef = useRef(initialJob || null);
   const requestInfoRef = useRef(initialJob?.request || {});
   const pollingRef = useRef(false);
+  const goRef = useRef(go);
   const diagnosisId = initialJob?.diagnosisId || initialJob?.diagnosis_id;
-  const requestInfo = requestInfoRef.current;
 
   const [statusInfo, setStatusInfo] = useState(initialJob || null);
   const [errorMessage, setErrorMessage] = useState("");
+  const requestInfo = statusInfo?.request || initialJob?.request || {};
+
+  useEffect(() => {
+    goRef.current = go;
+  }, [go]);
 
   useEffect(() => {
     if (initialJob?.request) {
@@ -127,7 +132,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
     if (initialJob && !initialJobRef.current) {
       initialJobRef.current = initialJob;
     }
-  }, [initialJob?.diagnosisId, initialJob?.diagnosis_id, initialJob?.request]);
+  }, [initialJob]);
 
   useEffect(() => {
     if (page !== "diagnosis-loading" || !diagnosisId) return undefined;
@@ -162,7 +167,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
         const step = String(nextStatusInfo.step || "").toUpperCase();
 
         if (status === "COMPLETED" || step === "COMPLETED") {
-          go("diagnosis-result", { replace: true });
+          goRef.current?.("diagnosis-result", { replace: true });
           return;
         }
 
@@ -189,7 +194,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
       pollingRef.current = false;
       if (timerId) window.clearTimeout(timerId);
     };
-  }, [diagnosisId, go, page, setCurrentDiagnosisJob]);
+  }, [diagnosisId, page, setCurrentDiagnosisJob]);
 
   if (page !== "diagnosis-loading") return null;
 
