@@ -1,6 +1,5 @@
 import apiClient, { isApiConnected } from "../../common/apiClient.js";
 import {
-  getBusinessIndustryMajorForMinor,
   normalizeBusinessIndustry,
 } from "./businessIndustryOptions.js";
 
@@ -46,7 +45,7 @@ export function toBusinessCreatePayload(form) {
     name: form.name?.trim(),
     registrationNumber: normalizeRegistrationNumber(form.registrationNumber),
     openingDate: form.openingDate,
-    category: industry.industryMinor,
+    category: industry.businessCategoryCode,
     representative: Boolean(form.representative),
     operationType: form.operationType || "오프라인 매장",
     employeeCount: normalizeEmployeeCount(form.employeeCount),
@@ -68,7 +67,7 @@ export function toBusinessUpdatePayload(business) {
 
   return {
     name: business.name?.trim(),
-    category: industry.industryMinor,
+    category: industry.businessCategoryCode,
     operationType: business.operationType || "오프라인 매장",
     employeeCount: normalizeEmployeeCount(business.employeeCount),
     address: business.address || "",
@@ -84,7 +83,9 @@ export function toBusinessUpdatePayload(business) {
 }
 
 export function toBusinessViewModel(response) {
-  const industryMinor = response.category;
+  const industry = normalizeBusinessIndustry({
+    businessCategoryCode: response.category,
+  });
   const operatingDays = response.operatingDays
     ? String(response.operatingDays).split(",").filter(Boolean)
     : [];
@@ -94,9 +95,13 @@ export function toBusinessViewModel(response) {
     name: response.name,
     registrationNumber: response.registrationNumber,
     openingDate: response.openingDate,
-    category: industryMinor,
-    industryMajor: getBusinessIndustryMajorForMinor(industryMinor),
-    industryMinor,
+    category: industry.industryMinor,
+    industryMajor: industry.industryMajor,
+    industryMinor: industry.industryMinor,
+    businessCategory: industry.businessCategory,
+    businessCategoryCode: industry.businessCategoryCode,
+    apiIndustryName: industry.apiIndustryName,
+    codeLevel: industry.codeLevel,
     representative: Boolean(response.representative),
     operationType: response.operationType || "오프라인 매장",
     employeeCount: response.employeeCount ?? "",

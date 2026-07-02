@@ -44,18 +44,17 @@ export default function BusinessRegisterScreen({ ctx }) {
   const industryMinorOptions = getBusinessIndustryMinorOptions(industry.industryMajor);
   const updateIndustryMajor = (industryMajor) => {
     const industryMinor = getBusinessIndustryMinorOptions(industryMajor)[0];
+    const nextIndustry = normalizeBusinessIndustry({ industryMinor });
     setNewBusinessForm((prev) => ({
       ...prev,
-      industryMajor,
-      industryMinor,
-      category: industryMinor,
+      ...nextIndustry,
     }));
   };
   const updateIndustryMinor = (industryMinor) => {
+    const nextIndustry = normalizeBusinessIndustry({ industryMinor });
     setNewBusinessForm((prev) => ({
       ...prev,
-      industryMinor,
-      category: industryMinor,
+      ...nextIndustry,
     }));
   };
   const resetNewBusinessForm = () => setNewBusinessForm({
@@ -63,9 +62,10 @@ export default function BusinessRegisterScreen({ ctx }) {
     registrationNumber: "",
     representativeName: "",
     openingDate: "",
-    category: DEFAULT_BUSINESS_INDUSTRY_MINOR,
-    industryMajor: DEFAULT_BUSINESS_INDUSTRY_MAJOR,
-    industryMinor: DEFAULT_BUSINESS_INDUSTRY_MINOR,
+    ...normalizeBusinessIndustry({
+      industryMajor: DEFAULT_BUSINESS_INDUSTRY_MAJOR,
+      industryMinor: DEFAULT_BUSINESS_INDUSTRY_MINOR,
+    }),
     address: "",
     operationType: "오프라인 매장",
     operatingDays: ["월", "화", "수", "목", "금", "토", "일"],

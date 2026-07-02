@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import "../../styles/user/MainLayout.css";
 import {
@@ -103,6 +103,9 @@ import usePlanChecklistState from "../actionPlan/usePlanChecklistState";
 import useLedgerSummaryData from "../ledger/useLedgerSummaryData";
 import useMarketAnalysisData from "../market/useMarketAnalysisData";
 import { useAuth } from "@/auth/auth-context";
+import notificationApi, {
+  canUseNotificationApi,
+} from "../notification/notificationApi";
 import {
   defaultExpenseCategories,
   defaultProductCategories,
@@ -114,6 +117,51 @@ import {
   ledgerPeriodRanges,
   ownerWorkspaceNavItems,
 } from "./ownerWorkspaceMockData";
+
+const UNREGISTERED_BUSINESS = {
+  id: "",
+  name: "사업장 미등록",
+  owner: "",
+  email: "",
+  address: "등록된 사업장이 없습니다.",
+  industryMajor: "",
+  industryMinor: "",
+  category: "",
+  employeeCount: 0,
+  coordinates: null,
+  closedDays: [],
+  status: "미등록",
+};
+
+const EMPTY_OWNER_WORKSPACE_DATASET = {
+  closedDays: [],
+  workflow: {
+    diagnosisReady: false,
+    diagnosisRequested: false,
+    tasksGenerated: false,
+    savedPlan: false,
+    selectedTaskIds: [],
+    completedTaskIds: [],
+  },
+  planConfig: null,
+  planOverview: null,
+  recommendedTasks: [],
+  dashboardWeeklyTasks: [],
+  planHistory: [],
+  planResult: {},
+  planResultByPlanId: {},
+  diagnosisSummary: null,
+  diagnosisHistory: [],
+  dashboardSummary: {},
+  ledgerEntries: [],
+  products: [],
+  wasteHistory: [],
+  productCategories: defaultProductCategories,
+  productIngredients: defaultProductIngredients,
+  expenseCategories: defaultExpenseCategories,
+  wasteReasons: defaultWasteReasons,
+  notifications: [],
+};
 
 /**
  * re:store - 사업장 운영 관리 화면
@@ -215,6 +263,8 @@ export default function UserLayout() {
     initialWorkflow.completedTaskIds || [],
   );
   const [checklistCompletionMap, setChecklistCompletionMap] = useState({});
+  const shouldUseBusinessApi =
+    auth.isAuthenticated && !auth.isMock && isUser && canUseBusinessApi();
   const [selectedOwnerId, setSelectedOwnerId] = useState(() => initialOwnerId);
   const [account, setAccount] = useState(() => ({
     ...initialOwner,
@@ -223,13 +273,14 @@ export default function UserLayout() {
     name: auth.member?.name || initialOwner.name,
     nickname: initialSession.nickname || initialOwner.nickname,
   }));
-  const [businesses, setBusinesses] = useState(() =>
-    businessListSeed.filter((item) =>
+  const [businesses, setBusinesses] = useState(() => {
+    if (shouldUseBusinessApi) return [];
+    return businessListSeed.filter((item) =>
       initialOwner.businessIds.includes(item.id),
-    ),
-  );
+    );
+  });
   const [selectedBusinessId, setSelectedBusinessId] = useState(
-    () => initialBusinessId,
+    () => (shouldUseBusinessApi ? "" : initialBusinessId),
   );
   const [businessSwitcherOpen, setBusinessSwitcherOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -244,10 +295,16 @@ export default function UserLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
+  const shouldUseNotificationApi =
+    auth.isAuthenticated && !auth.isMock && isUser && canUseNotificationApi();
   const [notifications, setNotifications] = useState(
-    () =>
-      getOwnerWorkspaceDataset(selectedBusinessId)?.notifications ||
-      notificationSeed,
+    () => {
+      if (shouldUseNotificationApi) return [];
+      return (
+        getOwnerWorkspaceDataset(selectedBusinessId)?.notifications ||
+        notificationSeed
+      );
+    },
   );
   const [dashboardCustomizeOpen, setDashboardCustomizeOpen] = useState(false);
   const [dashboardSummaryCards, setDashboardSummaryCards] = useState([
@@ -390,12 +447,16 @@ export default function UserLayout() {
   const activeBusiness =
     businesses.find((item) => item.id === selectedBusinessId) ||
     businesses[0] ||
-    business;
-  const activeBusinessData = getOwnerWorkspaceDataset(activeBusiness?.id);
+    (shouldUseBusinessApi ? UNREGISTERED_BUSINESS : business);
+  const activeBusinessData = shouldUseBusinessApi
+    ? EMPTY_OWNER_WORKSPACE_DATASET
+    : getOwnerWorkspaceDataset(activeBusiness?.id);
   const activeDiagnosisSummary =
-    activeBusinessData.diagnosisSummary || diagnosisSummary;
+    activeBusinessData.diagnosisSummary ||
+    (shouldUseBusinessApi ? null : diagnosisSummary);
   const activeDiagnosisHistory =
-    activeBusinessData.diagnosisHistory || diagnosisHistory;
+    activeBusinessData.diagnosisHistory ||
+    (shouldUseBusinessApi ? [] : diagnosisHistory);
 
   useEffect(() => {
     removeStorage("restore-pos-ledger-entry");
@@ -422,13 +483,42 @@ export default function UserLayout() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
+  const resetBusinessScopedState = useCallback(() => {
+    setProducts([]);
+    setWasteHistory([]);
+    setLedgerEntries([]);
+    setUploadedFile(null);
+    setProductCategories(defaultProductCategories);
+    setProductIngredients(defaultProductIngredients);
+    setExpenseCategories(defaultExpenseCategories);
+    setWasteReasons(defaultWasteReasons);
+    setNotifications([]);
+    setSelectedProductId(null);
+    setSelectedLedgerId(null);
+    setSelectedHistoryDiagnosis(null);
+    setSelectedPlanHistoryId("");
+    setDiagnosisReady(false);
+    setDiagnosisRequested(false);
+    setTasksGenerated(false);
+    setSavedPlan(false);
+    setPlanConfig({
+      format: "4주 실행 체크리스트형",
+      periodStart: "",
+      periodEnd: "",
+      direction: "",
+    });
+    setGeneratedPlanConfig(null);
+    setSelectedTaskIds([]);
+    setCompletedTaskIds([]);
+    setChecklistCompletionMap({});
+    setAssignments({});
+    setSavedDiagnosisIds([]);
+    setProductPage(1);
+    setWastePage(1);
+  }, []);
+
   useEffect(() => {
-    if (
-      !auth.isAuthenticated ||
-      auth.isMock ||
-      !isUser ||
-      !canUseBusinessApi()
-    ) {
+    if (!shouldUseBusinessApi) {
       return undefined;
     }
 
@@ -438,6 +528,7 @@ export default function UserLayout() {
       .then((nextBusinesses) => {
         if (!active) return;
         setBusinesses(nextBusinesses);
+        resetBusinessScopedState();
         setSelectedBusinessId((current) => {
           const nextSelected = nextBusinesses.some(
             (item) => item.id === current,
@@ -446,6 +537,8 @@ export default function UserLayout() {
             : nextBusinesses[0]?.id || "";
           if (nextSelected) {
             storeSelectedBusinessId(nextSelected);
+          } else {
+            removeStorage("restore-business-id");
           }
           return nextSelected;
         });
@@ -453,13 +546,17 @@ export default function UserLayout() {
       .catch((error) => {
         if (active) {
           console.warn("Failed to load businesses.", error);
+          setBusinesses([]);
+          setSelectedBusinessId("");
+          removeStorage("restore-business-id");
+          resetBusinessScopedState();
         }
       });
 
     return () => {
       active = false;
     };
-  }, [auth.isAuthenticated, auth.isMock, auth.member?.memberId, isUser]);
+  }, [auth.member?.memberId, resetBusinessScopedState, shouldUseBusinessApi]);
 
   useEffect(() => {
     const openCurrentPageHelp = (event) => {
@@ -501,11 +598,17 @@ export default function UserLayout() {
     (item) => !item.read,
   ).length;
   const activeRecommendedTasks =
-    activeBusinessData.recommendedTasks || recommendedTasksSeed;
-  const activePlanHistory = activeBusinessData.planHistory || planHistory;
+    activeBusinessData.recommendedTasks ||
+    (shouldUseBusinessApi ? [] : recommendedTasksSeed);
+  const activePlanHistory =
+    activeBusinessData.planHistory || (shouldUseBusinessApi ? [] : planHistory);
   const activePlanOverview = activeBusinessData.planOverview || {
-    title: "매출 회복 집중 실행 계획",
-    goal: "진단에서 확인한 손실·지출 기준을 4주 동안 정리합니다.",
+    title: shouldUseBusinessApi
+      ? "아직 생성된 실행 계획이 없습니다."
+      : "매출 회복 집중 실행 계획",
+    goal: shouldUseBusinessApi
+      ? "AI 진단 후 실행 계획이 표시됩니다."
+      : "진단에서 확인한 손실·지출 기준을 4주 동안 정리합니다.",
   };
   const activeClosedDays =
     activeBusinessData.closedDays || activeBusiness?.closedDays || [];
@@ -526,7 +629,7 @@ export default function UserLayout() {
   const selectedPlanHistory =
     activePlanHistory.find((item) => item.id === selectedPlanHistoryId) ||
     activePlanHistory[0] ||
-    planHistory[0];
+    (shouldUseBusinessApi ? null : planHistory[0]);
   const {
     assignedTasks,
     assignmentTaskGroup,
@@ -676,6 +779,25 @@ export default function UserLayout() {
       onConfirm,
     });
 
+  useEffect(() => {
+    if (!shouldUseNotificationApi) return undefined;
+
+    let cancelled = false;
+    notificationApi
+      .list()
+      .then((nextNotifications) => {
+        if (!cancelled) setNotifications(nextNotifications);
+      })
+      .catch((error) => {
+        console.warn("[re:store] failed to load notifications", error);
+        if (!cancelled) setNotifications([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [auth.member?.memberId, shouldUseNotificationApi]);
+
   const goSalesInput = () => {
     go("sales-input");
   };
@@ -765,12 +887,39 @@ export default function UserLayout() {
     });
   };
 
-  const openNotification = (notification) => {
+  const markNotificationRead = (notification) => {
     setNotifications((prev) =>
       prev.map((item) =>
         item.id === notification.id ? { ...item, read: true } : item,
       ),
     );
+
+    if (shouldUseNotificationApi && notification.id) {
+      void notificationApi.markRead(notification.id).catch((error) => {
+        console.warn("[re:store] failed to mark notification as read", error);
+      });
+    }
+  };
+
+  const markAllNotificationsRead = () => {
+    const unreadNotifications = notifications.filter((item) => !item.read);
+    if (unreadNotifications.length === 0) return;
+
+    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
+
+    if (shouldUseNotificationApi) {
+      void Promise.all(
+        unreadNotifications
+          .filter((item) => item.id)
+          .map((item) => notificationApi.markRead(item.id)),
+      ).catch((error) => {
+        console.warn("[re:store] failed to mark all notifications as read", error);
+      });
+    }
+  };
+
+  const openNotification = (notification) => {
+    markNotificationRead(notification);
     setNotificationOpen(false);
     go(notification.page);
   };
@@ -803,7 +952,9 @@ export default function UserLayout() {
     );
     setExpenseCategories(dataset.expenseCategories || defaultExpenseCategories);
     setWasteReasons(dataset.wasteReasons || defaultWasteReasons);
-    setNotifications(dataset.notifications || notificationSeed);
+    if (!shouldUseNotificationApi) {
+      setNotifications(dataset.notifications || notificationSeed);
+    }
     setSelectedProductId(dataset.products?.[0]?.id || null);
     setSelectedLedgerId(dataset.ledgerEntries?.[0]?.id || null);
     setSelectedHistoryDiagnosis(null);
@@ -839,7 +990,11 @@ export default function UserLayout() {
     if (!next) return;
     setSelectedBusinessId(next.id);
     storeSelectedBusinessId(next.id);
-    applyBusinessDataset(next.id);
+    if (shouldUseBusinessApi) {
+      resetBusinessScopedState();
+    } else {
+      applyBusinessDataset(next.id);
+    }
     setBusinessSwitcherOpen(false);
     showMessage(`${next.name} 데이터로 전환했습니다.`);
   };
@@ -1036,7 +1191,7 @@ export default function UserLayout() {
     availableTasksForSelectedWeek,
     benefits,
     benefitsSeed,
-    business,
+    business: activeBusiness,
     businessListSeed,
     businessSwitcherOpen,
     businessVerification,
@@ -1119,6 +1274,7 @@ export default function UserLayout() {
     marketSummaryCards,
     marketTab,
     marketTimeOpportunity,
+    markAllNotificationsRead,
     navItems,
     newBusinessForm,
     noticePopupOpen,
@@ -1216,7 +1372,6 @@ export default function UserLayout() {
     setNoticePopupOpen,
     setNotices,
     setNotificationOpen,
-    setNotifications,
     setOpenAccordion,
     setOpenMenu,
     setPage,
@@ -1304,7 +1459,7 @@ export default function UserLayout() {
 
   const layoutContext = {
     account,
-    business,
+    business: activeBusiness,
     businesses,
     businessSwitcherOpen,
     closeSidebarPreview,
@@ -1315,6 +1470,7 @@ export default function UserLayout() {
     helpPanelPosition,
     helpPopupOpen,
     logout,
+    markAllNotificationsRead,
     notificationOpen,
     notifications,
     notices,
@@ -1331,7 +1487,6 @@ export default function UserLayout() {
     setBusinessSwitcherOpen,
     setHelpPopupOpen,
     setNotificationOpen,
-    setNotifications,
     setOpenMenu,
     setProfileMenuOpen,
     setSidebarOpen,

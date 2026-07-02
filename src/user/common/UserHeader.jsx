@@ -11,6 +11,7 @@ export default function UserHeader({
   logoAriaLabel = "re:store 대시보드로 이동",
   logoLabel = "RE:STORE",
   logout,
+  markAllNotificationsRead = () => {},
   notificationOpen,
   notifications,
   notificationAllLabel = "알림 전체 보기",
@@ -29,7 +30,6 @@ export default function UserHeader({
   setBusinessSwitcherOpen,
   setHelpPopupOpen,
   setNotificationOpen,
-  setNotifications,
   setProfileMenuOpen,
   setSidebarOpen,
   showAccountSwitcher = true,
@@ -68,7 +68,7 @@ export default function UserHeader({
                 <section className="notification-popover header-notification-popover unified-notification-popover">
                   <div className="notification-popover-head">
                     <div><b>알림</b><small>읽지 않은 알림만 표시합니다.</small></div>
-                    {unreadNotifications.length > 0 && <button onClick={() => setNotifications((prev) => prev.map((item) => ({ ...item, read: true })))}>모두 읽음</button>}
+                    {unreadNotifications.length > 0 && <button onClick={markAllNotificationsRead}>모두 읽음</button>}
                   </div>
                   <div className="notification-list unread-only-list">
                     {unreadNotifications.length === 0 ? (
