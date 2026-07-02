@@ -1,6 +1,7 @@
 import DiagnosisStartScreen from "../aiDiagnosis/AiDiagnosisStartPage";
 import DiagnosisHistoryScreen from "../aiDiagnosis/AiDiagnosisHistoryPage";
 import DiagnosisResultScreen from "../aiDiagnosis/AiDiagnosisResultPage";
+import AiDiagnosisLoadingPage from "../aiDiagnosis/AiDiagnosisLoadingPage";
 import PlanGenerateScreen from "../actionPlan/ActionPlanGeneratePage";
 import PlanAssignScreen from "../actionPlan/ActionPlanAssignPage";
 import PlanPreviewScreen from "../actionPlan/ActionPlanPreviewPage";
@@ -12,6 +13,7 @@ import PerformancePage from "../performance/PerformancePage";
 import PerformanceHistoryPage from "../performance/PerformanceHistoryPage";
 import PerformanceDetailPage from "../performance/PerformanceDetailPage";
 import PerformanceResultPage from "../performance/PerformanceResultPage";
+import PerformanceLoadingPage from "../performance/PerformanceLoadingPage";
 import MarketScreen from "../market/MarketPage";
 import MarketHistoryScreen from "../market/MarketHistoryPage";
 import DashboardScreen from "../dashboard/DashboardPage";
@@ -92,6 +94,8 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <DiagnosisHistoryScreen ctx={screenContext} />;
     case "diagnosis-result":
       return <DiagnosisResultScreen ctx={screenContext} />;
+    case "diagnosis-loading":
+      return <AiDiagnosisLoadingPage ctx={screenContext} />;
     case "plan-generate":
       return <PlanGenerateScreen ctx={screenContext} />;
     case "plan-assign":
@@ -112,6 +116,8 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <PerformancePage ctx={screenContext} />;
     case "performance-result":
       return <PerformanceResultPage ctx={screenContext} />;
+    case "performance-loading":
+      return <PerformanceLoadingPage ctx={screenContext} />;
     case "performance-history":
       return <PerformanceHistoryPage ctx={screenContext} />;
     case "performance-detail":

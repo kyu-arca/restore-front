@@ -1,4 +1,49 @@
+import { useState } from "react";
 import DateField from "../../atoms/DateField";
+import { writeJsonStorage } from "../../common/storage";
+import { createDiagnosisRequest } from "./aiDiagnosisApi";
+
+const DIAGNOSIS_JOB_STORAGE_KEY = "restore-current-diagnosis-job";
+
+const PERIOD_TYPE_MAP = {
+  "최근 3개월": "RECENT_3_MONTHS",
+  "최근 6개월": "RECENT_6_MONTHS",
+  "최근 12개월": "RECENT_12_MONTHS",
+  "직접 설정": "CUSTOM",
+};
+
+function normalizeBusinessId(value) {
+  if (typeof value === "number") return value;
+  const numeric = Number(String(value || "").replace(/\D/g, ""));
+  return Number.isFinite(numeric) && numeric > 0 ? numeric : value;
+}
+
+function normalizeDate(value) {
+  const normalized = String(value || "").trim().replace(/\./g, "-");
+  return /^\d{4}-\d{2}-\d{2}$/.test(normalized) ? normalized : null;
+}
+
+function resolvePeriodDates(period, customPeriod, preview) {
+  if (period === "직접 설정") {
+    return {
+      startDate: normalizeDate(customPeriod.start),
+      endDate: normalizeDate(customPeriod.end),
+    };
+  }
+
+  const [start, end] = String(preview?.period || "").split("~").map((item) => normalizeDate(item));
+  return { startDate: start, endDate: end };
+}
+
+function normalizeDiagnosisCreateResponse(response = {}) {
+  return {
+    diagnosisId: response.diagnosisId ?? response.id,
+    status: response.status || "PROCESSING",
+    step: response.step || "COLLECTING_DATA",
+    message: response.message || "AI 진단 요청이 접수되었습니다.",
+    createdAt: response.createdAt || new Date().toISOString(),
+  };
+}
 export default function DiagnosisStartScreen({ ctx }) {
   const {
     FooterActions,
@@ -25,11 +70,71 @@ export default function DiagnosisStartScreen({ ctx }) {
     setDiagnosisPurpose,
     setDiagnosisReady,
     setDiagnosisRequested,
+    setCurrentDiagnosisJob,
     setIncludeMarketData,
     setSelectedHistoryDiagnosis,
+    showMessage,
   } = ctx;
 
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const isSeoulBusiness = String(activeBusiness?.address || businesses.find((item) => item.id === selectedBusinessId)?.address || "").includes("서울");
+
+  const handleLoadingPreview = () => {
+    const previewJob = {
+      diagnosisId: "PREVIEW-DIAGNOSIS",
+      status: "PROCESSING",
+      step: "COLLECTING_DATA",
+      message: "사업장 데이터를 확인하고 있습니다.",
+      createdAt: new Date().toISOString(),
+      previewMode: true,
+    };
+
+    setDiagnosisRequested(true);
+    setSelectedHistoryDiagnosis(null);
+    setCurrentDiagnosisJob(previewJob);
+    writeJsonStorage(DIAGNOSIS_JOB_STORAGE_KEY, previewJob);
+    go("diagnosis-loading");
+  };
+
+  const handleDiagnosisRequest = async () => {
+    if (!diagnosisReady || isSubmitting) return;
+
+    const { startDate, endDate } = resolvePeriodDates(diagnosisPeriod, diagnosisCustomPeriod, diagnosisPeriodPreview);
+
+    const payload = {
+      businessId: normalizeBusinessId(selectedBusinessId),
+      periodType: PERIOD_TYPE_MAP[diagnosisPeriod] || "RECENT_3_MONTHS",
+      startDate,
+      endDate,
+      purpose: diagnosisPurpose,
+      concern: diagnosisConcern,
+    };
+
+    setIsSubmitting(true);
+
+    try {
+      if (!isSeoulBusiness) setIncludeMarketData(false);
+
+      const response = await createDiagnosisRequest(payload);
+      const job = normalizeDiagnosisCreateResponse(response);
+
+      if (!job.diagnosisId) {
+        throw new Error("진단 요청 응답에 diagnosisId가 없습니다.");
+      }
+
+      setDiagnosisRequested(true);
+      setSelectedHistoryDiagnosis(null);
+      setCurrentDiagnosisJob(job);
+      writeJsonStorage(DIAGNOSIS_JOB_STORAGE_KEY, job);
+      go("diagnosis-loading");
+    } catch (error) {
+      console.error("[re:store] diagnosis request failed", error);
+      showMessage("AI 진단 요청에 실패했습니다. 백엔드 API 연결과 요청 DTO를 확인하세요.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   return (
     <>
@@ -121,8 +226,9 @@ export default function DiagnosisStartScreen({ ctx }) {
             </div>
 
             <FooterActions>
-              <button className="ghost" onClick={() => go("dashboard")}>취소</button>
-              <button className="primary" disabled={!diagnosisReady} onClick={() => { if (!isSeoulBusiness) setIncludeMarketData(false); setDiagnosisRequested(true); setSelectedHistoryDiagnosis(null); go("diagnosis-result"); }}>AI 진단 요청</button>
+              <button className="ghost" type="button" onClick={handleLoadingPreview}>로딩 화면 미리보기</button>
+              <button className="ghost" type="button" onClick={() => go("dashboard")}>취소</button>
+              <button className="primary" type="button" disabled={!diagnosisReady || isSubmitting} onClick={handleDiagnosisRequest}>{isSubmitting ? "요청 접수 중..." : "AI 진단 요청"}</button>
             </FooterActions>
           </Screen>
         )}

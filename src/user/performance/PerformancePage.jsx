@@ -1,5 +1,51 @@
 import { useMemo, useState } from "react";
+import { writeJsonStorage } from "../../common/storage";
+import { createPerformanceTrackingRequest } from "./performanceApi";
 import { performancePlanCandidates, performanceResults, performanceStatusGuides } from "./performanceMockData";
+
+const PERFORMANCE_JOB_STORAGE_KEY = "restore-current-performance-job";
+
+function normalizeBusinessId(value) {
+  if (typeof value === "number") return value;
+  const numeric = Number(String(value || "").replace(/\D/g, ""));
+  return Number.isFinite(numeric) && numeric > 0 ? numeric : value;
+}
+
+function getMonthLastDate(year, month) {
+  return new Date(year, month, 0).getDate();
+}
+
+function resolveTrackingDateRange(trackablePeriod) {
+  const matches = String(trackablePeriod || "").match(/\d{4}\.\d{2}/g);
+  if (!matches?.length) return { startDate: null, endDate: null };
+
+  const [startMonth] = matches;
+  const endMonth = matches[matches.length - 1];
+  const [startYear, startMonthNumber] = startMonth.split(".").map(Number);
+  const [endYear, endMonthNumber] = endMonth.split(".").map(Number);
+  const lastDate = getMonthLastDate(endYear, endMonthNumber);
+
+  return {
+    startDate: `${startYear}-${String(startMonthNumber).padStart(2, "0")}-01`,
+    endDate: `${endYear}-${String(endMonthNumber).padStart(2, "0")}-${String(lastDate).padStart(2, "0")}`,
+  };
+}
+
+function normalizePerformanceCreateResponse(response = {}) {
+  const performanceTrackingId =
+    response.performanceTrackingId ??
+    response.trackingId ??
+    response.performance_tracking_id ??
+    response.id;
+
+  return {
+    performanceTrackingId,
+    status: response.status || "PROCESSING",
+    step: response.step || "COLLECTING_DATA",
+    message: response.message || "성과추적 요청이 접수되었습니다.",
+    createdAt: response.createdAt || new Date().toISOString(),
+  };
+}
 
 function getCandidateButton(candidate) {
   if (candidate.trackingStatusLabel === "추적 가능") return { label: "성과추적 요청", enabled: true, mode: "request" };
@@ -20,11 +66,14 @@ export default function PerformancePage({ ctx }) {
     page,
     Screen,
     go,
+    selectedBusinessId,
     showMessage,
+    setCurrentPerformanceJob,
     setSelectedPerformanceResultId,
   } = ctx;
   const [previewPlan, setPreviewPlan] = useState(null);
   const [selectedPlanId, setSelectedPlanId] = useState(performancePlanCandidates[0]?.plan_id || "");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const selectedPlan = useMemo(
     () => performancePlanCandidates.find((item) => item.plan_id === selectedPlanId) || performancePlanCandidates[0],
@@ -38,11 +87,54 @@ export default function PerformancePage({ ctx }) {
     go("performance-result");
   };
 
-  const requestTracking = () => {
+  const handleLoadingPreview = () => {
+    const previewJob = {
+      performanceTrackingId: "PREVIEW-PERFORMANCE",
+      status: "PROCESSING",
+      step: "COLLECTING_DATA",
+      message: "실행계획 데이터를 확인하고 있습니다.",
+      createdAt: new Date().toISOString(),
+      previewMode: true,
+    };
+
     setPreviewPlan(null);
-    setSelectedPerformanceResultId("TRK-001");
-    showMessage("성과추적 요청이 완료되었습니다. 더미 결과 화면으로 이동합니다.");
-    go("performance-result");
+    setCurrentPerformanceJob(previewJob);
+    writeJsonStorage(PERFORMANCE_JOB_STORAGE_KEY, previewJob);
+    go("performance-loading");
+  };
+
+  const requestTracking = async () => {
+    const targetPlan = previewPlan || selectedPlan;
+    if (!targetPlan || isSubmitting) return;
+
+    const { startDate, endDate } = resolveTrackingDateRange(targetPlan.trackablePeriod);
+    const payload = {
+      businessId: normalizeBusinessId(targetPlan.business_id ?? selectedBusinessId),
+      actionPlanId: targetPlan.plan_id,
+      startDate,
+      endDate,
+    };
+
+    setIsSubmitting(true);
+
+    try {
+      const response = await createPerformanceTrackingRequest(payload);
+      const job = normalizePerformanceCreateResponse(response);
+
+      if (!job.performanceTrackingId) {
+        throw new Error("성과추적 요청 응답에 performanceTrackingId가 없습니다.");
+      }
+
+      setPreviewPlan(null);
+      setCurrentPerformanceJob(job);
+      writeJsonStorage(PERFORMANCE_JOB_STORAGE_KEY, job);
+      go("performance-loading");
+    } catch (error) {
+      console.error("[re:store] performance tracking request failed", error);
+      showMessage("성과추적 요청에 실패했습니다. 백엔드 API 연결과 요청 DTO를 확인하세요.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const selectedAction = selectedPlan ? getCandidateButton(selectedPlan) : null;
@@ -59,6 +151,7 @@ export default function PerformancePage({ ctx }) {
           <span className="tag green">조회 기준</span>
           <h3>완료된 실행계획을 기준으로 성과추적을 요청합니다.</h3>
           <p className="muted">현재 월은 장부 데이터가 완성되지 않았을 수 있으므로 분석 기간에서 제외합니다.</p>
+          <button className="ghost" type="button" onClick={handleLoadingPreview}>로딩 화면 미리보기</button>
         </div>
         <div className="performance-request-rule-grid">
           <article>
@@ -231,8 +324,9 @@ export default function PerformancePage({ ctx }) {
               </div>
             </div>
             <div className="modal-footer">
+              <button className="ghost" type="button" onClick={handleLoadingPreview}>로딩 화면 미리보기</button>
               <button className="ghost" type="button" onClick={() => setPreviewPlan(null)}>취소</button>
-              <button className="primary" type="button" onClick={requestTracking}>성과추적 요청</button>
+              <button className="primary" type="button" disabled={isSubmitting} onClick={requestTracking}>{isSubmitting ? "요청 접수 중..." : "성과추적 요청"}</button>
             </div>
           </section>
         </div>
