@@ -67,18 +67,17 @@ export default function BusinessDetailScreen({ ctx }) {
   const selectedIndustryMinorOptions = getBusinessIndustryMinorOptions(selectedIndustry.industryMajor);
   const updateSelectedIndustryMajor = (industryMajor) => {
     const industryMinor = getBusinessIndustryMinorOptions(industryMajor)[0];
+    const nextIndustry = normalizeBusinessIndustry({ industryMinor });
     setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
       ...item,
-      industryMajor,
-      industryMinor,
-      category: industryMinor,
+      ...nextIndustry,
     } : item));
   };
   const updateSelectedIndustryMinor = (industryMinor) => {
+    const nextIndustry = normalizeBusinessIndustry({ industryMinor });
     setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
       ...item,
-      industryMinor,
-      category: industryMinor,
+      ...nextIndustry,
     } : item));
   };
   const selectedOperatingDays = selected
