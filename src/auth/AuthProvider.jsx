@@ -121,14 +121,12 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (authState.isMock) return;
+    if (readMockState()) return;
     const timeoutId = window.setTimeout(() => {
       restoreSession();
     }, 0);
     return () => window.clearTimeout(timeoutId);
-    // Run once on mount; authState changes are handled by explicit auth actions.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [restoreSession]);
 
   useEffect(() => {
     if (
