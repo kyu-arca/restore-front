@@ -106,6 +106,7 @@ import { useAuth } from "@/auth/auth-context";
 import notificationApi, {
   canUseNotificationApi,
 } from "../notification/notificationApi";
+import mypageApi, { canUseMypageApi } from "../mypage/mypageApi";
 import {
   defaultExpenseCategories,
   defaultProductCategories,
@@ -303,6 +304,8 @@ export default function UserLayout() {
     email: auth.member?.email || initialOwner.email,
     name: auth.member?.name || initialOwner.name,
     nickname: initialSession.nickname || initialOwner.nickname,
+    profileImageKey: auth.member?.profileImageKey || "",
+    profileImageUrl: "",
   }));
   const [businesses, setBusinesses] = useState(() => {
     if (shouldUseBusinessApi) return memberBusinesses;
@@ -326,6 +329,8 @@ export default function UserLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
+  const authMemberId = auth.member?.memberId;
+  const authProfileImageKey = auth.member?.profileImageKey;
   const shouldUseNotificationApi =
     auth.isAuthenticated && !auth.isMock && isUser && canUseNotificationApi();
   const [notifications, setNotifications] = useState(
@@ -517,6 +522,51 @@ export default function UserLayout() {
     const timer = window.setTimeout(() => setToastMessage(""), 2400);
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
+
+  useEffect(() => {
+    if (
+      !auth.isAuthenticated ||
+      auth.isMock ||
+      !authMemberId ||
+      !authProfileImageKey ||
+      !canUseMypageApi()
+    ) {
+      return undefined;
+    }
+
+    let active = true;
+    let objectUrl = "";
+
+    mypageApi
+      .getProfileImage(authMemberId)
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob);
+        if (!active) return;
+        setAccount((prev) => ({
+          ...prev,
+          profileImageKey: authProfileImageKey,
+          profileImageUrl: objectUrl,
+        }));
+      })
+      .catch(() => {
+        if (active) {
+          setAccount((prev) =>
+            prev.profileImageUrl ? { ...prev, profileImageUrl: "" } : prev,
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [
+    auth.isAuthenticated,
+    auth.isMock,
+    authMemberId,
+    authProfileImageKey,
+  ]);
+
 
   const resetBusinessScopedState = useCallback(() => {
     setProducts([]);

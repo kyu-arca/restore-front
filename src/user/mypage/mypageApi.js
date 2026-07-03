@@ -24,6 +24,16 @@ export const mypageApi = {
       newPassword,
     });
   },
+
+  uploadProfileImage(file) {
+    const formData = new FormData();
+    formData.append("file", file);
+    return apiClient.put("/members/me/profile-image", formData);
+  },
+
+  getProfileImage(memberId) {
+    return apiClient.getBlob(`/members/${memberId}/profile-image`);
+  },
 };
 
 export default mypageApi;

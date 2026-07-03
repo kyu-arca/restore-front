@@ -30,6 +30,8 @@ export default function AccountProfileScreen({ ctx }) {
   const [phoneCheck, setPhoneCheck] = useState(account.phone ? "verified" : "idle");
   const [saveStatus, setSaveStatus] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [profileImageStatus, setProfileImageStatus] = useState("");
+  const [uploadingProfileImage, setUploadingProfileImage] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
   const [passwordError, setPasswordError] = useState("");
   const [changingPassword, setChangingPassword] = useState(false);
@@ -143,15 +145,26 @@ export default function AccountProfileScreen({ ctx }) {
     try {
       if (apiEnabled) {
         const updatedMember = await mypageApi.updateNickname(nextNickname);
-        const updatedNickname = updatedMember?.nickname || nextNickname;
+        let refreshedMember = null;
+        try {
+          refreshedMember = await auth.refreshMember?.();
+        } catch {
+          refreshedMember = null;
+        }
+
+        const nextMember = refreshedMember || updatedMember || {};
+        const updatedNickname = nextMember.nickname || nextNickname;
         setAccount((prev) => ({
           ...prev,
-          email: updatedMember?.email || prev.email,
-          name: updatedMember?.name || prev.name,
+          email: nextMember.email || prev.email,
+          name: nextMember.name || prev.name,
           nickname: updatedNickname,
+          phone: nextMember.phone || nextMember.phoneNumber || prev.phone,
         }));
         setCurrentNickname(updatedNickname);
-        auth.updateMember?.({ ...(updatedMember || {}), nickname: updatedNickname });
+        if (!refreshedMember) {
+          auth.updateMember?.({ ...(updatedMember || {}), nickname: updatedNickname });
+        }
         writeStorage("restore-nickname", updatedNickname);
       } else {
         writeStorage("restore-nickname", nextNickname || "리본사장");
@@ -163,6 +176,54 @@ export default function AccountProfileScreen({ ctx }) {
       setSaveStatus("개인정보 저장에 실패했습니다. 입력 정보를 확인해 주세요.");
     } finally {
       setSavingProfile(false);
+    }
+  };
+
+  const handleProfileImageChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setProfileImageStatus("이미지 파일만 업로드할 수 있습니다.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setProfileImageStatus("프로필 이미지는 5MB 이하로 업로드해 주세요.");
+      return;
+    }
+    if (!apiEnabled) {
+      setProfileImageStatus("프로필 이미지는 실제 계정에서만 변경할 수 있습니다.");
+      return;
+    }
+
+    setUploadingProfileImage(true);
+    setProfileImageStatus("");
+
+    try {
+      const updatedMember = await mypageApi.uploadProfileImage(file);
+      let refreshedMember = null;
+      try {
+        refreshedMember = await auth.refreshMember?.();
+      } catch {
+        refreshedMember = null;
+      }
+
+      const nextMember = refreshedMember || updatedMember || {};
+      const nextProfileImageKey = nextMember.profileImageKey || "";
+      setAccount((prev) => ({
+        ...prev,
+        profileImageKey: nextProfileImageKey,
+      }));
+      if (!refreshedMember) {
+        auth.updateMember?.({ ...(updatedMember || {}), profileImageKey: nextProfileImageKey });
+      }
+      setProfileImageStatus("프로필 이미지가 변경되었습니다.");
+      showMessage?.("프로필 이미지가 변경되었습니다.");
+    } catch {
+      setProfileImageStatus("프로필 이미지 변경에 실패했습니다.");
+    } finally {
+      setUploadingProfileImage(false);
     }
   };
 
@@ -271,6 +332,23 @@ export default function AccountProfileScreen({ ctx }) {
                     <div>
                       <h3>현재 개인정보 조회</h3>
                       <p>회원 가입 시 등록된 기본 정보입니다. 이름과 이메일은 본인 확인 정보로 사용됩니다.</p>
+                    </div>
+                  </div>
+                  <div className="account-profile-image-row" style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "18px" }}>
+                    <div style={{ width: "72px", height: "72px", borderRadius: "999px", overflow: "hidden", background: "#f3f6f1", border: "1px solid #dce4da", display: "grid", placeItems: "center", flex: "0 0 auto" }}>
+                      {account.profileImageUrl ? (
+                        <img alt="프로필 이미지" src={account.profileImageUrl} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                      ) : (
+                        <span className="material-symbols-rounded" aria-hidden="true" style={{ fontSize: "42px", color: "#7f8d83" }}>person</span>
+                      )}
+                    </div>
+                    <div style={{ display: "grid", gap: "8px" }}>
+                      <b>프로필 이미지</b>
+                      <label className="account-stationery-button" style={{ display: "inline-flex", width: "fit-content", cursor: uploadingProfileImage ? "default" : "pointer", opacity: uploadingProfileImage ? 0.6 : 1 }}>
+                        {uploadingProfileImage ? "업로드 중" : "이미지 변경"}
+                        <input type="file" accept="image/*" onChange={handleProfileImageChange} disabled={uploadingProfileImage} hidden />
+                      </label>
+                      {profileImageStatus && <p className="account-form-message save">{profileImageStatus}</p>}
                     </div>
                   </div>
                   <div className="account-info-grid">
