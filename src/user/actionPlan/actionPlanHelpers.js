@@ -1,4 +1,4 @@
-﻿import {
+import {
   buildFallbackChecklist,
   defaultChecklistWeekdays,
   planCalendarDays,
@@ -98,3 +98,53 @@ export function getWeeklyCheckMetric(task) {
   if (task.title.includes("원가") || task.title.includes("저수익")) return "상품별 판매액";
   return task.expected;
 }
+
+function toLocalDateOnly(value) {
+  if (!value) return null;
+
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return new Date(value.getFullYear(), value.getMonth(), value.getDate());
+  }
+
+  const matched = String(value).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!matched) return null;
+
+  const [, year, month, day] = matched;
+  return new Date(Number(year), Number(month) - 1, Number(day));
+}
+
+export function getCurrentPlanWeekNo(startDate, endDate, baseDate = new Date()) {
+  const start = toLocalDateOnly(startDate);
+  const end = toLocalDateOnly(endDate);
+  const today = toLocalDateOnly(baseDate);
+
+  if (!start || !end || !today) return null;
+  if (today < start) return null;
+  if (today > end) return null;
+
+  const diffDays = Math.floor((today.getTime() - start.getTime()) / (24 * 60 * 60 * 1000));
+  return Math.min(4, Math.floor(diffDays / 7) + 1);
+}
+
+export function getPlanWeekLockMessage(weekNo, currentWeekNo, startDate, endDate) {
+  const week = Number(weekNo);
+
+  if (!currentWeekNo) {
+    const start = toLocalDateOnly(startDate);
+    const end = toLocalDateOnly(endDate);
+    const today = toLocalDateOnly(new Date());
+
+    if (start && today && today < start) return '계획 시작일 이후 체크할 수 있습니다.';
+    if (end && today && today > end) return '실행 기간이 지난 계획은 수정할 수 없습니다.';
+    return '실행 기간 정보 확인 후 체크할 수 있습니다.';
+  }
+
+  if (week === currentWeekNo) return '';
+  if (week < currentWeekNo) return '지난 주차는 수정할 수 없습니다.';
+  return '해당 주차가 시작되면 체크할 수 있습니다.';
+}
+
+export function isEditablePlanWeek(weekNo, currentWeekNo) {
+  return Number(weekNo) === Number(currentWeekNo);
+}
+

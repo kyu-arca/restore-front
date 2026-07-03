@@ -4,6 +4,12 @@ import "../../styles/landing/AuthPages.css";
 import { writeStorage } from "../../common/storage";
 import authApi from "./authApi";
 
+const PHONE_NUMBER_PATTERN = /^01\d{8,9}$/;
+
+function normalizePhoneNumber(value) {
+  return String(value || "").replace(/\D/g, "");
+}
+
 export default function SignupPage() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -13,12 +19,15 @@ export default function SignupPage() {
   const [verified, setVerified] = useState(false);
   const [verifiedEmail, setVerifiedEmail] = useState("");
   const [nickname, setNickname] = useState("");
+  const [nicknameCheck, setNicknameCheck] = useState("idle");
+  const [checkedNickname, setCheckedNickname] = useState("");
   const [password, setPassword] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [sendingCode, setSendingCode] = useState(false);
   const [confirmingCode, setConfirmingCode] = useState(false);
+  const [checkingNickname, setCheckingNickname] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const resetEmailVerification = () => {
@@ -86,19 +95,71 @@ export default function SignupPage() {
     }
   };
 
+  const handleNicknameCheck = async () => {
+    const trimmedNickname = nickname.trim();
+    if (!trimmedNickname) {
+      setNicknameCheck("idle");
+      setCheckedNickname("");
+      setError("");
+      setMessage("닉네임을 입력하지 않으면 자동으로 생성됩니다.");
+      return;
+    }
+    if (trimmedNickname.length < 2 || trimmedNickname.length > 12) {
+      setNicknameCheck("error");
+      setCheckedNickname("");
+      setError("닉네임은 2~12자로 입력하세요.");
+      return;
+    }
+
+    setCheckingNickname(true);
+    setNicknameCheck("checking");
+    setCheckedNickname("");
+    setError("");
+    setMessage("");
+
+    try {
+      const exists = await authApi.checkNicknameExists(trimmedNickname);
+      if (exists) {
+        setNicknameCheck("taken");
+        setError("이미 사용 중인 닉네임입니다.");
+        return;
+      }
+      setNicknameCheck("available");
+      setCheckedNickname(trimmedNickname);
+      setMessage("사용 가능한 닉네임입니다.");
+    } catch {
+      setNicknameCheck("idle");
+      setError("닉네임 중복 확인에 실패했습니다. 잠시 후 다시 시도하세요.");
+    } finally {
+      setCheckingNickname(false);
+    }
+  };
+
   const handleSignup = async (event) => {
     event.preventDefault();
     const trimmedEmail = email.trim();
     const trimmedNickname = nickname.trim();
     const trimmedName = name.trim();
     const trimmedPhoneNumber = phoneNumber.trim();
+    const normalizedPhoneNumber = normalizePhoneNumber(trimmedPhoneNumber);
 
     if (!verified || verifiedEmail !== trimmedEmail) {
       setError("이메일 인증을 완료하세요.");
       return;
     }
-    if (trimmedNickname.length < 2 || trimmedNickname.length > 12) {
+    if (trimmedNickname && (trimmedNickname.length < 2 || trimmedNickname.length > 12)) {
       setError("닉네임은 2~12자로 입력하세요.");
+      return;
+    }
+    if (
+      trimmedNickname &&
+      (nicknameCheck !== "available" || checkedNickname !== trimmedNickname)
+    ) {
+      setError("닉네임 중복 확인을 완료하세요.");
+      return;
+    }
+    if (trimmedPhoneNumber && !PHONE_NUMBER_PATTERN.test(normalizedPhoneNumber)) {
+      setError("연락처는 01012345678 형식의 휴대폰 번호로 입력하세요.");
       return;
     }
 
@@ -110,11 +171,13 @@ export default function SignupPage() {
       await authApi.signUp({
         email: trimmedEmail,
         password,
-        name: trimmedName,
+        name: trimmedName || null,
         nickname: trimmedNickname,
-        phoneNumber: trimmedPhoneNumber,
+        phoneNumber: normalizedPhoneNumber || null,
       });
-      writeStorage("restore-nickname", trimmedNickname);
+      if (trimmedNickname) {
+        writeStorage("restore-nickname", trimmedNickname);
+      }
       navigate("/login");
     } catch {
       setError(
@@ -137,24 +200,41 @@ export default function SignupPage() {
         <p>계정을 만든 뒤 사업장 정보를 등록할 수 있습니다.</p>
 
         <form onSubmit={handleSignup}>
-          <label>이름</label>
+          <label>이름 <span className="optional-label">선택</span></label>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
-            required
           />
 
-          <label>닉네임</label>
-          <input
-            value={nickname}
-            onChange={(event) => setNickname(event.target.value)}
-            minLength={2}
-            maxLength={12}
-            placeholder="커뮤니티와 서비스에 표시될 이름"
-            required
-          />
+          <label>닉네임 <span className="optional-label">선택</span></label>
+          <div className="auth-inline">
+            <input
+              value={nickname}
+              onChange={(event) => {
+                setNickname(event.target.value);
+                setNicknameCheck("idle");
+                setCheckedNickname("");
+                setError("");
+                setMessage("");
+              }}
+              minLength={2}
+              maxLength={12}
+              placeholder="커뮤니티와 서비스에 표시될 이름"
+            />
+            <button
+              type="button"
+              onClick={handleNicknameCheck}
+              disabled={checkingNickname}
+            >
+              {checkingNickname ? "확인 중" : "중복 확인"}
+            </button>
+          </div>
           <small className="auth-field-hint">
-            실명 대신 대시보드와 커뮤니티에 표시됩니다.
+            {nicknameCheck === "available"
+              ? "사용 가능한 닉네임입니다."
+              : nicknameCheck === "taken"
+                ? "이미 사용 중인 닉네임입니다."
+                : "입력하지 않으면 자동으로 생성됩니다."}
           </small>
 
           <label>이메일</label>
@@ -216,13 +296,12 @@ export default function SignupPage() {
             required
           />
 
-          <label>연락처</label>
+          <label>연락처 <span className="optional-label">선택</span></label>
           <input
             value={phoneNumber}
             onChange={(event) => setPhoneNumber(event.target.value)}
             autoComplete="tel"
             maxLength={30}
-            required
           />
 
           <label className="auth-check">

@@ -543,20 +543,6 @@ button,input,select,textarea,table,th,td,label,p,small,li,a,b,strong,em,span:not
 .point-charge-box{display:grid;gap:12px;background:#fff;border:1px solid #e4d5c6;border-radius:18px;padding:18px}
 .point-charge-options{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .point-charge-options button{border:1px solid #d6c5b4;background:#fbf8f2;border-radius:12px;padding:10px;font-weight:900;color:#6b4b3c}
-.direct-chat-layout{display:grid;grid-template-columns:320px 1fr;gap:18px}
-.direct-chat-list{display:grid;gap:10px;align-content:start}
-.direct-chat-list button{text-align:left;border:1px solid #e1d3c5;background:#fff;border-radius:16px;padding:13px;display:grid;gap:5px;cursor:pointer}
-.direct-chat-list button.active{background:#edf4e7;border-color:#8bad84}
-.direct-chat-list span{font-size:12px;color:#6b815d;font-weight:900}
-.direct-chat-list p{margin:0;color:#7b6c62;font-size:13px}
-.direct-chat-detail{border:1px solid #e1d3c5;background:#fffdf9;border-radius:18px;padding:18px;min-height:420px;display:flex;flex-direction:column}
-.direct-chat-head{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed #dbcbbb;padding-bottom:14px}
-.direct-chat-head h3{margin:2px 0}
-.direct-chat-messages{flex:1;display:grid;align-content:start;gap:10px;padding:18px 0}
-.direct-chat-messages div{max-width:70%;background:#f5efe7;border:1px solid #e2d2c4;border-radius:16px;padding:12px}
-.direct-chat-messages .mine{justify-self:end;background:#eaf3e7}
-.direct-chat-compose{display:grid;grid-template-columns:1fr auto;gap:10px}
-.direct-chat-compose input{border:1px solid #d8c9ba;border-radius:14px;padding:12px}
 .danger-soft{border:1px solid #dfc0b8;background:#fff7f4;color:#9c4a3f;border-radius:12px;padding:9px 12px;font-weight:900}
 .community-post-list.full-width{display:grid;gap:14px}
 .report-button{border:1px solid #d7c7b7;background:#fffdf9;border-radius:12px;padding:9px 12px;font-weight:900;color:#6b4b3c;width:max-content}
@@ -569,7 +555,7 @@ button,input,select,textarea,table,th,td,label,p,small,li,a,b,strong,em,span:not
 .answered-box{background:#fffdf9;border:1px solid #e3d3c5;border-radius:16px;padding:16px;display:grid;gap:8px}
 .admin-muted{color:#6e6258}
 .primary,.admin-primary{background:#7b5631;color:#fff;border:0;border-radius:12px;padding:10px 14px;font-weight:900}
-@media (max-width:900px){.point-hero,.direct-chat-layout{grid-template-columns:1fr}.structure-table{overflow:auto}.structure-table-head,.structure-table-row{min-width:780px}.compact-auto-filter{display:grid}}
+@media (max-width:900px){.point-hero{grid-template-columns:1fr}.structure-table{overflow:auto}.structure-table-head,.structure-table-row{min-width:780px}.compact-auto-filter{display:grid}}
 .point-history-tabs{display:inline-flex;align-items:center;gap:8px;margin:0 0 18px;padding:6px;border:1px solid #d9cbbb;border-radius:18px;background:#fffdf8;}
 .point-history-tabs button{border:0;border-radius:13px;padding:10px 15px;background:transparent;color:#725545;font-weight:900;cursor:pointer;}
 .business-hub-tabs button.active,.point-history-tabs button.active,.point-history-tabs button:hover{background:#eaf1e5;color:#41633f;}
@@ -613,13 +599,13 @@ button,input,select,textarea,table,th,td,label,p,small,li,a,b,strong,em,span:not
 .comment-row small{display:block;margin-top:2px;color:#94877e;font-size:12px;font-weight:800;}
 .comment-row p{margin:8px 0 0;}
 .comment-compose{display:flex;gap:8px;}
-.comment-compose input,.messenger-composer textarea,.direct-chat-compose input,.community-write-panel input,.community-write-panel textarea,.community-write-panel select,.my-posts-table select{border:1px solid #ddd0c4;border-radius:12px;background:#fffdfa;padding:10px 12px;font:inherit;}
+.comment-compose input,.messenger-composer textarea,.community-write-panel input,.community-write-panel textarea,.community-write-panel select,.my-posts-table select{border:1px solid #ddd0c4;border-radius:12px;background:#fffdfa;padding:10px 12px;font:inherit;}
 .comment-compose input{flex:1;}
 .trade-community-list{display:grid;gap:14px;}
 .trade-community-card{display:grid;grid-template-columns:1fr auto;gap:14px;align-items:start;padding:18px;}
 .trade-community-card .community-card-row{grid-column:1 / -1;}
 .trade-card-actions{display:flex;gap:8px;align-items:center;justify-content:flex-end;}
-.trade-card-actions .primary,.community-modal-actions .primary,.messenger-composer .primary,.direct-chat-compose .primary{background:#79542e;color:#fff;border-color:#79542e;}
+.trade-card-actions .primary,.community-modal-actions .primary,.messenger-composer .primary{background:#79542e;color:#fff;border-color:#79542e;}
 .trade-info-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
 .trade-info-row span,.trade-info-row b{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:999px;background:#f7f1ea;color:#6a574b;font-size:12px;font-weight:900;}
 .detail-dl{display:grid;grid-template-columns:repeat(2, minmax(0, 1fr));gap:10px;margin:0 0 14px;}
@@ -654,22 +640,20 @@ button,input,select,textarea,table,th,td,label,p,small,li,a,b,strong,em,span:not
 .messenger-conversation-head>div{display:flex;gap:10px;align-items:center;}
 .messenger-conversation-head h3{margin:0;}
 .messenger-conversation-head p{margin:4px 0 0;color:#7c7068;}
-.messenger-messages,.direct-chat-messages{display:grid;gap:10px;align-content:start;overflow:auto;padding:6px;}
+.messenger-messages{display:grid;gap:10px;align-content:start;overflow:auto;padding:6px;}
 .messenger-system{justify-self:center;padding:8px 12px;border-radius:999px;background:#f4efe6;color:#7c6b5e;font-size:12px;font-weight:900;}
 .messenger-bubble-row{display:flex;justify-content:flex-start;}
 .messenger-bubble-row.mine{justify-content:flex-end;}
 .messenger-bubble{max-width:72%;padding:12px 14px;border:1px solid #eadfd4;border-radius:16px;background:#fff;}
 .messenger-bubble-row.mine .messenger-bubble{background:#eaf2e6;border-color:#bdd5b5;}
-.messenger-bubble b,.direct-chat-messages b{display:block;margin-bottom:4px;}
-.messenger-bubble p,.direct-chat-messages p{margin:0;}
-.messenger-bubble time,.direct-chat-messages small{display:block;margin-top:6px;color:#90837a;font-size:11px;}
+.messenger-bubble b{display:block;margin-bottom:4px;}
+.messenger-bubble p{margin:0;}
+.messenger-bubble time{display:block;margin-top:6px;color:#90837a;font-size:11px;}
 .messenger-composer{display:grid;grid-template-columns:1fr auto;gap:10px;}
 .messenger-composer textarea{min-height:54px;resize:vertical;}
 .danger-soft{border:1px solid #edc8bd;color:#9b4d38;background:#fff7f3;border-radius:12px;padding:9px 12px;font-weight:900;}
 .my-posts-panel{padding:18px;}
 .my-posts-table .structure-table-row button,.my-posts-table .structure-table-row select{min-height:34px;}
-.direct-chat-messages>div{padding:12px;border:1px solid #eadfd4;border-radius:14px;background:#fff;}
-.direct-chat-messages>div.mine{margin-left:auto;background:#eaf2e6;border-color:#bdd5b5;}
 @media (max-width: 860px){.community-card-row,.messenger-layout{grid-template-columns:1fr;}.community-image-slot{width:100%;height:160px;}.trade-community-card{grid-template-columns:1fr;}.detail-dl,.write-grid{grid-template-columns:1fr;}}
 .diagnosis-request-screen.compact-one-page .diagnosis-request-layout{align-items:stretch;gap:18px;}
 .diagnosis-request-screen.compact-one-page .diagnosis-readiness-card,.diagnosis-request-screen.compact-one-page .diagnosis-condition-card{min-height:auto !important;}
@@ -958,3 +942,21 @@ body,.landing-page,.support-page,.restore-app,.community-page{font-family:"Noto 
 .admin-app .admin-sidebar .admin-nav button .material-symbols-rounded{color:inherit !important;}
 .admin-app .admin-sidebar .admin-nav button.active,.admin-app .admin-sidebar .admin-nav button.active:hover{color:#8fbd82 !important;background:rgba(143, 189, 130, 0.14) !important;}
 .admin-app .admin-sidebar .admin-nav button:hover:not(.active){color:#fffdf8 !important;background:rgba(255, 253, 248, 0.08) !important;}
+
+@media (max-width: 520px){
+  .restore-app .header-business-switcher.header-business-summary-wrap{
+    flex:1 1 min(210px, calc(100vw - 180px)) !important;
+    min-width:0 !important;
+    max-width:min(210px, calc(100vw - 180px)) !important;
+  }
+  .restore-app .header-business-summary{
+    width:100% !important;
+    min-width:0 !important;
+    max-width:100% !important;
+    padding-left:10px !important;
+    padding-right:10px !important;
+  }
+  .restore-app .header-business-text b{
+    max-width:130px !important;
+  }
+}

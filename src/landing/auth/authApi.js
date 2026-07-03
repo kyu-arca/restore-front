@@ -1,4 +1,4 @@
-import apiClient from "../../common/apiClient.js";
+import apiClient, { getApiUrl } from "../../common/apiClient.js";
 
 export const authApi = {
   async login(credentials) {
@@ -23,8 +23,14 @@ export const authApi = {
     }
   },
 
-  getCurrentMember() {
-    return apiClient.get("/members/me");
+  getCurrentMember(currentBusinessId) {
+    return apiClient.get("/members/me", {
+      params: currentBusinessId ? { currentBusinessId } : undefined,
+    });
+  },
+
+  getSocialLoginUrl(provider) {
+    return getApiUrl(`/oauth2/authorization/${String(provider).toLowerCase()}`);
   },
 
   sendVerificationCode(email) {
@@ -40,6 +46,33 @@ export const authApi = {
   confirmVerificationCode(email, code) {
     return apiClient.post(
       "/auth/email-verification",
+      { email, code },
+      {
+        context: { skipAuth: true, skipAuthRefresh: true },
+      },
+    );
+  },
+
+  checkNicknameExists(nickname) {
+    return apiClient.get("/members/nickname/exists", {
+      params: { nickname },
+      context: { skipAuth: true, skipAuthRefresh: true },
+    });
+  },
+
+  sendPasswordFailureResetCode(email) {
+    return apiClient.post(
+      "/auth/password-failure-reset-code",
+      { email },
+      {
+        context: { skipAuth: true, skipAuthRefresh: true },
+      },
+    );
+  },
+
+  resetPasswordFailures(email, code) {
+    return apiClient.post(
+      "/auth/password-failure-reset",
       { email, code },
       {
         context: { skipAuth: true, skipAuthRefresh: true },

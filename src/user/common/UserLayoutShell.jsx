@@ -40,6 +40,7 @@ export default function UserLayoutShell({ layout, modals, navItems, screenContex
           go={layout.go}
           helpPopupOpen={layout.helpPopupOpen}
           logout={layout.logout}
+          markAllNotificationsRead={layout.markAllNotificationsRead}
           notificationOpen={layout.notificationOpen}
           notifications={layout.notifications}
           notices={layout.notices}
@@ -53,7 +54,6 @@ export default function UserLayoutShell({ layout, modals, navItems, screenContex
           setBusinessSwitcherOpen={layout.setBusinessSwitcherOpen}
           setHelpPopupOpen={layout.setHelpPopupOpen}
           setNotificationOpen={layout.setNotificationOpen}
-          setNotifications={layout.setNotifications}
           setProfileMenuOpen={layout.setProfileMenuOpen}
           setSidebarOpen={layout.setSidebarOpen}
           sidebarOpen={layout.sidebarOpen}

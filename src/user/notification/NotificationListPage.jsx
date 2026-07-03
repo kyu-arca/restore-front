@@ -5,9 +5,9 @@ export default function NotificationListScreen({ ctx }) {
   const {
     page,
     Screen,
+    markAllNotificationsRead,
     notifications,
     openNotification,
-    setNotifications,
     unreadNotificationCount,
     activeBusiness,
   } = ctx;
@@ -25,7 +25,7 @@ export default function NotificationListScreen({ ctx }) {
   if (page !== "notifications") return null;
 
   const markAllRead = () => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
+    markAllNotificationsRead();
   };
 
   return (

@@ -2,17 +2,30 @@ import clsx from "clsx";
 import { AppIcon } from "../../atoms";
 import { writeStorage } from "../../common/storage";
 
+const DEFAULT_PROFILE_IMAGE_URL =
+  "https://lh3.googleusercontent.com/aida-public/AB6AXuB6LiBq7LMvZXlaM9Yp7xixb9RiEB0Z1eWV1sxmXVM1kh5Sn539iyxdWPvcRDetRk4WvHiN4V0jqqhBnshkCMgYsDz9iKvuAyfOANjx0hF6SOiDsmwyRH9daSMHdQS-kEpsfBVnb3CpbCkqkRx8T0nmAIxSjoYag-noYbT4w3VUHi5uiEU3lPoro8LtdGhHB-SZzBWJF58_96ak4fLzGFZpf-PZxIFColMXrVSqYbfCg4TJcg9yGvjGebaitFy14-Og8C7a7YHGgS-FW3A";
+
 export default function UserHeader({
   account,
   business,
   businesses,
   businessSwitcherOpen,
   go,
+  logoAriaLabel = "re:store 대시보드로 이동",
+  logoLabel = "RE:STORE",
   logout,
+  markAllNotificationsRead = () => {},
   notificationOpen,
   notifications,
+  notificationAllLabel = "알림 전체 보기",
+  onLogoClick,
+  onNotificationAllClick,
+  onPrimaryAction,
+  onSupportClick,
   openNotification,
   ownerAccountsSeed,
+  primaryActionLabel = "커뮤니티 가기",
+  profileSubtitle,
   profileMenuOpen,
   selectedBusinessId,
   selectedOwnerId,
@@ -20,23 +33,32 @@ export default function UserHeader({
   setBusinessSwitcherOpen,
   setHelpPopupOpen,
   setNotificationOpen,
-  setNotifications,
   setProfileMenuOpen,
   setSidebarOpen,
+  showAccountSwitcher = true,
   sidebarOpen,
   switchOwnerAccount,
+  businessMenuSubtitle = "현재 관리할 사업장을 선택하세요.",
   unreadNotificationCount,
 }) {
   const unreadNotifications = notifications.filter((item) => !item.read);
+  const handleLogoClick = onLogoClick || (() => go("dashboard"));
+  const handlePrimaryAction = onPrimaryAction || (() => { writeStorage("restore-community-tab", "all"); window.location.href = "/community"; });
+  const handleNotificationAllClick = onNotificationAllClick || (() => {
+    setNotificationOpen(false);
+    go("notifications");
+  });
+  const handleSupportClick = onSupportClick || (() => { window.location.href = "/support"; });
+
   return (
         <header className="topbar app-header">
           <div className="header-left-zone">
             <button className={clsx("header-menu-button", sidebarOpen && "active")} onClick={() => setSidebarOpen((prev) => !prev)} aria-label={sidebarOpen ? "사이드바 닫기" : "사이드바 열기"} type="button"><span className="material-symbols-outlined unified-hamburger-icon" aria-hidden="true">menu</span></button>
-            <button className="header-logo-button" onClick={() => go("dashboard")} aria-label="re:store 대시보드로 이동">
-              <span className="header-logo-text">RE:STORE</span>
+            <button className="header-logo-button" onClick={handleLogoClick} aria-label={logoAriaLabel}>
+              <span className="header-logo-text">{logoLabel}</span>
             </button>
             <div className="header-primary-actions">
-              <button className="header-action-button" onClick={() => { writeStorage("restore-community-tab", "all"); window.location.href = "/community"; }}>커뮤니티 가기</button>
+              <button className="header-action-button" onClick={handlePrimaryAction}>{primaryActionLabel}</button>
             </div>
           </div>
           <div className="header-right-zone">
@@ -49,7 +71,7 @@ export default function UserHeader({
                 <section className="notification-popover header-notification-popover unified-notification-popover">
                   <div className="notification-popover-head">
                     <div><b>알림</b><small>읽지 않은 알림만 표시합니다.</small></div>
-                    {unreadNotifications.length > 0 && <button onClick={() => setNotifications((prev) => prev.map((item) => ({ ...item, read: true })))}>모두 읽음</button>}
+                    {unreadNotifications.length > 0 && <button onClick={markAllNotificationsRead}>모두 읽음</button>}
                   </div>
                   <div className="notification-list unread-only-list">
                     {unreadNotifications.length === 0 ? (
@@ -75,8 +97,8 @@ export default function UserHeader({
                     ))}
                   </div>
                   <div className="notification-popover-footer">
-                    <button onClick={() => { setNotificationOpen(false); go("notifications"); }}>알림 전체 보기</button>
-                    <button onClick={() => { setNotificationOpen(false); window.location.href = "/support"; }}>고객센터 보기</button>
+                    <button onClick={handleNotificationAllClick}>{notificationAllLabel}</button>
+                    <button onClick={() => { setNotificationOpen(false); handleSupportClick(); }}>고객센터 보기</button>
                   </div>
                 </section>
               )}
@@ -86,11 +108,11 @@ export default function UserHeader({
                 <div className="business-switcher-menu header-business-menu">
                   <div className="header-business-menu-title">
                     <b>사업장 선택</b>
-                    <small>현재 관리할 사업장을 선택하세요.</small>
+                    <small>{businessMenuSubtitle}</small>
                   </div>
                   {businesses.map((item) => (
                     <button key={item.id} className={clsx("header-business-option", selectedBusinessId === item.id && "selected")} onClick={() => selectBusiness(item.id)}>
-                      <span><b>{item.name}</b><small>{item.category} · {item.address}</small></span>
+                      <span><b>{item.name}</b><small>{[item.category, item.address].filter(Boolean).join(" · ")}</small></span>
                       {selectedBusinessId === item.id && <strong>현재</strong>}
                     </button>
                   ))}
@@ -110,24 +132,26 @@ export default function UserHeader({
                 <img
                   alt="User Avatar"
                   className="reference-user-avatar"
-                  src="https://lh3.googleusercontent.com/aida-public/AB6AXuB6LiBq7LMvZXlaM9Yp7xixb9RiEB0Z1eWV1sxmXVM1kh5Sn539iyxdWPvcRDetRk4WvHiN4V0jqqhBnshkCMgYsDz9iKvuAyfOANjx0hF6SOiDsmwyRH9daSMHdQS-kEpsfBVnb3CpbCkqkRx8T0nmAIxSjoYag-noYbT4w3VUHi5uiEU3lPoro8LtdGhHB-SZzBWJF58_96ak4fLzGFZpf-PZxIFColMXrVSqYbfCg4TJcg9yGvjGebaitFy14-Og8C7a7YHGgS-FW3A"
+                  src={account.profileImageUrl || DEFAULT_PROFILE_IMAGE_URL}
                 />
               </button>
               {profileMenuOpen && (
                 <section className="header-profile-menu">
                   <div className="profile-menu-head">
-                    <div><b>{account.nickname}</b><small>{account.email}</small></div>
+                    <div><b>{account.nickname}</b><small>{profileSubtitle ?? account.email}</small></div>
                   </div>
-                  <div className="profile-menu-account-list">
-                    <small>계정 전환</small>
-                    {ownerAccountsSeed.map((owner) => (
-                      <button key={owner.id} className={selectedOwnerId === owner.id ? "selected" : ""} onClick={() => switchOwnerAccount(owner.id)}>
-                        <span>{owner.nickname}</span><em>{owner.businessIds.length}개 사업장</em>
-                      </button>
-                    ))}
-                  </div>
+                  {showAccountSwitcher && (
+                    <div className="profile-menu-account-list">
+                      <small>계정 전환</small>
+                      {ownerAccountsSeed.map((owner) => (
+                        <button key={owner.id} className={selectedOwnerId === owner.id ? "selected" : ""} onClick={() => switchOwnerAccount(owner.id)}>
+                          <span>{owner.nickname}</span><em>{owner.businessIds.length}개 사업장</em>
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <button onClick={() => go("account-profile")}><AppIcon name="manage_accounts" size={18} />마이페이지</button>
-                  <button onClick={() => { window.location.href = "/support"; }}><AppIcon name="help" size={18} />고객센터</button>
+                  <button onClick={handleSupportClick}><AppIcon name="help" size={18} />고객센터</button>
                   <button className="logout" onClick={logout}><AppIcon name="settings" size={18} />로그아웃</button>
                 </section>
               )}

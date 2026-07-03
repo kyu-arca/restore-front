@@ -1,0 +1,5 @@
+@import "./LedgerSectionCommon.css";
+
+/* 손실 섹션 전용 보정 */
+.loss-line-graph-container .trend-line-svg path { stroke: #8b9467; }
+.loss-line-graph-container .trend-line-svg circle { fill: #556b2f; }

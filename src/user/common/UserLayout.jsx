@@ -1,20 +1,49 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import "../../styles/user/MainLayout.css";
-import { frontendApiContract, marketQuarterOptions, publicApiCatalog } from "./publicApiCatalog";
+import {
+  frontendApiContract,
+  marketQuarterOptions,
+  publicApiCatalog,
+} from "./publicApiCatalog";
 import { accountProfile } from "../mypage/mypageMockData";
-import { ownerAccountsSeed, business, businessListSeed } from "../business/businessMockData";
-import { adminBusinessesSeed, adminMembersSeed } from "../../admin/common/adminMockData";
+import {
+  ownerAccountsSeed,
+  business,
+  businessListSeed,
+} from "../business/businessMockData";
+import businessApi, {
+  canUseBusinessApi,
+  normalizeRegistrationNumber,
+} from "../business/businessApi";
+import {
+  adminBusinessesSeed,
+  adminMembersSeed,
+} from "../../admin/common/adminMockData";
 import { benefitsSeed } from "../../landing/benefit/benefitMockData";
-import { dashboardMainOptionLabels, dashboardQuickLinkOptions, dashboardSummaryOptionLabels } from "../dashboard/dashboardMockData";
-import { diagnosisHistory, diagnosisSummary } from "../aiDiagnosis/aiDiagnosisMockData";
+import {
+  dashboardMainOptionLabels,
+  dashboardQuickLinkOptions,
+  dashboardSummaryOptionLabels,
+} from "../dashboard/dashboardMockData";
+import {
+  diagnosisHistory,
+  diagnosisSummary,
+} from "../aiDiagnosis/aiDiagnosisMockData";
 import { marketData, comparisonStatus } from "../market/marketMockData";
 import { noticesSeed } from "../../landing/notice/noticeMockData";
 import { notificationSeed } from "./notificationMockData";
-import { planHistory, recommendedTasksSeed } from "../actionPlan/actionPlanMockData";
+import {
+  planHistory,
+  recommendedTasksSeed,
+} from "../actionPlan/actionPlanMockData";
 import { productsSeed } from "../product/productMockData";
 import { wasteHistorySeed } from "../disposal/disposalMockData";
-import { formatKoreanCurrency, signedPercent, signedPoint } from "../ledger/ledgerMockData";
+import {
+  formatKoreanCurrency,
+  signedPercent,
+  signedPoint,
+} from "../ledger/ledgerMockData";
 import {
   Accordion,
   AdminSimpleTable,
@@ -55,16 +84,29 @@ import {
 } from "../actionPlan/components";
 import DiagnosisHistoryCards from "../aiDiagnosis/DiagnosisHistoryCards";
 import buildDiagnosisDetailView from "../aiDiagnosis/buildDiagnosisDetailView";
+import { DIAGNOSIS_JOB_STORAGE_KEY } from "../aiDiagnosis/diagnosisStorage";
 import UserLayoutShell from "./UserLayoutShell";
-import { clearAuthSession, setSelectedAccount, setSelectedBusinessId as storeSelectedBusinessId } from "../../common/authSession";
+import {
+  clearAuthSession,
+  setSelectedAccount,
+  setSelectedBusinessId as storeSelectedBusinessId,
+} from "../../common/authSession";
 import { getAppPathForPage } from "../../common/internalRoutes";
-import { readStorage, removeStorage } from "../../common/storage";
+import {
+  readJsonStorage,
+  readStorage,
+  removeStorage,
+} from "../../common/storage";
 import { consumeRequestedPage, getInitialWorkflow } from "./userLayoutState";
 import useUserRouteSync, { getInitialUserPage } from "./useUserRouteSync";
 import usePlanChecklistState from "../actionPlan/usePlanChecklistState";
 import useLedgerSummaryData from "../ledger/useLedgerSummaryData";
 import useMarketAnalysisData from "../market/useMarketAnalysisData";
 import { useAuth } from "@/auth/auth-context";
+import notificationApi, {
+  canUseNotificationApi,
+} from "../notification/notificationApi";
+import mypageApi, { canUseMypageApi } from "../mypage/mypageApi";
 import {
   defaultExpenseCategories,
   defaultProductCategories,
@@ -77,6 +119,78 @@ import {
   ownerWorkspaceNavItems,
 } from "./ownerWorkspaceMockData";
 
+const UNREGISTERED_BUSINESS = {
+  id: "",
+  name: "사업장 미등록",
+  owner: "",
+  email: "",
+  address: "등록된 사업장이 없습니다.",
+  industryMajor: "",
+  industryMinor: "",
+  category: "",
+  employeeCount: 0,
+  coordinates: null,
+  closedDays: [],
+  status: "미등록",
+};
+
+const EMPTY_OWNER_WORKSPACE_DATASET = {
+  closedDays: [],
+  workflow: {
+    diagnosisReady: false,
+    diagnosisRequested: false,
+    tasksGenerated: false,
+    savedPlan: false,
+    selectedTaskIds: [],
+    completedTaskIds: [],
+  },
+  planConfig: null,
+  planOverview: null,
+  recommendedTasks: [],
+  dashboardWeeklyTasks: [],
+  planHistory: [],
+  planResult: {},
+  planResultByPlanId: {},
+  diagnosisSummary: null,
+  diagnosisHistory: [],
+  dashboardSummary: {},
+  ledgerEntries: [],
+  products: [],
+  wasteHistory: [],
+  productCategories: defaultProductCategories,
+  productIngredients: defaultProductIngredients,
+  expenseCategories: defaultExpenseCategories,
+  wasteReasons: defaultWasteReasons,
+  notifications: [],
+};
+
+function sameBusinessId(left, right) {
+  return String(left || "") === String(right || "");
+}
+
+function resolveBusinessSelection(businesses, storedBusinessId = "") {
+  if (!businesses.length) return "";
+  if (
+    storedBusinessId &&
+    businesses.some((item) => sameBusinessId(item.id, storedBusinessId))
+  ) {
+    return String(storedBusinessId);
+  }
+
+  const selected =
+    businesses.find((item) => item.current) ||
+    businesses.find((item) => item.representative) ||
+    businesses[0];
+  return selected?.id ? String(selected.id) : "";
+}
+
+function markCurrentBusiness(businesses, selectedBusinessId) {
+  return businesses.map((item) => ({
+    ...item,
+    current: sameBusinessId(item.id, selectedBusinessId),
+  }));
+}
+
 /**
  * re:store - 사업장 운영 관리 화면
  *
@@ -88,26 +202,48 @@ import {
 
 export default function UserLayout() {
   const auth = useAuth();
+  const isUser = auth.hasRole("user");
   const location = useLocation();
   const navigate = useNavigate();
-  const [page, setPage] = useState(() => getInitialUserPage(location.pathname, consumeRequestedPage));
+  const [page, setPage] = useState(() =>
+    getInitialUserPage(location.pathname, consumeRequestedPage),
+  );
   const initialSession = {
     accountId:
-      (auth.hasRole("user") && auth.member?.memberId) ||
-      readStorage("restore-account-id"),
+      (isUser && auth.member?.memberId) || readStorage("restore-account-id"),
     businessId: readStorage("restore-business-id"),
     nickname: auth.member?.nickname || readStorage("restore-nickname"),
   };
+  const shouldUseBusinessApi =
+    auth.isAuthenticated && !auth.isMock && isUser && canUseBusinessApi();
+  const memberBusinesses =
+    shouldUseBusinessApi && Array.isArray(auth.member?.businesses)
+      ? auth.member.businesses
+      : [];
   const initialOwnerId = initialSession.accountId || ownerAccountsSeed[0].id;
-  const initialOwner = ownerAccountsSeed.find((item) => item.id === initialOwnerId) || ownerAccountsSeed[0];
-  const initialBusinessId = initialOwner.businessIds.includes(initialSession.businessId) ? initialSession.businessId : initialOwner.defaultBusinessId;
+  const initialOwner =
+    ownerAccountsSeed.find((item) => item.id === initialOwnerId) ||
+    ownerAccountsSeed[0];
+  const initialBusinessId = shouldUseBusinessApi
+    ? resolveBusinessSelection(memberBusinesses, initialSession.businessId)
+    : initialOwner.businessIds.includes(initialSession.businessId)
+      ? initialSession.businessId
+      : initialOwner.defaultBusinessId;
   const initialWorkflow = getInitialWorkflow(initialBusinessId);
   const initialDataset = getOwnerWorkspaceDataset(initialBusinessId);
 
-  const [diagnosisReady, setDiagnosisReady] = useState(Boolean(initialWorkflow.diagnosisReady));
-  const [diagnosisRequested, setDiagnosisRequested] = useState(Boolean(initialWorkflow.diagnosisRequested));
+  const [diagnosisReady, setDiagnosisReady] = useState(
+    Boolean(initialWorkflow.diagnosisReady),
+  );
+  const [diagnosisRequested, setDiagnosisRequested] = useState(
+    Boolean(initialWorkflow.diagnosisRequested),
+  );
+  const [currentDiagnosisJob, setCurrentDiagnosisJob] = useState(() =>
+    readJsonStorage(DIAGNOSIS_JOB_STORAGE_KEY, null),
+  );
   const [selectedDiagnosisDetail, setSelectedDiagnosisDetail] = useState(null);
-  const [selectedHistoryDiagnosis, setSelectedHistoryDiagnosis] = useState(null);
+  const [selectedHistoryDiagnosis, setSelectedHistoryDiagnosis] =
+    useState(null);
   const [openMenu, setOpenMenu] = useState({
     business: false,
     ledger: false,
@@ -129,85 +265,194 @@ export default function UserLayout() {
     week4: false,
   });
 
-  const [planConfig, setPlanConfig] = useState(initialDataset.planConfig || {
-    format: "4주 실행 체크리스트형",
-    periodStart: "2026-06-03",
-    periodEnd: "2026-06-30",
-    direction: "비용 및 손실 확인형",
-  });
-  const [tasksGenerated, setTasksGenerated] = useState(Boolean(initialWorkflow.tasksGenerated));
-  const [generatedPlanConfig, setGeneratedPlanConfig] = useState(initialWorkflow.tasksGenerated || initialWorkflow.savedPlan ? { ...(initialDataset.planConfig || {}) } : null);
-  const [selectedTaskIds, setSelectedTaskIds] = useState(initialWorkflow.selectedTaskIds || []);
+  const [planConfig, setPlanConfig] = useState(
+    initialDataset.planConfig || {
+      format: "4주 실행 체크리스트형",
+      periodStart: "2026-06-03",
+      periodEnd: "2026-06-30",
+      direction: "비용 및 손실 확인형",
+    },
+  );
+  const [tasksGenerated, setTasksGenerated] = useState(
+    Boolean(initialWorkflow.tasksGenerated),
+  );
+  const [generatedPlanConfig, setGeneratedPlanConfig] = useState(
+    initialWorkflow.tasksGenerated || initialWorkflow.savedPlan
+      ? { ...(initialDataset.planConfig || {}) }
+      : null,
+  );
+  const [selectedTaskIds, setSelectedTaskIds] = useState(
+    initialWorkflow.selectedTaskIds || [],
+  );
   const [assignments, setAssignments] = useState({});
   const [assignmentModal, setAssignmentModal] = useState({
     open: false,
     date: "",
     selectedTaskId: "",
   });
-  const [savedPlan, setSavedPlan] = useState(Boolean(initialWorkflow.savedPlan));
-  const [completedTaskIds, setCompletedTaskIds] = useState(initialWorkflow.completedTaskIds || []);
+  const [savedPlan, setSavedPlan] = useState(
+    Boolean(initialWorkflow.savedPlan),
+  );
+  const [completedTaskIds, setCompletedTaskIds] = useState(
+    initialWorkflow.completedTaskIds || [],
+  );
   const [checklistCompletionMap, setChecklistCompletionMap] = useState({});
   const [selectedOwnerId, setSelectedOwnerId] = useState(() => initialOwnerId);
-  const [account, setAccount] = useState(() => ({ ...initialOwner, nickname: initialSession.nickname || initialOwner.nickname }));
-  const [businesses, setBusinesses] = useState(() => businessListSeed.filter((item) => initialOwner.businessIds.includes(item.id)));
-  const [selectedBusinessId, setSelectedBusinessId] = useState(() => initialBusinessId);
+  const [account, setAccount] = useState(() => ({
+    ...initialOwner,
+    id: auth.member?.memberId || initialOwner.id,
+    email: auth.member?.email || initialOwner.email,
+    name: auth.member?.name || initialOwner.name,
+    nickname: initialSession.nickname || initialOwner.nickname,
+    profileImageKey: auth.member?.profileImageKey || "",
+    profileImageUrl: "",
+  }));
+  const [businesses, setBusinesses] = useState(() => {
+    if (shouldUseBusinessApi) return memberBusinesses;
+    return businessListSeed.filter((item) =>
+      initialOwner.businessIds.includes(item.id),
+    );
+  });
+  const [selectedBusinessId, setSelectedBusinessId] = useState(
+    () => initialBusinessId,
+  );
   const [businessSwitcherOpen, setBusinessSwitcherOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [chatPopupOpen, setChatPopupOpen] = useState(false);
   const [noticePopupOpen, setNoticePopupOpen] = useState(false);
   const [helpPopupOpen, setHelpPopupOpen] = useState(false);
-  const [helpPanelPosition, setHelpPanelPosition] = useState({ top: 108, left: null });
+  const [helpPanelPosition, setHelpPanelPosition] = useState({
+    top: 108,
+    left: null,
+  });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
-  const [notifications, setNotifications] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.notifications || notificationSeed);
+  const authMemberId = auth.member?.memberId;
+  const authProfileImageKey = auth.member?.profileImageKey;
+  const shouldUseNotificationApi =
+    auth.isAuthenticated && !auth.isMock && isUser && canUseNotificationApi();
+  const [notifications, setNotifications] = useState(
+    () => {
+      if (shouldUseNotificationApi) return [];
+      return (
+        getOwnerWorkspaceDataset(selectedBusinessId)?.notifications ||
+        notificationSeed
+      );
+    },
+  );
   const [dashboardCustomizeOpen, setDashboardCustomizeOpen] = useState(false);
-  const [dashboardSummaryCards, setDashboardSummaryCards] = useState(["todaySales", "monthSales", "monthExpense", "remainingTasks"]);
-  const [dashboardWidgets, setDashboardWidgets] = useState(["diagnosis", "weeklyPlan", "waste"]);
-  const [dashboardQuickLinks, setDashboardQuickLinks] = useState(["diagnosis-start", "plan-detail", "market", "ledger-sales"]);
+  const [dashboardSummaryCards, setDashboardSummaryCards] = useState([
+    "todaySales",
+    "monthSales",
+    "monthExpense",
+    "remainingTasks",
+  ]);
+  const [dashboardWidgets, setDashboardWidgets] = useState([
+    "diagnosis",
+    "weeklyPlan",
+    "waste",
+  ]);
+  const [dashboardQuickLinks, setDashboardQuickLinks] = useState([
+    "diagnosis-start",
+    "plan-detail",
+    "market",
+    "ledger-sales",
+  ]);
   const [diagnosisPeriod, setDiagnosisPeriod] = useState("최근 3개월");
-  const [diagnosisCustomPeriod, setDiagnosisCustomPeriod] = useState({ start: "2026-03-01", end: "2026-05-31" });
+  const [diagnosisCustomPeriod, setDiagnosisCustomPeriod] = useState({
+    start: "2026-03-01",
+    end: "2026-05-31",
+  });
   const [diagnosisPurpose, setDiagnosisPurpose] = useState("전체");
-  const [diagnosisConcern, setDiagnosisConcern] = useState("최근 3개월 동안 평일 매출이 줄고 원재료 단가가 올라 실제 수익성이 걱정됩니다.");
+  const [diagnosisConcern, setDiagnosisConcern] = useState(
+    "최근 3개월 동안 평일 매출이 줄고 원재료 단가가 올라 실제 수익성이 걱정됩니다.",
+  );
   const [includeMarketData, setIncludeMarketData] = useState(true);
   const [marketTab, setMarketTab] = useState("overview");
   const [marketPeriod, setMarketPeriod] = useState("최근 2분기");
   const [marketFavorite, setMarketFavorite] = useState(false);
   const [marketLoading, setMarketLoading] = useState(false);
-  const [marketLastQuery, setMarketLastQuery] = useState({ period: "최근 2분기" });
-  const [businessVerification, setBusinessVerification] = useState({ status: "idle", result: null });
+  const [marketLastQuery, setMarketLastQuery] = useState({
+    period: "최근 2분기",
+  });
+  const [businessVerification, setBusinessVerification] = useState({
+    status: "idle",
+    result: null,
+  });
   const [newBusinessForm, setNewBusinessForm] = useState({
     name: "새 사업장",
     registrationNumber: "345-67-89012",
     representativeName: "김사장",
     openingDate: "2025-01-01",
+    industryMajor: "음식/외식",
+    industryMinor: "카페",
     category: "카페",
     address: "서울특별시 마포구",
-    usesPos: false,
+    operationType: "오프라인 매장",
+    operatingDays: ["월", "화", "수", "목", "금", "토", "일"],
+    openTime: "09:00",
+    closeTime: "22:00",
+    employeeCount: "3",
     snsUrl: "",
   });
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
-  const [selectedAdminMember, setSelectedAdminMember] = useState(adminMembersSeed[0]);
-  const [selectedAdminBusiness, setSelectedAdminBusiness] = useState(adminBusinessesSeed[0]);
+  const [selectedAdminMember, setSelectedAdminMember] = useState(
+    adminMembersSeed[0],
+  );
+  const [selectedAdminBusiness, setSelectedAdminBusiness] = useState(
+    adminBusinessesSeed[0],
+  );
   const [notices, setNotices] = useState(noticesSeed);
   const [benefits, setBenefits] = useState(benefitsSeed);
-  const [products, setProducts] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.products || productsSeed);
+  const [products, setProducts] = useState(
+    () =>
+      getOwnerWorkspaceDataset(selectedBusinessId)?.products || productsSeed,
+  );
   const [selectedProductId, setSelectedProductId] = useState("PROD-001");
-  const [wasteHistory, setWasteHistory] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.wasteHistory || wasteHistorySeed);
+  const [wasteHistory, setWasteHistory] = useState(
+    () =>
+      getOwnerWorkspaceDataset(selectedBusinessId)?.wasteHistory ||
+      wasteHistorySeed,
+  );
   const [targetMarginRate, setTargetMarginRate] = useState(65);
-  const [productCategories, setProductCategories] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.productCategories || defaultProductCategories);
-  const [productIngredients, setProductIngredients] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.productIngredients || defaultProductIngredients);
-  const [expenseCategories, setExpenseCategories] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.expenseCategories || defaultExpenseCategories);
-  const [productModal, setProductModal] = useState({ open: false, mode: "create", productId: null });
+  const [productCategories, setProductCategories] = useState(
+    () =>
+      getOwnerWorkspaceDataset(selectedBusinessId)?.productCategories ||
+      defaultProductCategories,
+  );
+  const [productIngredients, setProductIngredients] = useState(
+    () =>
+      getOwnerWorkspaceDataset(selectedBusinessId)?.productIngredients ||
+      defaultProductIngredients,
+  );
+  const [expenseCategories, setExpenseCategories] = useState(
+    () =>
+      getOwnerWorkspaceDataset(selectedBusinessId)?.expenseCategories ||
+      defaultExpenseCategories,
+  );
+  const [productModal, setProductModal] = useState({
+    open: false,
+    mode: "create",
+    productId: null,
+  });
   const [categoryModalOpen, setCategoryModalOpen] = useState(false);
   const [ingredientModalOpen, setIngredientModalOpen] = useState(false);
   const [productKeyword, setProductKeyword] = useState("");
   const [productCategoryFilter, setProductCategoryFilter] = useState("전체");
   const [productStatusFilter, setProductStatusFilter] = useState("전체");
   const [productPage, setProductPage] = useState(1);
-  const [wasteReasons, setWasteReasons] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.wasteReasons || defaultWasteReasons);
-  const [wasteModal, setWasteModal] = useState({ open: false, mode: "create", wasteId: null });
+  const [wasteReasons, setWasteReasons] = useState(
+    () =>
+      getOwnerWorkspaceDataset(selectedBusinessId)?.wasteReasons ||
+      defaultWasteReasons,
+  );
+  const [wasteModal, setWasteModal] = useState({
+    open: false,
+    mode: "create",
+    wasteId: null,
+  });
   const [wasteReasonModalOpen, setWasteReasonModalOpen] = useState(false);
   const [wasteKeyword, setWasteKeyword] = useState("");
   const [wasteReasonFilter, setWasteReasonFilter] = useState("전체");
@@ -216,21 +461,43 @@ export default function UserLayout() {
   const [wastePage, setWastePage] = useState(1);
   const [termsTab, setTermsTab] = useState("terms");
   const [savedDiagnosisIds, setSavedDiagnosisIds] = useState([]);
-  const [ledgerEntries, setLedgerEntries] = useState(() => getOwnerWorkspaceDataset(selectedBusinessId)?.ledgerEntries || ownerWorkspaceMockByBusinessId["BIZ-001"].ledgerEntries);
+  const [ledgerEntries, setLedgerEntries] = useState(
+    () =>
+      getOwnerWorkspaceDataset(selectedBusinessId)?.ledgerEntries ||
+      ownerWorkspaceMockByBusinessId["BIZ-001"].ledgerEntries,
+  );
+  const [uploadedFile, setUploadedFile] = useState(null);
+  const [parsedSalesData, setParsedSalesData] = useState([]);
   const [selectedLedgerId, setSelectedLedgerId] = useState("LED-001");
   const [ledgerTab, setLedgerTab] = useState("매출");
   const [ledgerViewMode, setLedgerViewMode] = useState("월");
-  const [ledgerPeriod, setLedgerPeriod] = useState({ start: "2026-06-01", end: "2026-06-30" });
-  const [selectedPlanHistoryId, setSelectedPlanHistoryId] = useState("PLAN-001");
-  const [selectedPerformanceResultId, setSelectedPerformanceResultId] = useState("TRK-001");
+  const [ledgerPeriod, setLedgerPeriod] = useState({
+    start: "2026-06-01",
+    end: "2026-06-30",
+  });
+  const [selectedPlanHistoryId, setSelectedPlanHistoryId] =
+    useState("PLAN-001");
+  const [selectedPerformanceResultId, setSelectedPerformanceResultId] =
+    useState("TRK-001");
+  const [currentPerformanceJob, setCurrentPerformanceJob] = useState(() =>
+    readJsonStorage("restore-current-performance-job", null),
+  );
   const [toastMessage, setToastMessage] = useState("");
   const [confirmDialog, setConfirmDialog] = useState(null);
 
-  const activeBusiness = businesses.find((item) => item.id === selectedBusinessId) || businesses[0] || business;
-  const activeBusinessUsesPos = Boolean(activeBusiness?.usesPos);
-  const activeBusinessData = getOwnerWorkspaceDataset(activeBusiness?.id);
-  const activeDiagnosisSummary = activeBusinessData.diagnosisSummary || diagnosisSummary;
-  const activeDiagnosisHistory = activeBusinessData.diagnosisHistory || diagnosisHistory;
+  const activeBusiness =
+    businesses.find((item) => sameBusinessId(item.id, selectedBusinessId)) ||
+    businesses[0] ||
+    (shouldUseBusinessApi ? UNREGISTERED_BUSINESS : business);
+  const activeBusinessData = shouldUseBusinessApi
+    ? EMPTY_OWNER_WORKSPACE_DATASET
+    : getOwnerWorkspaceDataset(activeBusiness?.id);
+  const activeDiagnosisSummary =
+    activeBusinessData.diagnosisSummary ||
+    (shouldUseBusinessApi ? null : diagnosisSummary);
+  const activeDiagnosisHistory =
+    activeBusinessData.diagnosisHistory ||
+    (shouldUseBusinessApi ? [] : diagnosisHistory);
 
   useEffect(() => {
     removeStorage("restore-pos-ledger-entry");
@@ -258,12 +525,156 @@ export default function UserLayout() {
   }, [toastMessage]);
 
   useEffect(() => {
+    if (
+      !auth.isAuthenticated ||
+      auth.isMock ||
+      !authMemberId ||
+      !authProfileImageKey ||
+      !canUseMypageApi()
+    ) {
+      return undefined;
+    }
+
+    let active = true;
+    let objectUrl = "";
+
+    mypageApi
+      .getProfileImage(authMemberId)
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(blob);
+        if (!active) return;
+        setAccount((prev) => ({
+          ...prev,
+          profileImageKey: authProfileImageKey,
+          profileImageUrl: objectUrl,
+        }));
+      })
+      .catch(() => {
+        if (active) {
+          setAccount((prev) =>
+            prev.profileImageUrl ? { ...prev, profileImageUrl: "" } : prev,
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [
+    auth.isAuthenticated,
+    auth.isMock,
+    authMemberId,
+    authProfileImageKey,
+  ]);
+
+
+  const resetBusinessScopedState = useCallback(() => {
+    setProducts([]);
+    setWasteHistory([]);
+    setLedgerEntries([]);
+    setUploadedFile(null);
+    setProductCategories(defaultProductCategories);
+    setProductIngredients(defaultProductIngredients);
+    setExpenseCategories(defaultExpenseCategories);
+    setWasteReasons(defaultWasteReasons);
+    setNotifications([]);
+    setSelectedProductId(null);
+    setSelectedLedgerId(null);
+    setSelectedHistoryDiagnosis(null);
+    setSelectedPlanHistoryId("");
+    setDiagnosisReady(false);
+    setDiagnosisRequested(false);
+    setTasksGenerated(false);
+    setSavedPlan(false);
+    setPlanConfig({
+      format: "4주 실행 체크리스트형",
+      periodStart: "",
+      periodEnd: "",
+      direction: "",
+    });
+    setGeneratedPlanConfig(null);
+    setSelectedTaskIds([]);
+    setCompletedTaskIds([]);
+    setChecklistCompletionMap({});
+    setAssignments({});
+    setSavedDiagnosisIds([]);
+    setProductPage(1);
+    setWastePage(1);
+  }, []);
+
+  const refreshBusinesses = useCallback(async (preferredBusinessId, options = {}) => {
+    if (!shouldUseBusinessApi) return [];
+
+    const nextBusinesses = await businessApi.list();
+    const nextSelected = resolveBusinessSelection(
+      nextBusinesses,
+      preferredBusinessId || readStorage("restore-business-id"),
+    );
+
+    if (options.resetScopedState || !sameBusinessId(selectedBusinessId, nextSelected)) {
+      resetBusinessScopedState();
+    }
+
+    setBusinesses(markCurrentBusiness(nextBusinesses, nextSelected));
+    if (nextSelected) {
+      storeSelectedBusinessId(nextSelected);
+    } else {
+      removeStorage("restore-business-id");
+    }
+    setSelectedBusinessId(nextSelected);
+    await auth.refreshMember?.().catch(() => null);
+    return nextBusinesses;
+  }, [auth, resetBusinessScopedState, selectedBusinessId, shouldUseBusinessApi]);
+
+  useEffect(() => {
+    if (!shouldUseBusinessApi) {
+      return undefined;
+    }
+
+    let active = true;
+    businessApi
+      .list()
+      .then((nextBusinesses) => {
+        if (!active) return;
+        resetBusinessScopedState();
+        const nextSelected = resolveBusinessSelection(
+          nextBusinesses,
+          readStorage("restore-business-id"),
+        );
+        setBusinesses(markCurrentBusiness(nextBusinesses, nextSelected));
+        if (nextSelected) {
+          storeSelectedBusinessId(nextSelected);
+        } else {
+          removeStorage("restore-business-id");
+        }
+        setSelectedBusinessId(nextSelected);
+      })
+      .catch((error) => {
+        if (active) {
+          console.warn("Failed to load businesses.", error);
+          setBusinesses([]);
+          setSelectedBusinessId("");
+          removeStorage("restore-business-id");
+          resetBusinessScopedState();
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [auth.member?.memberId, resetBusinessScopedState, shouldUseBusinessApi]);
+
+  useEffect(() => {
     const openCurrentPageHelp = (event) => {
       const anchor = event.detail?.anchor;
       if (anchor && typeof window !== "undefined") {
         const panelWidth = 390;
         const margin = 16;
-        const nextLeft = Math.max(margin, Math.min(anchor.left, window.innerWidth - panelWidth - margin));
+        const nextLeft = Math.max(
+          margin,
+          Math.min(anchor.left, window.innerWidth - panelWidth - margin),
+        );
         const nextTop = Math.max(92, anchor.bottom + 10);
         setHelpPanelPosition({ top: nextTop, left: nextLeft });
       }
@@ -273,23 +684,59 @@ export default function UserLayout() {
       setProfileMenuOpen(false);
     };
     window.addEventListener("restore:toggle-page-help", openCurrentPageHelp);
-    return () => window.removeEventListener("restore:toggle-page-help", openCurrentPageHelp);
+    return () =>
+      window.removeEventListener(
+        "restore:toggle-page-help",
+        openCurrentPageHelp,
+      );
   }, []);
 
-  const diagnosisPeriodPreview = getDiagnosisPeriodPreview(diagnosisPeriod, diagnosisCustomPeriod);
+  const diagnosisPeriodPreview = getDiagnosisPeriodPreview(
+    diagnosisPeriod,
+    diagnosisCustomPeriod,
+  );
 
   const activeDiagnosis = buildDiagnosisDetailView({
     activeDiagnosisSummary,
     selectedHistoryDiagnosis,
   });
 
-  const unreadNotificationCount = notifications.filter((item) => !item.read).length;
-  const activeRecommendedTasks = activeBusinessData.recommendedTasks || recommendedTasksSeed;
-  const activePlanHistory = activeBusinessData.planHistory || planHistory;
-  const activePlanOverview = activeBusinessData.planOverview || { title: "매출 회복 집중 실행 계획", goal: "진단에서 확인한 손실·지출 기준을 4주 동안 정리합니다." };
-  const activeClosedDays = activeBusinessData.closedDays || activeBusiness?.closedDays || [];
-  const activeDashboardWeeklyTasks = savedPlan ? (activeBusinessData.dashboardWeeklyTasks || activeRecommendedTasks.map((task) => ({ id: task.id, title: task.title, priority: task.priority, source: "AI 진단", period: task.period, checkpoint: task.expected, checklist: task.checklist, checklistProgress: task.checklistProgress, status: task.status }))) : [];
-  const selectedPlanHistory = activePlanHistory.find((item) => item.id === selectedPlanHistoryId) || activePlanHistory[0] || planHistory[0];
+  const unreadNotificationCount = notifications.filter(
+    (item) => !item.read,
+  ).length;
+  const activeRecommendedTasks =
+    activeBusinessData.recommendedTasks ||
+    (shouldUseBusinessApi ? [] : recommendedTasksSeed);
+  const activePlanHistory =
+    activeBusinessData.planHistory || (shouldUseBusinessApi ? [] : planHistory);
+  const activePlanOverview = activeBusinessData.planOverview || {
+    title: shouldUseBusinessApi
+      ? "아직 생성된 실행 계획이 없습니다."
+      : "매출 회복 집중 실행 계획",
+    goal: shouldUseBusinessApi
+      ? "AI 진단 후 실행 계획이 표시됩니다."
+      : "진단에서 확인한 손실·지출 기준을 4주 동안 정리합니다.",
+  };
+  const activeClosedDays =
+    activeBusinessData.closedDays || activeBusiness?.closedDays || [];
+  const activeDashboardWeeklyTasks = savedPlan
+    ? activeBusinessData.dashboardWeeklyTasks ||
+      activeRecommendedTasks.map((task) => ({
+        id: task.id,
+        title: task.title,
+        priority: task.priority,
+        source: "AI 진단",
+        period: task.period,
+        checkpoint: task.expected,
+        checklist: task.checklist,
+        checklistProgress: task.checklistProgress,
+        status: task.status,
+      }))
+    : [];
+  const selectedPlanHistory =
+    activePlanHistory.find((item) => item.id === selectedPlanHistoryId) ||
+    activePlanHistory[0] ||
+    (shouldUseBusinessApi ? null : planHistory[0]);
   const {
     assignedTasks,
     assignmentTaskGroup,
@@ -319,7 +766,14 @@ export default function UserLayout() {
   });
   const dashboardSummaryData = {
     ...(activeBusinessData.dashboardSummary || {}),
-    remainingTasks: { label: "이번 주 남은 할 일", value: `${remainingThisWeekTodos}개`, change: savedPlan ? `${currentWeekTaskForSummary?.period || "현재 주차"} 체크리스트 기준` : "계획 생성 후 표시", tone: "none" },
+    remainingTasks: {
+      label: "이번 주 남은 할 일",
+      value: `${remainingThisWeekTodos}개`,
+      change: savedPlan
+        ? `${currentWeekTaskForSummary?.period || "현재 주차"} 체크리스트 기준`
+        : "계획 생성 후 표시",
+      tone: "none",
+    },
   };
 
   const {
@@ -349,19 +803,34 @@ export default function UserLayout() {
     ledgerPeriodTotals,
     ledgerTransactions,
     periodLedgerTransactions,
-  } = useLedgerSummaryData({ ledgerEntries, wasteHistory, ledgerPeriod, ledgerTab });
+  } = useLedgerSummaryData({
+    ledgerEntries,
+    wasteHistory,
+    ledgerPeriod,
+    ledgerTab,
+  });
 
   const filteredProducts = products.filter((product) => {
-    const keywordMatch = !productKeyword || product.name.toLowerCase().includes(productKeyword.toLowerCase());
-    const categoryMatch = productCategoryFilter === "전체" || product.category === productCategoryFilter;
-    const statusMatch = productStatusFilter === "전체" || product.status === productStatusFilter;
+    const keywordMatch =
+      !productKeyword ||
+      product.name.toLowerCase().includes(productKeyword.toLowerCase());
+    const categoryMatch =
+      productCategoryFilter === "전체" ||
+      product.category === productCategoryFilter;
+    const statusMatch =
+      productStatusFilter === "전체" || product.status === productStatusFilter;
     return keywordMatch && categoryMatch && statusMatch;
   });
 
   const filteredWasteHistory = wasteHistory.filter((waste) => {
-    const keywordMatch = !wasteKeyword || waste.item.toLowerCase().includes(wasteKeyword.toLowerCase());
-    const reasonMatch = wasteReasonFilter === "전체" || waste.reason === wasteReasonFilter;
-    const dateMatch = (!wasteStartDate || waste.date >= wasteStartDate) && (!wasteEndDate || waste.date <= wasteEndDate);
+    const keywordMatch =
+      !wasteKeyword ||
+      waste.item.toLowerCase().includes(wasteKeyword.toLowerCase());
+    const reasonMatch =
+      wasteReasonFilter === "전체" || waste.reason === wasteReasonFilter;
+    const dateMatch =
+      (!wasteStartDate || waste.date >= wasteStartDate) &&
+      (!wasteEndDate || waste.date <= wasteEndDate);
     return keywordMatch && reasonMatch && dateMatch;
   });
 
@@ -397,7 +866,7 @@ export default function UserLayout() {
     setNoticePopupOpen(false);
     setHelpPopupOpen(false);
     setSidebarHoverOpen(false);
-  }
+  };
 
   const showMessage = (message) => setToastMessage(message);
   const requestConfirm = ({
@@ -407,29 +876,78 @@ export default function UserLayout() {
     cancelLabel = "취소",
     tone = "danger",
     onConfirm,
-  }) => setConfirmDialog({ title, message, confirmLabel, cancelLabel, tone, onConfirm });
+  }) =>
+    setConfirmDialog({
+      title,
+      message,
+      confirmLabel,
+      cancelLabel,
+      tone,
+      onConfirm,
+    });
+
+  useEffect(() => {
+    if (!shouldUseNotificationApi) return undefined;
+
+    let cancelled = false;
+    notificationApi
+      .list()
+      .then((nextNotifications) => {
+        if (!cancelled) setNotifications(nextNotifications);
+      })
+      .catch((error) => {
+        console.warn("[re:store] failed to load notifications", error);
+        if (!cancelled) setNotifications([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [auth.member?.memberId, shouldUseNotificationApi]);
 
   const goSalesInput = () => {
-    if (activeBusinessUsesPos) {
-      showMessage("POS 사용 사업장은 직접 입력 대신 연동 데이터를 기준으로 매출을 확인합니다. 실제 연동은 장부 API 연결 시 처리합니다.");
-      goLedger("ledger-sales", "매출");
-      return;
-    }
     go("sales-input");
   };
 
-  const verifyBusinessRegistration = () => {
-    const normalized = newBusinessForm.registrationNumber.replace(/\D/g, "");
+  const goPosUpload = () => {
+    setUploadedFile(null);
+    goLedger("ledger-sales", "매출");
+  };
+
+  const verifyBusinessRegistration = async () => {
+    const normalized = normalizeRegistrationNumber(
+      newBusinessForm.registrationNumber,
+    );
     if (normalized.length !== 10) {
       setBusinessVerification({ status: "error", result: null });
       showMessage("사업자등록번호 10자리를 확인하세요.");
       return;
     }
-    if (!newBusinessForm.representativeName.trim() || !newBusinessForm.openingDate) {
+    if (!newBusinessForm.openingDate) {
       setBusinessVerification({ status: "error", result: null });
-      showMessage("대표자명과 개업일을 입력해야 국세청 진위 확인을 진행할 수 있습니다.");
+      showMessage("개업일을 입력하세요.");
       return;
     }
+
+    if (canUseBusinessApi()) {
+      try {
+        const active = await businessApi.verifyRegistration({
+          ...newBusinessForm,
+          registrationNumber: normalized,
+        });
+        if (!active) {
+          setBusinessVerification({ status: "error", result: null });
+          showMessage("국세청 사업자 상태가 유효하지 않습니다.");
+          return;
+        }
+      } catch {
+        setBusinessVerification({ status: "error", result: null });
+        showMessage("국세청 사업자 상태 확인에 실패했습니다.");
+        return;
+      }
+    }
+
+    setNewBusinessForm((prev) => ({ ...prev, registrationNumber: normalized }));
     setBusinessVerification({
       status: "verified",
       result: {
@@ -458,19 +976,57 @@ export default function UserLayout() {
     });
   };
 
-  const toggleLimitedDashboardSelection = (setter, key, maxCount, sectionLabel) => {
+  const toggleLimitedDashboardSelection = (
+    setter,
+    key,
+    maxCount,
+    sectionLabel,
+  ) => {
     setter((prev) => {
       if (prev.includes(key)) return prev.filter((item) => item !== key);
       if (prev.length >= maxCount) {
-        showMessage(`${sectionLabel}은 최대 ${maxCount}개까지 설정할 수 있습니다.`);
+        showMessage(
+          `${sectionLabel}은 최대 ${maxCount}개까지 설정할 수 있습니다.`,
+        );
         return prev;
       }
       return [...prev, key];
     });
   };
 
+  const markNotificationRead = (notification) => {
+    setNotifications((prev) =>
+      prev.map((item) =>
+        item.id === notification.id ? { ...item, read: true } : item,
+      ),
+    );
+
+    if (shouldUseNotificationApi && notification.id) {
+      void notificationApi.markRead(notification.id).catch((error) => {
+        console.warn("[re:store] failed to mark notification as read", error);
+      });
+    }
+  };
+
+  const markAllNotificationsRead = () => {
+    const unreadNotifications = notifications.filter((item) => !item.read);
+    if (unreadNotifications.length === 0) return;
+
+    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
+
+    if (shouldUseNotificationApi) {
+      void Promise.all(
+        unreadNotifications
+          .filter((item) => item.id)
+          .map((item) => notificationApi.markRead(item.id)),
+      ).catch((error) => {
+        console.warn("[re:store] failed to mark all notifications as read", error);
+      });
+    }
+  };
+
   const openNotification = (notification) => {
-    setNotifications((prev) => prev.map((item) => item.id === notification.id ? { ...item, read: true } : item));
+    markNotificationRead(notification);
     setNotificationOpen(false);
     go(notification.page);
   };
@@ -492,12 +1048,20 @@ export default function UserLayout() {
     const nextTasks = dataset.recommendedTasks || recommendedTasksSeed;
     setProducts(dataset.products || productsSeed);
     setWasteHistory(dataset.wasteHistory || wasteHistorySeed);
-    setLedgerEntries(dataset.ledgerEntries || ownerWorkspaceMockByBusinessId["BIZ-001"].ledgerEntries);
+    setLedgerEntries(
+      dataset.ledgerEntries ||
+        ownerWorkspaceMockByBusinessId["BIZ-001"].ledgerEntries,
+    );
+    setUploadedFile(null);
     setProductCategories(dataset.productCategories || defaultProductCategories);
-    setProductIngredients(dataset.productIngredients || defaultProductIngredients);
+    setProductIngredients(
+      dataset.productIngredients || defaultProductIngredients,
+    );
     setExpenseCategories(dataset.expenseCategories || defaultExpenseCategories);
     setWasteReasons(dataset.wasteReasons || defaultWasteReasons);
-    setNotifications(dataset.notifications || notificationSeed);
+    if (!shouldUseNotificationApi) {
+      setNotifications(dataset.notifications || notificationSeed);
+    }
     setSelectedProductId(dataset.products?.[0]?.id || null);
     setSelectedLedgerId(dataset.ledgerEntries?.[0]?.id || null);
     setSelectedHistoryDiagnosis(null);
@@ -507,22 +1071,38 @@ export default function UserLayout() {
     setTasksGenerated(Boolean(workflow.tasksGenerated));
     setSavedPlan(Boolean(workflow.savedPlan));
     setPlanConfig(nextPlanConfig);
-    setGeneratedPlanConfig(workflow.tasksGenerated || workflow.savedPlan ? { ...nextPlanConfig } : null);
-    setSelectedTaskIds(workflow.selectedTaskIds || (workflow.savedPlan ? nextTasks.map((task) => task.id) : []));
+    setGeneratedPlanConfig(
+      workflow.tasksGenerated || workflow.savedPlan
+        ? { ...nextPlanConfig }
+        : null,
+    );
+    setSelectedTaskIds(
+      workflow.selectedTaskIds ||
+        (workflow.savedPlan ? nextTasks.map((task) => task.id) : []),
+    );
     setCompletedTaskIds(workflow.completedTaskIds || []);
     setChecklistCompletionMap({});
     setAssignments({});
-    setSavedDiagnosisIds(workflow.diagnosisRequested ? [dataset.diagnosisSummary?.id].filter(Boolean) : []);
+    setSavedDiagnosisIds(
+      workflow.diagnosisRequested
+        ? [dataset.diagnosisSummary?.id].filter(Boolean)
+        : [],
+    );
     setProductPage(1);
     setWastePage(1);
   };
 
   const selectBusiness = (businessId) => {
-    const next = businesses.find((item) => item.id === businessId);
+    const next = businesses.find((item) => sameBusinessId(item.id, businessId));
     if (!next) return;
     setSelectedBusinessId(next.id);
     storeSelectedBusinessId(next.id);
-    applyBusinessDataset(next.id);
+    setBusinesses((prev) => markCurrentBusiness(prev, next.id));
+    if (shouldUseBusinessApi) {
+      resetBusinessScopedState();
+    } else {
+      applyBusinessDataset(next.id);
+    }
     setBusinessSwitcherOpen(false);
     showMessage(`${next.name} 데이터로 전환했습니다.`);
   };
@@ -530,8 +1110,11 @@ export default function UserLayout() {
   const switchOwnerAccount = (ownerId) => {
     const nextOwner = ownerAccountsSeed.find((item) => item.id === ownerId);
     if (!nextOwner) return;
-    const nextBusinesses = businessListSeed.filter((item) => nextOwner.businessIds.includes(item.id));
-    const nextBusinessId = nextOwner.defaultBusinessId || nextBusinesses[0]?.id || "BIZ-001";
+    const nextBusinesses = businessListSeed.filter((item) =>
+      nextOwner.businessIds.includes(item.id),
+    );
+    const nextBusinessId =
+      nextOwner.defaultBusinessId || nextBusinesses[0]?.id || "BIZ-001";
     setSelectedOwnerId(nextOwner.id);
     setAccount({ ...nextOwner });
     setBusinesses(nextBusinesses);
@@ -554,12 +1137,16 @@ export default function UserLayout() {
       return;
     }
     setSavedDiagnosisIds((prev) => [...prev, activeDiagnosis.id]);
-    showMessage("진단 결과가 저장되었습니다. 진단 이력 조회에서 확인할 수 있습니다.");
+    showMessage(
+      "진단 결과가 저장되었습니다. 진단 이력 조회에서 확인할 수 있습니다.",
+    );
   };
 
   const toggleTask = (taskId) => {
     setSelectedTaskIds((prev) =>
-      prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+      prev.includes(taskId)
+        ? prev.filter((id) => id !== taskId)
+        : [...prev, taskId],
     );
   };
 
@@ -571,7 +1158,9 @@ export default function UserLayout() {
     setSelectedTaskIds(activeRecommendedTasks.map((task) => task.id));
     setCompletedTaskIds([]);
     setChecklistCompletionMap({});
-    showMessage(`${activeBusiness.name} 실행 계획 후보가 생성되었습니다. 실제 수행할 항목만 선택해 주세요.`);
+    showMessage(
+      `${activeBusiness.name} 실행 계획 후보가 생성되었습니다. 실제 수행할 항목만 선택해 주세요.`,
+    );
   };
 
   const resetPlanGeneration = () => {
@@ -586,11 +1175,11 @@ export default function UserLayout() {
     const group = getTaskGroupForDate(
       planConfig.format,
       date,
-      activeRecommendedTasks
+      activeRecommendedTasks,
     );
     const allowedIds = new Set(group.tasks.map((task) => task.id));
     const firstAvailable = selectedTasks.find(
-      (task) => allowedIds.has(task.id) && !assignments[task.id]
+      (task) => allowedIds.has(task.id) && !assignments[task.id],
     );
 
     setAssignmentModal({
@@ -629,13 +1218,19 @@ export default function UserLayout() {
 
   const toggleComplete = (taskId) => {
     setCompletedTaskIds((prev) =>
-      prev.includes(taskId) ? prev.filter((id) => id !== taskId) : [...prev, taskId]
+      prev.includes(taskId)
+        ? prev.filter((id) => id !== taskId)
+        : [...prev, taskId],
     );
   };
 
   const toggleChecklistItem = (taskId, checklistItemId) => {
-    const sourceTask = activeRecommendedTasks.find((task) => task.id === taskId) || selectedTasks.find((task) => task.id === taskId);
-    const sourceItem = sourceTask?.checklist?.find((item) => item.id === checklistItemId);
+    const sourceTask =
+      activeRecommendedTasks.find((task) => task.id === taskId) ||
+      selectedTasks.find((task) => task.id === taskId);
+    const sourceItem = sourceTask?.checklist?.find(
+      (item) => item.id === checklistItemId,
+    );
     const key = getChecklistItemKey(taskId, checklistItemId);
     const defaultCompleted = Boolean(sourceItem?.isCompleted);
     setChecklistCompletionMap((prev) => ({
@@ -655,75 +1250,327 @@ export default function UserLayout() {
   };
 
   const screenContext = {
-    Accordion, AdminSimpleTable, AdminToolbar, CategoryManager, Chip, DashboardOptionGroup,
-    DiagnosisHistoryCards, FooterActions, HistoryList, InfoTable, LedgerActionTable,
-    LedgerPreviewColumn, MetricGrid, MiniStat, Pagination, PlanHistoryList, PlanStepper, PlanWeekAccordions,
-    ProductEditor, ReasonManager, Screen, SidebarGroup, SidebarSectionLabel, SidebarSubItem,
-    StepCards, TaskList, WasteEditor, WeekAssignmentAccordions, WeekSelectionWarnings, WeekTaskAccordions,
-    account, accountProfile, activeBusiness, activeBusinessData, activeClosedDays, activeBusinessPerformance, activeBusinessUsesPos, activeDiagnosis,
-    activeMarketBenchmark, activeMarketGroup, adminBusinessesSeed, adminLoggedIn, adminMembersSeed,
-    assignedTasks, assignmentModal, assignmentTaskGroup, assignments, availableTasksForSelectedWeek, benefits,
-    benefitsSeed, business, businessListSeed, businessSwitcherOpen, businessVerification, businesses,
-    categoryModalOpen, chatPopupOpen, closeAssignmentModal, comparisonStatus, completedTaskIds,
-    confirmAssignment, consumeRequestedPage, dashboardCustomizeOpen, dashboardMainOptionLabels,
-    dashboardQuickLinkOptions, dashboardQuickLinks, dashboardSummaryCards, dashboardSummaryData,
-    dashboardSummaryOptionLabels, dashboardWeeklyTasks: activeDashboardWeeklyTasks, dashboardWidgets, diagnosisConcern,
-    diagnosisCustomPeriod, diagnosisHistory: activeDiagnosisHistory, diagnosisPeriod, diagnosisPeriodPreview, diagnosisPurpose,
-    diagnosisReady, diagnosisRequested, diagnosisSummary: activeDiagnosisSummary, filteredLedgerTransactions, filteredProducts,
-    filteredWasteHistory, formatKoreanCurrency, frontendApiContract, generatePlanTasks, generatedPlanConfig, getPlanGroups,
-    getRecommendedTaskGroups, getTaskGroupForDate, getWeeklyCheckMetric, getWeeklyCompletionCriteria, getChecklistItemsByOpenDays, getTaskChecklistProgress, go,
-    goLedger, goFactor, goSalesInput, includeMarketData, isActiveNav,
-    latestExpenseTransactions, latestLossTransactions, latestSalesTransactions, ledgerEntries, ledgerPeriod,
-    ledgerPeriodTotals, ledgerTab, ledgerTransactions, ledgerViewMode, logout, marketComparisonInsights,
-    marketComparisonRows, marketComparisonSummary, marketData, marketDayComparison, marketFavorite,
-    marketInternalMetrics, marketLastQuery, marketLoading, marketPeriod, marketPeriodMonths, marketQuarterOptions, marketSelectedPeriodOption, marketCurrentPeriodOption, marketAnalysisPeriodLabel, marketLatestQuarterLabel,
-    marketStoreStats, marketSummaryCards, marketTab, marketTimeOpportunity, navItems, newBusinessForm,
-    noticePopupOpen, notices, noticesSeed, notificationOpen, notificationSeed, notifications, openAccordion,
-    openAssignmentModal, openMenu, openNotification, ownerAccountsSeed, page, periodLedgerTransactions, planConfig, planHistory: activePlanHistory, publicApiCatalog, planOverview: activePlanOverview,
-    expenseCategories, setExpenseCategories, productCategories, productCategoryFilter, productIngredients, productKeyword, productModal, productPage, productStatusFilter,
-    products, productsSeed, profileMenuOpen, recommendedTasksSeed: activeRecommendedTasks, refreshMarketAnalysis, removeAssignment,
+    Accordion,
+    AdminSimpleTable,
+    AdminToolbar,
+    CategoryManager,
+    Chip,
+    DashboardOptionGroup,
+    DiagnosisHistoryCards,
+    FooterActions,
+    HistoryList,
+    InfoTable,
+    LedgerActionTable,
+    LedgerPreviewColumn,
+    MetricGrid,
+    MiniStat,
+    Pagination,
+    PlanHistoryList,
+    PlanStepper,
+    PlanWeekAccordions,
+    ProductEditor,
+    ReasonManager,
+    Screen,
+    SidebarGroup,
+    SidebarSectionLabel,
+    SidebarSubItem,
+    StepCards,
+    TaskList,
+    WasteEditor,
+    WeekAssignmentAccordions,
+    WeekSelectionWarnings,
+    WeekTaskAccordions,
+    account,
+    accountProfile,
+    activeBusiness,
+    activeBusinessData,
+    activeClosedDays,
+    activeBusinessPerformance,
+    activeDiagnosis,
+    activeMarketBenchmark,
+    activeMarketGroup,
+    adminBusinessesSeed,
+    adminLoggedIn,
+    adminMembersSeed,
+    assignedTasks,
+    assignmentModal,
+    assignmentTaskGroup,
+    assignments,
+    availableTasksForSelectedWeek,
+    benefits,
+    benefitsSeed,
+    business: activeBusiness,
+    businessListSeed,
+    businessSwitcherOpen,
+    businessVerification,
+    businesses,
+    categoryModalOpen,
+    chatPopupOpen,
+    closeAssignmentModal,
+    comparisonStatus,
+    completedTaskIds,
+    confirmAssignment,
+    consumeRequestedPage,
+    currentDiagnosisJob,
+    currentPerformanceJob,
+    dashboardCustomizeOpen,
+    dashboardMainOptionLabels,
+    dashboardQuickLinkOptions,
+    dashboardQuickLinks,
+    dashboardSummaryCards,
+    dashboardSummaryData,
+    dashboardSummaryOptionLabels,
+    dashboardWeeklyTasks: activeDashboardWeeklyTasks,
+    dashboardWidgets,
+    diagnosisConcern,
+    diagnosisCustomPeriod,
+    diagnosisHistory: activeDiagnosisHistory,
+    diagnosisPeriod,
+    diagnosisPeriodPreview,
+    diagnosisPurpose,
+    diagnosisReady,
+    diagnosisRequested,
+    diagnosisSummary: activeDiagnosisSummary,
+    filteredLedgerTransactions,
+    filteredProducts,
+    filteredWasteHistory,
+    formatKoreanCurrency,
+    frontendApiContract,
+    generatePlanTasks,
+    generatedPlanConfig,
+    getPlanGroups,
+    getRecommendedTaskGroups,
+    getTaskGroupForDate,
+    getWeeklyCheckMetric,
+    getWeeklyCompletionCriteria,
+    getChecklistItemsByOpenDays,
+    getTaskChecklistProgress,
+    go,
+    goLedger,
+    goFactor,
+    goPosUpload,
+    goSalesInput,
+    includeMarketData,
+    isActiveNav,
+    latestExpenseTransactions,
+    latestLossTransactions,
+    latestSalesTransactions,
+    ledgerEntries,
+    ledgerPeriod,
+    ledgerPeriodTotals,
+    ledgerTab,
+    ledgerTransactions,
+    ledgerViewMode,
+    logout,
+    marketComparisonInsights,
+    marketComparisonRows,
+    marketComparisonSummary,
+    marketData,
+    marketDayComparison,
+    marketFavorite,
+    marketInternalMetrics,
+    marketLastQuery,
+    marketLoading,
+    marketPeriod,
+    marketPeriodMonths,
+    marketQuarterOptions,
+    marketSelectedPeriodOption,
+    marketCurrentPeriodOption,
+    marketAnalysisPeriodLabel,
+    marketLatestQuarterLabel,
+    marketStoreStats,
+    marketSummaryCards,
+    marketTab,
+    marketTimeOpportunity,
+    markAllNotificationsRead,
+    navItems,
+    newBusinessForm,
+    noticePopupOpen,
+    notices,
+    noticesSeed,
+    notificationOpen,
+    notificationSeed,
+    notifications,
+    openAccordion,
+    openAssignmentModal,
+    openMenu,
+    openNotification,
+    ownerAccountsSeed,
+    page,
+    periodLedgerTransactions,
+    planConfig,
+    planHistory: activePlanHistory,
+    publicApiCatalog,
+    planOverview: activePlanOverview,
+    expenseCategories,
+    setExpenseCategories,
+    productCategories,
+    productCategoryFilter,
+    productIngredients,
+    productKeyword,
+    productModal,
+    productPage,
+    productStatusFilter,
+    products,
+    productsSeed,
+    profileMenuOpen,
+    recommendedTasksSeed: activeRecommendedTasks,
+    refreshBusinesses,
+    refreshMarketAnalysis,
+    removeAssignment,
     requestConfirm,
-    resetPlanGeneration, saveDiagnosisResult, savedDiagnosisIds, savedPlan, selectBusiness, switchOwnerAccount, selectedOwnerId, currentPlanComplete, currentPlanProgress, currentPlanResult,
-    selectedAdminBusiness, selectedAdminMember, selectedBusinessId, selectedDiagnosisDetail,
-    selectedHistoryDiagnosis, selectedLedgerId, selectedPerformanceResultId, selectedPlanHistory, selectedPlanHistoryId, selectedPlanResult, selectedProductId,
-    selectedTaskIds, selectedTasks, setAccount, setAdminLoggedIn, setAssignmentModal,
-    setAssignments, setBenefits, setBusinessSwitcherOpen, setBusinessVerification, setBusinesses,
-    setCategoryModalOpen, setChatPopupOpen, setCompletedTaskIds, setDashboardCustomizeOpen,
-    setDashboardQuickLinks, setDashboardSummaryCards, setDashboardWidgets, setDiagnosisConcern,
-    setDiagnosisCustomPeriod, setDiagnosisPeriod, setDiagnosisPurpose, setDiagnosisReady, setDiagnosisRequested,
-    setGeneratedPlanConfig, setIncludeMarketData, setIngredientModalOpen, setLedgerEntries, setLedgerMode,
-    setLedgerPeriod, setLedgerTab, setLedgerViewMode, setMarketFavorite, setMarketLastQuery, setMarketLoading,
-    setMarketPeriod, setMarketTab, setNewBusinessForm, setNoticePopupOpen, setNotices,
-    setNotificationOpen, setNotifications, setOpenAccordion, setOpenMenu, setPage, setPlanConfig,
-    setProductCategories, setProductCategoryFilter, setProductIngredients, setProductKeyword, setProductModal, setProductPage,
-    setProductStatusFilter, setProducts, setProfileMenuOpen, setSavedDiagnosisIds, setSavedPlan, setSelectedOwnerId,
-    setSelectedAdminBusiness, setSelectedAdminMember, setSelectedBusinessId, setSelectedDiagnosisDetail,
-    setSelectedHistoryDiagnosis, setSelectedLedgerId, setSelectedPerformanceResultId, setSelectedPlanHistoryId, setSelectedProductId,
-    setSelectedTaskIds, setSidebarOpen, setTargetMarginRate,
-    setTasksGenerated, setTermsTab, setWasteEndDate, setWasteHistory,
-    setWasteKeyword, setWasteModal, setWastePage, setWasteReasonFilter, setWasteReasonModalOpen, setWasteReasons,
-    setWasteStartDate, showMessage, sidebarOpen, signedPercent, signedPoint, targetMarginRate,
-    tasksGenerated, termsTab, toggleComplete, toggleChecklistItem, toggleLimitedDashboardSelection, toggleTask,
-    unassignedTasks, unreadNotificationCount,
-    verifyBusinessRegistration, wasteEndDate, wasteHistory, wasteHistorySeed, wasteKeyword, wasteModal,
-    wastePage, wasteReasonFilter, wasteReasonModalOpen, wasteReasons, wasteStartDate,
+    resetPlanGeneration,
+    saveDiagnosisResult,
+    savedDiagnosisIds,
+    savedPlan,
+    selectBusiness,
+    switchOwnerAccount,
+    selectedOwnerId,
+    currentPlanComplete,
+    currentPlanProgress,
+    currentPlanResult,
+    selectedAdminBusiness,
+    selectedAdminMember,
+    selectedBusinessId,
+    selectedDiagnosisDetail,
+    selectedHistoryDiagnosis,
+    selectedLedgerId,
+    selectedPerformanceResultId,
+    selectedPlanHistory,
+    selectedPlanHistoryId,
+    selectedPlanResult,
+    selectedProductId,
+    selectedTaskIds,
+    selectedTasks,
+    setAccount,
+    setAdminLoggedIn,
+    setAssignmentModal,
+    setAssignments,
+    setBenefits,
+    setBusinessSwitcherOpen,
+    setBusinessVerification,
+    setBusinesses,
+    setCategoryModalOpen,
+    setChatPopupOpen,
+    setCompletedTaskIds,
+    setCurrentDiagnosisJob,
+    setDashboardCustomizeOpen,
+    setDashboardQuickLinks,
+    setDashboardSummaryCards,
+    setDashboardWidgets,
+    setDiagnosisConcern,
+    setDiagnosisCustomPeriod,
+    setDiagnosisPeriod,
+    setDiagnosisPurpose,
+    setDiagnosisReady,
+    setDiagnosisRequested,
+    setGeneratedPlanConfig,
+    setIncludeMarketData,
+    setIngredientModalOpen,
+    setLedgerEntries,
+    setLedgerMode,
+    setLedgerPeriod,
+    setLedgerTab,
+    setLedgerViewMode,
+    setMarketFavorite,
+    setMarketLastQuery,
+    setMarketLoading,
+    setMarketPeriod,
+    setMarketTab,
+    setNewBusinessForm,
+    setNoticePopupOpen,
+    setNotices,
+    setNotificationOpen,
+    setOpenAccordion,
+    setOpenMenu,
+    setPage,
+    setPlanConfig,
+    setProductCategories,
+    setProductCategoryFilter,
+    setProductIngredients,
+    setProductKeyword,
+    setProductModal,
+    setProductPage,
+    setProductStatusFilter,
+    setProducts,
+    setProfileMenuOpen,
+    setSavedDiagnosisIds,
+    setSavedPlan,
+    setSelectedOwnerId,
+    setSelectedAdminBusiness,
+    setSelectedAdminMember,
+    setSelectedBusinessId,
+    setSelectedDiagnosisDetail,
+    setCurrentPerformanceJob,
+    setSelectedHistoryDiagnosis,
+    setSelectedLedgerId,
+    setSelectedPerformanceResultId,
+    setSelectedPlanHistoryId,
+    setSelectedProductId,
+    setSelectedTaskIds,
+    setSidebarOpen,
+    setTargetMarginRate,
+    setTasksGenerated,
+    setTermsTab,
+    setWasteEndDate,
+    setWasteHistory,
+    setWasteKeyword,
+    setWasteModal,
+    setWastePage,
+    setWasteReasonFilter,
+    setWasteReasonModalOpen,
+    setWasteReasons,
+    setWasteStartDate,
+    showMessage,
+    sidebarOpen,
+    signedPercent,
+    signedPoint,
+    targetMarginRate,
+    tasksGenerated,
+    termsTab,
+    toggleComplete,
+    toggleChecklistItem,
+    toggleLimitedDashboardSelection,
+    toggleTask,
+    uploadedFile,
+    setUploadedFile,
+    parsedSalesData,
+    setParsedSalesData,
+    unassignedTasks,
+    unreadNotificationCount,
+    verifyBusinessRegistration,
+    wasteEndDate,
+    wasteHistory,
+    wasteHistorySeed,
+    wasteKeyword,
+    wasteModal,
+    wastePage,
+    wasteReasonFilter,
+    wasteReasonModalOpen,
+    wasteReasons,
+    wasteStartDate,
   };
 
   const openSidebarPreview = () => {
     if (sidebarOpen) return;
-    if (sidebarHoverCloseTimer.current) window.clearTimeout(sidebarHoverCloseTimer.current);
+    if (sidebarHoverCloseTimer.current)
+      window.clearTimeout(sidebarHoverCloseTimer.current);
     setSidebarHoverOpen(true);
   };
 
   const closeSidebarPreview = () => {
     if (sidebarOpen) return;
-    if (sidebarHoverCloseTimer.current) window.clearTimeout(sidebarHoverCloseTimer.current);
-    sidebarHoverCloseTimer.current = window.setTimeout(() => setSidebarHoverOpen(false), 140);
+    if (sidebarHoverCloseTimer.current)
+      window.clearTimeout(sidebarHoverCloseTimer.current);
+    sidebarHoverCloseTimer.current = window.setTimeout(
+      () => setSidebarHoverOpen(false),
+      140,
+    );
   };
 
   const layoutContext = {
     account,
-    business,
+    business: activeBusiness,
     businesses,
     businessSwitcherOpen,
     closeSidebarPreview,
@@ -734,6 +1581,7 @@ export default function UserLayout() {
     helpPanelPosition,
     helpPopupOpen,
     logout,
+    markAllNotificationsRead,
     notificationOpen,
     notifications,
     notices,
@@ -750,7 +1598,6 @@ export default function UserLayout() {
     setBusinessSwitcherOpen,
     setHelpPopupOpen,
     setNotificationOpen,
-    setNotifications,
     setOpenMenu,
     setProfileMenuOpen,
     setSidebarOpen,

@@ -25,13 +25,13 @@ export default function UserSidebar({
           <button className={clsx("nav-item", page === "dashboard" && "active")} onClick={() => go("dashboard")}><AppIcon name="grid_view" className="nav-icon" /><span>대시보드</span></button>
 
           <SidebarGroup icon="clinical_notes" label="진단 및 계획" open={openMenu.diagnosisPlan} active={page.startsWith("diagnosis") || (page.startsWith("plan") && page !== "plan-result")} onToggle={() => setOpenMenu((prev) => ({ ...prev, diagnosisPlan: !prev.diagnosisPlan }))}>
-            <SidebarSubItem active={page === "diagnosis-start" || page === "diagnosis-result" || page === "plan-generate" || page === "plan-assign" || page === "plan-preview" || page === "plan-detail"} onClick={() => go("diagnosis-start")}>진단 및 계획 생성하기</SidebarSubItem>
+            <SidebarSubItem active={page === "diagnosis-start" || page === "diagnosis-result" || page === "diagnosis-loading" || page === "plan-generate" || page === "plan-assign" || page === "plan-preview" || page === "plan-detail"} onClick={() => go("diagnosis-start")}>진단 및 계획 생성하기</SidebarSubItem>
             <SidebarSubItem active={page === "diagnosis-history"} onClick={() => go("diagnosis-history")}>진단 이력 조회</SidebarSubItem>
             <SidebarSubItem active={page === "plan-history" || page === "plan-history-detail"} onClick={() => go("plan-history")}>계획 이력 조회</SidebarSubItem>
           </SidebarGroup>
 
           <SidebarGroup icon="monitoring" label="성과추적" open={openMenu.performance} active={page.startsWith("performance")} onToggle={() => setOpenMenu((prev) => ({ ...prev, performance: !prev.performance }))}>
-            <SidebarSubItem active={page === "performance" || page === "performance-result"} onClick={() => go("performance")}>성과추적 요청</SidebarSubItem>
+            <SidebarSubItem active={page === "performance" || page === "performance-loading" || page === "performance-result"} onClick={() => go("performance")}>성과추적 요청</SidebarSubItem>
             <SidebarSubItem active={page === "performance-history" || page === "performance-detail"} onClick={() => go("performance-history")}>성과추적 이력 조회</SidebarSubItem>
           </SidebarGroup>
 
@@ -54,8 +54,6 @@ export default function UserSidebar({
             <SidebarSubItem active={page === "market-history"} onClick={() => go("market-history")}>상권분석 이력 조회</SidebarSubItem>
           </SidebarGroup>
           <button className={clsx("nav-item", page === "points" && "active")} onClick={() => go("points")}><AppIcon name="toll" className="nav-icon" /><span>포인트 & 결제 관리</span></button>
-          <button className={clsx("nav-item", page === "notifications" && "active")} onClick={() => go("notifications")}><AppIcon name="notifications" className="nav-icon" /><span>알림 목록</span></button>
-          <button className={clsx("nav-item", page === "direct-chat" && "active")} onClick={() => go("direct-chat")}><AppIcon name="contact_support" className="nav-icon" /><span>다이렉트 채팅</span></button>
           <button className={clsx("nav-item", page.startsWith("account") && "active")} onClick={() => go("account-profile")}><AppIcon name="manage_accounts" className="nav-icon" /><span>마이페이지</span></button>
         </nav>
 

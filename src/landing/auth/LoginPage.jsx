@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router";
 import { useState } from "react";
 import "../../styles/landing/AuthPages.css";
 import { loginTestAccounts } from "./authMockData";
+import authApi from "./authApi";
 import { getRouteForRole } from "@/auth/auth-state";
 import { useAuth } from "@/auth/auth-context";
 
@@ -45,9 +46,8 @@ export default function LoginPage() {
   };
 
   const handleSocialLogin = (provider) => {
-    localStorage.setItem("restore-mock-provider", provider);
-    loginMock(loginTestAccounts.find((account) => account.role === "user") || loginTestAccounts[0]);
-    navigate("/app", { replace: true });
+    setError("");
+    window.location.assign(authApi.getSocialLoginUrl(provider));
   };
 
   return (
@@ -112,7 +112,7 @@ export default function LoginPage() {
 
           <div className="auth-helper">
             <label><input type="checkbox" /> 로그인 상태 유지</label>
-            <button type="button" onClick={() => navigate("/password-reset")}>비밀번호 찾기</button>
+            <button type="button" onClick={() => navigate("/password-reset")}>로그인 실패 초기화</button>
           </div>
 
           <button className="auth-primary" type="submit" disabled={submitting}>
