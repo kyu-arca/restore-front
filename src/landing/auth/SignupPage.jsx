@@ -4,6 +4,12 @@ import "../../styles/landing/AuthPages.css";
 import { writeStorage } from "../../common/storage";
 import authApi from "./authApi";
 
+const PHONE_NUMBER_PATTERN = /^01\d{8,9}$/;
+
+function normalizePhoneNumber(value) {
+  return String(value || "").replace(/\D/g, "");
+}
+
 export default function SignupPage() {
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -135,6 +141,7 @@ export default function SignupPage() {
     const trimmedNickname = nickname.trim();
     const trimmedName = name.trim();
     const trimmedPhoneNumber = phoneNumber.trim();
+    const normalizedPhoneNumber = normalizePhoneNumber(trimmedPhoneNumber);
 
     if (!verified || verifiedEmail !== trimmedEmail) {
       setError("이메일 인증을 완료하세요.");
@@ -151,6 +158,10 @@ export default function SignupPage() {
       setError("닉네임 중복 확인을 완료하세요.");
       return;
     }
+    if (trimmedPhoneNumber && !PHONE_NUMBER_PATTERN.test(normalizedPhoneNumber)) {
+      setError("연락처는 01012345678 형식의 휴대폰 번호로 입력하세요.");
+      return;
+    }
 
     setSubmitting(true);
     setError("");
@@ -162,7 +173,7 @@ export default function SignupPage() {
         password,
         name: trimmedName || null,
         nickname: trimmedNickname,
-        phoneNumber: trimmedPhoneNumber || null,
+        phoneNumber: normalizedPhoneNumber || null,
       });
       if (trimmedNickname) {
         writeStorage("restore-nickname", trimmedNickname);
