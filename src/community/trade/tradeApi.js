@@ -1,4 +1,4 @@
-import api from "../communityApi";
+import communityApi from "../communityApi";
 export { TRADE_STATUS_LABEL } from "./tradeStatus";
 
 const TRADE_TYPE_MAP = {
@@ -22,7 +22,7 @@ function buildTradeFormData(form, tradeTagLabel) {
   const formData = new FormData();
   formData.append(
     "request",
-    new Blob([JSON.stringify(requestBody)], { type: "application/json" })
+    new Blob([JSON.stringify(requestBody)], { type: "application/json" }),
   );
   if (form.images?.[0]) {
     formData.append("image", form.images[0]);
@@ -30,20 +30,29 @@ function buildTradeFormData(form, tradeTagLabel) {
   return formData;
 }
 
-export const getTradePosts = (params) => api.get("/trade-posts", { params });
+export const getTradePosts = (params) =>
+  communityApi.get("/trade-posts", { params });
 
 export const getTradePost = (postId, memberId) =>
-  api.get(`/trade-posts/${postId}`, { params: { memberId } });
+  communityApi.get(`/trade-posts/${postId}`, { params: { memberId } });
 
 export const createTradePost = (form, tradeTagLabel, memberId, businessId) =>
-  api.post("/trade-posts", buildTradeFormData(form, tradeTagLabel), {
-    params: { memberId, businessId },
-  });
+  communityApi.post(
+    "/trade-posts",
+    buildTradeFormData(form, tradeTagLabel),
+    {
+      params: { memberId, businessId },
+    },
+  );
 
 export const updateTradePost = (postId, form, tradeTagLabel, memberId) =>
-  api.put(`/trade-posts/${postId}`, buildTradeFormData(form, tradeTagLabel), {
-    params: { memberId },
-  });
+  communityApi.put(
+    `/trade-posts/${postId}`,
+    buildTradeFormData(form, tradeTagLabel),
+    {
+      params: { memberId },
+    },
+  );
 
 export const deleteTradePost = (postId, memberId) =>
-  api.delete(`/trade-posts/${postId}`, { params: { memberId } });
+  communityApi.delete(`/trade-posts/${postId}`, { params: { memberId } });

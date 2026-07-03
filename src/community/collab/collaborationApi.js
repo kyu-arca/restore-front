@@ -1,4 +1,4 @@
-import api from "../communityApi";
+import communityApi from "../communityApi";
 
 export const COLLABORATION_TYPE_MAP = {
   "공동 마케팅": "marketing",
@@ -23,10 +23,12 @@ export const BUSINESS_CATEGORY_OPTIONS = [
 ];
 
 export const getCollaborationPosts = (params) =>
-  api.get("/collaboration-posts", { params });
+  communityApi.get("/collaboration-posts", { params });
 
 export const getCollaborationPost = (postId, memberId) =>
-  api.get(`/collaboration-posts/${postId}`, { params: { memberId } });
+  communityApi.get(`/collaboration-posts/${postId}`, {
+    params: { memberId },
+  });
 
 const toCollaborationRequest = (form) => ({
   title: form.title,
@@ -41,17 +43,29 @@ const toCollaborationRequest = (form) => ({
 });
 
 export const createCollaborationPost = (form, memberId, businessId) =>
-  api.post("/collaboration-posts", toCollaborationRequest(form), {
-    params: { memberId, businessId },
-  });
+  communityApi.post(
+    "/collaboration-posts",
+    toCollaborationRequest(form),
+    {
+      params: { memberId, businessId },
+    },
+  );
 
 export const updateCollaborationPost = (postId, form, memberId) =>
-  api.put(`/collaboration-posts/${postId}`, toCollaborationRequest(form), {
+  communityApi.put(
+    `/collaboration-posts/${postId}`,
+    toCollaborationRequest(form),
+    {
+      params: { memberId },
+    },
+  );
+
+export const deleteCollaborationPost = (postId, memberId) =>
+  communityApi.delete(`/collaboration-posts/${postId}`, {
     params: { memberId },
   });
 
-export const deleteCollaborationPost = (postId, memberId) =>
-  api.delete(`/collaboration-posts/${postId}`, { params: { memberId } });
-
 export const cancelCollaborationPost = (postId, memberId) =>
-  api.post(`/collaboration-posts/${postId}/cancel`, null, { params: { memberId } });
+  communityApi.post(`/collaboration-posts/${postId}/cancel`, null, {
+    params: { memberId },
+  });

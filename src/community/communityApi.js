@@ -5,7 +5,7 @@ function communityPath(path) {
   return `community/${normalizedPath}`;
 }
 
-const api = {
+export const communityApi = {
   get: (path, options) => apiClient.get(communityPath(path), options),
   post: (path, bodyOrOptions, options) =>
     apiClient.post(communityPath(path), bodyOrOptions, options),
@@ -16,4 +16,4 @@ const api = {
   delete: (path, options) => apiClient.delete(communityPath(path), options),
 };
 
-export default api;
+export default communityApi;

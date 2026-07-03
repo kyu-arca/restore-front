@@ -1,4 +1,4 @@
-import api from "../communityApi";
+import communityApi from "../communityApi";
 
 const FREE_TYPE_MAP = {
   일상: "DAILY",
@@ -10,18 +10,25 @@ const FREE_TYPE_MAP = {
 export const uploadFreePostImage = (file, memberId) => {
   const formData = new FormData();
   formData.append("file", file);
-  return api.post("/free-posts/images", formData, {
+  return communityApi.post("/free-posts/images", formData, {
     params: { memberId },
   });
 };
 
-export const getFreePosts = (params) => api.get("/free-posts", { params });
+export const getFreePosts = (params) =>
+  communityApi.get("/free-posts", { params });
 
 export const getFreePost = (postId, memberId) =>
-  api.get(`/free-posts/${postId}`, { params: { memberId } });
+  communityApi.get(`/free-posts/${postId}`, { params: { memberId } });
 
-export const createFreePost = (form, memberId, businessId, industry, fileIds = []) =>
-  api.post(
+export const createFreePost = (
+  form,
+  memberId,
+  businessId,
+  industry,
+  fileIds = [],
+) =>
+  communityApi.post(
     "/free-posts",
     {
       title: form.title,
@@ -30,11 +37,17 @@ export const createFreePost = (form, memberId, businessId, industry, fileIds = [
       industry,
       fileIds,
     },
-    { params: { memberId, businessId } }
+    { params: { memberId, businessId } },
   );
 
-export const updateFreePost = (postId, form, memberId, industry, fileIds = []) =>
-  api.put(
+export const updateFreePost = (
+  postId,
+  form,
+  memberId,
+  industry,
+  fileIds = [],
+) =>
+  communityApi.put(
     `/free-posts/${postId}`,
     {
       title: form.title,
@@ -43,8 +56,8 @@ export const updateFreePost = (postId, form, memberId, industry, fileIds = []) =
       industry,
       fileIds,
     },
-    { params: { memberId } }
+    { params: { memberId } },
   );
 
 export const deleteFreePost = (postId, memberId) =>
-  api.delete(`/free-posts/${postId}`, { params: { memberId } });
+  communityApi.delete(`/free-posts/${postId}`, { params: { memberId } });
