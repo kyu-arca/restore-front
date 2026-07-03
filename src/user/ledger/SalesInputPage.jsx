@@ -9,20 +9,20 @@ const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
 
 // 요구사항 2: DB의 product 테이블 Mock Data 구조 정의
 const DB_PRODUCTS = {
-  "커피": [
-    { name: "아메리카노", price: 4500 },
-    { name: "카페라떼", price: 5000 },
-    { name: "바닐라라떼", price: 5500 }
+ "커피": [
+    { id: 1, name: "아메리카노", price: 4500 },
+    { id: 2, name: "카페라떼", price: 5000 },
+    { id: 3, name: "바닐라라떼", price: 5500 }
   ],
   "디저트": [
-    { name: "치즈케이크", price: 6800 },
-    { name: "크로플", price: 4200 },
-    { name: "초코쿠키", price: 2500 }
+    { id: 4, name: "치즈케이크", price: 6800 },
+    { id: 5, name: "크로플", price: 4200 },
+    { id: 6, name: "초코쿠키", price: 2500 }
   ],
   "음료": [
-    { name: "자몽에이드", price: 6000 },
-    { name: "딸기스무디", price: 6500 },
-    { name: "녹차라떼", price: 5500 }
+    { id: 7, name: "자몽에이드", price: 6000 },
+    { id: 8, name: "딸기스무디", price: 6500 },
+    { id: 9, name: "녹차라떼", price: 5500 }
   ]
 };
 
@@ -77,23 +77,59 @@ export default function SalesInputScreen({ ctx }) {
   const totalSalesAmount = productPrice * quantity;
 
   // 직접 입력 저장 핸들러
-  const handleSaveDirectInput = () => {
-    const entryId = `LED-${Date.now()}`;
-    const ledgerItem = {
+  const handleSaveDirectInput = async () => {
+    const combinedDateTime = new Date(`${salesDate}T${selectedTime}:00`).toISOString();
+    const currentProduct = DB_PRODUCTS[selectedCategory]?.find(p => p.name === selectedProductName);
+    if(!currentProduct) {
+       showMessage("상품 정보가 정확하지 않습니다.");
+       return;
+    }
+
+    const salesPayload = {
+    productId: currentProduct.id,
+    category: selectedCategory,
+    productName: selectedProductName,
+    amount: totalSalesAmount,
+    orderCount: quantity,
+    date: combinedDateTime, // 백엔드의 Instant date 필드로 매핑됨
+    memo: memo || "",
+    sourceType: "직접 입력",
+    salesChannel: salesChannel,
+    productPaidBy: paymentMethod // 백엔드의 productPaidBy 필드로 매핑됨
+  };
+
+  try{
+    const businessId = 1;
+    const response = await fetch(`/sales?businessId=${businessId}`, {
+       method: 'POST',
+       headers: {
+           "Content-Type": "application/json",
+       },
+       body: JSON.stringify(salesPayload),
+    });
+     if(!response.ok) {
+      throw new Error("서버 저장 실패");
+     }
+
+     const entryId = `LED-${Date.now()}`;
+     const ledgerItem = {
       id: entryId,
       date: salesDate,
       type: "매출",
       category: selectedCategory,
       amount: totalSalesAmount,
-      // 메모에 판매 채널 정보가 포함되도록 수정
       memo: `[${selectedTime} | ${salesChannel} | ${paymentMethod}] ${selectedProductName} ${quantity}개 ${memo ? '- ' + memo : ''}`,
       source: "직접 입력"
-    };
-
-    setLedgerEntries((prev) => [ledgerItem, ...prev]);
+     };
+    
+     setLedgerEntries((prev) => [ledgerItem, ...prev]);
     setSelectedLedgerId(entryId);
     showMessage("매출 직접 입력 내역이 성공적으로 반영되었습니다.");
     goLedger("ledger-sales", "매출");
+  } catch (error){
+    console.error(error);
+    showMessage("DB 저장 중 오류가 발생하였습니다.")
+  }
   };
 
 
