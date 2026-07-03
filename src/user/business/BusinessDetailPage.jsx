@@ -10,8 +10,15 @@ import {
   getAddressMetadataReset,
   hasKakaoPlaceNameSuggestion,
 } from "@/common/kakaoMapAddress";
+import {
+  BUSINESS_WEEKDAYS,
+  closedDaysFromOperatingDays,
+  resolveBusinessOperatingDays,
+  toggleBusinessOperatingDay,
+} from "./businessDays";
 
-const BUSINESS_WEEKDAYS = ["월", "화", "수", "목", "금", "토", "일"];
+const OPEN_TIME_OPTIONS = ["06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"];
+const CLOSE_TIME_OPTIONS = ["15:00", "16:00", "17:00", "18:00", "19:00", "20:00", "21:00", "22:00", "23:00", "00:00", "01:00", "02:00"];
 
 export default function BusinessDetailScreen({ ctx }) {
   const {
@@ -22,6 +29,7 @@ export default function BusinessDetailScreen({ ctx }) {
     businesses = [],
     selectedBusinessId,
     setBusinesses,
+    refreshBusinesses,
     go,
     showMessage,
   } = ctx;
@@ -75,26 +83,22 @@ export default function BusinessDetailScreen({ ctx }) {
     } : item));
   };
   const selectedOperatingDays = selected
-    ? (selected.operatingDays?.length ? selected.operatingDays : BUSINESS_WEEKDAYS.filter((day) => !(selected.closedDays || []).includes(day)))
+    ? resolveBusinessOperatingDays(selected)
     : BUSINESS_WEEKDAYS;
   const showPlaceNameSuggestion = hasKakaoPlaceNameSuggestion(
     selected?.name,
     selected?.placeName,
   );
-  const updateSelectedOperatingDays = (next) => {
-    setBusinesses((prev) => prev.map((item) => item.id === selectedBusinessId ? {
-      ...item,
-      operatingDays: next,
-      closedDays: BUSINESS_WEEKDAYS.filter((item) => !next.includes(item)),
-    } : item));
-  };
   const toggleOperatingDay = (day) => {
-    const nextDays = new Set(selectedOperatingDays);
-    if (nextDays.has(day)) nextDays.delete(day);
-    else nextDays.add(day);
-    const next = BUSINESS_WEEKDAYS.filter((item) => nextDays.has(item));
-    if (!next.length) return;
-    updateSelectedOperatingDays(next);
+    setBusinesses((prev) => prev.map((item) => {
+      if (item.id !== selectedBusinessId) return item;
+      const next = toggleBusinessOperatingDay(item, day);
+      return {
+        ...item,
+        operatingDays: next,
+        closedDays: closedDaysFromOperatingDays(next),
+      };
+    }));
   };
   const saveSelectedBusiness = async () => {
     if (!selected) return;
@@ -108,11 +112,15 @@ export default function BusinessDetailScreen({ ctx }) {
       const businessId = getPersistableBusinessId(selected);
       if (canUseBusinessApi() && businessId) {
         const updatedBusiness = await businessApi.update(businessId, selected);
-        setBusinesses((prev) => prev.map((item) => (
-          item.id === selectedBusinessId || Number(item.id) === businessId
-            ? updatedBusiness
-            : item
-        )));
+        if (refreshBusinesses) {
+          await refreshBusinesses(updatedBusiness.id || String(businessId));
+        } else {
+          setBusinesses((prev) => prev.map((item) => (
+            item.id === selectedBusinessId || Number(item.id) === businessId
+              ? updatedBusiness
+              : item
+          )));
+        }
       }
       showMessage("사업장 정보가 수정되었습니다.");
       go("business-list");
@@ -202,7 +210,26 @@ export default function BusinessDetailScreen({ ctx }) {
                 <small className="field-help">선택 해제한 요일은 휴무일로 저장되어 실행 계획 일정에서 제외됩니다.</small>
               </div>
               <div className="account-field-block"><label className="account-field-label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={selected.snsUrl || ""} onChange={(event) => updateSelected("snsUrl", event.target.value)} placeholder="https://restoreai.store/" /></div>
-              <div className="account-field-block"><label className="account-field-label">영업 시간</label><input defaultValue="09:00 ~ 22:00" /></div>
+              <div className="account-form-grid">
+                <div className="account-field-block">
+                  <label className="account-field-label">영업 시작 시간</label>
+                  <select
+                    value={selected.openTime || "09:00"}
+                    onChange={(event) => updateSelected("openTime", event.target.value)}
+                  >
+                    {OPEN_TIME_OPTIONS.map((time) => <option key={time}>{time}</option>)}
+                  </select>
+                </div>
+                <div className="account-field-block">
+                  <label className="account-field-label">영업 종료 시간</label>
+                  <select
+                    value={selected.closeTime || "22:00"}
+                    onChange={(event) => updateSelected("closeTime", event.target.value)}
+                  >
+                    {CLOSE_TIME_OPTIONS.map((time) => <option key={time}>{time}</option>)}
+                  </select>
+                </div>
+              </div>
             </div>
             <FooterActions><button className="ghost" onClick={() => { setBusinesses((prev) => prev.map((item) => ({ ...item, representative: item.id === selectedBusinessId }))); showMessage("대표 사업장으로 지정되었습니다."); }}>대표 사업장 지정</button><button className="primary" disabled={saving} onClick={saveSelectedBusiness}>{saving ? "저장 중" : "저장"}</button></FooterActions>
           </section>

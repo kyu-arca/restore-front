@@ -33,8 +33,14 @@ function normalizeCoordinates(form = {}) {
 }
 
 function normalizeOperatingDays(operatingDays) {
-  if (Array.isArray(operatingDays)) return operatingDays.join(",");
+  if (Array.isArray(operatingDays)) return operatingDays.join(", ");
   return operatingDays || "";
+}
+
+function normalizeTimeValue(value, fallback) {
+  if (!value) return fallback;
+  const text = String(value);
+  return /^\d{2}:\d{2}/.test(text) ? text.slice(0, 5) : fallback;
 }
 
 export function toBusinessCreatePayload(form) {
@@ -68,6 +74,7 @@ export function toBusinessUpdatePayload(business) {
   return {
     name: business.name?.trim(),
     category: industry.businessCategoryCode,
+    representative: Boolean(business.representative),
     operationType: business.operationType || "오프라인 매장",
     employeeCount: normalizeEmployeeCount(business.employeeCount),
     address: business.address || "",
@@ -83,15 +90,16 @@ export function toBusinessUpdatePayload(business) {
 }
 
 export function toBusinessViewModel(response) {
+  const businessId = response.businessId ?? response.id;
   const industry = normalizeBusinessIndustry({
-    businessCategoryCode: response.category,
+    businessCategoryCode: response.category ?? response.businessCategoryCode,
   });
   const operatingDays = response.operatingDays
-    ? String(response.operatingDays).split(",").filter(Boolean)
+    ? String(response.operatingDays).split(",").map((day) => day.trim()).filter(Boolean)
     : [];
 
   return {
-    id: response.businessId,
+    id: businessId == null ? "" : String(businessId),
     name: response.name,
     registrationNumber: response.registrationNumber,
     openingDate: response.openingDate,
@@ -103,6 +111,7 @@ export function toBusinessViewModel(response) {
     apiIndustryName: industry.apiIndustryName,
     codeLevel: industry.codeLevel,
     representative: Boolean(response.representative),
+    current: Boolean(response.current),
     operationType: response.operationType || "오프라인 매장",
     employeeCount: response.employeeCount ?? "",
     address: response.address || "",
@@ -112,8 +121,8 @@ export function toBusinessViewModel(response) {
       lat: response.latitude,
       lng: response.longitude,
     },
-    openTime: response.openTime || "09:00",
-    closeTime: response.closeTime || "22:00",
+    openTime: normalizeTimeValue(response.openTime, "09:00"),
+    closeTime: normalizeTimeValue(response.closeTime, "22:00"),
     operatingDays,
     snsUrl: response.snsUrl || "",
     status: "운영 중",

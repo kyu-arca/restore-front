@@ -163,6 +163,33 @@ const EMPTY_OWNER_WORKSPACE_DATASET = {
   notifications: [],
 };
 
+function sameBusinessId(left, right) {
+  return String(left || "") === String(right || "");
+}
+
+function resolveBusinessSelection(businesses, storedBusinessId = "") {
+  if (!businesses.length) return "";
+  if (
+    storedBusinessId &&
+    businesses.some((item) => sameBusinessId(item.id, storedBusinessId))
+  ) {
+    return String(storedBusinessId);
+  }
+
+  const selected =
+    businesses.find((item) => item.current) ||
+    businesses.find((item) => item.representative) ||
+    businesses[0];
+  return selected?.id ? String(selected.id) : "";
+}
+
+function markCurrentBusiness(businesses, selectedBusinessId) {
+  return businesses.map((item) => ({
+    ...item,
+    current: sameBusinessId(item.id, selectedBusinessId),
+  }));
+}
+
 /**
  * re:store - 사업장 운영 관리 화면
  *
@@ -186,15 +213,21 @@ export default function UserLayout() {
     businessId: readStorage("restore-business-id"),
     nickname: auth.member?.nickname || readStorage("restore-nickname"),
   };
+  const shouldUseBusinessApi =
+    auth.isAuthenticated && !auth.isMock && isUser && canUseBusinessApi();
+  const memberBusinesses =
+    shouldUseBusinessApi && Array.isArray(auth.member?.businesses)
+      ? auth.member.businesses
+      : [];
   const initialOwnerId = initialSession.accountId || ownerAccountsSeed[0].id;
   const initialOwner =
     ownerAccountsSeed.find((item) => item.id === initialOwnerId) ||
     ownerAccountsSeed[0];
-  const initialBusinessId = initialOwner.businessIds.includes(
-    initialSession.businessId,
-  )
-    ? initialSession.businessId
-    : initialOwner.defaultBusinessId;
+  const initialBusinessId = shouldUseBusinessApi
+    ? resolveBusinessSelection(memberBusinesses, initialSession.businessId)
+    : initialOwner.businessIds.includes(initialSession.businessId)
+      ? initialSession.businessId
+      : initialOwner.defaultBusinessId;
   const initialWorkflow = getInitialWorkflow(initialBusinessId);
   const initialDataset = getOwnerWorkspaceDataset(initialBusinessId);
 
@@ -263,8 +296,6 @@ export default function UserLayout() {
     initialWorkflow.completedTaskIds || [],
   );
   const [checklistCompletionMap, setChecklistCompletionMap] = useState({});
-  const shouldUseBusinessApi =
-    auth.isAuthenticated && !auth.isMock && isUser && canUseBusinessApi();
   const [selectedOwnerId, setSelectedOwnerId] = useState(() => initialOwnerId);
   const [account, setAccount] = useState(() => ({
     ...initialOwner,
@@ -274,13 +305,13 @@ export default function UserLayout() {
     nickname: initialSession.nickname || initialOwner.nickname,
   }));
   const [businesses, setBusinesses] = useState(() => {
-    if (shouldUseBusinessApi) return [];
+    if (shouldUseBusinessApi) return memberBusinesses;
     return businessListSeed.filter((item) =>
       initialOwner.businessIds.includes(item.id),
     );
   });
   const [selectedBusinessId, setSelectedBusinessId] = useState(
-    () => (shouldUseBusinessApi ? "" : initialBusinessId),
+    () => initialBusinessId,
   );
   const [businessSwitcherOpen, setBusinessSwitcherOpen] = useState(false);
   const [notificationOpen, setNotificationOpen] = useState(false);
@@ -354,6 +385,10 @@ export default function UserLayout() {
     industryMinor: "카페",
     category: "카페",
     address: "서울특별시 마포구",
+    operationType: "오프라인 매장",
+    operatingDays: ["월", "화", "수", "목", "금", "토", "일"],
+    openTime: "09:00",
+    closeTime: "22:00",
     employeeCount: "3",
     snsUrl: "",
   });
@@ -445,7 +480,7 @@ export default function UserLayout() {
   const [confirmDialog, setConfirmDialog] = useState(null);
 
   const activeBusiness =
-    businesses.find((item) => item.id === selectedBusinessId) ||
+    businesses.find((item) => sameBusinessId(item.id, selectedBusinessId)) ||
     businesses[0] ||
     (shouldUseBusinessApi ? UNREGISTERED_BUSINESS : business);
   const activeBusinessData = shouldUseBusinessApi
@@ -517,6 +552,30 @@ export default function UserLayout() {
     setWastePage(1);
   }, []);
 
+  const refreshBusinesses = useCallback(async (preferredBusinessId, options = {}) => {
+    if (!shouldUseBusinessApi) return [];
+
+    const nextBusinesses = await businessApi.list();
+    const nextSelected = resolveBusinessSelection(
+      nextBusinesses,
+      preferredBusinessId || readStorage("restore-business-id"),
+    );
+
+    if (options.resetScopedState || !sameBusinessId(selectedBusinessId, nextSelected)) {
+      resetBusinessScopedState();
+    }
+
+    setBusinesses(markCurrentBusiness(nextBusinesses, nextSelected));
+    if (nextSelected) {
+      storeSelectedBusinessId(nextSelected);
+    } else {
+      removeStorage("restore-business-id");
+    }
+    setSelectedBusinessId(nextSelected);
+    await auth.refreshMember?.().catch(() => null);
+    return nextBusinesses;
+  }, [auth, resetBusinessScopedState, selectedBusinessId, shouldUseBusinessApi]);
+
   useEffect(() => {
     if (!shouldUseBusinessApi) {
       return undefined;
@@ -527,21 +586,18 @@ export default function UserLayout() {
       .list()
       .then((nextBusinesses) => {
         if (!active) return;
-        setBusinesses(nextBusinesses);
         resetBusinessScopedState();
-        setSelectedBusinessId((current) => {
-          const nextSelected = nextBusinesses.some(
-            (item) => item.id === current,
-          )
-            ? current
-            : nextBusinesses[0]?.id || "";
-          if (nextSelected) {
-            storeSelectedBusinessId(nextSelected);
-          } else {
-            removeStorage("restore-business-id");
-          }
-          return nextSelected;
-        });
+        const nextSelected = resolveBusinessSelection(
+          nextBusinesses,
+          readStorage("restore-business-id"),
+        );
+        setBusinesses(markCurrentBusiness(nextBusinesses, nextSelected));
+        if (nextSelected) {
+          storeSelectedBusinessId(nextSelected);
+        } else {
+          removeStorage("restore-business-id");
+        }
+        setSelectedBusinessId(nextSelected);
       })
       .catch((error) => {
         if (active) {
@@ -986,10 +1042,11 @@ export default function UserLayout() {
   };
 
   const selectBusiness = (businessId) => {
-    const next = businesses.find((item) => item.id === businessId);
+    const next = businesses.find((item) => sameBusinessId(item.id, businessId));
     if (!next) return;
     setSelectedBusinessId(next.id);
     storeSelectedBusinessId(next.id);
+    setBusinesses((prev) => markCurrentBusiness(prev, next.id));
     if (shouldUseBusinessApi) {
       resetBusinessScopedState();
     } else {
@@ -1307,6 +1364,7 @@ export default function UserLayout() {
     productsSeed,
     profileMenuOpen,
     recommendedTasksSeed: activeRecommendedTasks,
+    refreshBusinesses,
     refreshMarketAnalysis,
     removeAssignment,
     requestConfirm,

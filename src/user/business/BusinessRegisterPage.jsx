@@ -17,6 +17,7 @@ import {
   hasKakaoPlaceNameSuggestion,
   shouldAutoApplyKakaoPlaceName,
 } from "@/common/kakaoMapAddress";
+import { BUSINESS_WEEKDAYS } from "./businessDays";
 
 export default function BusinessRegisterScreen({ ctx }) {
   const {
@@ -32,6 +33,7 @@ export default function BusinessRegisterScreen({ ctx }) {
     businesses = [],
     setBusinesses,
     setSelectedBusinessId,
+    refreshBusinesses,
     go,
     showMessage,
   } = ctx;
@@ -68,7 +70,7 @@ export default function BusinessRegisterScreen({ ctx }) {
     }),
     address: "",
     operationType: "오프라인 매장",
-    operatingDays: ["월", "화", "수", "목", "금", "토", "일"],
+    operatingDays: BUSINESS_WEEKDAYS,
     openTime: "09:00",
     closeTime: "22:00",
     employeeCount: "",
@@ -124,8 +126,12 @@ export default function BusinessRegisterScreen({ ctx }) {
           ...newBusinessForm,
           registrationNumber,
         });
-        setBusinesses((prev) => [...prev, createdBusiness]);
-        setSelectedBusinessId(createdBusiness.id);
+        if (refreshBusinesses) {
+          await refreshBusinesses(createdBusiness.id, { resetScopedState: true });
+        } else {
+          setBusinesses((prev) => [...prev, createdBusiness]);
+          setSelectedBusinessId(createdBusiness.id);
+        }
       } else {
         const normalizedIndustry = normalizeBusinessIndustry(newBusinessForm);
         const newBusiness = {
@@ -249,8 +255,8 @@ export default function BusinessRegisterScreen({ ctx }) {
             <div className="account-field-block business-day-select-block">
               <label className="account-field-label">영업 요일</label>
               <div className="business-day-button-row">
-                {["월", "화", "수", "목", "금", "토", "일"].map((day) => {
-                  const selectedDays = newBusinessForm.operatingDays || ["월", "화", "수", "목", "금", "토", "일"];
+                {BUSINESS_WEEKDAYS.map((day) => {
+                  const selectedDays = newBusinessForm.operatingDays || BUSINESS_WEEKDAYS;
                   const selected = selectedDays.includes(day);
                   return (
                     <button
@@ -258,7 +264,7 @@ export default function BusinessRegisterScreen({ ctx }) {
                       key={day}
                       className={selected ? "active" : ""}
                       onClick={() => setNewBusinessForm((prev) => {
-                        const current = prev.operatingDays || ["월", "화", "수", "목", "금", "토", "일"];
+                        const current = prev.operatingDays || BUSINESS_WEEKDAYS;
                         const next = current.includes(day) ? current.filter((item) => item !== day) : [...current, day];
                         return { ...prev, operatingDays: next.length ? next : current };
                       })}
@@ -271,7 +277,7 @@ export default function BusinessRegisterScreen({ ctx }) {
             </div>
             <div className="account-form-grid business-time-select-grid">
               <div className="account-field-block"><label className="account-field-label">영업 시작 시간</label><select value={newBusinessForm.openTime || "09:00"} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, openTime: event.target.value }))}>{["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00"].map((time) => <option key={time}>{time}</option>)}</select></div>
-              <div className="account-field-block"><label className="account-field-label">영업 종료 시간</label><select value={newBusinessForm.closeTime || "22:00"} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, closeTime: event.target.value }))}>{["15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00","23:00","24:00","01:00","02:00"].map((time) => <option key={time}>{time}</option>)}</select></div>
+              <div className="account-field-block"><label className="account-field-label">영업 종료 시간</label><select value={newBusinessForm.closeTime || "22:00"} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, closeTime: event.target.value }))}>{["15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00","23:00","00:00","01:00","02:00"].map((time) => <option key={time}>{time}</option>)}</select></div>
             </div>
             <div className="account-field-block"><label className="account-field-label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={newBusinessForm.snsUrl} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, snsUrl: event.target.value }))} placeholder="https://restoreai.store/" /></div>
           </section>
