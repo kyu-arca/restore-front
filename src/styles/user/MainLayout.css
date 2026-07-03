@@ -6369,6 +6369,118 @@ textarea {
 .business-time-select-grid {
   margin-top: 12px !important;
 }
+.business-account-screen .business-account-card {
+  overflow: visible !important;
+}
+.business-time-picker {
+  position: relative !important;
+  min-width: 0 !important;
+}
+.business-time-select-trigger {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  min-height: 56px !important;
+  padding: 0 15px 0 17px !important;
+  border: 2px solid rgba(43, 22, 19, .1) !important;
+  border-radius: 12px !important;
+  background: rgba(253, 250, 243, .62) !important;
+  color: #2b1613 !important;
+  font: inherit !important;
+  font-size: 16px !important;
+  font-weight: 850 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease, transform .16s ease !important;
+}
+.business-time-select-trigger:hover,
+.business-time-picker.open .business-time-select-trigger,
+.business-time-select-trigger:focus-visible {
+  border-color: #79542e !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 4px rgba(121, 84, 46, .11) !important;
+}
+.business-time-select-value {
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: .01em !important;
+}
+.business-time-select-chevron {
+  color: #79542e !important;
+  font-size: 22px !important;
+  transition: transform .16s ease !important;
+}
+.business-time-picker.open .business-time-select-chevron {
+  transform: rotate(180deg) !important;
+}
+.business-time-listbox {
+  position: absolute !important;
+  z-index: 80 !important;
+  top: calc(100% + 8px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  display: grid !important;
+  gap: 4px !important;
+  max-height: 236px !important;
+  padding: 8px !important;
+  overflow-y: auto !important;
+  border: 1px solid #eadfd4 !important;
+  border-radius: 16px !important;
+  background: #fffdf8 !important;
+  box-shadow: 0 18px 42px rgba(43, 22, 19, .14), 0 2px 8px rgba(43, 22, 19, .08) !important;
+}
+.business-time-option {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  min-height: 36px !important;
+  padding: 0 10px 0 12px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #4d3a2c !important;
+  font: inherit !important;
+  font-size: 14px !important;
+  font-weight: 850 !important;
+  font-variant-numeric: tabular-nums !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+.business-time-option:hover,
+.business-time-option:focus-visible {
+  outline: none !important;
+  background: #f5efe6 !important;
+  color: #2b1613 !important;
+}
+.business-time-option.active {
+  background: #eef6ed !important;
+  color: #3f6f52 !important;
+  font-weight: 950 !important;
+}
+.business-time-option .material-symbols-rounded {
+  color: #3f6f52 !important;
+  font-size: 18px !important;
+}
+.business-detail-page .business-time-select-trigger {
+  min-height: 48px !important;
+  border: 1px solid #ded4ca !important;
+  background: #fff !important;
+  color: #2b1613 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+.business-detail-page .business-time-select-trigger:hover,
+.business-detail-page .business-time-picker.open .business-time-select-trigger,
+.business-detail-page .business-time-select-trigger:focus-visible {
+  border-color: #79542e !important;
+  box-shadow: 0 0 0 4px rgba(121, 84, 46, .1) !important;
+}
+.business-detail-page .business-time-listbox {
+  border-color: #e6ddd3 !important;
+  background: #fffdf8 !important;
+}
 
 .kakao-address-search {
   display: grid !important;
@@ -7268,17 +7380,20 @@ textarea {
 .restore-app .business-verification-card {
   display: flex !important;
   flex-direction: column !important;
-  gap: 18px !important;
-  padding: 30px !important;
-  border: 1px solid #e3d6c8 !important;
-  background: linear-gradient(180deg, #fffdf8 0%, #fff9f1 100%) !important;
-  box-shadow: 0 18px 42px rgba(43, 22, 19, .08), 4px 5px 0 rgba(150, 176, 132, .16) !important;
+  gap: 22px !important;
+  padding: 34px 38px 32px !important;
+  border: 1px solid #d4c4b7 !important;
+  background: #fffdf8 !important;
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.08),
+    0 2px 4px -2px rgb(0 0 0 / 0.08),
+    5px 5px 0 #f1f3e0 !important;
 }
 
 .restore-app .business-verification-card::after {
-  height: 4px !important;
-  background: linear-gradient(90deg, #4e6548 0%, #d7b98d 100%) !important;
-  opacity: .92 !important;
+  height: 13px !important;
+  background: repeating-linear-gradient(to right, #d4c4b7 0, #d4c4b7 10px, transparent 10px, transparent 20px) !important;
+  opacity: .32 !important;
 }
 
 .business-verification-card-head {
@@ -7286,8 +7401,8 @@ textarea {
   align-items: flex-start !important;
   justify-content: space-between !important;
   gap: 16px !important;
-  padding-bottom: 18px !important;
-  border-bottom: 1px solid #efe4d8 !important;
+  padding-bottom: 0 !important;
+  border-bottom: 0 !important;
 }
 
 .business-verification-card .business-verification-heading {
@@ -7296,28 +7411,27 @@ textarea {
 }
 
 .business-verification-card .business-verification-heading > .material-symbols-rounded {
-  display: inline-grid !important;
-  place-items: center !important;
-  width: 44px !important;
-  height: 44px !important;
-  margin-top: 0 !important;
-  border-radius: 14px !important;
-  background: #f0e5d7 !important;
+  display: inline !important;
+  width: auto !important;
+  height: auto !important;
+  margin-top: 1px !important;
+  border-radius: 0 !important;
+  background: transparent !important;
   color: #79542e !important;
-  font-size: 24px !important;
+  font-size: 27px !important;
 }
 
 .business-verification-card .business-verification-heading h3 {
-  color: #2b1613 !important;
-  font-size: 23px !important;
-  letter-spacing: 0 !important;
+  color: #79542e !important;
+  font-size: 22px !important;
+  letter-spacing: -.4px !important;
 }
 
 .business-verification-card .business-verification-heading p {
   max-width: 520px !important;
-  margin-top: 6px !important;
+  margin-top: 7px !important;
   color: rgba(43, 22, 19, .58) !important;
-  font-size: 13px !important;
+  font-size: inherit !important;
   line-height: 1.65 !important;
 }
 
@@ -7352,16 +7466,16 @@ textarea {
 
 .business-verification-input-panel {
   display: grid !important;
-  gap: 16px !important;
-  padding: 18px !important;
-  border: 1px solid #eadfd3 !important;
-  border-radius: 16px !important;
-  background: rgba(255, 255, 255, .74) !important;
+  gap: 18px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
 }
 
 .business-verification-card .account-field-label {
-  color: rgba(43, 22, 19, .54) !important;
-  letter-spacing: .05em !important;
+  color: rgba(43, 22, 19, .42) !important;
+  letter-spacing: .15em !important;
 }
 
 .business-verification-card .account-field-block {
@@ -7370,17 +7484,18 @@ textarea {
 
 .business-verification-card .account-field-block input,
 .business-verification-card .business-number-row input {
-  min-height: 50px !important;
-  border: 1px solid #ded2c6 !important;
+  min-height: 56px !important;
+  border: 2px solid rgba(43, 22, 19, .1) !important;
   border-radius: 12px !important;
-  background: #fff !important;
+  background: rgba(253, 250, 243, .62) !important;
   color: #2b1613 !important;
-  font-size: 15px !important;
+  font-size: 16px !important;
+  font-weight: 750 !important;
   box-shadow: none !important;
 }
 
 .business-verification-card .business-verification-meta-grid {
-  gap: 14px !important;
+  gap: 18px !important;
   margin: 0 !important;
 }
 
@@ -7393,13 +7508,13 @@ textarea {
 .business-verification-card .business-verification-guide,
 .business-verification-card .business-verification-result {
   margin: 0 !important;
-  padding: 18px 20px !important;
-  border-radius: 16px !important;
+  padding: 16px 18px !important;
+  border-radius: 12px !important;
 }
 
 .business-verification-card .business-verification-guide {
-  border: 1px solid #e6ddcf !important;
-  background: #fbf7ef !important;
+  border: 2px solid rgba(43, 22, 19, .08) !important;
+  background: #f8f5ef !important;
 }
 
 .business-verification-card .business-verification-guide b,
@@ -7422,7 +7537,7 @@ textarea {
 @media (max-width: 760px) {
   .restore-app .business-verification-card {
     gap: 16px !important;
-    padding: 24px 20px !important;
+    padding: 30px 22px 24px !important;
   }
 
   .business-verification-card-head {
@@ -7435,7 +7550,7 @@ textarea {
   }
 
   .business-verification-input-panel {
-    padding: 14px !important;
+    padding: 0 !important;
   }
 
   .business-verification-card .business-verification-meta-grid {
