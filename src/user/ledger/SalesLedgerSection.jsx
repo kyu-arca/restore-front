@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 import "./SalesLedgerSection.css"
@@ -23,6 +23,11 @@ export default function SalesLedgerSection({ ctx, businessId }) {
   } = ctx;
 
   const fileInputRef = useRef(null);
+  const showMessageRef = useRef(showMessage);
+
+  useEffect(() => {
+    showMessageRef.current = showMessage;
+  }, [showMessage]);
 
   const now = new Date();
   const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -61,9 +66,9 @@ export default function SalesLedgerSection({ ctx, businessId }) {
   }, null);
 
   // 조회 함수
-  const fetchSalesData = async () => {
+  const fetchSalesData = useCallback(async () => {
     if (startDate > endDate) {
-      showMessage("종료일은 시작일보다 빠를 수 없습니다.");
+      showMessageRef.current?.("종료일은 시작일보다 빠를 수 없습니다.");
       return;
     }
 
@@ -82,9 +87,9 @@ export default function SalesLedgerSection({ ctx, businessId }) {
       setStatistics(statsData || null);
     } catch (error) {
       console.error("매출 조회 실패", error);
-      showMessage("매출 데이터를 불러오지 못했습니다.");
+      showMessageRef.current?.("매출 데이터를 불러오지 못했습니다.");
     }
-  };
+  }, [businessId, endDate, startDate]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -92,7 +97,7 @@ export default function SalesLedgerSection({ ctx, businessId }) {
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [businessId]);
+  }, [fetchSalesData]);
 
     const handleUploadClick = () => {
     fileInputRef.current?.click();

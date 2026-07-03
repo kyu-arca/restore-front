@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DateField from "../../atoms/DateField";
 import apiClient from "../../common/apiClient";
 import SalesLedgerSection from "./SalesLedgerSection";
@@ -276,8 +276,13 @@ function LedgerMainHome({ ctx, businessId }) {
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedProduct, setSelectedProduct] = useState("");
   const [searchedLossTarget, setSearchedLossTarget] = useState({ category: "", product: "" });
+  const showMessageRef = useRef(showMessage);
 
-  const fetchLedgerMainData = async () => {
+  useEffect(() => {
+    showMessageRef.current = showMessage;
+  }, [showMessage]);
+
+  const fetchLedgerMainData = useCallback(async () => {
     if (!businessId) return;
 
     setLoading(true);
@@ -301,7 +306,7 @@ function LedgerMainHome({ ctx, businessId }) {
       setLossRows(getResponseData(lossResponse));
     } catch (error) {
       console.error(error);
-      showMessage?.("장부 메인 데이터를 불러오지 못했습니다. 백엔드 주소와 컨트롤러 매핑을 확인해주세요.");
+      showMessageRef.current?.("장부 메인 데이터를 불러오지 못했습니다. 백엔드 주소와 컨트롤러 매핑을 확인해주세요.");
       setSalesRows([]);
       setSalesStats(null);
       setExpenseRows([]);
@@ -309,7 +314,7 @@ function LedgerMainHome({ ctx, businessId }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [businessId, searchParams.endDate, searchParams.startDate]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -317,7 +322,7 @@ function LedgerMainHome({ ctx, businessId }) {
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [businessId, searchParams.startDate, searchParams.endDate]);
+  }, [fetchLedgerMainData]);
 
   const lossSelectOptions = useMemo(() => buildLossSelectOptions(lossRows), [lossRows]);
 

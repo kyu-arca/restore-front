@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 import "./SalesLedgerSection.css";
@@ -33,6 +33,11 @@ function buildBreakdown(rows) {
 
 export default function ExpenseLedgerSection({ ctx, businessId }) {
   const { MiniStat, go, showMessage, setSelectedLedgerId } = ctx;
+  const showMessageRef = useRef(showMessage);
+
+  useEffect(() => {
+    showMessageRef.current = showMessage;
+  }, [showMessage]);
 
   const now = new Date();
   const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -52,9 +57,9 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
   const PAGE_SIZE = 10;
  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  const fetchExpenseData = async () => {
+  const fetchExpenseData = useCallback(async () => {
     if (startDate > endDate) {
-      showMessage("종료일은 시작일보다 빠를 수 없습니다.");
+      showMessageRef.current?.("종료일은 시작일보다 빠를 수 없습니다.");
       return;
     }
 
@@ -78,11 +83,11 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
       setStatistics(statsData || null);
     } catch (error) {
       console.error("지출 조회 실패", error);
-      showMessage("지출 데이터를 불러오지 못했습니다.");
+      showMessageRef.current?.("지출 데이터를 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [businessId, endDate, startDate]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -90,7 +95,7 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [businessId]);
+  }, [fetchExpenseData]);
 
   return (
     <>
