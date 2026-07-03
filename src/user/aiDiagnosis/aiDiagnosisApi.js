@@ -4,11 +4,6 @@ import { diagnosisSummary } from "./aiDiagnosisMockData";
 
 const BASE_PATH = "/ai-diagnosis";
 const DIAGNOSIS_REQUEST_PATH = "/diagnoses";
-const AI_DIAGNOSIS_DEV_CONTEXT = {
-  skipAuth: true,
-  skipAuthRefresh: true,
-  skipCsrf: true,
-};
 
 const MOCK_STEPS = [
   "COLLECTING_DATA",
@@ -66,6 +61,7 @@ function getMockDiagnosisResult(diagnosisId) {
   const id = getMockDiagnosisId(diagnosisId);
   return {
     diagnosisId: id,
+    businessId: 101,
     status: "COMPLETED",
     step: "COMPLETED",
     diagnosisName: diagnosisSummary.diagnosis_name,
@@ -103,9 +99,7 @@ export async function createDiagnosisRequest(payload) {
     return createMockDiagnosisResponse(payload);
   }
 
-  return apiClient.post(DIAGNOSIS_REQUEST_PATH, payload, {
-    context: AI_DIAGNOSIS_DEV_CONTEXT,
-  });
+  return apiClient.post(DIAGNOSIS_REQUEST_PATH, payload);
 }
 
 export async function getDiagnosisStatus(diagnosisId) {
@@ -114,9 +108,7 @@ export async function getDiagnosisStatus(diagnosisId) {
     return getMockDiagnosisStatus(diagnosisId);
   }
 
-  return apiClient.get(`${DIAGNOSIS_REQUEST_PATH}/${diagnosisId}/status`, {
-    context: AI_DIAGNOSIS_DEV_CONTEXT,
-  });
+  return apiClient.get(`${DIAGNOSIS_REQUEST_PATH}/${diagnosisId}/status`);
 }
 
 export async function getDiagnosisResult(diagnosisId) {
@@ -125,9 +117,16 @@ export async function getDiagnosisResult(diagnosisId) {
     return getMockDiagnosisResult(diagnosisId);
   }
 
-  return apiClient.get(`${DIAGNOSIS_REQUEST_PATH}/${diagnosisId}/result`, {
-    context: AI_DIAGNOSIS_DEV_CONTEXT,
-  });
+  return apiClient.get(`${DIAGNOSIS_REQUEST_PATH}/${diagnosisId}/result`);
+}
+
+export async function getDiagnosisHistory(params = {}) {
+  if (!canUseAiDiagnosisApi()) {
+    await sleep(250);
+    return [];
+  }
+
+  return apiClient.get(DIAGNOSIS_REQUEST_PATH, { params });
 }
 
 export const aiDiagnosisApi = createResourceApi(BASE_PATH);

@@ -2,6 +2,7 @@ import { useState } from "react";
 import DateField from "../../atoms/DateField";
 import { writeJsonStorage, writeStorage } from "../../common/storage";
 import { createDiagnosisRequest } from "./aiDiagnosisApi";
+import { resolveBusinessId } from "../common/resolveBusinessId";
 import { DIAGNOSIS_JOB_STORAGE_KEY, LAST_DIAGNOSIS_ID_STORAGE_KEY } from "./diagnosisStorage";
 
 const PERIOD_TYPE_BY_LABEL = {
@@ -50,15 +51,6 @@ function getAnalysisRange(periodLabel, customPeriod) {
   return getRecentFullMonthRange(3);
 }
 
-function toNumericBusinessId(value) {
-  const directNumber = Number(value);
-  if (Number.isFinite(directNumber) && directNumber > 0) return directNumber;
-
-  const matched = String(value || "").match(/\d+/);
-  const parsed = Number(matched?.[0]);
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
-}
-
 export default function DiagnosisStartScreen({ ctx }) {
   const {
     FooterActions,
@@ -98,7 +90,7 @@ export default function DiagnosisStartScreen({ ctx }) {
   const buildPayload = () => {
     const range = getAnalysisRange(diagnosisPeriod, diagnosisCustomPeriod);
     return {
-      businessId: toNumericBusinessId(selectedBusinessId || selectedBusiness?.businessId || selectedBusiness?.id),
+      businessId: resolveBusinessId(selectedBusiness?.businessId, selectedBusiness?.id, selectedBusinessId),
       periodType: PERIOD_TYPE_BY_LABEL[diagnosisPeriod] || "RECENT_3_MONTHS",
       startDate: range.startDate,
       endDate: range.endDate,

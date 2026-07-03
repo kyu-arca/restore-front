@@ -1,9 +1,14 @@
-import { useMemo, useState } from "react";
-import { readJsonStorage } from "../../common/storage";
-import { LAST_DIAGNOSIS_RESULT_STORAGE_KEY } from "./diagnosisStorage";
+import { useEffect, useMemo, useState } from "react";
+import { getDiagnosisHistory } from "./aiDiagnosisApi";
 import { formatDiagnosisPurpose, formatDiagnosisPeriodType } from "./diagnosisDisplayUtils";
+import { resolveBusinessId } from "../common/resolveBusinessId";
 
 const PAGE_SIZE = 5;
+
+function isCompletedDiagnosis(item = {}) {
+  const status = String(item.status || "").toUpperCase();
+  return status === "COMPLETED" || status === "DONE";
+}
 
 function statusText(status = "") {
   if (status === "COMPLETED" || status === "DONE") return "저장 완료";
@@ -19,15 +24,19 @@ function formatPeriod(item = {}) {
   return formatDiagnosisPeriodType(item.periodType || item.period_type);
 }
 
-function normalizeDiagnosisItem(item = {}, index = 0, source = "seed") {
+function normalizeDiagnosisItem(item = {}, index = 0, source = "backend") {
   const diagnosisId = item.diagnosisId || item.diagnosis_id || item.id || index + 1;
+  const businessId = item.businessId || item.business_id || "";
+
   return {
     ...item,
     id: diagnosisId,
     diagnosisId,
+    businessId,
     diagnosisName: item.diagnosisName || item.diagnosis_name || item.summary || "AI 진단 결과",
     oneLine: item.oneLine || item.one_line || item.description || item.summary || "진단 결과 요약을 확인하세요.",
     score: item.score ?? "-",
+    rawStatus: item.status,
     status: statusText(item.status),
     purpose: formatDiagnosisPurpose(item.purpose || item.diagnosisPurpose),
     period: formatPeriod(item),
@@ -43,7 +52,7 @@ function DiagnosisHistoryCard({ item, onOpen }) {
       <div className="seller-history-card-main">
         <div className="seller-history-card-title-row">
           <div>
-            <span className="tag green">{item.source === "latest" ? "최근 진단" : item.status}</span>
+            <span className="tag green">{item.status}</span>
             {item.hasPlan && <span className="tag">실행계획 있음</span>}
           </div>
           <small>{item.createdAt}</small>
@@ -71,37 +80,82 @@ function DiagnosisHistoryCard({ item, onOpen }) {
 export default function DiagnosisHistoryScreen({ ctx }) {
   const {
     Screen,
-    diagnosisHistory,
+    activeBusiness,
+    business,
     go,
     page,
+    selectedBusinessId,
     setSelectedHistoryDiagnosis,
   } = ctx;
 
   const [searchInput, setSearchInput] = useState("");
   const [keyword, setKeyword] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [diagnoses, setDiagnoses] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  const businessId = resolveBusinessId(
+    activeBusiness?.businessId,
+    activeBusiness?.id,
+    business?.businessId,
+    business?.id,
+    selectedBusinessId,
+  );
+
+  useEffect(() => {
+    if (page !== "diagnosis-history") return undefined;
+    if (!businessId) {
+      setDiagnoses([]);
+      setErrorMessage("선택된 사업장의 DB ID를 확인할 수 없습니다.");
+      return undefined;
+    }
+
+    let stopped = false;
+    setLoading(true);
+    setErrorMessage("");
+
+    getDiagnosisHistory({ businessId })
+      .then((response) => {
+        if (stopped) return;
+        const nextItems = Array.isArray(response)
+          ? response
+              .filter(isCompletedDiagnosis)
+              .filter((item) => {
+                const itemBusinessId = resolveBusinessId(item.businessId, item.business_id);
+                return !itemBusinessId || itemBusinessId === businessId;
+              })
+              .map((item, index) => normalizeDiagnosisItem(item, index, "backend"))
+          : [];
+        setDiagnoses(nextItems);
+      })
+      .catch((error) => {
+        if (stopped) return;
+        console.error("[re:store] diagnosis history fetch failed", error);
+        setDiagnoses([]);
+        setErrorMessage("백엔드 진단 이력을 불러오지 못했습니다. 완료된 진단만 표시됩니다.");
+      })
+      .finally(() => {
+        if (!stopped) setLoading(false);
+      });
+
+    return () => {
+      stopped = true;
+    };
+  }, [businessId, page]);
 
   const items = useMemo(() => {
-    const latest = readJsonStorage(LAST_DIAGNOSIS_RESULT_STORAGE_KEY, null);
-    const latestItem = latest?.diagnosisId ? [normalizeDiagnosisItem(latest, 0, "latest")] : [];
-    const historyItems = (diagnosisHistory || []).map((item, index) => normalizeDiagnosisItem(item, index, "history"));
-
-    const merged = [
-      ...latestItem,
-      ...historyItems.filter((item) => item.diagnosisId !== latest?.diagnosisId),
-    ];
-
     const lowered = keyword.trim().toLowerCase();
-    if (!lowered) return merged;
+    if (!lowered) return diagnoses;
 
-    return merged.filter((item) => [
+    return diagnoses.filter((item) => [
       item.diagnosisName,
       item.oneLine,
       item.period,
       item.purpose,
       String(item.score),
     ].some((value) => String(value || "").toLowerCase().includes(lowered)));
-  }, [diagnosisHistory, keyword]);
+  }, [diagnoses, keyword]);
 
   const handleSearch = () => {
     setKeyword(searchInput.trim());
@@ -126,7 +180,7 @@ export default function DiagnosisHistoryScreen({ ctx }) {
         <div>
           <span className="tag green">저장된 진단</span>
           <h2>이전에 진행한 AI 진단을 확인하세요.</h2>
-          <p>진단 조건, 점수, 한줄평을 비교하고 필요한 결과의 상세 화면으로 이동할 수 있습니다.</p>
+          <p>현재 선택된 사업장에서 완료된 AI 진단만 표시합니다.</p>
         </div>
         <button className="primary" onClick={() => go("diagnosis-start")}>새 AI 진단 요청</button>
       </section>
@@ -144,10 +198,12 @@ export default function DiagnosisHistoryScreen({ ctx }) {
         <button className="ghost" type="button" onClick={handleReset}>초기화</button>
       </section>
 
+      {errorMessage && <p className="form-error-message">{errorMessage}</p>}
+
       <section className="card seller-history-list-card">
         <div className="history-list-header">
           <b>진단 이력 {items.length}건</b>
-          <span>{keyword ? `검색어: ${keyword}` : "최근 진단 우선"}</span>
+          <span>{loading ? "불러오는 중" : keyword ? `검색어: ${keyword}` : "현재 사업장 기준"}</span>
         </div>
 
         <div className="seller-history-card-list">
@@ -163,7 +219,7 @@ export default function DiagnosisHistoryScreen({ ctx }) {
           )) : (
             <section className="empty-state inline">
               <h3>조회된 진단 이력이 없습니다.</h3>
-              <p>검색어를 바꾸거나 새 AI 진단을 요청해 주세요.</p>
+              <p>현재 선택된 사업장에서 완료된 AI 진단이 아직 없습니다.</p>
             </section>
           )}
         </div>

@@ -253,7 +253,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
     <Screen
       className="diagnosis-loading-screen ai-job-loading-screen compact-one-page"
       title={isPreviewMode ? "AI 진단 로딩 미리보기" : "AI 진단 진행 중"}
-      subtitle={isPreviewMode ? "실제 진단 요청 없이 로딩 UI 흐름을 확인합니다." : `진단 #${diagnosisId} 결과를 생성하고 있습니다.`}
+      subtitle={isPreviewMode ? "실제 진단 요청 없이 로딩 UI 흐름을 확인합니다." : `${requestInfo.businessName || "선택한 사업장"}의 AI 진단 결과를 생성하고 있습니다.`}
     >
       <section className="card ai-job-loading-card enhanced">
         <div className="ai-job-loading-hero">
@@ -298,7 +298,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
               <dl className="ai-job-info-list">
                 <div><dt>분석 기간</dt><dd>{formatPeriod(requestInfo)}</dd></div>
                 <div><dt>진단 목적</dt><dd>{requestInfo.purpose || "전체 진단"}</dd></div>
-                <div><dt>사업장 ID</dt><dd>{requestInfo.businessId || "확인 중"}</dd></div>
+                <div><dt>사업장</dt><dd>{requestInfo.businessName || "확인 중"}</dd></div>
               </dl>
               {requestInfo.concern && <p className="ai-job-concern">“{requestInfo.concern}”</p>}
             </LoadingInfoCard>

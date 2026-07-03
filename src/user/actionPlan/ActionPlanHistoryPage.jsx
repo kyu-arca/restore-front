@@ -3,6 +3,7 @@ import { readJsonStorage, writeJsonStorage } from "../../common/storage";
 import { LAST_ACTION_PLAN_STORAGE_KEY } from "../aiDiagnosis/diagnosisStorage";
 import { getPlans } from "./actionPlanApi";
 import { normalizePlanListResponse } from "./actionPlanApiMapper";
+import { resolveBusinessId } from "../common/resolveBusinessId";
 import {
   getPlanExecutionSummary,
   readActionPlanHistory,
@@ -13,16 +14,7 @@ import {
 const PAGE_SIZE = 5;
 
 function toNumericBusinessId(...values) {
-  for (const value of values) {
-    const directNumber = Number(value);
-    if (Number.isFinite(directNumber) && directNumber > 0) return directNumber;
-
-    const matched = String(value || "").match(/\d+/);
-    const parsed = Number(matched?.[0]);
-    if (Number.isFinite(parsed) && parsed > 0) return parsed;
-  }
-
-  return 1;
+  return resolveBusinessId(...values);
 }
 
 function statusText(status = "") {
@@ -114,10 +106,16 @@ export default function PlanHistoryScreen({ ctx }) {
     activeBusiness?.id,
     business?.businessId,
     business?.id,
-    selectedBusinessId
+    selectedBusinessId,
   );
 
   const loadPlans = async () => {
+    if (!businessId) {
+      setPlans([]);
+      setErrorMessage("선택된 사업장의 DB ID를 확인할 수 없습니다.");
+      return;
+    }
+
     setLoading(true);
     setErrorMessage("");
 
@@ -129,12 +127,8 @@ export default function PlanHistoryScreen({ ctx }) {
       setPlans(nextPlans);
     } catch (error) {
       console.error("[re:store] plan history fetch failed", error);
-      setErrorMessage("백엔드 계획 이력을 불러오지 못해 임시 저장된 계획을 표시합니다.");
-
-      const latest = readJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, null);
-      if (latest?.plan) upsertActionPlanHistory(latest);
-
-      setPlans(readActionPlanHistory().map(normalizeLocalHistoryItem));
+      setErrorMessage("백엔드 계획 이력을 불러오지 못했습니다. 현재 선택된 사업장의 저장 계획만 표시됩니다.");
+      setPlans([]);
     } finally {
       setLoading(false);
     }

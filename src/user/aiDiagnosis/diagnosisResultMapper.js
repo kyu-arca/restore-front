@@ -1,4 +1,4 @@
-import { formatDiagnosisPurpose, formatDiagnosisPeriodType } from "./diagnosisDisplayUtils";
+import { formatBusinessLabel, formatDiagnosisPurpose, formatDiagnosisPeriodType } from "./diagnosisDisplayUtils";
 function pick(source, camelKey, snakeKey, fallback = undefined) {
   if (source?.[camelKey] !== undefined && source?.[camelKey] !== null) return source[camelKey];
   if (source?.[snakeKey] !== undefined && source?.[snakeKey] !== null) return source[snakeKey];
@@ -137,19 +137,32 @@ function formatTrackingMetrics(trackingMetrics = []) {
     .join("\n\n");
 }
 
-function buildMonthlyFlowContent(metricJson = {}) {
-  if (!metricJson || typeof metricJson !== "object") return "월별 흐름 데이터가 없습니다.";
+function buildMonthlyFlowContent(metricJson = {}, inputJson = {}) {
+  if (metricJson && typeof metricJson === "object") {
+    const hasMetricMonthly = metricJson.salesMonthly || metricJson.sales_monthly || metricJson.expensesMonthly || metricJson.expenses_monthly || metricJson.lossesMonthly || metricJson.losses_monthly;
+    if (hasMetricMonthly) {
+      return [
+        formatAmountWithDelta("매출", metricJson.salesMonthly || metricJson.sales_monthly),
+        formatAmountWithDelta("지출", metricJson.expensesMonthly || metricJson.expenses_monthly),
+        formatAmountWithDelta("손실", metricJson.lossesMonthly || metricJson.losses_monthly),
+        metricJson.profitEstimate !== undefined || metricJson.profit_estimate !== undefined
+          ? `추정 잔여 이익: ${formatCurrency(metricJson.profitEstimate ?? metricJson.profit_estimate)}`
+          : "",
+      ].filter(Boolean).join("\n\n");
+    }
+  }
 
-  return [
-    formatAmountWithDelta("매출", metricJson.salesMonthly || metricJson.sales_monthly),
-    formatAmountWithDelta("지출", metricJson.expensesMonthly || metricJson.expenses_monthly),
-    formatAmountWithDelta("손실", metricJson.lossesMonthly || metricJson.losses_monthly),
-    metricJson.profitEstimate !== undefined || metricJson.profit_estimate !== undefined
-      ? `추정 잔여 이익: ${formatCurrency(metricJson.profitEstimate ?? metricJson.profit_estimate)}`
-      : "",
-  ].filter(Boolean).join("\n\n");
+  const rows = getMonthlyFromInput(inputJson);
+  if (!rows.length) return "월별 흐름 데이터가 없습니다.";
+  const first = rows[0];
+  const last = rows[rows.length - 1];
+  const line = (label, key) => {
+    const diff = toNumber(last[key]) - toNumber(first[key]);
+    const rate = toNumber(first[key]) ? (diff / toNumber(first[key])) * 100 : 0;
+    return `${label}: ${first.month} ${formatCurrency(first[key])} → ${last.month} ${formatCurrency(last[key])}\n변화: ${diff > 0 ? "+" : ""}${formatCurrency(diff)} (${diff > 0 ? "+" : ""}${rate.toFixed(1)}%)`;
+  };
+  return [line("매출", "sales"), line("지출", "expenses"), line("손실", "losses")].join("\n\n");
 }
-
 
 function getMonthlyAmountMap(monthly = {}) {
   if (!monthly || typeof monthly !== "object") return {};
@@ -168,8 +181,58 @@ function formatMonthLabel(month = "") {
   return `${Number(match[2])}월`;
 }
 
-function buildMonthlyFlowData(metricJson = {}) {
-  if (!metricJson || typeof metricJson !== "object") return [];
+function getMonthlyFromInput(inputJson = {}) {
+  const input = inputJson && typeof inputJson === "object" ? inputJson : {};
+  const salesRows = input.sales_aggregates?.monthly || input.salesAggregates?.monthly || [];
+  const expenseRows = input.expense_aggregates?.monthly || input.expenseAggregates?.monthly || [];
+  const lossRows = input.loss_aggregates?.monthly || input.lossAggregates?.monthly || [];
+
+  const byMonth = new Map();
+  salesRows.forEach((row) => {
+    const month = row.month;
+    if (!month) return;
+    byMonth.set(month, {
+      ...(byMonth.get(month) || {}),
+      month,
+      sales: toNumber(row.sales_amount ?? row.salesAmount),
+      orderCount: toNumber(row.order_count ?? row.orderCount),
+      averageOrderValue: toNumber(row.average_order_value ?? row.averageOrderValue),
+    });
+  });
+  expenseRows.forEach((row) => {
+    const month = row.month;
+    if (!month) return;
+    byMonth.set(month, {
+      ...(byMonth.get(month) || {}),
+      month,
+      expenses: toNumber(row.expense_amount ?? row.expenseAmount),
+    });
+  });
+  lossRows.forEach((row) => {
+    const month = row.month;
+    if (!month) return;
+    byMonth.set(month, {
+      ...(byMonth.get(month) || {}),
+      month,
+      losses: toNumber(row.loss_amount ?? row.lossAmount),
+    });
+  });
+
+  return Array.from(byMonth.values())
+    .sort((left, right) => String(left.month).localeCompare(String(right.month)))
+    .map((row) => ({
+      month: row.month,
+      monthLabel: formatMonthLabel(row.month),
+      sales: row.sales || 0,
+      expenses: row.expenses || 0,
+      losses: row.losses || 0,
+      orderCount: row.orderCount || 0,
+      averageOrderValue: row.averageOrderValue || 0,
+    }));
+}
+
+function buildMonthlyFlowData(metricJson = {}, inputJson = {}) {
+  if (!metricJson || typeof metricJson !== "object") return getMonthlyFromInput(inputJson);
 
   const salesMap = getMonthlyAmountMap(metricJson.salesMonthly || metricJson.sales_monthly);
   const expensesMap = getMonthlyAmountMap(metricJson.expensesMonthly || metricJson.expenses_monthly);
@@ -180,6 +243,8 @@ function buildMonthlyFlowData(metricJson = {}) {
     ...Object.keys(expensesMap),
     ...Object.keys(lossesMap),
   ])).sort((left, right) => left.localeCompare(right));
+
+  if (!months.length) return getMonthlyFromInput(inputJson);
 
   return months.map((month) => ({
     month,
@@ -313,18 +378,32 @@ function buildDetailItems(result, plans = []) {
   const checkNote = pick(result, "checkNote", "check_note", "");
   const detailJson = pick(result, "detailJson", "detail_json", {}) || {};
   const metricJson = pick(result, "metricJson", "metric_json", {}) || {};
-  const mainIssue = detailJson?.mainIssue || detailJson?.main_issue || "";
+  const inputJson = pick(result, "inputJson", "input_json", {}) || {};
+  const diagnosisJson = detailJson?.diagnosis || {};
+  const mainIssue = formatBusinessLabel(detailJson?.mainIssue || detailJson?.main_issue || diagnosisJson?.main_problem_type || "", "");
   const keyFindings = Array.isArray(detailJson?.keyFindings)
     ? detailJson.keyFindings
     : Array.isArray(detailJson?.key_findings)
       ? detailJson.key_findings
-      : [];
+      : Array.isArray(metricJson?.keyFindings)
+        ? metricJson.keyFindings
+        : Array.isArray(metricJson?.key_findings)
+          ? metricJson.key_findings
+          : Array.isArray(diagnosisJson?.key_findings)
+            ? diagnosisJson.key_findings
+            : [];
   const problemCandidates = Array.isArray(detailJson?.problemCandidates)
     ? detailJson.problemCandidates
     : Array.isArray(detailJson?.problem_candidates)
       ? detailJson.problem_candidates
-      : [];
-  const selectedProblem = detailJson?.selectedProblem || detailJson?.selected_problem || {};
+      : Array.isArray(metricJson?.problemCandidates)
+        ? metricJson.problemCandidates
+        : Array.isArray(metricJson?.problem_candidates)
+          ? metricJson.problem_candidates
+          : Array.isArray(diagnosisJson?.problem_candidates)
+            ? diagnosisJson.problem_candidates
+            : [];
+  const selectedProblem = detailJson?.selectedProblem || detailJson?.selected_problem || detailJson?.action_plan || {};
   const selectedProblemId = selectedProblem?.selectedProblemId || selectedProblem?.selected_problem_id || "";
   const firstPlan = plans[0] || {};
   const trackingSeed = firstPlan.trackingSeedJson || {};
@@ -342,8 +421,8 @@ function buildDetailItems(result, plans = []) {
       content: [
         `분석 기간: ${formatDateRange(startDate, endDate)}`,
         purpose ? `진단 목적: ${purpose}` : "",
-        concern ? `추가 고민: ${concern}` : "",
-        mainIssue ? `주요 이슈: ${mainIssue}` : "",
+        concern ? `사장님 고민: ${formatBusinessLabel(concern, concern)}` : "",
+        mainIssue ? `중점 확인 영역: ${mainIssue}` : "",
         checkNote ? `데이터 한계: ${checkNote}` : "",
       ].filter(Boolean).join("\n"),
     },
@@ -357,7 +436,7 @@ function buildDetailItems(result, plans = []) {
     },
     {
       title: "월별 흐름",
-      content: buildMonthlyFlowContent(metricJson),
+      content: buildMonthlyFlowContent(metricJson, inputJson),
     },
     {
       title: "AI 추천 1순위 실행",
@@ -373,7 +452,7 @@ function buildDetailItems(result, plans = []) {
     {
       title: "실행 계획으로 넘길 항목",
       content: [
-        trackingMetrics.length ? "성과추적 기준 지표" : "성과추적 기준 지표가 없습니다.",
+        trackingMetrics.length ? "성과 확인 기준 지표" : "성과 확인 기준 지표가 없습니다.",
         formatTrackingMetrics(trackingMetrics),
       ].filter(Boolean).join("\n\n"),
     },
@@ -382,6 +461,7 @@ function buildDetailItems(result, plans = []) {
 
 export function mapDiagnosisResultResponse(response = {}) {
   const diagnosisId = pick(response, "diagnosisId", "diagnosis_id", "");
+  const businessId = pick(response, "businessId", "business_id", response?.inputJson?.javaLikeInput?.business_context?.business_id || "");
   const diagnosisName = pick(response, "diagnosisName", "diagnosis_name", "AI 진단 결과");
   const startDate = pick(response, "startDate", "start_date", "");
   const endDate = pick(response, "endDate", "end_date", "");
@@ -396,12 +476,13 @@ export function mapDiagnosisResultResponse(response = {}) {
   const plans = normalizePlans(pick(response, "plans", "plans", []));
   const metricCards = buildMetricCards(response);
   const detailItems = buildDetailItems(response, plans);
-  const monthlyFlowData = buildMonthlyFlowData(metricJson);
+  const monthlyFlowData = buildMonthlyFlowData(metricJson, inputJson);
 
   return {
     ...response,
     id: diagnosisId ? `DIA-${diagnosisId}` : "DIA-UNKNOWN",
     diagnosisId,
+    businessId,
     diagnosisName,
     diagnosis_name: diagnosisName,
     status: pick(response, "status", "status", "COMPLETED"),
