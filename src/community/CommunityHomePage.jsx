@@ -511,6 +511,7 @@ export default function CommunityHomePage() {
   const layoutProps = { headerProps, appSidebarProps, sidebarProps, chatProps };
 
   if (writeMode) {
+    console.log(auth.member) // 추가
     return (
       <PageLayout {...layoutProps} sidebarMenu={activeTab}>
         <CommunityWritePage
@@ -518,6 +519,7 @@ export default function CommunityHomePage() {
           nickname={nickname}
           currentBusinessName={currentBusinessName}
           currentDistrict={currentDistrict}
+          memberId={currentOwnerId}
           onSubmit={addPost}
           onCancel={() => setWriteMode(null)}
         />

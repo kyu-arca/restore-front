@@ -29,8 +29,8 @@ export default function TradeBoardPage({ posts, nickname, openInquiryChat, openW
               <td className="col-views">{post.item}</td>
               <td className="col-likes">{post.price}</td>
               <td className="col-status">
-                <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
-                  {post.status}
+                <span className={`trade-status-badge trade-status-${post.tradeStatus?.toLowerCase()}`}>
+                  {TRADE_STATUS_LABEL[post.tradeStatus]}
                 </span>
               </td>
             </tr>

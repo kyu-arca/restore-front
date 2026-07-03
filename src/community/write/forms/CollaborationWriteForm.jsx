@@ -1,9 +1,6 @@
-import TiptapEditor from "../TiptapEditor";
+import { BUSINESS_CATEGORY_OPTIONS } from "../../collab/collaborationApi";
 
-export default function CollaborationWriteForm({
-  form,
-  update,
-}) {
+export default function CollaborationWriteForm({ form, update }) {
   return (
     <>
       {/* 제목 */}
@@ -11,9 +8,7 @@ export default function CollaborationWriteForm({
         <label>제목</label>
         <input
           value={form.title}
-          onChange={(e) =>
-            update("title", e.target.value)
-          }
+          onChange={(e) => update("title", e.target.value)}
           placeholder="예) SNS 공동 마케팅 참여하실 사장님을 모집합니다."
         />
       </div>
@@ -21,34 +16,34 @@ export default function CollaborationWriteForm({
       {/* 모집 내용 */}
       <div className="form-group">
         <label>모집 내용</label>
-
         <textarea
           className="recruit-content"
           value={form.recruitContent}
-          onChange={(e) =>
-            update("recruitContent", e.target.value)
-          }
-          placeholder={`예) 
-            
-      참여 매장의 대표 메뉴 지도를 제작하여 SNS를 통해 공동 홍보를 진행하려고 합니다.
-      
-      - 진행 방식
-      - 참여 조건
-      - 기대 효과 등을 자유롭게 작성해주세요.`}
+          onChange={(e) => update("recruitContent", e.target.value)}
+          placeholder={`예) \n\n참여 매장의 대표 메뉴 지도를 제작하여 SNS를 통해 공동 홍보를 진행하려고 합니다.\n\n- 진행 방식\n- 참여 조건\n- 기대 효과 등을 자유롭게 작성해주세요.`}
         />
-
       </div>
 
-      {/* 모집 역할 */}
-      <div className="form-group">
-        <label>모집 역할</label>
-        <input
-          value={form.recruitRole}
-          onChange={(e) =>
-            update("recruitRole", e.target.value)
-          }
-          placeholder="예) 카페 운영자, 디자이너 등"
-        />
+      {/* 모집 역할 / 모집 인원 */}
+      <div className="write-category-row">
+        <div className="form-group">
+          <label>모집 역할</label>
+          <input
+            value={form.recruitRole}
+            onChange={(e) => update("recruitRole", e.target.value)}
+            placeholder="예) 카페 운영자, 디자이너 등"
+          />
+        </div>
+        <div className="form-group">
+          <label>모집 인원</label>
+          <input
+            type="number"
+            min={1}
+            value={form.recruitCount}
+            onChange={(e) => update("recruitCount", e.target.value)}
+            placeholder="예) 3"
+          />
+        </div>
       </div>
 
       {/* 마감일 / 진행기간 */}
@@ -58,20 +53,15 @@ export default function CollaborationWriteForm({
           <input
             type="date"
             value={form.deadline}
-            onChange={(e) =>
-              update("deadline", e.target.value)
-            }
+            onChange={(e) => update("deadline", e.target.value)}
           />
         </div>
-
         <div className="form-group">
           <label>진행 기간</label>
           <input
             type="text"
             value={form.period}
-            onChange={(e) =>
-              update("period", e.target.value)
-            }
+            onChange={(e) => update("period", e.target.value)}
             placeholder="예) 2026.07 ~ 2026.08"
           />
         </div>
@@ -80,41 +70,27 @@ export default function CollaborationWriteForm({
       {/* 업종 / 지역 */}
       <div className="write-category-row">
         <div className="form-group">
-          <label>업종</label>
-          <input
+          <label>찾는 업종</label>
+          <select
             value={form.businessType}
-            onChange={(e) =>
-              update("businessType", e.target.value)
-            }
-            placeholder="예) 카페"
-          />
+            onChange={(e) => update("businessType", e.target.value)}
+          >
+            <option value="">선택해주세요</option>
+            {BUSINESS_CATEGORY_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
         </div>
-
         <div className="form-group">
           <label>지역</label>
           <input
             value={form.region}
-            onChange={(e) =>
-              update("region", e.target.value)
-            }
+            onChange={(e) => update("region", e.target.value)}
             placeholder="예) 수원시 영통구"
           />
         </div>
-      </div>
-
-      {/* 진행 상태 */}
-      <div className="form-group">
-        <label>진행 상태</label>
-        <select
-          value={form.status}
-          onChange={(e) =>
-            update("status", e.target.value)
-          }
-        >
-          <option value="모집중">모집중</option>
-          <option value="진행중">진행중</option>
-          <option value="완료">완료</option>
-        </select>
       </div>
 
       {/* 안내 */}
