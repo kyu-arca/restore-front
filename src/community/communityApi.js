@@ -1,12 +1,8 @@
-﻿import { canUseResourceApi, createResourceApi } from "../common/resourceApi";
+﻿import axios from "axios";
 
-const BASE_PATH = "/community";
+const api = axios.create({
+  baseURL: "http://localhost:8080/community",
+  withCredentials: true,
+});
 
-export function canUseCommunityApi() {
-  return canUseResourceApi();
-}
-
-export const communityApi = createResourceApi(BASE_PATH);
-
-export default communityApi;
-
+export default api;

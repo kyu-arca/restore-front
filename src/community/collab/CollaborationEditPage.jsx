@@ -1,24 +1,28 @@
 import { useState } from "react";
-import { ownedPostStatusOptions } from "../communityMockData";
+import { BUSINESS_CATEGORY_OPTIONS, COLLABORATION_STATUS_LABEL } from "./collaborationApi";
 
 export default function CollaborationEditPage({ post, onSave, onCancel }) {
   const [form, setForm] = useState({
     title: post.title || "",
     description: post.description || "",
     role: post.role || "",
+    recruitCount: post.recruitCount || 1,
     period: post.period || "",
     deadline: post.deadline || "",
     category: post.category || "",
     place: post.place || "",
-    status: post.status || "모집 중",
   });
+
+  const isEditable = post.collaborationStatus === "RECRUITING";
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!isEditable) return;
     if (!form.title.trim()) return alert("제목을 입력하세요.");
     if (!form.description.trim()) return alert("모집 내용을 입력하세요.");
+    if (!form.recruitCount || form.recruitCount < 1) return alert("모집 인원을 입력하세요.");
     onSave(post.id, form);
   };
 
@@ -48,6 +52,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
             <input
               value={form.title}
               onChange={(e) => update("title", e.target.value)}
+              disabled={!isEditable}
               placeholder="예) SNS 공동 마케팅 참여하실 사장님을 모집합니다."
             />
           </div>
@@ -59,19 +64,34 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
               className="recruit-content"
               value={form.description}
               onChange={(e) => update("description", e.target.value)}
+              disabled={!isEditable}
               placeholder={`참여 매장의 대표 메뉴 지도를 제작하여 SNS를 통해 공동 홍보를 진행하려고 합니다.\n\n- 진행 방식\n- 참여 조건\n- 기대 효과 등을 자유롭게 작성해주세요.`}
               rows={6}
             />
           </div>
 
-          {/* 모집 역할 */}
-          <div className="form-group">
-            <label>모집 역할</label>
-            <input
-              value={form.role}
-              onChange={(e) => update("role", e.target.value)}
-              placeholder="예) 카페 운영자, 디자이너 등"
-            />
+          {/* 모집 역할 / 모집 인원 */}
+          <div className="write-category-row">
+            <div className="form-group">
+              <label>모집 역할</label>
+              <input
+                value={form.role}
+                onChange={(e) => update("role", e.target.value)}
+                disabled={!isEditable}
+                placeholder="예) 카페 운영자, 디자이너 등"
+              />
+            </div>
+            <div className="form-group">
+              <label>모집 인원</label>
+              <input
+                type="number"
+                min={1}
+                value={form.recruitCount}
+                onChange={(e) => update("recruitCount", e.target.value)}
+                disabled={!isEditable}
+                placeholder="예) 3"
+              />
+            </div>
           </div>
 
           {/* 마감일 / 진행기간 */}
@@ -82,6 +102,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
                 type="date"
                 value={form.deadline}
                 onChange={(e) => update("deadline", e.target.value)}
+                disabled={!isEditable}
               />
             </div>
             <div className="form-group">
@@ -90,6 +111,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
                 type="text"
                 value={form.period}
                 onChange={(e) => update("period", e.target.value)}
+                disabled={!isEditable}
                 placeholder="예) 2026.07 ~ 2026.08"
               />
             </div>
@@ -99,30 +121,39 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
           <div className="write-category-row">
             <div className="form-group">
               <label>업종</label>
-              <input
+              <select
                 value={form.category}
                 onChange={(e) => update("category", e.target.value)}
-                placeholder="예) 카페"
-              />
+                disabled={!isEditable}
+              >
+                <option value="">선택해주세요</option>
+                {BUSINESS_CATEGORY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="form-group">
               <label>지역</label>
               <input
                 value={form.place}
                 onChange={(e) => update("place", e.target.value)}
+                disabled={!isEditable}
                 placeholder="예) 수원시 영통구"
               />
             </div>
           </div>
 
-          {/* 진행 상태 */}
+          {/* 진행 상태 — 읽기 전용 */}
           <div className="form-group">
             <label>진행 상태</label>
-            <select value={form.status} onChange={(e) => update("status", e.target.value)}>
-              {ownedPostStatusOptions.collab.map((s) => (
-                <option key={s}>{s}</option>
-              ))}
-            </select>
+            <span className={`collab-status-badge collab-status-${post.collaborationStatus?.toLowerCase()}`}>
+              {COLLABORATION_STATUS_LABEL[post.collaborationStatus]}
+            </span>
+            {!isEditable && (
+              <p className="write-form-hint">모집이 종료된 협업글은 수정할 수 없습니다.</p>
+            )}
           </div>
 
           {/* 안내 */}
@@ -140,7 +171,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
             <button type="button" className="secondary" onClick={onCancel}>
               취소
             </button>
-            <button type="submit" className="primary">
+            <button type="submit" className="primary" disabled={!isEditable}>
               수정 완료
             </button>
           </div>

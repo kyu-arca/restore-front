@@ -8,6 +8,7 @@ export default function CommunityWritePage({
   nickname,
   currentBusinessName,
   currentDistrict,
+  memberId,
   onSubmit,
   onCancel,
 }) {
@@ -165,6 +166,7 @@ export default function CommunityWritePage({
             <FreeWriteForm
               form={form}
               update={update}
+              memberId={memberId}
             />
           )}
 
@@ -172,6 +174,7 @@ export default function CommunityWritePage({
             <CollaborationWriteForm
               form={form}
               update={update}
+              memberId={memberId}
             />
           )}
 
@@ -179,6 +182,7 @@ export default function CommunityWritePage({
             <TradeWriteForm
               form={form}
               update={update}
+              memberId={memberId}
             />
           )}
 

@@ -66,16 +66,6 @@ export default function TradeWriteForm({ form, update }) {
         </div>
       </div>
 
-      {/* 상태 */}
-      <div className="form-group">
-        <label>상태</label>
-        <select value={form.status} onChange={(e) => update("status", e.target.value)}>
-          <option value="판매중">판매중</option>
-          <option value="예약중">예약중</option>
-          <option value="거래완료">거래완료</option>
-        </select>
-      </div>
-
       {/* 이미지 — 1장 */}
       <div className="form-group">
         <label>상품 이미지 <small style={{ color: "#aaa", fontWeight: 400 }}>1장</small></label>

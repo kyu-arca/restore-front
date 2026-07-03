@@ -18,8 +18,8 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
             ) : (
               <ReportButton label="신고" />
             )}
-            <span className={`application-status ${post.status === "판매중" ? "승인" : ""}`}>
-              {post.status}
+            <span className={`trade-status-badge trade-status-${post.tradeStatus?.toLowerCase()}`}>
+              {TRADE_STATUS_LABEL[post.tradeStatus]}
             </span>
           </div>
         </div>
