@@ -1,7 +1,6 @@
 import { useMemo, useState, useRef } from "react";
 
 import DateField from "../../atoms/DateField";
-import apiClient, { isApiConnected } from "../../common/apiClient";
 import { pointHistoryRows, paymentHistoryRows, diagnosisPointUses } from "./pointMockData";
 
 function parseRowDate(at) {
@@ -166,14 +165,6 @@ export default function PointManagementScreen({ ctx }) {
     setProcessingRefunds((prev) => ({ ...prev, [item.orderId]: true }));
 
     try {
-      if (isApiConnected()) {
-        await apiClient.post(`/payments/${item.orderId}/refund`, {
-          orderId: item.orderId,
-          amount: item.amount,
-          points: item.points,
-        });
-      }
-
       const refundPoints = parsePointValue(item.points);
       const newBalance = currentBalance - refundPoints;
 
