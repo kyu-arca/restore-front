@@ -13,6 +13,7 @@ export default function UserHeader({
   go,
   logoAriaLabel = "re:store 대시보드로 이동",
   logoLabel = "RE:STORE",
+  logoSubLabel = "business",
   logout,
   markAllNotificationsRead = () => {},
   notificationOpen,
@@ -55,7 +56,12 @@ export default function UserHeader({
           <div className="header-left-zone">
             <button className={clsx("header-menu-button", sidebarOpen && "active")} onClick={() => setSidebarOpen((prev) => !prev)} aria-label={sidebarOpen ? "사이드바 닫기" : "사이드바 열기"} type="button"><span className="material-symbols-outlined unified-hamburger-icon" aria-hidden="true">menu</span></button>
             <button className="header-logo-button" onClick={handleLogoClick} aria-label={logoAriaLabel}>
-              <span className="header-logo-text">{logoLabel}</span>
+              <span className="app-logo-lockup">
+                <span className="header-logo-text app-logo-main">
+                  {logoLabel}<span className="app-logo-dot">·</span>
+                </span>
+                <span className="app-logo-sub">{logoSubLabel}</span>
+              </span>
             </button>
             <div className="header-primary-actions">
               <button className="header-action-button" onClick={handlePrimaryAction}>{primaryActionLabel}</button>
@@ -124,7 +130,15 @@ export default function UserHeader({
                   <small>현재 사업장</small>
                   <b>{businesses.find((item) => item.id === selectedBusinessId)?.name || business.name}</b>
                 </span>
-                <AppIcon name="expand_more" size={18} className={clsx("header-business-chevron", businessSwitcherOpen && "open")} />
+                <span
+                  className={clsx(
+                    "header-business-chevron material-symbols-outlined",
+                    businessSwitcherOpen && "open",
+                  )}
+                  aria-hidden="true"
+                >
+                  unfold_more
+                </span>
               </button>
             </div>
             <div className="header-profile-wrap">
