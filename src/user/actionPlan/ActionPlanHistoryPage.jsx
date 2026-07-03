@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { readJsonStorage, writeJsonStorage } from "../../common/storage";
 import { LAST_ACTION_PLAN_STORAGE_KEY } from "../aiDiagnosis/diagnosisStorage";
 import { getPlans } from "./actionPlanApi";
@@ -109,7 +109,7 @@ export default function PlanHistoryScreen({ ctx }) {
     selectedBusinessId,
   );
 
-  const loadPlans = async () => {
+  const loadPlans = useCallback(async () => {
     if (!businessId) {
       setPlans([]);
       setErrorMessage("선택된 사업장의 DB ID를 확인할 수 없습니다.");
@@ -132,7 +132,7 @@ export default function PlanHistoryScreen({ ctx }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [businessId]);
 
   useEffect(() => {
     if (page !== "plan-history") return undefined;
@@ -142,8 +142,7 @@ export default function PlanHistoryScreen({ ctx }) {
     }, 0);
 
     return () => window.clearTimeout(timerId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, businessId]);
+  }, [page, loadPlans]);
 
   const handleSearch = () => {
     setKeyword(searchInput.trim());

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { readJsonStorage, readStorage, writeJsonStorage, writeStorage } from "../../common/storage";
 import { getDiagnosisResult } from "../aiDiagnosis/aiDiagnosisApi";
 import { getPlanDetail, updatePlanTaskChecklist } from "./actionPlanApi";
@@ -396,7 +396,18 @@ export default function PlanDetailScreen({ ctx }) {
   const lastDiagnosisId = useMemo(() => readStorage(LAST_DIAGNOSIS_ID_STORAGE_KEY, ""), []);
   const hasApiPlan = Boolean(latestPlanPayload?.plan);
 
-  const loadLatestPlan = () => {
+  const loadPlanDetailById = useCallback(async (planId) => {
+    if (!planId) return null;
+
+    const response = await getPlanDetail(planId);
+    const normalized = normalizePlanPayload(normalizePlanDetailResponse(response));
+
+    writeJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, normalized);
+    setLatestPlanPayload(normalized);
+    return normalized;
+  }, []);
+
+  const loadLatestPlan = useCallback(() => {
     if (!lastDiagnosisId) return;
     setPlanLoading(true);
     setPlanError("");
@@ -418,13 +429,13 @@ export default function PlanDetailScreen({ ctx }) {
             writeJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, normalized);
             setLatestPlanPayload(normalized);
           }
-          setGeneratedPlanConfig?.({
-            ...planConfig,
+          setGeneratedPlanConfig?.((prevConfig) => ({
+            ...prevConfig,
             format: "4주 실행 체크리스트형",
-            periodStart: normalized.plan.startDate || planConfig.periodStart,
-            periodEnd: normalized.plan.endDate || planConfig.periodEnd,
-            direction: normalized.plan.trackingSeedJson?.selectedProblem || normalized.plan.planGoal || planConfig.direction,
-          });
+            periodStart: normalized.plan.startDate || prevConfig.periodStart,
+            periodEnd: normalized.plan.endDate || prevConfig.periodEnd,
+            direction: normalized.plan.trackingSeedJson?.selectedProblem || normalized.plan.planGoal || prevConfig.direction,
+          }));
           setTasksGenerated?.(true);
           setSavedPlan?.(true);
           setSelectedTaskIds?.((normalized.plan.tasks || []).map((task) => String(task.taskId)));
@@ -438,18 +449,15 @@ export default function PlanDetailScreen({ ctx }) {
         setPlanError("최근 진단 결과의 실행계획을 불러오지 못했습니다.");
       })
       .finally(() => setPlanLoading(false));
-  };
-
-  const loadPlanDetailById = async (planId) => {
-    if (!planId) return null;
-
-    const response = await getPlanDetail(planId);
-    const normalized = normalizePlanPayload(normalizePlanDetailResponse(response));
-
-    writeJsonStorage(LAST_ACTION_PLAN_STORAGE_KEY, normalized);
-    setLatestPlanPayload(normalized);
-    return normalized;
-  };
+  }, [
+    lastDiagnosisId,
+    loadPlanDetailById,
+    setCompletedTaskIds,
+    setGeneratedPlanConfig,
+    setSavedPlan,
+    setSelectedTaskIds,
+    setTasksGenerated,
+  ]);
 
   const handleChecklistToggle = async (taskId, dayNo, nextCompleted) => {
     const planId = latestPlanPayload?.plan?.planId;
@@ -487,8 +495,7 @@ export default function PlanDetailScreen({ ctx }) {
     }, 0);
 
     return () => window.clearTimeout(timerId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, hasApiPlan, lastDiagnosisId]);
+  }, [page, hasApiPlan, lastDiagnosisId, loadLatestPlan]);
 
   const planRecord = selectedPlanHistory || {
     title: planOverview?.title || "매출 회복 집중 실행 계획",

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { getPlanDetail, updatePlanTaskChecklist } from "./actionPlanApi";
 import { normalizePlanDetailResponse } from "./actionPlanApiMapper";
 import {
@@ -164,7 +164,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
 
   const activePlanId = selectedPlanId || payload?.plan?.planId;
 
-  const loadPlanDetail = async () => {
+  const loadPlanDetail = useCallback(async () => {
     if (!activePlanId) return;
 
     setLoading(true);
@@ -180,7 +180,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [activePlanId]);
 
   useEffect(() => {
     if (page !== "plan-history-detail") return undefined;
@@ -190,8 +190,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
     }, 0);
 
     return () => window.clearTimeout(timerId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, activePlanId]);
+  }, [page, loadPlanDetail]);
 
   const handleChecklistToggle = async (taskId, dayNo, nextCompleted) => {
     const itemKey = `${taskId}-${dayNo}`;
