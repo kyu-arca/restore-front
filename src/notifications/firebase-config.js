@@ -4,13 +4,13 @@ const REQUIRED_FIREBASE_CONFIG_FIELDS = [
   "messagingSenderId",
   "appId",
 ];
-const FID_STORAGE_KEY = "restore-firebase-installation-ids";
+const FCM_TOKEN_STORAGE_KEY = "restore-fcm-registration-tokens";
 
 export const FOREGROUND_PUSH_MESSAGE_EVENT = "restore:foreground-push-message";
 
 let currentMemberId = null;
 let listenersReady = false;
-const pendingFidSyncs = new Map();
+const pendingTokenSyncs = new Map();
 
 export function readFirebaseMessagingEnv(env) {
   return {
@@ -37,39 +37,39 @@ export function getMissingFirebaseMessagingConfig(config = {}) {
   return missingFields;
 }
 
-function readStoredFids() {
+function readStoredTokens() {
   if (typeof localStorage === "undefined") return {};
 
   try {
-    return JSON.parse(localStorage.getItem(FID_STORAGE_KEY) || "{}") || {};
+    return JSON.parse(localStorage.getItem(FCM_TOKEN_STORAGE_KEY) || "{}") || {};
   } catch {
     return {};
   }
 }
 
-function writeStoredFid(memberId, fid) {
+function writeStoredToken(memberId, token) {
   if (typeof localStorage === "undefined") return;
 
-  const storedFids = readStoredFids();
-  storedFids[memberId] = fid;
-  localStorage.setItem(FID_STORAGE_KEY, JSON.stringify(storedFids));
+  const storedTokens = readStoredTokens();
+  storedTokens[memberId] = token;
+  localStorage.setItem(FCM_TOKEN_STORAGE_KEY, JSON.stringify(storedTokens));
 }
 
-async function syncFid(apiClient, fid) {
-  if (!currentMemberId || !fid) return;
+async function syncFcmToken(apiClient, token) {
+  if (!currentMemberId || !token) return;
 
   const memberId = currentMemberId;
-  if (readStoredFids()[memberId] === fid) return;
+  if (readStoredTokens()[memberId] === token) return;
 
-  const syncKey = `${memberId}:${fid}`;
-  if (pendingFidSyncs.has(syncKey)) return pendingFidSyncs.get(syncKey);
+  const syncKey = `${memberId}:${token}`;
+  if (pendingTokenSyncs.has(syncKey)) return pendingTokenSyncs.get(syncKey);
 
   const syncPromise = apiClient
-    .put("/members/me/fid", { fid })
-    .then(() => writeStoredFid(memberId, fid))
-    .finally(() => pendingFidSyncs.delete(syncKey));
+    .put("/members/me/fid", { fid: token })
+    .then(() => writeStoredToken(memberId, token))
+    .finally(() => pendingTokenSyncs.delete(syncKey));
 
-  pendingFidSyncs.set(syncKey, syncPromise);
+  pendingTokenSyncs.set(syncKey, syncPromise);
   return syncPromise;
 }
 
@@ -111,14 +111,8 @@ function handleForegroundMessage(payload) {
   }
 }
 
-function startMessagingListeners(firebaseMessaging, messaging, apiClient) {
+function startMessagingListeners(firebaseMessaging, messaging) {
   if (listenersReady) return;
-
-  firebaseMessaging.onRegistered(messaging, (fid) => {
-    void syncFid(apiClient, fid).catch((error) => {
-      console.warn("Failed to sync Firebase Installation ID.", error);
-    });
-  });
 
   firebaseMessaging.onMessage(messaging, handleForegroundMessage);
   listenersReady = true;
@@ -161,14 +155,20 @@ export async function syncCurrentUserPushRegistration(member) {
     ? firebaseApp.getApp()
     : firebaseApp.initializeApp(config.firebaseConfig);
   const messaging = firebaseMessaging.getMessaging(app);
+  const serviceWorkerRegistration = await getServiceWorkerRegistration();
 
-  startMessagingListeners(firebaseMessaging, messaging, apiClient);
+  startMessagingListeners(firebaseMessaging, messaging);
 
-  await firebaseMessaging.register(messaging, {
+  const token = await firebaseMessaging.getToken(messaging, {
     vapidKey: config.vapidKey,
-    serviceWorkerRegistration: await getServiceWorkerRegistration(),
+    serviceWorkerRegistration,
   });
 
+  if (!token) {
+    return { status: "token-unavailable" };
+  }
+
+  await syncFcmToken(apiClient, token);
   return { status: "registered" };
 }
 
