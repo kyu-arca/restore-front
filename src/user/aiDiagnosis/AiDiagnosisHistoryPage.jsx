@@ -105,42 +105,48 @@ export default function DiagnosisHistoryScreen({ ctx }) {
 
   useEffect(() => {
     if (page !== "diagnosis-history") return undefined;
-    if (!businessId) {
-      setDiagnoses([]);
-      setErrorMessage("선택된 사업장의 DB ID를 확인할 수 없습니다.");
-      return undefined;
-    }
 
     let stopped = false;
-    setLoading(true);
-    setErrorMessage("");
-
-    getDiagnosisHistory({ businessId })
-      .then((response) => {
-        if (stopped) return;
-        const nextItems = Array.isArray(response)
-          ? response
-              .filter(isCompletedDiagnosis)
-              .filter((item) => {
-                const itemBusinessId = resolveBusinessId(item.businessId, item.business_id);
-                return !itemBusinessId || itemBusinessId === businessId;
-              })
-              .map((item, index) => normalizeDiagnosisItem(item, index, "backend"))
-          : [];
-        setDiagnoses(nextItems);
-      })
-      .catch((error) => {
-        if (stopped) return;
-        console.error("[re:store] diagnosis history fetch failed", error);
+    const timer = window.setTimeout(() => {
+      if (stopped) return;
+      if (!businessId) {
         setDiagnoses([]);
-        setErrorMessage("백엔드 진단 이력을 불러오지 못했습니다. 완료된 진단만 표시됩니다.");
-      })
-      .finally(() => {
-        if (!stopped) setLoading(false);
-      });
+        setLoading(false);
+        setErrorMessage("선택된 사업장의 DB ID를 확인할 수 없습니다.");
+        return;
+      }
+
+      setLoading(true);
+      setErrorMessage("");
+
+      getDiagnosisHistory({ businessId })
+        .then((response) => {
+          if (stopped) return;
+          const nextItems = Array.isArray(response)
+            ? response
+                .filter(isCompletedDiagnosis)
+                .filter((item) => {
+                  const itemBusinessId = resolveBusinessId(item.businessId, item.business_id);
+                  return !itemBusinessId || itemBusinessId === businessId;
+                })
+                .map((item, index) => normalizeDiagnosisItem(item, index, "backend"))
+            : [];
+          setDiagnoses(nextItems);
+        })
+        .catch((error) => {
+          if (stopped) return;
+          console.error("[re:store] diagnosis history fetch failed", error);
+          setDiagnoses([]);
+          setErrorMessage("백엔드 진단 이력을 불러오지 못했습니다. 완료된 진단만 표시됩니다.");
+        })
+        .finally(() => {
+          if (!stopped) setLoading(false);
+        });
+    }, 0);
 
     return () => {
       stopped = true;
+      window.clearTimeout(timer);
     };
   }, [businessId, page]);
 

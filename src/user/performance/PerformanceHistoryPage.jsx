@@ -63,26 +63,30 @@ export default function PerformanceHistoryPage({ ctx }) {
     if (page !== "performance-history" || !businessId) return undefined;
 
     let stopped = false;
-    setLoading(true);
-    setErrorMessage("");
+    const timer = window.setTimeout(() => {
+      if (stopped) return;
+      setLoading(true);
+      setErrorMessage("");
 
-    getPerformanceTrackingHistory(businessId)
-      .then((response) => {
-        if (stopped) return;
-        setRows(Array.isArray(response) ? response : []);
-      })
-      .catch((error) => {
-        if (stopped) return;
-        console.error("[re:store] performance history fetch failed", error);
-        setRows(performanceResultMock);
-        setErrorMessage("성과 확인 이력을 불러오지 못해 임시 데이터를 표시합니다.");
-      })
-      .finally(() => {
-        if (!stopped) setLoading(false);
-      });
+      getPerformanceTrackingHistory(businessId)
+        .then((response) => {
+          if (stopped) return;
+          setRows(Array.isArray(response) ? response : []);
+        })
+        .catch((error) => {
+          if (stopped) return;
+          console.error("[re:store] performance history fetch failed", error);
+          setRows(performanceResultMock);
+          setErrorMessage("성과 확인 이력을 불러오지 못해 임시 데이터를 표시합니다.");
+        })
+        .finally(() => {
+          if (!stopped) setLoading(false);
+        });
+    }, 0);
 
     return () => {
       stopped = true;
+      window.clearTimeout(timer);
     };
   }, [businessId, page]);
 

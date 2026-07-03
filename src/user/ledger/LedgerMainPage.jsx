@@ -312,28 +312,36 @@ function LedgerMainHome({ ctx, businessId }) {
   };
 
   useEffect(() => {
-    fetchLedgerMainData();
+    const timer = window.setTimeout(() => {
+      void fetchLedgerMainData();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [businessId, searchParams.startDate, searchParams.endDate]);
 
   const lossSelectOptions = useMemo(() => buildLossSelectOptions(lossRows), [lossRows]);
 
   useEffect(() => {
-    if (lossSelectOptions.length === 0) {
-      setSelectedCategory("");
-      setSelectedProduct("");
-      setSearchedLossTarget({ category: "", product: "" });
-      return;
-    }
+    const timer = window.setTimeout(() => {
+      if (lossSelectOptions.length === 0) {
+        setSelectedCategory("");
+        setSelectedProduct("");
+        setSearchedLossTarget({ category: "", product: "" });
+        return;
+      }
 
-    const firstCategory = lossSelectOptions[0]?.category || "";
-    const firstProduct = lossSelectOptions[0]?.products?.[0] || "";
+      const firstCategory = lossSelectOptions[0]?.category || "";
+      const firstProduct = lossSelectOptions[0]?.products?.[0] || "";
 
-    setSelectedCategory((prev) => prev || firstCategory);
-    setSelectedProduct((prev) => prev || firstProduct);
-    setSearchedLossTarget((prev) => ({
-      category: prev.category || firstCategory,
-      product: prev.product || firstProduct,
-    }));
+      setSelectedCategory((prev) => prev || firstCategory);
+      setSelectedProduct((prev) => prev || firstProduct);
+      setSearchedLossTarget((prev) => ({
+        category: prev.category || firstCategory,
+        product: prev.product || firstProduct,
+      }));
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [lossSelectOptions]);
 
   const dynamicSalesChart = useMemo(

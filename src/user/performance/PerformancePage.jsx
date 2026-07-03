@@ -125,41 +125,45 @@ export default function PerformancePage({ ctx }) {
     if (page !== "performance" || !businessId) return undefined;
 
     let stopped = false;
-    setIsLoadingPlans(true);
+    const timer = window.setTimeout(() => {
+      if (stopped) return;
+      setIsLoadingPlans(true);
 
-    getAvailablePerformancePlans(businessId)
-      .then((response) => {
-        if (stopped) return;
-        const candidates = Array.isArray(response) ? response : [];
-        setPlanCandidates(candidates);
-        setSelectedPlanId((prev) => {
-          if (candidates.some((item) => String(item.plan_id) === String(prev))) return prev;
-          return candidates[0]?.plan_id || "";
+      getAvailablePerformancePlans(businessId)
+        .then((response) => {
+          if (stopped) return;
+          const candidates = Array.isArray(response) ? response : [];
+          setPlanCandidates(candidates);
+          setSelectedPlanId((prev) => {
+            if (candidates.some((item) => String(item.plan_id) === String(prev))) return prev;
+            return candidates[0]?.plan_id || "";
+          });
+        })
+        .catch((error) => {
+          if (stopped) return;
+          console.error("[re:store] performance available plans fetch failed", error);
+          setPlanCandidates(performancePlanCandidateMock);
+          showMessage("성과 확인 가능한 계획 목록을 불러오지 못해 임시 데이터를 표시합니다.");
+        })
+        .finally(() => {
+          if (!stopped) setIsLoadingPlans(false);
         });
-      })
-      .catch((error) => {
-        if (stopped) return;
-        console.error("[re:store] performance available plans fetch failed", error);
-        setPlanCandidates(performancePlanCandidateMock);
-        showMessage("성과 확인 가능한 계획 목록을 불러오지 못해 임시 데이터를 표시합니다.");
-      })
-      .finally(() => {
-        if (!stopped) setIsLoadingPlans(false);
-      });
 
-    getPerformanceTrackingHistory(businessId)
-      .then((response) => {
-        if (stopped) return;
-        setPerformanceResults(Array.isArray(response) ? response : []);
-      })
-      .catch((error) => {
-        if (stopped) return;
-        console.error("[re:store] performance history fetch failed", error);
-        setPerformanceResults(performanceResultMock);
-      });
+      getPerformanceTrackingHistory(businessId)
+        .then((response) => {
+          if (stopped) return;
+          setPerformanceResults(Array.isArray(response) ? response : []);
+        })
+        .catch((error) => {
+          if (stopped) return;
+          console.error("[re:store] performance history fetch failed", error);
+          setPerformanceResults(performanceResultMock);
+        });
+    }, 0);
 
     return () => {
       stopped = true;
+      window.clearTimeout(timer);
     };
   }, [businessId, page, showMessage]);
 

@@ -18,22 +18,26 @@ export default function PerformanceDetailPage({ ctx }) {
     if (page !== "performance-detail" || !selectedPerformanceResultId) return undefined;
 
     let stopped = false;
-    setErrorMessage("");
+    const timer = window.setTimeout(() => {
+      if (stopped) return;
+      setErrorMessage("");
 
-    getPerformanceTrackingResult(selectedPerformanceResultId)
-      .then((response) => {
-        if (stopped) return;
-        setResult(response || performanceResults.find((item) => String(item.performance_tracking_id) === String(selectedPerformanceResultId)) || performanceTrackingResultDummy);
-      })
-      .catch((error) => {
-        if (stopped) return;
-        console.error("[re:store] performance detail fetch failed", error);
-        setResult(performanceResults.find((item) => String(item.performance_tracking_id) === String(selectedPerformanceResultId)) || performanceTrackingResultDummy);
-        setErrorMessage("성과 확인 상세를 불러오지 못해 임시 데이터를 표시합니다.");
-      });
+      getPerformanceTrackingResult(selectedPerformanceResultId)
+        .then((response) => {
+          if (stopped) return;
+          setResult(response || performanceResults.find((item) => String(item.performance_tracking_id) === String(selectedPerformanceResultId)) || performanceTrackingResultDummy);
+        })
+        .catch((error) => {
+          if (stopped) return;
+          console.error("[re:store] performance detail fetch failed", error);
+          setResult(performanceResults.find((item) => String(item.performance_tracking_id) === String(selectedPerformanceResultId)) || performanceTrackingResultDummy);
+          setErrorMessage("성과 확인 상세를 불러오지 못해 임시 데이터를 표시합니다.");
+        });
+    }, 0);
 
     return () => {
       stopped = true;
+      window.clearTimeout(timer);
     };
   }, [page, selectedPerformanceResultId]);
 

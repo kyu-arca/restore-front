@@ -166,40 +166,45 @@ export default function DiagnosisResultScreen({ ctx }) {
     if (!shouldFetchApiResult) return undefined;
 
     let stopped = false;
-    setApiDiagnosis(null);
-    setResultError("");
-    const loadingTimer = window.setTimeout(() => {
+    let loadingTimer;
+    const requestTimer = window.setTimeout(() => {
       if (stopped) return;
-      setResultLoading(true);
-    }, 350);
+      setApiDiagnosis(null);
+      setResultError("");
+      loadingTimer = window.setTimeout(() => {
+        if (stopped) return;
+        setResultLoading(true);
+      }, 350);
 
-    getDiagnosisResult(resultDiagnosisId)
-      .then((response) => {
-        if (stopped) return;
-        const mapped = mapDiagnosisResultResponse(response);
-        setApiDiagnosis(mapped);
-        if (mapped.diagnosisId) {
-          writeStorage(
-            LAST_DIAGNOSIS_ID_STORAGE_KEY,
-            String(mapped.diagnosisId),
+      getDiagnosisResult(resultDiagnosisId)
+        .then((response) => {
+          if (stopped) return;
+          const mapped = mapDiagnosisResultResponse(response);
+          setApiDiagnosis(mapped);
+          if (mapped.diagnosisId) {
+            writeStorage(
+              LAST_DIAGNOSIS_ID_STORAGE_KEY,
+              String(mapped.diagnosisId),
+            );
+          }
+          persistLatestDiagnosisAndPlan(mapped);
+        })
+        .catch((error) => {
+          if (stopped) return;
+          console.error("[re:store] diagnosis result fetch failed", error);
+          setResultError(
+            "AI 진단 결과를 불러오지 못했습니다. 백엔드 result endpoint와 diagnosisId를 확인하세요.",
           );
-        }
-        persistLatestDiagnosisAndPlan(mapped);
-      })
-      .catch((error) => {
-        if (stopped) return;
-        console.error("[re:store] diagnosis result fetch failed", error);
-        setResultError(
-          "AI 진단 결과를 불러오지 못했습니다. 백엔드 result endpoint와 diagnosisId를 확인하세요.",
-        );
-      })
-      .finally(() => {
-        if (!stopped) setResultLoading(false);
-      });
+        })
+        .finally(() => {
+          if (!stopped) setResultLoading(false);
+        });
+    }, 0);
 
     return () => {
       stopped = true;
-      window.clearTimeout(loadingTimer);
+      window.clearTimeout(requestTimer);
+      if (loadingTimer) window.clearTimeout(loadingTimer);
     };
   }, [resultDiagnosisId, shouldFetchApiResult, reloadKey]);
 

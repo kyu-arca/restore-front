@@ -87,7 +87,11 @@ export default function SalesLedgerSection({ ctx, businessId }) {
   };
 
   useEffect(() => {
-    fetchSalesData();
+    const timer = window.setTimeout(() => {
+      void fetchSalesData();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, [businessId]);
 
     const handleUploadClick = () => {

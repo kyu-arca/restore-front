@@ -58,6 +58,7 @@ export default function SalesInputScreen({ ctx }) {
   const [addonQuantity, setAddonQuantity] = useState(1);
   const [addonItems, setAddonItems] = useState([]);
   const fileEntrySeq = useRef(0);
+  const directEntrySeq = useRef(0);
 
   const handleCategoryChange = (category) => {
     setSelectedCategory(category);
@@ -218,7 +219,8 @@ export default function SalesInputScreen({ ctx }) {
         throw new Error("서버 저장 실패");
       }
 
-      const entryId = `LED-${Date.now()}`;
+      directEntrySeq.current += 1;
+      const entryId = `LED-MANUAL-${directEntrySeq.current}`;
       const ledgerItem = {
         id: entryId,
         date: salesDate,
