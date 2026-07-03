@@ -1,31 +1,53 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import DateField from "../../atoms/DateField";
+import apiClient from "../../common/apiClient";
 import SalesLedgerSection from "./SalesLedgerSection";
 import ExpenseLedgerSection from "./ExpenseLedgerSection";
 import LossLedgerSection from "./LossLedgerSection";
 import SalesMappingReviewScreen from "./LedgerFileInput";
-import "./LedgerSectionCommon.css"
+import "./LedgerSectionCommon.css";
 
-const DB_PRODUCTS = {
-  커피: [
-    { name: "아메리카노", price: 4500 },
-    { name: "카페라떼", price: 5000 },
-    { name: "바닐라라떼", price: 5500 },
-  ],
-  디저트: [
-    { name: "치즈케이크", price: 6800 },
-    { name: "크로플", price: 4200 },
-    { name: "초코쿠키", price: 2500 },
-  ],
-  음료: [
-    { name: "자몽에이드", price: 6000 },
-    { name: "딸기스무디", price: 6500 },
-    { name: "녹차라떼", price: 5500 },
-  ],
+const LEDGER_ENDPOINTS = {
+  salesPeriod: "/sales/period",
+  salesStatistics: "/sales/statistics",
+  expensePeriod: "/expense/period",
+  lossPeriod: "/loss/period",
+};
+
+const today = new Date();
+const firstDayOfCurrentMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+
+const toDateInputValue = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 };
 
 const formatLedgerWon = (value) =>
   `${Math.round(Number(value || 0)).toLocaleString()}원`;
+
+const safeNumber = (value) => Number(value || 0);
+
+const getResponseData = (response) => response?.data ?? response ?? [];
+
+const pickDate = (item) =>
+  item?.date ||
+  item?.orderPeriod ||
+  item?.createdDate ||
+  item?.createdAt ||
+  item?.lossDate ||
+  item?.expenseDate ||
+  "";
+
+const toDateKey = (value) => {
+  if (!value) return "";
+  if (typeof value === "string") return value.substring(0, 10);
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? "" : toDateInputValue(parsed);
+};
+
+const toShortDateLabel = (dateKey) => dateKey?.substring(5)?.replace("-", ".") || "-";
 
 function getDatesStartToEnd(startDate, endDate) {
   const regex = /^\d{4}-\d{2}-\d{2}$/;
@@ -38,9 +60,10 @@ function getDatesStartToEnd(startDate, endDate) {
   if (curDate > lastDate) return [];
 
   while (curDate <= lastDate) {
+    const year = curDate.getFullYear();
     const month = String(curDate.getMonth() + 1).padStart(2, "0");
     const day = String(curDate.getDate()).padStart(2, "0");
-    result.push(`${month}.${day}`);
+    result.push({ key: `${year}-${month}-${day}`, label: `${month}.${day}` });
     curDate.setDate(curDate.getDate() + 1);
     if (result.length > 90) break;
   }
@@ -48,15 +71,142 @@ function getDatesStartToEnd(startDate, endDate) {
   return result;
 }
 
-function makeMockSalesChart(startDate, endDate) {
-  return getDatesStartToEnd(startDate, endDate).map((label, index) => ({
-    label,
-    amount: 410000 + (index % 5) * 95000 + (index % 3 === 0 ? 110000 : 0),
+const getSalesAmount = (item) =>
+  safeNumber(item?.paidAmount ?? item?.totalSalesAmount ?? item?.amount ?? item?.productAmount);
+
+const getExpenseAmount = (item) =>
+  safeNumber(item?.amount ?? item?.expenseAmount ?? item?.price ?? item?.totalAmount);
+
+const getLossAmount = (item) =>
+  safeNumber(item?.amount ?? item?.lossAmount ?? item?.price ?? item?.totalAmount);
+
+const getCategoryName = (item) =>
+  item?.categoryName || item?.category || item?.itemCategoryName || item?.mappedCategory || "미분류";
+
+const getProductName = (item) =>
+  item?.productName || item?.name || item?.mappedProduct || item?.lossItemName || "상품 미지정";
+
+const getMemo = (item) =>
+  item?.memo || item?.deletedReason || item?.reason || item?.canceledReason || item?.description || "-";
+
+const normalizePreviewRows = (rows, type) =>
+  [...(rows || [])]
+    .sort((a, b) => String(pickDate(b)).localeCompare(String(pickDate(a))))
+    .map((item, index) => ({
+      id: item?.id || item?.entryId || `${type}-${index}`,
+      entryId: item?.entryId || item?.id,
+      date: toDateKey(pickDate(item)),
+      amount:
+        type === "매출"
+          ? getSalesAmount(item)
+          : type === "지출"
+            ? getExpenseAmount(item)
+            : getLossAmount(item),
+      memo: getMemo(item),
+      raw: item,
+    }));
+
+function sumBy(rows, amountGetter) {
+  return (rows || []).reduce((sum, item) => sum + amountGetter(item), 0);
+}
+
+function buildSalesChart(startDate, endDate, salesRows, salesStats) {
+  const labels = getDatesStartToEnd(startDate, endDate);
+  const dailySales = salesStats?.dailySales || salesStats?.daily || [];
+
+  if (dailySales.length > 0) {
+    const byLabel = new Map(
+      dailySales.map((item) => [String(item?.name || item?.label || ""), safeNumber(item?.amount)])
+    );
+
+    return labels.map(({ key, label }) => {
+      const dayNumber = Number(key.substring(8, 10));
+      const amount =
+        byLabel.get(label) ??
+        byLabel.get(`${dayNumber}일`) ??
+        byLabel.get(key) ??
+        0;
+      return { label, amount };
+    });
+  }
+
+  const amountByDate = new Map();
+  (salesRows || []).forEach((item) => {
+    const dateKey = toDateKey(pickDate(item));
+    if (!dateKey) return;
+    amountByDate.set(dateKey, (amountByDate.get(dateKey) || 0) + getSalesAmount(item));
+  });
+
+  return labels.map(({ key, label }) => ({ label, amount: amountByDate.get(key) || 0 }));
+}
+
+function buildExpenseBreakdown(expenseRows) {
+  const total = sumBy(expenseRows, getExpenseAmount);
+  const grouped = new Map();
+
+  (expenseRows || []).forEach((item) => {
+    const name = getCategoryName(item);
+    grouped.set(name, (grouped.get(name) || 0) + getExpenseAmount(item));
+  });
+
+  return [...grouped.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, amount]) => [
+      name,
+      formatLedgerWon(amount),
+      total > 0 ? Math.max(4, Math.round((amount / total) * 100)) : 0,
+    ]);
+}
+
+function buildLossSelectOptions(lossRows) {
+  const grouped = new Map();
+
+  (lossRows || []).forEach((item) => {
+    const category = getCategoryName(item);
+    const product = getProductName(item);
+    if (!grouped.has(category)) grouped.set(category, new Set());
+    grouped.get(category).add(product);
+  });
+
+  return [...grouped.entries()].map(([category, products]) => ({
+    category,
+    products: [...products],
   }));
 }
 
+function buildLossTrendPoints(lossRows, targetCategory, targetProduct) {
+  const matchedRows = (lossRows || []).filter((item) => {
+    const categoryMatched = !targetCategory || getCategoryName(item) === targetCategory;
+    const productMatched = !targetProduct || getProductName(item) === targetProduct;
+    return categoryMatched && productMatched;
+  });
+
+  const totalByPeriod = new Map([
+    ["초순", 0],
+    ["중순", 0],
+    ["하순", 0],
+  ]);
+
+  matchedRows.forEach((item) => {
+    const day = Number(toDateKey(pickDate(item)).substring(8, 10));
+    const period = day <= 10 ? "초순" : day <= 20 ? "중순" : "하순";
+    totalByPeriod.set(period, (totalByPeriod.get(period) || 0) + getLossAmount(item));
+  });
+
+  const periods = ["초순", "중순", "하순"];
+  const maxAmount = Math.max(...periods.map((period) => totalByPeriod.get(period) || 0), 1);
+
+  return periods.map((period, index) => {
+    const amount = totalByPeriod.get(period) || 0;
+    const x = 30 + index * 120;
+    const y = 70 - (amount / maxAmount) * 55;
+    return { period, amount, x, y };
+  });
+}
+
 function RefactoredPreviewTable({ title, rows = [], emptyText, onHeaderClick, onRowClick }) {
-  const displayRows = rows.slice(0, 4);
+  const displayRows = rows.slice(0, 5);
 
   return (
     <div className="preview-table-column">
@@ -102,66 +252,147 @@ function RefactoredPreviewTable({ title, rows = [], emptyText, onHeaderClick, on
   );
 }
 
-function LedgerMainHome({ ctx }) {
+function LedgerMainHome({ ctx, businessId }) {
   const {
     MiniStat,
     Screen,
     go,
     goLedger,
-    latestExpenseTransactions = [],
-    latestLossTransactions = [],
-    latestSalesTransactions = [],
-    ledgerPeriodTotals = {},
     setSelectedLedgerId,
     showMessage,
   } = ctx;
 
-  const [mainStartDate, setMainStartDate] = useState("2026-06-01");
-  const [mainEndDate, setMainEndDate] = useState("2026-06-30");
-  const [selectedCategory, setSelectedCategory] = useState("커피");
-  const [selectedProduct, setSelectedProduct] = useState("아메리카노");
-  const [searchedLossTarget, setSearchedLossTarget] = useState({
-    category: "커피",
-    product: "아메리카노",
+  const [mainStartDate, setMainStartDate] = useState(toDateInputValue(firstDayOfCurrentMonth));
+  const [mainEndDate, setMainEndDate] = useState(toDateInputValue(today));
+  const [searchParams, setSearchParams] = useState({
+    startDate: toDateInputValue(firstDayOfCurrentMonth),
+    endDate: toDateInputValue(today),
   });
+  const [salesRows, setSalesRows] = useState([]);
+  const [expenseRows, setExpenseRows] = useState([]);
+  const [lossRows, setLossRows] = useState([]);
+  const [salesStats, setSalesStats] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState("");
+  const [searchedLossTarget, setSearchedLossTarget] = useState({ category: "", product: "" });
 
-  const dynamicSalesChart = useMemo(
-    () => makeMockSalesChart(mainStartDate, mainEndDate),
-    [mainStartDate, mainEndDate]
-  );
+  const fetchLedgerMainData = async () => {
+    if (!businessId) return;
 
-  const dynamicTotals = {
-    sales: ledgerPeriodTotals.sales || 14250000,
-    expense: ledgerPeriodTotals.expense || 6920000,
-    loss: ledgerPeriodTotals.loss || 340000,
-    managementProfit: ledgerPeriodTotals.managementProfit || 6990000,
+    setLoading(true);
+    try {
+      const params = {
+        businessId,
+        startDate: searchParams.startDate,
+        endDate: searchParams.endDate,
+      };
+
+      const [salesResponse, salesStatsResponse, expenseResponse, lossResponse] = await Promise.all([
+        apiClient.get(LEDGER_ENDPOINTS.salesPeriod, { params }),
+        apiClient.get(LEDGER_ENDPOINTS.salesStatistics, { params }),
+        apiClient.get(LEDGER_ENDPOINTS.expensePeriod, { params }),
+        apiClient.get(LEDGER_ENDPOINTS.lossPeriod, { params }),
+      ]);
+
+      setSalesRows(getResponseData(salesResponse));
+      setSalesStats(getResponseData(salesStatsResponse));
+      setExpenseRows(getResponseData(expenseResponse));
+      setLossRows(getResponseData(lossResponse));
+    } catch (error) {
+      console.error(error);
+      showMessage?.("장부 메인 데이터를 불러오지 못했습니다. 백엔드 주소와 컨트롤러 매핑을 확인해주세요.");
+      setSalesRows([]);
+      setSalesStats(null);
+      setExpenseRows([]);
+      setLossRows([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const dynamicExpenseBreakdown = [
-    ["재료비", formatLedgerWon(dynamicTotals.expense * 0.4), 40],
-    ["인건비", formatLedgerWon(dynamicTotals.expense * 0.26), 26],
-    ["임대료", formatLedgerWon(dynamicTotals.expense * 0.2), 20],
-    ["광고·수수료", formatLedgerWon(dynamicTotals.expense * 0.14), 14],
-  ];
+  useEffect(() => {
+    fetchLedgerMainData();
+  }, [businessId, searchParams.startDate, searchParams.endDate]);
+
+  const lossSelectOptions = useMemo(() => buildLossSelectOptions(lossRows), [lossRows]);
+
+  useEffect(() => {
+    if (lossSelectOptions.length === 0) {
+      setSelectedCategory("");
+      setSelectedProduct("");
+      setSearchedLossTarget({ category: "", product: "" });
+      return;
+    }
+
+    const firstCategory = lossSelectOptions[0]?.category || "";
+    const firstProduct = lossSelectOptions[0]?.products?.[0] || "";
+
+    setSelectedCategory((prev) => prev || firstCategory);
+    setSelectedProduct((prev) => prev || firstProduct);
+    setSearchedLossTarget((prev) => ({
+      category: prev.category || firstCategory,
+      product: prev.product || firstProduct,
+    }));
+  }, [lossSelectOptions]);
+
+  const dynamicSalesChart = useMemo(
+    () => buildSalesChart(searchParams.startDate, searchParams.endDate, salesRows, salesStats),
+    [searchParams.startDate, searchParams.endDate, salesRows, salesStats]
+  );
+
+  const latestSalesTransactions = useMemo(() => normalizePreviewRows(salesRows, "매출"), [salesRows]);
+  const latestExpenseTransactions = useMemo(() => normalizePreviewRows(expenseRows, "지출"), [expenseRows]);
+  const latestLossTransactions = useMemo(() => normalizePreviewRows(lossRows, "손실"), [lossRows]);
+
+  const dynamicTotals = useMemo(() => {
+    const sales = safeNumber(salesStats?.totalSales ?? sumBy(salesRows, getSalesAmount));
+    const expense = sumBy(expenseRows, getExpenseAmount);
+    const loss = sumBy(lossRows, getLossAmount);
+
+    return {
+      sales,
+      expense,
+      loss,
+      managementProfit: sales - expense - loss,
+    };
+  }, [salesStats, salesRows, expenseRows, lossRows]);
+
+  const dynamicExpenseBreakdown = useMemo(
+    () => buildExpenseBreakdown(expenseRows),
+    [expenseRows]
+  );
+
+  const lossTrendPoints = useMemo(
+    () => buildLossTrendPoints(lossRows, searchedLossTarget.category, searchedLossTarget.product),
+    [lossRows, searchedLossTarget]
+  );
+
+  const lossTrendPath = lossTrendPoints
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`)
+    .join(" ");
 
   const handleMainFilterSearch = () => {
     const targetDates = getDatesStartToEnd(mainStartDate, mainEndDate);
     if (targetDates.length === 0) {
-      showMessage("종료일은 시작일보다 빠를 수 없습니다.");
+      showMessage?.("종료일은 시작일보다 빠를 수 없습니다.");
       return;
     }
-    showMessage(`[${mainStartDate} ~ ${mainEndDate}] 기간으로 조회했습니다.`);
+
+    setSearchParams({ startDate: mainStartDate, endDate: mainEndDate });
+    showMessage?.(`[${mainStartDate} ~ ${mainEndDate}] 기간으로 조회했습니다.`);
   };
 
   const handleCategoryChange = (e) => {
     const nextCategory = e.target.value;
+    const products = lossSelectOptions.find((item) => item.category === nextCategory)?.products || [];
     setSelectedCategory(nextCategory);
-    setSelectedProduct(DB_PRODUCTS[nextCategory]?.[0]?.name || "");
+    setSelectedProduct(products[0] || "");
   };
 
   const handleSearchLossTrend = () => {
     setSearchedLossTarget({ category: selectedCategory, product: selectedProduct });
-    showMessage(`[${selectedCategory} > ${selectedProduct}] 상품의 기간별 손실 추이를 갱신했습니다.`);
+    showMessage?.(`[${selectedCategory || "전체"} > ${selectedProduct || "전체"}] 상품의 기간별 손실 추이를 갱신했습니다.`);
   };
 
   const handleRowNavigateToDetail = (item) => {
@@ -183,6 +414,7 @@ function LedgerMainHome({ ctx }) {
   };
 
   const maxChartAmount = Math.max(...dynamicSalesChart.map((row) => row.amount), 1);
+  const highestDailySales = Math.max(...dynamicSalesChart.map((item) => item.amount), 0);
 
   return (
     <Screen title="장부 메인" subtitle="기간별 매출, 지출, 손실을 분리해서 조회하고 관리 손익을 확인합니다.">
@@ -194,8 +426,8 @@ function LedgerMainHome({ ctx }) {
         <div className="filter-date-field-wrapper">
           <DateField value={mainEndDate} min={mainStartDate} onChange={setMainEndDate} placeholder="열람 종료일" />
         </div>
-        <button className="primary filter-btn fixed-wide-btn search-submit-action" onClick={handleMainFilterSearch}>
-          검색
+        <button className="primary filter-btn fixed-wide-btn search-submit-action" onClick={handleMainFilterSearch} disabled={loading}>
+          {loading ? "조회 중" : "검색"}
         </button>
       </section>
 
@@ -209,12 +441,12 @@ function LedgerMainHome({ ctx }) {
       <div className="grid dynamic-layered-summary-container">
         <section className="card full-width-chart-card">
           <div className="section-heading-row simple">
-            <h3>매출 추이 ({mainStartDate} - {mainEndDate})</h3>
+            <h3>매출 추이 ({searchParams.startDate} - {searchParams.endDate})</h3>
           </div>
 
           <div className="thirty-days-scroll-chart flexible-range-chart-container">
             {dynamicSalesChart.map((item, index) => {
-              const height = (item.amount / maxChartAmount) * 100;
+              const height = maxChartAmount > 0 ? (item.amount / maxChartAmount) * 100 : 0;
               return (
                 <div className="bar-wrapper" key={`${item.label}-${index}`} title={`${item.label} 매출: ${item.amount.toLocaleString()}원`}>
                   <div className="bar-value-bubble">{item.amount > 0 ? `${Math.round(item.amount / 1000)}k` : "0"}</div>
@@ -228,7 +460,7 @@ function LedgerMainHome({ ctx }) {
           <div className="beautiful-summary-badge positive-badge wide-badge-box">
             <span className="badge-icon">📈</span>
             <p className="ledger-summary-line">
-              선택 구간 내 총 조회 일수는 <strong>{dynamicSalesChart.length}일</strong>이며, 일별 최고 거래 매출은 <strong>{formatLedgerWon(Math.max(...dynamicSalesChart.map((item) => item.amount), 0))}</strong>입니다.
+              선택 구간 내 총 조회 일수는 <strong>{dynamicSalesChart.length}일</strong>이며, 일별 최고 거래 매출은 <strong>{formatLedgerWon(highestDailySales)}</strong>입니다.
             </p>
           </div>
         </section>
@@ -236,43 +468,52 @@ function LedgerMainHome({ ctx }) {
         <section className="card summary-chart-card split-bottom-card">
           <div className="section-heading-row simple"><h3>지출 추이</h3></div>
           <div className="expense-breakdown">
-            {dynamicExpenseBreakdown.map(([name, value, width]) => (
-              <div key={name}>
-                <span>{name}</span>
-                <div><i style={{ width: `${width}%` }} /></div>
-                <b>{value}</b>
-              </div>
-            ))}
+            {dynamicExpenseBreakdown.length === 0 ? (
+              <p className="table-empty-row">조회된 지출 내역이 없습니다.</p>
+            ) : (
+              dynamicExpenseBreakdown.map(([name, value, width]) => (
+                <div key={name}>
+                  <span>{name}</span>
+                  <div><i style={{ width: `${width}%` }} /></div>
+                  <b>{value}</b>
+                </div>
+              ))
+            )}
           </div>
           <div className="beautiful-summary-badge negative-badge">
             <span className="badge-icon">⚠️</span>
-            <p className="ledger-summary-line">조회된 총 날짜 가중치 지출액 기준 부문별 누적 현황 비율 데이터입니다.</p>
+            <p className="ledger-summary-line">조회된 지출 내역을 카테고리별로 합산한 누적 현황입니다.</p>
           </div>
         </section>
 
         <section className="card summary-chart-card split-bottom-card">
           <div className="section-heading-row simple"><h3>손실 추이</h3></div>
           <div className="loss-interactive-selector-row">
-            <select className="filter-select mini-select" value={selectedCategory} onChange={handleCategoryChange}>
-              {Object.keys(DB_PRODUCTS).map((category) => <option key={category} value={category}>{category}</option>)}
+            <select className="filter-select mini-select" value={selectedCategory} onChange={handleCategoryChange} disabled={lossSelectOptions.length === 0}>
+              {lossSelectOptions.length === 0 ? (
+                <option value="">손실 카테고리 없음</option>
+              ) : (
+                lossSelectOptions.map((item) => <option key={item.category} value={item.category}>{item.category}</option>)
+              )}
             </select>
-            <select className="filter-select mini-select" value={selectedProduct} onChange={(e) => setSelectedProduct(e.target.value)}>
-              {(DB_PRODUCTS[selectedCategory] || []).map((product) => <option key={product.name} value={product.name}>{product.name}</option>)}
+            <select className="filter-select mini-select" value={selectedProduct} onChange={(e) => setSelectedProduct(e.target.value)} disabled={!selectedCategory}>
+              {selectedCategory ? (
+                (lossSelectOptions.find((item) => item.category === selectedCategory)?.products || []).map((product) => <option key={product} value={product}>{product}</option>)
+              ) : (
+                <option value="">상품 없음</option>
+              )}
             </select>
-            <button type="button" className="primary search-trend-btn" onClick={handleSearchLossTrend}>손실 추이 조회</button>
+            <button type="button" className="primary search-trend-btn" onClick={handleSearchLossTrend} disabled={!selectedCategory}>손실 추이 조회</button>
           </div>
 
           <div className="loss-line-graph-container">
-            <div className="graph-target-indicator">
-              🎯 현재 조회 제품: <span>{searchedLossTarget.category} &gt; {searchedLossTarget.product}</span>
-            </div>
             <div className="svg-line-chart-space">
               <svg viewBox="0 0 300 80" className="trend-line-svg">
-                <path d="M 10 65 L 60 40 L 110 55 L 160 20 L 210 45 L 260 15 L 290 30" fill="none" stroke="#8b9467" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-                {[{ x: 10, y: 65, v: "5%" }, { x: 60, y: 40, v: "12%" }, { x: 110, y: 55, v: "8%" }, { x: 160, y: 20, v: "22%" }, { x: 210, y: 45, v: "11%" }, { x: 260, y: 15, v: "25%" }, { x: 290, y: 30, v: "18%" }].map((point, index) => (
-                  <g key={index}>
+                <path d={lossTrendPath} fill="none" stroke="#8b9467" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+                {lossTrendPoints.map((point) => (
+                  <g key={point.period}>
                     <circle cx={point.x} cy={point.y} r="4" fill="#556b2f" />
-                    <text x={point.x} y={point.y - 7} fontSize="9" textAnchor="middle" fill="#4a3e3d" fontWeight="bold">{point.v}</text>
+                    <text x={point.x} y={Math.max(point.y - 7, 9)} fontSize="9" textAnchor="middle" fill="#4a3e3d" fontWeight="bold">{formatLedgerWon(point.amount)}</text>
                   </g>
                 ))}
               </svg>
@@ -282,14 +523,14 @@ function LedgerMainHome({ ctx }) {
 
           <div className="beautiful-summary-badge loss-badge">
             <span className="badge-icon">📉</span>
-            <p className="ledger-summary-line">선택하신 <strong>{searchedLossTarget.product}</strong> 제품의 지정구간 누계 손실 관제 흐름입니다.</p>
+            <p className="ledger-summary-line">선택하신 <strong>{searchedLossTarget.product || "상품"}</strong>의 지정구간 누계 손실 흐름입니다.</p>
           </div>
         </section>
       </div>
 
       <section className="card ledger-recent-preview-section">
         <div className="section-heading-row simple"><h3>최근 장부 내역 요약</h3></div>
-        <div className="ledger-separated-preview-table-grid">
+        <div className="ledger-separated-preview-table-grid unified-three-column-layout">
           <RefactoredPreviewTable title="매출" rows={latestSalesTransactions} emptyText="최근 매출 내역이 없습니다." onHeaderClick={() => goLedgerPage("ledger-sales", "매출")} onRowClick={handleRowNavigateToDetail} />
           <RefactoredPreviewTable title="지출" rows={latestExpenseTransactions} emptyText="최근 지출 내역이 없습니다." onHeaderClick={() => goLedgerPage("ledger-expense", "지출")} onRowClick={handleRowNavigateToDetail} />
           <RefactoredPreviewTable title="손실" rows={latestLossTransactions} emptyText="최근 손실 내역이 없습니다." onHeaderClick={() => goLedgerPage("ledger-loss", "손실")} onRowClick={handleRowNavigateToDetail} />
@@ -301,7 +542,7 @@ function LedgerMainHome({ ctx }) {
 
 export default function LedgerMainScreen({ ctx }) {
   const { Screen, page } = ctx;
-  const businessId = ctx.businessId || ctx.selectedBusinessId || 1;
+  const businessId = ctx.businessId || ctx.selectedBusinessId || ctx.currentBusinessId;
 
   if (page === "ledger-sales") {
     return (
@@ -340,5 +581,5 @@ export default function LedgerMainScreen({ ctx }) {
     );
   }
 
-  return <LedgerMainHome ctx={ctx} />;
+  return <LedgerMainHome ctx={ctx} businessId={businessId} />;
 }

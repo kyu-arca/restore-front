@@ -48,6 +48,10 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
   const maxExpense = expenseList.reduce((max, item) => Math.max(max, Number(item.amount || item.expenseAmount || 0)), 0);
   const breakdown = statistics?.categoryExpense || statistics?.categorySales || buildBreakdown(expenseList);
 
+  // 페이징
+  const PAGE_SIZE = 10;
+ const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
   const fetchExpenseData = async () => {
     if (startDate > endDate) {
       showMessage("종료일은 시작일보다 빠를 수 없습니다.");
@@ -145,7 +149,9 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
           {expenseList.length === 0 ? (
             <div className="empty-management-state">선택한 기간에 조회되는 지출 내역이 없습니다.</div>
           ) : (
-            expenseList.map((item) => {
+            expenseList
+            .slice(0, visibleCount)
+            .map((item) => {
               const itemDate = item.expenseDate || item.date || item.createdAt;
               const amount = item.amount || item.expenseAmount;
               return (
@@ -166,6 +172,16 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
                       상세
                     </button>
                   </span>
+                      {expenseList.length > visibleCount && (
+                          <div className="ledger-load-more">
+                              <button
+                                className="btn-unified btn-brown-secondary"
+                                 onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                              >
+                                    더보기 ({expenseList.length - visibleCount}건 남음)
+                            </button>
+                          </div>
+                        )}
                 </div>
               );
             })

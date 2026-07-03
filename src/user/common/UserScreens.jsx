@@ -24,7 +24,7 @@ import LedgerMainScreen from "../ledger/LedgerMainPage";
 import SalesInputScreen from "../ledger/SalesInputPage";
 import ExpenseInputScreen from "../ledger/ExpenseInputPage";
 import LossInputScreen from "../ledger/LossInputPage";
-import LedgerDetailScreen from "../ledger/LedgerDetailPage";
+// import LedgerDetailScreen from "../ledger/LedgerDetailPage";
 import LedgerFactorsDetailPage from "../ledger/LedgerFactorsDetail";
 import PointManagementScreen from "../point/PointManagementPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
@@ -75,8 +75,8 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     case "loss-input":
       return <LossInputScreen ctx={screenContext} />;
       
-    case "ledger-detail":
-      return <LedgerDetailScreen ctx={screenContext} />;
+    // case "ledger-detail":
+    //   return <LedgerDetailScreen ctx={screenContext} />;
 
     case "ledger-factor-detail":
      const contextForFactors = {

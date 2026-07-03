@@ -112,3 +112,158 @@
 
         .positive-badge { background-color: #f4f6f0; border: 1px solid #d2dbcb; }
         .positive-badge .ledger-summary-line { color: #3b4e24 !important; }
+
+        .ledger-load-more{
+    display:flex;
+    justify-content:center;
+    margin-top:20px;
+}
+
+.ledger-load-more button{
+    min-width:180px;
+}
+
+/* SalesLedgerSection: 조회 필터와 입력 액션 분리 */
+.sales-ledger-top-panel {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.sales-date-filter-card {
+  margin-bottom: 0 !important;
+  align-self: flex-start;
+}
+
+.sales-ledger-upload-card {
+  flex: 1;
+  min-width: 360px;
+  padding: 16px 18px;
+  border: 1px solid #eee4da;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.sales-ledger-upload-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sales-ledger-upload-guide strong {
+  font-size: 14px;
+  color: #3f312b;
+}
+
+.sales-ledger-upload-guide p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #8c837a;
+}
+
+.sales-ledger-action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* SalesLedgerSection: 그래프 대신 최고/최저 매출 요약 */
+.sales-period-extreme-card {
+  padding: 24px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #eee4da;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  margin-bottom: 20px;
+}
+
+.sales-extreme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.sales-extreme-item {
+  border: 1px solid #eaddcf;
+  border-radius: 12px;
+  padding: 18px 20px;
+  background: #faf9f7;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sales-extreme-item.high {
+  border-left: 5px solid #5c4b40;
+}
+
+.sales-extreme-item.low {
+  border-left: 5px solid #bdaaa0;
+}
+
+.sales-extreme-label-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #4a3e3d;
+}
+
+.sales-extreme-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #6b5343;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.sales-extreme-item.low .sales-extreme-badge {
+  background: #eaddcf;
+  color: #6b5343;
+}
+
+.sales-extreme-date {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #8c766c;
+}
+
+.sales-extreme-amount {
+  font-size: 24px;
+  color: #2e7d32;
+  line-height: 1.2;
+}
+
+@media (max-width: 900px) {
+  .sales-ledger-upload-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .sales-ledger-action-buttons {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .sales-extreme-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -40,6 +40,10 @@ export default function LossLedgerSection({ ctx, businessId }) {
   const averageLoss = totalCount ? Math.round(totalLoss / totalCount) : 0;
   const maxLoss = lossList.reduce((max, item) => Math.max(max, Number(item.amount || item.lossAmount || 0)), 0);
 
+  // 페이징
+  const PAGE_SIZE = 10;
+ const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
   const fetchLossData = async () => {
     if (startDate > endDate) {
       showMessage("종료일은 시작일보다 빠를 수 없습니다.");
@@ -162,7 +166,9 @@ export default function LossLedgerSection({ ctx, businessId }) {
           {lossList.length === 0 ? (
             <div className="empty-management-state">선택한 기간에 조회되는 손실 내역이 없습니다.</div>
           ) : (
-            lossList.map((item) => {
+            lossList
+            .slice(0, visibleCount)
+            .map((item) => {
               const itemDate = item.lossDate || item.date || item.createdAt;
               const amount = item.amount || item.lossAmount;
               return (
@@ -183,6 +189,16 @@ export default function LossLedgerSection({ ctx, businessId }) {
                       상세
                     </button>
                   </span>
+                       {lossList.length > visibleCount && (
+                          <div className="ledger-load-more">
+                              <button
+                                className="btn-unified btn-brown-secondary"
+                                 onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                              >
+                                    더보기 ({lossList.length - visibleCount}건 남음)
+                            </button>
+                          </div>
+                        )}
                 </div>
               );
             })
