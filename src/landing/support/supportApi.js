@@ -10,7 +10,7 @@ export function canUseSupportApi() {
 export const supportApi = {
   ...createResourceApi(BASE_PATH),
   createInquiry: (payload) => apiClient.post(BASE_PATH, payload),
-  getMine: () => apiClient.get(`${BASE_PATH}/my`),
+  getMine: () => apiClient.get(`${BASE_PATH}/me`),
 };
 
 export default supportApi;
