@@ -1,5 +1,57 @@
 import ky from "ky";
 
+/**
+ * @typedef {Object} ApiRequestContext
+ * @property {boolean} [skipAuth]
+ * @property {boolean} [skipAuthRefresh]
+ * @property {boolean} [skipCsrf]
+ */
+
+/**
+ * @typedef {Object} ApiRequestOptions
+ * @property {Record<string, unknown>|URLSearchParams|string} [params]
+ * @property {Record<string, unknown>|URLSearchParams|string} [searchParams]
+ * @property {BodyInit|null} [body]
+ * @property {FormData} [formData]
+ * @property {unknown} [json]
+ * @property {HeadersInit} [headers]
+ * @property {ApiRequestContext} [context]
+ * @property {AbortSignal} [signal]
+ * @property {number|false} [timeout]
+ * @property {boolean} [throwHttpErrors]
+ * @property {RequestCredentials} [credentials]
+ * @property {RequestCache} [cache]
+ * @property {RequestMode} [mode]
+ * @property {RequestRedirect} [redirect]
+ * @property {unknown} [retry]
+ * @property {unknown} [hooks]
+ */
+
+/**
+ * @typedef {Object} ApiClientConfig
+ * @property {string} [baseUrl]
+ * @property {(input: RequestInfo|URL, init?: RequestInit) => Promise<Response>} [fetch]
+ */
+
+/**
+ * @typedef {string|{accessToken?: string|null}|null|undefined} TokenInput
+ */
+
+/**
+ * @typedef {Object} ApiClient
+ * @property {(path: string, options?: ApiRequestOptions) => Promise<any>} get
+ * @property {(path: string, options?: ApiRequestOptions) => Promise<Blob>} getBlob
+ * @property {(path: string, bodyOrOptions?: unknown, options?: ApiRequestOptions) => Promise<any>} post
+ * @property {(path: string, bodyOrOptions?: unknown, options?: ApiRequestOptions) => Promise<any>} put
+ * @property {(path: string, bodyOrOptions?: unknown, options?: ApiRequestOptions) => Promise<any>} patch
+ * @property {(path: string, options?: ApiRequestOptions) => Promise<any>} delete
+ * @property {() => void} clearAccessToken
+ * @property {() => string|null} getAccessToken
+ * @property {() => Promise<string>} refreshAccessToken
+ * @property {() => void} resetSession
+ * @property {(tokenOrResponse: TokenInput) => string|null} setAccessToken
+ */
+
 const LOCAL_API_PORT = "8080";
 const LOCAL_API_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
@@ -173,6 +225,10 @@ function readAccessToken(tokenOrResponse) {
   return null;
 }
 
+/**
+ * @param {ApiClientConfig} [config]
+ * @returns {ApiClient}
+ */
 export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
   const prefix = String(baseUrl || "").replace(/\/+$/, "");
   let accessToken = null;
@@ -348,34 +404,58 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
   };
 }
 
+/** @type {ApiClient} */
 export const apiClient = createApiClient();
 
+/**
+ * @param {string} [path]
+ * @returns {string}
+ */
 export function getApiUrl(path = "") {
   const normalizedPath = String(path || "").replace(/^\/+/, "");
   if (!API_BASE_URL) return `/${normalizedPath}`;
   return `${API_BASE_URL.replace(/\/+$/, "")}/${normalizedPath}`;
 }
 
+/**
+ * @returns {boolean}
+ */
 export function isApiConnected() {
   return Boolean(API_BASE_URL);
 }
 
+/**
+ * @param {TokenInput} tokenOrResponse
+ * @returns {string|null}
+ */
 export function setAccessToken(tokenOrResponse) {
   return apiClient.setAccessToken(tokenOrResponse);
 }
 
+/**
+ * @returns {string|null}
+ */
 export function getAccessToken() {
   return apiClient.getAccessToken();
 }
 
+/**
+ * @returns {void}
+ */
 export function clearAccessToken() {
   return apiClient.clearAccessToken();
 }
 
+/**
+ * @returns {Promise<string>}
+ */
 export function refreshAccessToken() {
   return apiClient.refreshAccessToken();
 }
 
+/**
+ * @returns {void}
+ */
 export function resetApiSession() {
   return apiClient.resetSession();
 }
