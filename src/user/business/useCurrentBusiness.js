@@ -6,13 +6,55 @@ import {
   writeStorage,
 } from "../../common/storage.js";
 
+/**
+ * @typedef {import("../../auth/auth-context.js").AuthBusiness} AuthBusiness
+ * @typedef {import("../../auth/auth-context.js").AuthValue} AuthValue
+ */
+
+/**
+ * @typedef {Object} CurrentBusinessSelection
+ * @property {string} businessId
+ * @property {AuthBusiness|null} currentBusiness
+ */
+
+/**
+ * @typedef {Object} UseCurrentBusinessOptions
+ * @property {AuthBusiness[]} [fallbackBusinesses]
+ * @property {string|number} [fallbackBusinessId]
+ * @property {string} [storageKey]
+ */
+
+/**
+ * @typedef {Object} UseCurrentBusinessResult
+ * @property {AuthValue} auth
+ * @property {string} businessId
+ * @property {AuthBusiness[]} businesses
+ * @property {AuthBusiness|null} currentBusiness
+ * @property {boolean} isRealUser
+ * @property {(businessId: string|number|null|undefined) => AuthBusiness|null} selectBusiness
+ * @property {string} selectedBusinessId
+ * @property {(businessId: string|((previousBusinessId: string) => string)) => void} setSelectedBusinessId
+ * @property {string} storedBusinessId
+ */
+
 export const BUSINESS_ID_STORAGE_KEY = "restore-business-id";
+/** @type {AuthBusiness[]} */
 const EMPTY_BUSINESSES = [];
 
+/**
+ * @param {string|number|null|undefined} left
+ * @param {string|number|null|undefined} right
+ * @returns {boolean}
+ */
 export function sameBusinessId(left, right) {
   return String(left ?? "") === String(right ?? "");
 }
 
+/**
+ * @param {AuthBusiness[]} [businesses]
+ * @param {string|number} [preferredBusinessId]
+ * @returns {CurrentBusinessSelection}
+ */
 export function resolveCurrentBusiness(
   businesses = [],
   preferredBusinessId = "",
@@ -34,6 +76,10 @@ export function resolveCurrentBusiness(
   };
 }
 
+/**
+ * @param {UseCurrentBusinessOptions} [options]
+ * @returns {UseCurrentBusinessResult}
+ */
 export default function useCurrentBusiness({
   fallbackBusinesses = EMPTY_BUSINESSES,
   fallbackBusinessId = "",
