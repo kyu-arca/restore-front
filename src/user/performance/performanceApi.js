@@ -1,8 +1,12 @@
 import apiClient from "../../common/apiClient";
 import { canUseResourceApi, createResourceApi } from "../../common/resourceApi";
+import {
+  performancePlanCandidates,
+  performanceResults,
+} from "./performanceMockData";
 
 const BASE_PATH = "/performance";
-const PERFORMANCE_TRACKING_REQUEST_PATH = "/api/performance-trackings";
+const PERFORMANCE_TRACKING_REQUEST_PATH = "/performance-trackings";
 
 const MOCK_STEPS = [
   "COLLECTING_DATA",
@@ -74,16 +78,47 @@ export async function getPerformanceTrackingStatus(performanceTrackingId) {
   return apiClient.get(`${PERFORMANCE_TRACKING_REQUEST_PATH}/${performanceTrackingId}/status`);
 }
 
+export async function getAvailablePerformancePlans(businessId) {
+  if (!canUsePerformanceApi()) {
+    await sleep(250);
+    return performancePlanCandidates;
+  }
+
+  return apiClient.get(`${PERFORMANCE_TRACKING_REQUEST_PATH}/available-plans`, {
+    params: { businessId },
+  });
+}
+
+export async function getPerformanceTrackingHistory(businessId) {
+  if (!canUsePerformanceApi()) {
+    await sleep(250);
+    return performanceResults;
+  }
+
+  return apiClient.get(PERFORMANCE_TRACKING_REQUEST_PATH, {
+    params: { businessId },
+  });
+}
+
+export async function getPerformanceTrackingResult(performanceTrackingId) {
+  if (!canUsePerformanceApi()) {
+    await sleep(200);
+    return performanceResults.find((item) => String(item.performance_tracking_id) === String(performanceTrackingId));
+  }
+
+  return apiClient.get(`${PERFORMANCE_TRACKING_REQUEST_PATH}/${performanceTrackingId}`);
+}
+
 export const performanceApi = createResourceApi(BASE_PATH);
 
 export const performanceApiPaths = {
-  planCandidates: "/user/performance/plans",
+  planCandidates: `${PERFORMANCE_TRACKING_REQUEST_PATH}/available-plans?businessId={businessId}`,
   requestPreview: "/user/performance/preview",
   requestTracking: "/user/performance/request",
   requestTrackingJob: PERFORMANCE_TRACKING_REQUEST_PATH,
   trackingStatus: `${PERFORMANCE_TRACKING_REQUEST_PATH}/{performanceTrackingId}/status`,
-  results: "/user/performance/results",
-  resultDetail: "/user/performance/results/{trackingId}",
+  results: `${PERFORMANCE_TRACKING_REQUEST_PATH}?businessId={businessId}`,
+  resultDetail: `${PERFORMANCE_TRACKING_REQUEST_PATH}/{trackingId}`,
 };
 
 export default performanceApi;

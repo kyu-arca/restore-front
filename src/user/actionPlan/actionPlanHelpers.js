@@ -50,17 +50,27 @@ export function getTaskGroupForDate(format, date, tasks) {
   };
 }
 
-export function getRecommendedTaskGroups(tasks) {
-  const weekTasks = [tasks[0], tasks[1], tasks[2], tasks[3]].filter(Boolean);
+export function getRecommendedTaskGroups(tasks = []) {
+  const grouped = new Map();
+
+  tasks.forEach((task, index) => {
+    if (!task) return;
+    const weekNo = Number(task.weekNo ?? task.week_no ?? Math.floor(index / 3) + 1);
+    const safeWeekNo = Number.isFinite(weekNo) && weekNo > 0 ? Math.min(4, weekNo) : 1;
+    if (!grouped.has(safeWeekNo)) grouped.set(safeWeekNo, []);
+    grouped.get(safeWeekNo).push(task);
+  });
 
   return [0, 1, 2, 3].map((index) => {
-    const task = weekTasks[index];
+    const weekNo = index + 1;
+    const weekTasks = (grouped.get(weekNo) || []).sort((a, b) => Number(a.taskOrder ?? a.task_order ?? 0) - Number(b.taskOrder ?? b.task_order ?? 0));
+    const firstTask = weekTasks[0];
     return {
-      key: `recommend-week${index + 1}`,
-      title: `${index + 1}주차`,
+      key: `recommend-week${weekNo}`,
+      title: `${weekNo}주차`,
       period: recommendedWeekPeriods[index],
-      goal: task?.weekGoal || recommendedWeekDefaultGoals[index],
-      tasks: task ? [task] : [],
+      goal: firstTask?.weekGoal || firstTask?.weeklyGoal || recommendedWeekDefaultGoals[index],
+      tasks: weekTasks,
     };
   });
 }

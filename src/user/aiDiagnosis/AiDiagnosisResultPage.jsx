@@ -11,7 +11,10 @@ import {
   LAST_DIAGNOSIS_RESULT_STORAGE_KEY,
 } from "./diagnosisStorage";
 import { mapDiagnosisResultResponse } from "./diagnosisResultMapper";
-import { upsertActionPlanHistory } from "../actionPlan/actionPlanExecutionStorage";
+import {
+  upsertActionPlanHistory,
+  writeSelectedActionPlanHistory,
+} from "../actionPlan/actionPlanExecutionStorage";
 import DiagnosisMonthlyTrendChart from "./DiagnosisMonthlyTrendChart";
 
 function DiagnosisDetailCard({
@@ -148,8 +151,12 @@ export default function DiagnosisResultScreen({ ctx }) {
     () => readStorage(LAST_DIAGNOSIS_ID_STORAGE_KEY, ""),
     [],
   );
+  const selectedHistoryDiagnosisId =
+    selectedHistoryDiagnosis?.diagnosisId ||
+    selectedHistoryDiagnosis?.diagnosis_id ||
+    selectedHistoryDiagnosis?.id;
   const resultDiagnosisId =
-    currentDiagnosisJob?.diagnosisId || storedDiagnosisId;
+    selectedHistoryDiagnosisId || currentDiagnosisJob?.diagnosisId || storedDiagnosisId;
   const shouldFetchApiResult =
     page === "diagnosis-result" &&
     resultDiagnosisId &&
@@ -159,11 +166,12 @@ export default function DiagnosisResultScreen({ ctx }) {
     if (!shouldFetchApiResult) return undefined;
 
     let stopped = false;
+    setApiDiagnosis(null);
+    setResultError("");
     const loadingTimer = window.setTimeout(() => {
       if (stopped) return;
       setResultLoading(true);
-      setResultError("");
-    }, 0);
+    }, 350);
 
     getDiagnosisResult(resultDiagnosisId)
       .then((response) => {
@@ -212,11 +220,23 @@ export default function DiagnosisResultScreen({ ctx }) {
   const oneLine = displayDiagnosis.one_line || displayDiagnosis.oneLine;
   const mainSummary = displayDiagnosis.summary || displayDiagnosis.mainSummary;
   const moveToLinkedPlan = () => {
-    const linkedPlan =
-      planHistory.find(
-        (item) => item.id === selectedHistoryDiagnosis?.linkedPlanId,
-      ) || planHistory[0];
-    if (linkedPlan?.id) setSelectedPlanHistoryId(linkedPlan.id);
+    const linkedPlan = Array.isArray(displayDiagnosis.plans)
+      ? displayDiagnosis.plans[0]
+      : null;
+
+    if (!linkedPlan?.planId) {
+      go("plan-history");
+      return;
+    }
+
+    writeSelectedActionPlanHistory({
+      source: "backend",
+      planId: linkedPlan.planId,
+      diagnosisId: displayDiagnosis.diagnosisId,
+      businessId: displayDiagnosis.businessId,
+      diagnosisName: displayDiagnosis.diagnosisName || displayDiagnosis.diagnosis_name,
+    });
+    setSelectedPlanHistoryId(linkedPlan.planId);
     go("plan-history-detail");
   };
 
@@ -413,7 +433,7 @@ export default function DiagnosisResultScreen({ ctx }) {
                 진단 이력 목록으로
               </button>
               <button className="primary" onClick={moveToLinkedPlan}>
-                연결된 계획 보기
+                {displayDiagnosis.plans?.length ? "연결된 계획 보기" : "계획 이력 조회로 이동"}
               </button>
             </>
           ) : (
