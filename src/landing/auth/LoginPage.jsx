@@ -2,6 +2,7 @@ import { Link, useNavigate } from "react-router";
 import { useState } from "react";
 import "../../styles/landing/AuthPages.css";
 import { loginTestAccounts } from "./authMockData";
+import authApi from "./authApi";
 import { getRouteForRole } from "@/auth/auth-state";
 import { useAuth } from "@/auth/auth-context";
 
@@ -45,9 +46,8 @@ export default function LoginPage() {
   };
 
   const handleSocialLogin = (provider) => {
-    localStorage.setItem("restore-mock-provider", provider);
-    loginMock(loginTestAccounts.find((account) => account.role === "user") || loginTestAccounts[0]);
-    navigate("/app", { replace: true });
+    setError("");
+    window.location.assign(authApi.getSocialLoginUrl(provider));
   };
 
   return (

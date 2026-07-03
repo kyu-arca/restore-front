@@ -1,6 +1,8 @@
 export const ROUTE_PATHS = {
   home: "/",
   login: "/login",
+  oauth2Success: "/auth/oauth2/success",
+  oauth2Failure: "/auth/oauth2/failure",
   signup: "/signup",
   passwordReset: "/password-reset",
   support: "/support",

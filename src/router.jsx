@@ -9,6 +9,8 @@ import { ROUTE_PATHS } from "./config";
 import { useAuth } from "@/auth/auth-context";
 import LandingPage from "./landing/LandingPage";
 import LoginPage from "./landing/auth/LoginPage";
+import OAuth2FailurePage from "./landing/auth/OAuth2FailurePage";
+import OAuth2SuccessPage from "./landing/auth/OAuth2SuccessPage";
 import SignupPage from "./landing/auth/SignupPage";
 import PasswordResetPage from "./landing/auth/PasswordResetPage";
 import MainLayout from "./user/common/UserLayout";
@@ -60,6 +62,8 @@ export default function Router() {
       <Routes>
         <Route path={ROUTE_PATHS.home} element={<LandingPage />} />
         <Route path={ROUTE_PATHS.login} element={<LoginPage />} />
+        <Route path={ROUTE_PATHS.oauth2Success} element={<OAuth2SuccessPage />} />
+        <Route path={ROUTE_PATHS.oauth2Failure} element={<OAuth2FailurePage />} />
         <Route path={ROUTE_PATHS.signup} element={<SignupPage />} />
         <Route path={ROUTE_PATHS.passwordReset} element={<PasswordResetPage />} />
         <Route path={ROUTE_PATHS.support} element={<SupportPage initialTab="write" />} />
