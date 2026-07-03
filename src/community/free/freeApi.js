@@ -12,7 +12,6 @@ export const uploadFreePostImage = (file, memberId) => {
   formData.append("file", file);
   return api.post("/free-posts/images", formData, {
     params: { memberId },
-    headers: { "Content-Type": "multipart/form-data" },
   });
 };
 

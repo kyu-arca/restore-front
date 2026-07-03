@@ -38,13 +38,11 @@ export const getTradePost = (postId, memberId) =>
 export const createTradePost = (form, tradeTagLabel, memberId, businessId) =>
   api.post("/trade-posts", buildTradeFormData(form, tradeTagLabel), {
     params: { memberId, businessId },
-    headers: { "Content-Type": "multipart/form-data" },
   });
 
 export const updateTradePost = (postId, form, tradeTagLabel, memberId) =>
   api.put(`/trade-posts/${postId}`, buildTradeFormData(form, tradeTagLabel), {
     params: { memberId },
-    headers: { "Content-Type": "multipart/form-data" },
   });
 
 export const deleteTradePost = (postId, memberId) =>

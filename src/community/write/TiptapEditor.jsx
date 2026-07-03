@@ -44,13 +44,8 @@ export default function TiptapEditor({
     const file = event.target.files?.[0];
     if (!file || !editor) return;
 
-    console.log("memberId =", memberId); // 추가
-    console.log("file =", file);         // 추가
-
     try {
-      const response = await uploadFreePostImage(file, memberId);
-      console.log(response);             // 추가
-      const { fileId, fileUrl } = response.data;
+      const { fileId, fileUrl } = await uploadFreePostImage(file, memberId);
 
       uploadedFilesRef.current.set(fileUrl, fileId);
 

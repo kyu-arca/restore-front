@@ -1,8 +1,19 @@
-﻿import axios from "axios";
+import apiClient from "../common/apiClient";
 
-const api = axios.create({
-  baseURL: "http://localhost:8080/community",
-  withCredentials: true,
-});
+function communityPath(path) {
+  const normalizedPath = String(path || "").replace(/^\/+/, "");
+  return `community/${normalizedPath}`;
+}
+
+const api = {
+  get: (path, options) => apiClient.get(communityPath(path), options),
+  post: (path, bodyOrOptions, options) =>
+    apiClient.post(communityPath(path), bodyOrOptions, options),
+  put: (path, bodyOrOptions, options) =>
+    apiClient.put(communityPath(path), bodyOrOptions, options),
+  patch: (path, bodyOrOptions, options) =>
+    apiClient.patch(communityPath(path), bodyOrOptions, options),
+  delete: (path, options) => apiClient.delete(communityPath(path), options),
+};
 
 export default api;
