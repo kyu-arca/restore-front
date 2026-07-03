@@ -1,4 +1,4 @@
-import apiClient from "../../common/apiClient.js";
+import apiClient, { getApiUrl } from "../../common/apiClient.js";
 
 export const authApi = {
   async login(credentials) {
@@ -23,8 +23,14 @@ export const authApi = {
     }
   },
 
-  getCurrentMember() {
-    return apiClient.get("/members/me");
+  getCurrentMember(currentBusinessId) {
+    return apiClient.get("/members/me", {
+      params: currentBusinessId ? { currentBusinessId } : undefined,
+    });
+  },
+
+  getSocialLoginUrl(provider) {
+    return getApiUrl(`/oauth2/authorization/${String(provider).toLowerCase()}`);
   },
 
   sendVerificationCode(email) {

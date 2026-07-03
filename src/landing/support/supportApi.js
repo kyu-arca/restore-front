@@ -1,4 +1,5 @@
-﻿import { canUseResourceApi, createResourceApi } from "../../common/resourceApi";
+import apiClient from "../../common/apiClient";
+import { canUseResourceApi, createResourceApi } from "../../common/resourceApi";
 
 const BASE_PATH = "/support";
 
@@ -6,7 +7,10 @@ export function canUseSupportApi() {
   return canUseResourceApi();
 }
 
-export const supportApi = createResourceApi(BASE_PATH);
+export const supportApi = {
+  ...createResourceApi(BASE_PATH),
+  createInquiry: (payload) => apiClient.post(BASE_PATH, payload),
+  getMine: () => apiClient.get(`${BASE_PATH}/my`),
+};
 
 export default supportApi;
-

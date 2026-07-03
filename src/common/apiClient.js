@@ -5,7 +5,24 @@ const LOCAL_API_HOSTS = new Set(["localhost", "127.0.0.1"]);
 
 function resolveApiBaseUrl(configuredBaseUrl) {
   const baseUrl = String(configuredBaseUrl || "").trim();
-  if (baseUrl) return baseUrl;
+  if (baseUrl) {
+    if (
+      typeof window !== "undefined" &&
+      !baseUrl.startsWith("/") &&
+      LOCAL_API_HOSTS.has(window.location.hostname)
+    ) {
+      try {
+        const url = new URL(baseUrl);
+        if (LOCAL_API_HOSTS.has(url.hostname)) {
+          url.hostname = window.location.hostname;
+          return url.toString();
+        }
+      } catch {
+        return baseUrl;
+      }
+    }
+    return baseUrl;
+  }
 
   if (
     typeof window === "undefined" ||
@@ -290,17 +307,23 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
     },
   });
 
-  async function request(path, options = {}) {
+  async function requestResponse(path, options = {}) {
     await ensureApiConfigured();
-    const response = await client(
+    return client(
       String(path || "").replace(/^\/+/, ""),
       normalizeOptions(options),
     );
+  }
+
+  async function request(path, options = {}) {
+    const response = await requestResponse(path, options);
     return parseResponse(response);
   }
 
   return {
     get: (path, options) => request(path, { method: "GET", ...options }),
+    getBlob: async (path, options) =>
+      (await requestResponse(path, { method: "GET", ...options })).blob(),
     post: (path, bodyOrOptions, options) =>
       request(path, {
         method: "POST",
@@ -326,6 +349,12 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
 }
 
 export const apiClient = createApiClient();
+
+export function getApiUrl(path = "") {
+  const normalizedPath = String(path || "").replace(/^\/+/, "");
+  if (!API_BASE_URL) return `/${normalizedPath}`;
+  return `${API_BASE_URL.replace(/\/+$/, "")}/${normalizedPath}`;
+}
 
 export function isApiConnected() {
   return Boolean(API_BASE_URL);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import authApi from "@/landing/auth/authApi";
 import { ownerAccountsSeed } from "@/user/business/businessMockData";
+import { toBusinessViewModel } from "@/user/business/businessApi";
 import {
   CHECKING_STATE,
   UNAUTHENTICATED_STATE,
@@ -13,6 +14,8 @@ import {
   syncCurrentUserPushRegistration,
 } from "@/notifications/firebase-config";
 
+const BUSINESS_ID_STORAGE_KEY = "restore-business-id";
+
 function canUseStorage() {
   return typeof window !== "undefined" && Boolean(window.localStorage);
 }
@@ -23,9 +26,51 @@ function clearMockStorage() {
   window.localStorage.removeItem("restore-mock-role");
   window.localStorage.removeItem("restore-mock-provider");
   window.localStorage.removeItem("restore-account-id");
-  window.localStorage.removeItem("restore-business-id");
+  window.localStorage.removeItem(BUSINESS_ID_STORAGE_KEY);
   window.localStorage.removeItem("restore-nickname");
   window.localStorage.removeItem("restore-owner-email");
+}
+
+function readSelectedBusinessId() {
+  if (!canUseStorage()) return "";
+  const value = window.localStorage.getItem(BUSINESS_ID_STORAGE_KEY) || "";
+  return /^\d+$/.test(value) ? value : "";
+}
+
+function normalizeMember(member) {
+  if (!member) return member;
+  const businesses = Array.isArray(member.businesses)
+    ? member.businesses.map(toBusinessViewModel).filter((item) => item.id)
+    : [];
+  return { ...member, businesses };
+}
+
+function persistCurrentBusiness(member) {
+  if (!canUseStorage()) return;
+
+  const businesses = Array.isArray(member?.businesses) ? member.businesses : [];
+  if (!businesses.length) {
+    window.localStorage.removeItem(BUSINESS_ID_STORAGE_KEY);
+    return;
+  }
+
+  const selectedBusinessId = readSelectedBusinessId();
+  const currentBusiness =
+    businesses.find((item) => item.id === selectedBusinessId) ||
+    businesses.find((item) => item.current) ||
+    businesses.find((item) => item.representative) ||
+    businesses[0];
+  if (currentBusiness?.id) {
+    window.localStorage.setItem(BUSINESS_ID_STORAGE_KEY, currentBusiness.id);
+  }
+}
+
+async function loadCurrentMember() {
+  const member = normalizeMember(
+    await authApi.getCurrentMember(readSelectedBusinessId()),
+  );
+  persistCurrentBusiness(member);
+  return member;
 }
 
 function readMockState() {
@@ -68,7 +113,7 @@ export function AuthProvider({ children }) {
 
     try {
       await authApi.refresh();
-      const member = await authApi.getCurrentMember();
+      const member = await loadCurrentMember();
       setAuthState(createAuthenticatedState(member));
     } catch {
       setAuthState(UNAUTHENTICATED_STATE);
@@ -104,12 +149,34 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (credentials) => {
     await authApi.login(credentials);
-    const member = await authApi.getCurrentMember();
     clearMockStorage();
+    const member = await loadCurrentMember();
     const nextState = createAuthenticatedState(member);
     setAuthState(nextState);
     return nextState;
   }, []);
+
+  const completeSocialLogin = useCallback(async () => {
+    clearMockStorage();
+    await authApi.refresh();
+    const member = await loadCurrentMember();
+    const nextState = createAuthenticatedState(member);
+    setAuthState(nextState);
+    return nextState;
+  }, []);
+
+  const refreshMember = useCallback(async () => {
+    if (authState.isMock) {
+      const mockState = readMockState() || UNAUTHENTICATED_STATE;
+      setAuthState(mockState);
+      return mockState.member;
+    }
+
+    const member = await loadCurrentMember();
+    const nextState = createAuthenticatedState(member);
+    setAuthState(nextState);
+    return member;
+  }, [authState.isMock]);
 
   const loginMock = useCallback((account) => {
     if (!canUseStorage()) return UNAUTHENTICATED_STATE;
@@ -169,10 +236,12 @@ export function AuthProvider({ children }) {
       hasRole: (role) => authState.roles.includes(normalizeRole(role)),
       login,
       loginMock,
+      completeSocialLogin,
+      refreshMember,
       logout,
       updateMember,
     }),
-    [authState, login, loginMock, logout, updateMember],
+    [authState, completeSocialLogin, login, loginMock, logout, refreshMember, updateMember],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import { useLocation, useNavigate } from "react-router";
@@ -11,8 +11,55 @@ import {
 } from "../sharedContent";
 import "../../styles/landing/SupportPage.css";
 import { supportFaqs, supportMenu } from "./supportMockData";
+import supportApi, { canUseSupportApi } from "./supportApi";
 import { useAuth } from "@/auth/auth-context";
 
+const INQUIRY_TYPE_VALUES = {
+  "가입 전 문의": "PRE_SIGNUP",
+  "서비스 이용": "SERVICE",
+  "포인트·결제": "PAYMENTS",
+  "장부·데이터 연동": "DATA",
+  "AI 진단": "AI",
+  "커뮤니티 신고": "COMMUNITY",
+  기타: "ETC",
+};
+
+const INQUIRY_TYPE_LABELS = Object.entries(INQUIRY_TYPE_VALUES).reduce(
+  (labels, [label, value]) => ({ ...labels, [value]: label }),
+  {}
+);
+
+const INQUIRY_STATUS_LABELS = {
+  PENDING: "접수",
+  COMPLETED: "답변 완료",
+};
+
+function formatInquiryDate(value) {
+  if (!value) {
+    return format(new Date(), "yyyy. MM. dd. HH:mm", { locale: ko });
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return format(date, "yyyy. MM. dd. HH:mm", { locale: ko });
+}
+
+function toInquiryViewModel(item, { loggedIn, nickname }) {
+  const numericId = Number(item.id);
+  return {
+    id: Number.isFinite(numericId) ? `INQ-${String(numericId).padStart(3, "0")}` : item.id,
+    type: INQUIRY_TYPE_LABELS[item.type] || item.type || "기타",
+    title: item.title || "",
+    content: item.content || "",
+    writer: item.member || loggedIn ? nickname : "비회원",
+    email: item.email || "",
+    member: Boolean(item.member || loggedIn),
+    status: INQUIRY_STATUS_LABELS[item.status] || item.status || "접수",
+    createdAt: formatInquiryDate(item.createdAt),
+    answer: item.answer || "",
+  };
+}
 
 export default function SupportPage({ initialTab = "inquiry" }) {
   ensureSharedContent();
@@ -23,13 +70,18 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   const fromCommunity = new URLSearchParams(location.search).get("from") === "community";
   const loggedIn = auth.isAuthenticated;
   const isAdmin = auth.hasRole("admin");
+  const serverBacked = canUseSupportApi();
   const nickname = auth.member?.nickname || localStorage.getItem("restore-nickname") || "리본사장";
   const memberEmail = auth.member?.email || localStorage.getItem("restore-owner-email") || "kimsajang@restoreai.store";
 
   const [supportSection, setSupportSection] = useState(normalizedInitialTab);
-  const [inquiries, setInquiries] = useState(() => readStoredList("restore-inquiries", defaultInquiries));
+  const [inquiries, setInquiries] = useState(() =>
+    serverBacked ? [] : readStoredList("restore-inquiries", defaultInquiries)
+  );
   const [faqs] = useState(() => readStoredList("restore-faqs", supportFaqs));
   const [submissionMessage, setSubmissionMessage] = useState("");
+  const [myInquiryMessage, setMyInquiryMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({
     type: loggedIn ? "서비스 이용" : "가입 전 문의",
     title: "",
@@ -70,14 +122,62 @@ export default function SupportPage({ initialTab = "inquiry" }) {
 
   const myInquiries = useMemo(() => {
     if (!loggedIn) return [];
+    if (serverBacked) return inquiries.filter((item) => item.member);
     return inquiries.filter((item) => item.member && (item.writer === nickname || item.email === memberEmail));
-  }, [inquiries, loggedIn, memberEmail, nickname]);
+  }, [inquiries, loggedIn, memberEmail, nickname, serverBacked]);
 
-  const submitInquiry = (event) => {
+  useEffect(() => {
+    if (!loggedIn || !serverBacked) return undefined;
+    let ignore = false;
+    supportApi.getMine()
+      .then((items) => {
+        if (ignore) return;
+        const next = Array.isArray(items)
+          ? items.map((item) => toInquiryViewModel(item, { loggedIn, nickname }))
+          : [];
+        setInquiries(next);
+        setMyInquiryMessage("");
+      })
+      .catch(() => {
+        if (!ignore) {
+          setMyInquiryMessage("문의 내역을 불러오지 못했습니다.");
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [loggedIn, nickname, serverBacked]);
+
+  const submitInquiry = async (event) => {
     event.preventDefault();
     const email = formEmail.trim().toLowerCase();
     if (!form.title.trim() || !form.content.trim() || !email) {
       alert("이메일, 제목과 문의 내용을 모두 입력하세요.");
+      return;
+    }
+    setSubmitting(true);
+    if (serverBacked) {
+      try {
+        const created = await supportApi.createInquiry({
+          type: INQUIRY_TYPE_VALUES[formType] || "ETC",
+          title: form.title.trim(),
+          content: form.content.trim(),
+          email,
+        });
+        const newInquiry = toInquiryViewModel(created, { loggedIn, nickname });
+        if (loggedIn) {
+          setInquiries((prev) => [newInquiry, ...prev.filter((item) => item.id !== newInquiry.id)]);
+          setSupportSection("mine");
+        }
+        setForm((prev) => ({ ...prev, title: "", content: "" }));
+        setSubmissionMessage(loggedIn ? "문의가 접수되었습니다." : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.");
+        alert(loggedIn ? "문의가 접수되었습니다." : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.");
+      } catch {
+        setSubmissionMessage("문의 접수에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+        alert("문의 접수에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      } finally {
+        setSubmitting(false);
+      }
       return;
     }
     const newInquiry = {
@@ -102,6 +202,7 @@ export default function SupportPage({ initialTab = "inquiry" }) {
       setSupportSection("mine");
     }
     alert(loggedIn ? "문의가 접수되었습니다." : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.");
+    setSubmitting(false);
   };
 
   const activeMenu = visibleSupportMenu.find((item) => item.key === activeSupportSection) || visibleSupportMenu[0];
@@ -168,7 +269,7 @@ export default function SupportPage({ initialTab = "inquiry" }) {
                     <textarea value={form.content} onChange={(event) => setForm({ ...form, content: event.target.value })} placeholder="확인이 필요한 상황과 화면을 자세히 적어주세요." />
                   </label>
                   {submissionMessage && <p className="support-submit-message">{submissionMessage}</p>}
-                  <button type="submit">문의 접수</button>
+                  <button type="submit" disabled={submitting}>{submitting ? "접수 중" : "문의 접수"}</button>
                 </form>
               </section>
             )}
@@ -190,7 +291,9 @@ export default function SupportPage({ initialTab = "inquiry" }) {
                 </div>
 
                 <div className="inquiry-detail-list">
-                  {myInquiries.length === 0 ? (
+                  {myInquiryMessage ? (
+                    <div className="support-empty-state"><b>{myInquiryMessage}</b><p>잠시 후 다시 확인해 주세요.</p></div>
+                  ) : myInquiries.length === 0 ? (
                     <div className="support-empty-state"><b>조회할 문의가 없습니다.</b><p>입력 정보를 확인하거나 새 문의를 남겨주세요.</p></div>
                   ) : myInquiries.map((item) => (
                     <details className="inquiry-detail" key={item.id}>

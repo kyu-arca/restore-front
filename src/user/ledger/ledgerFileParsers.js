@@ -1,20 +1,5 @@
-import ExcelJS from "exceljs";
-
-const normalizeXlsxCellValue = (value) => {
-  if (value == null) return "";
-
-  if (value instanceof Date) return value;
-
-  if (typeof value === "object") {
-    if ("result" in value) return value.result ?? "";
-    if ("text" in value) return value.text ?? "";
-    if (Array.isArray(value.richText)) {
-      return value.richText.map((part) => part.text || "").join("");
-    }
-  }
-
-  return value;
-};
+import Papa from "papaparse";
+import readXlsxFile from "read-excel-file/universal";
 
 const buildProductCategoryMap = (dbProducts = {}) => {
   const productCategoryMap = {};
@@ -32,18 +17,7 @@ const buildProductCategoryMap = (dbProducts = {}) => {
   return productCategoryMap;
 };
 
-export async function parseXlsxToLedger(fileData, dbProducts = {}) {
-  const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.load(fileData);
-
-  const worksheet = workbook.worksheets[0];
-  if (!worksheet) return [];
-
-  const rows = [];
-  worksheet.eachRow((row) => {
-    rows[row.number - 1] = row.values.slice(1).map(normalizeXlsxCellValue);
-  });
-
+const mapRowsToLedger = (rows, dbProducts = {}, source = "xlsx") => {
   const productCategoryMap = buildProductCategoryMap(dbProducts);
   const mappedResults = [];
   let targetId = 1;
@@ -59,9 +33,16 @@ export async function parseXlsxToLedger(fileData, dbProducts = {}) {
 
     const extraMenuStr = String(row[5] || "").trim();
     const qty = parseInt(row[8], 10) || 1;
-    const rawSalesAmount = parseInt(row[18], 10) || parseInt(row[13], 10) || 0;
-    const deductionFees = parseInt(row[26], 10) || 0;
-    const netAmount = rawSalesAmount - deductionFees;
+    const netAmount =
+      source === "csv"
+        ? (parseInt(row[18], 10) ||
+            parseInt(row[17], 10) ||
+            parseInt(row[13], 10) ||
+            0) +
+          (parseInt(row[19], 10) || 0) -
+          (parseInt(row[20], 10) || 0)
+        : (parseInt(row[18], 10) || parseInt(row[13], 10) || 0) -
+          (parseInt(row[26], 10) || 0);
     const mainCategory = productCategoryMap[originalItem] || "미분류";
     const mainStatus = productCategoryMap[originalItem] ? "success" : "warning";
 
@@ -89,7 +70,8 @@ export async function parseXlsxToLedger(fileData, dbProducts = {}) {
 
           mappedResults.push({
             id: targetId++,
-            originalText: `  ↳ [추가] ${optionName}`,
+            originalText:
+              source === "xlsx" ? `  ↳ [추가] ${optionName}` : optionName,
             mappedCategory: optionCategory,
             mappedProduct: optionName,
             qty,
@@ -102,78 +84,21 @@ export async function parseXlsxToLedger(fileData, dbProducts = {}) {
   }
 
   return mappedResults;
+};
+
+export async function parseXlsxToLedger(fileData, dbProducts = {}) {
+  const rows = await readXlsxFile(fileData);
+  return mapRowsToLedger(rows, dbProducts, "xlsx");
 }
 
 export function parseCsvToLedger(csvText, dbProducts = {}) {
-  const lines = csvText.split(/\r?\n/);
-  const productCategoryMap = buildProductCategoryMap(dbProducts);
-  const mappedResults = [];
-  let targetId = 1;
+  const result = Papa.parse(csvText, {
+    skipEmptyLines: true,
+  });
 
-  for (let i = 2; i < lines.length; i += 1) {
-    const line = lines[i].trim();
-    if (!line) continue;
-
-    const row = line.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || line.split(",");
-    if (!row || row.length === 0) continue;
-    if (String(row[0]).trim() === "번호" || String(row[1]).trim() === "상호명")
-      continue;
-
-    const originalItem = String(row[4] || "")
-      .replace(/"/g, "")
-      .trim();
-    if (!originalItem) continue;
-
-    const extraMenuStr = String(row[5] || "")
-      .replace(/"/g, "")
-      .trim();
-    const qty = parseInt(row[8], 10) || 1;
-    const paymentAmount =
-      parseInt(row[18], 10) ||
-      parseInt(row[17], 10) ||
-      parseInt(row[13], 10) ||
-      0;
-    const extraCharge = parseInt(row[19], 10) || 0;
-    const deductionFee = parseInt(row[20], 10) || 0;
-    const finalNetAmount = paymentAmount + extraCharge - deductionFee;
-    const mainCategory = productCategoryMap[originalItem] || "미분류";
-    const mainStatus = productCategoryMap[originalItem] ? "success" : "warning";
-
-    mappedResults.push({
-      id: targetId++,
-      originalText: originalItem,
-      mappedCategory: mainCategory,
-      mappedProduct: originalItem,
-      qty,
-      amount: finalNetAmount,
-      status: mainStatus,
-      isOption: false,
-    });
-
-    if (extraMenuStr) {
-      extraMenuStr
-        .split(",")
-        .map((option) => option.trim())
-        .filter(Boolean)
-        .forEach((optionName) => {
-          const optionCategory = productCategoryMap[optionName] || "옵션/소스";
-          const optionStatus = productCategoryMap[optionName]
-            ? "success"
-            : "warning";
-
-          mappedResults.push({
-            id: targetId++,
-            originalText: optionName,
-            mappedCategory: optionCategory,
-            mappedProduct: optionName,
-            qty,
-            amount: 0,
-            status: optionStatus,
-            isOption: true,
-          });
-        });
-    }
+  if (result.errors.length > 0) {
+    throw new Error(result.errors[0].message);
   }
 
-  return mappedResults;
+  return mapRowsToLedger(result.data, dbProducts, "csv");
 }
