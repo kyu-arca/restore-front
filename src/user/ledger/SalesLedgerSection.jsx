@@ -33,12 +33,32 @@ export default function SalesLedgerSection({ ctx, businessId }) {
       // 실제 장부 반영할 매출 내역 상태
   const [salesList, setSalesList] = useState([]);
   const [statistics, setStatistics] = useState(null);
-  const [loading, setLoading] = useState(false);
 
+  // 페이징
+  const PAGE_SIZE = 10;
+ const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
-  // 매출 그래프
-  const salesChart = statistics?.dailySales || [];
-  const maxChartAmount = Math.max(...salesChart.map((item) => Number(item.amount || 0)), 1);
+  // 선택 기간의 일별 매출 요약
+  // 장부 메인에는 매출 추이 그래프를 두고, 매출 입력 및 내역 페이지에서는
+  // 같은 dailySales 데이터를 이용해 최고/최저 매출일만 보여줍니다.
+  const dailySales = statistics?.dailySales || [];
+
+  const normalizedDailySales = dailySales
+    .map((item) => ({
+      date: item.name || item.date || item.label || "-",
+      amount: Number(item.amount || item.value || 0),
+    }))
+    .filter((item) => item.date !== "-");
+
+  const maxDailySale = normalizedDailySales.reduce((max, item) => {
+    if (!max) return item;
+    return item.amount > max.amount ? item : max;
+  }, null);
+
+  const minDailySale = normalizedDailySales.reduce((min, item) => {
+    if (!min) return item;
+    return item.amount < min.amount ? item : min;
+  }, null);
 
   // 조회 함수
   const fetchSalesData = async () => {
@@ -48,7 +68,7 @@ export default function SalesLedgerSection({ ctx, businessId }) {
     }
 
     try {
-      setLoading(true);
+
 
       const listData = await apiClient.get("sales", {
         searchParams: { businessId, startDate, endDate },
@@ -63,17 +83,11 @@ export default function SalesLedgerSection({ ctx, businessId }) {
     } catch (error) {
       console.error("매출 조회 실패", error);
       showMessage("매출 데이터를 불러오지 못했습니다.");
-    } finally {
-      setLoading(false);
     }
   };
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void fetchSalesData();
-    }, 0);
-
-    return () => clearTimeout(timer);
+    fetchSalesData();
   }, [businessId]);
 
     const handleUploadClick = () => {
@@ -84,87 +98,95 @@ export default function SalesLedgerSection({ ctx, businessId }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
-        const formData = new FormData();
+      const formData = new FormData();
     formData.append("file", file);
 
     try {
-      setLoading(true);
 
-      const analyzedData = await apiClient.post("analyze", {
+      const analyzedData = await apiClient.post("upload", {
         body: formData,
       });
 
-      if (typeof ctx.setUploadedFile === "function") {
-        ctx.setUploadedFile(file);
-      }
+      if (!Array.isArray(analyzedData)) {
+      showMessage("파일 분석 결과 형식이 올바르지 않습니다.");
+      return;
+    }
 
-      if (typeof ctx.setParsedSalesData === "function") {
-        ctx.setParsedSalesData(analyzedData || []);
-      }
+    ctx.setUploadedFile?.(file);
+    ctx.setParsedSalesData?.(analyzedData);
 
       showMessage(`"${file.name}" 파일 분석이 완료되었습니다.`);
       go("sales-mapping-review");
     } catch (error) {
       console.error("파일 분석 실패", error);
       showMessage("파일 분석에 실패했습니다.");
-    } finally {
-      setLoading(false);
-      e.target.value = "";
     }
   };
 
     return (
     <>
-      <section className="card ledger-filter-bar unified-filter-row compact-filter-layout">
-        <div className="filter-date-field-wrapper">
-          <DateField
-            value={startDate}
-            onChange={setStartDate}
-            placeholder="조회 시작일"
-          />
+      <section className="sales-ledger-top-panel">
+        <div className="card ledger-filter-bar unified-filter-row compact-filter-layout sales-date-filter-card">
+          <div className="filter-date-field-wrapper">
+            <DateField
+              value={startDate}
+              onChange={setStartDate}
+              placeholder="조회 시작일"
+            />
+          </div>
+
+          <span className="filter-separator">~</span>
+
+          <div className="filter-date-field-wrapper">
+            <DateField
+              value={endDate}
+              min={startDate}
+              onChange={setEndDate}
+              placeholder="조회 종료일"
+            />
+          </div>
+
+          <button
+            className="primary filter-btn fixed-wide-btn"
+            onClick={fetchSalesData}
+          >
+            검색
+          </button>
         </div>
 
-        <span className="filter-separator">~</span>
+        <div className="card sales-ledger-upload-card">
+          <div className="sales-ledger-upload-guide">
+            <strong>정산 파일 또는 직접 입력으로 매출 장부를 채울 수 있습니다.</strong>
+            <p>
+              POS 거래명세서와 배달 정산명세서 파일을 업로드할 수 있으며,<br/>
+              업로드 이후 누락된 매출은 직접 입력으로 추가 등록할 수 있습니다.
+            </p>
+          </div>
 
-        <div className="filter-date-field-wrapper">
-          <DateField
-            value={endDate}
-            min={startDate}
-            onChange={setEndDate}
-            placeholder="조회 종료일"
-          />
+          <div className="sales-ledger-action-buttons">
+            <input
+              type="file"
+              ref={fileInputRef}
+              style={{ display: "none" }}
+              accept=".xls,.xlsx,.csv"
+              onChange={handleFileChange}
+            />
+
+            <button
+              className="btn-unified btn-brown-primary"
+              onClick={handleUploadClick}
+            >
+              매출 파일 업로드
+            </button>
+
+            <button
+              className="btn-unified btn-brown-secondary"
+              onClick={() => go("sales-input")}
+            >
+              매출 직접 입력
+            </button>
+          </div>
         </div>
-
-        <button
-          className="primary filter-btn fixed-wide-btn"
-          onClick={fetchSalesData}
-          disabled={loading}
-        >
-          {loading ? "조회 중" : "검색"}
-        </button>
-
-        <input
-          type="file"
-          ref={fileInputRef}
-          style={{ display: "none" }}
-          accept=".xls,.xlsx,.csv"
-          onChange={handleFileChange}
-        />
-
-        <button
-          className="btn-unified btn-brown-primary"
-          onClick={handleUploadClick}
-          disabled={loading}
-        >
-          매출 파일 업로드
-        </button>
-
-        <button
-          className="btn-unified btn-brown-secondary"
-          onClick={() => go("sales-input")}
-        >
-          매출 직접 입력
-        </button>
       </section>
 
       <section className="dashboard-kpis">
@@ -174,52 +196,49 @@ export default function SalesLedgerSection({ ctx, businessId }) {
         <MiniStat label="최대 매출" value={formatLedgerWon(statistics?.maxSaleAmount)} />
       </section>
 
-      <section className="card full-width-chart-card">
+      <section className="card sales-period-extreme-card">
         <div className="section-heading-row simple">
-          <h3>매출 추이 ({startDate} - {endDate})</h3>
+          <div>
+            <h3>선택 기간 매출 최고·최저일</h3>
+            <p>매출 추이 그래프는 장부 메인에서 확인하고, 이 페이지에서는 조회 기간의 극값을 바로 확인합니다.</p>
+          </div>
         </div>
 
-        <div className="thirty-days-scroll-chart flexible-range-chart-container">
-          {salesChart.length === 0 ? (
-            <div className="empty-management-state">
-              조회된 매출 그래프 데이터가 없습니다.
+        {normalizedDailySales.length === 0 ? (
+          <div className="empty-management-state">
+            선택한 기간에 비교할 일별 매출 데이터가 없습니다.
+          </div>
+        ) : (
+          <div className="sales-extreme-grid">
+            <div className="sales-extreme-item high">
+              <div className="sales-extreme-label-row">
+                <span className="sales-extreme-badge">최대</span>
+                <strong>가장 큰 매출</strong>
+              </div>
+              <p className="sales-extreme-date">{maxDailySale?.date || "-"}</p>
+              <strong className="sales-extreme-amount">
+                {formatLedgerWon(maxDailySale?.amount)}
+              </strong>
             </div>
-          ) : (
-            salesChart.map((item, index) => {
-              const amount = Number(item.amount || 0);
-              const height = (amount / maxChartAmount) * 100;
 
-              return (
-                <div
-                  className="bar-wrapper"
-                  key={`${item.name}-${index}`}
-                  title={`${item.name} 매출: ${amount.toLocaleString()}원`}
-                >
-                  <div className="bar-value-bubble">
-                    {amount > 0 ? `${Math.round(amount / 1000)}k` : "0"}
-                  </div>
-                  <span
-                    className="bar-pillar"
-                    style={{ height: `${height}%` }}
-                  />
-                  <small className="bar-label">{item.name}</small>
-                </div>
-              );
-            })
-          )}
-        </div>
+            <div className="sales-extreme-item low">
+              <div className="sales-extreme-label-row">
+                <span className="sales-extreme-badge">최소</span>
+                <strong>가장 적은 매출</strong>
+              </div>
+              <p className="sales-extreme-date">{minDailySale?.date || "-"}</p>
+              <strong className="sales-extreme-amount">
+                {formatLedgerWon(minDailySale?.amount)}
+              </strong>
+            </div>
+          </div>
+        )}
 
         <div className="beautiful-summary-badge positive-badge wide-badge-box">
-          <span className="badge-icon">📈</span>
+          <span className="badge-icon">📌</span>
           <p className="ledger-summary-line">
-            선택 구간 내 조회 일수는 <strong>{salesChart.length}일</strong>이며,
-            일별 최고 매출은{" "}
-            <strong>
-              {formatLedgerWon(
-                Math.max(...salesChart.map((item) => Number(item.amount || 0)), 0)
-              )}
-            </strong>
-            입니다.
+            선택 구간 <strong>{startDate} - {endDate}</strong> 안에서
+            일별 매출을 비교한 결과입니다. 매출 흐름 전체 그래프는 장부 메인 화면에서 확인합니다.
           </p>
         </div>
       </section>
@@ -247,7 +266,7 @@ export default function SalesLedgerSection({ ctx, businessId }) {
               선택한 기간에 조회되는 매출 내역이 없습니다.
             </div>
           ) : (
-            salesList.map((order) => (
+            salesList.slice(0, visibleCount).map((order) => (
               <div className="data-row ledger-transaction-row" key={order.id}>
                 <span className="cell-center text-muted">
                   {order.orderPeriod?.substring(0, 10) || "-"}
@@ -289,6 +308,16 @@ export default function SalesLedgerSection({ ctx, businessId }) {
             ))
           )}
         </div>
+        {salesList.length > visibleCount && (
+          <div className="ledger-load-more">
+            <button
+              className="btn-unified btn-brown-secondary"
+              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+            >
+              더보기 ({salesList.length - visibleCount}건 남음)
+            </button>
+          </div>
+        )}
       </section>
     </>
   );

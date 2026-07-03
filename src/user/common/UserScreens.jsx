@@ -1,8 +1,9 @@
 import DiagnosisStartScreen from "../aiDiagnosis/AiDiagnosisStartPage";
 import DiagnosisHistoryScreen from "../aiDiagnosis/AiDiagnosisHistoryPage";
 import DiagnosisResultScreen from "../aiDiagnosis/AiDiagnosisResultPage";
-import AiDiagnosisLoadingPage from "../aiDiagnosis/AiDiagnosisLoadingPage";
 import PlanGenerateScreen from "../actionPlan/ActionPlanGeneratePage";
+import PlanAssignScreen from "../actionPlan/ActionPlanAssignPage";
+import PlanPreviewScreen from "../actionPlan/ActionPlanPreviewPage";
 import PlanDetailScreen from "../actionPlan/ActionPlanDetailPage";
 import PlanResultScreen from "../actionPlan/ActionPlanResultPage";
 import PlanHistoryScreen from "../actionPlan/ActionPlanHistoryPage";
@@ -11,7 +12,6 @@ import PerformancePage from "../performance/PerformancePage";
 import PerformanceHistoryPage from "../performance/PerformanceHistoryPage";
 import PerformanceDetailPage from "../performance/PerformanceDetailPage";
 import PerformanceResultPage from "../performance/PerformanceResultPage";
-import PerformanceLoadingPage from "../performance/PerformanceLoadingPage";
 import MarketScreen from "../market/MarketPage";
 import MarketHistoryScreen from "../market/MarketHistoryPage";
 import DashboardScreen from "../dashboard/DashboardPage";
@@ -24,10 +24,9 @@ import LedgerMainScreen from "../ledger/LedgerMainPage";
 import SalesInputScreen from "../ledger/SalesInputPage";
 import ExpenseInputScreen from "../ledger/ExpenseInputPage";
 import LossInputScreen from "../ledger/LossInputPage";
-import LedgerDetailScreen from "../ledger/LedgerDetailPage";
+// import LedgerDetailScreen from "../ledger/LedgerDetailPage";
 import LedgerFactorsDetailPage from "../ledger/LedgerFactorsDetail";
 import PointManagementScreen from "../point/PointManagementPage";
-import NotificationListScreen from "../notification/NotificationListPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
 import ProductListScreen from "../product/ProductListPage";
 import ProductRegisterScreen from "../product/ProductRegisterPage";
@@ -49,11 +48,7 @@ import AdminBenefitsScreen from "../../admin/benefit/AdminBenefitsPage";
 import AdminBoardScreen from "../../admin/community/AdminBoardPage";
 import SalesMappingReviewScreen from "../ledger/LedgerFileInput";
 
-export default function OwnerWorkspaceScreens({
-  screenContext,
-  page,
-  navItems,
-}) {
+export default function OwnerWorkspaceScreens({ screenContext, page, navItems }) {
   const { Screen } = screenContext;
 
   // switch문을 사용하여 현재 'page' 상태값에 매칭되는 딱 하나의 화면만 return 하도록 제어합니다.
@@ -80,35 +75,29 @@ export default function OwnerWorkspaceScreens({
     case "loss-input":
       return <LossInputScreen ctx={screenContext} />;
 
-    case "ledger-detail":
-      return <LedgerDetailScreen ctx={screenContext} />;
+    // case "ledger-detail":
+    //   return <LedgerDetailScreen ctx={screenContext} />;
 
-    case "ledger-factor-detail": {
-      const contextForFactors = {
-        ...screenContext,
-        factor: screenContext.factor,
-      };
-      return (
-        <LedgerFactorsDetailPage
-          key={screenContext.ledgerTab}
-          ctx={contextForFactors}
-        />
-      );
-    }
+    case "ledger-factor-detail":
+     const contextForFactors = {
+       ...screenContext,
+       factor: screenContext.factor
+     };
+    return <LedgerFactorsDetailPage ctx={contextForFactors} />;
 
     // AI 진단 및 실행 계획
     case "diagnosis-start":
       return <DiagnosisStartScreen ctx={screenContext} />;
     case "diagnosis-history":
       return <DiagnosisHistoryScreen ctx={screenContext} />;
-    case "diagnosis-loading":
-      return <AiDiagnosisLoadingPage ctx={screenContext} />;
     case "diagnosis-result":
       return <DiagnosisResultScreen ctx={screenContext} />;
     case "plan-generate":
       return <PlanGenerateScreen ctx={screenContext} />;
     case "plan-assign":
+      return <PlanAssignScreen ctx={screenContext} />;
     case "plan-preview":
+      return <PlanPreviewScreen ctx={screenContext} />;
     case "plan-detail":
       return <PlanDetailScreen ctx={screenContext} />;
     case "plan-result":
@@ -123,8 +112,6 @@ export default function OwnerWorkspaceScreens({
       return <PerformancePage ctx={screenContext} />;
     case "performance-result":
       return <PerformanceResultPage ctx={screenContext} />;
-    case "performance-loading":
-      return <PerformanceLoadingPage ctx={screenContext} />;
     case "performance-history":
       return <PerformanceHistoryPage ctx={screenContext} />;
     case "performance-detail":
@@ -149,25 +136,13 @@ export default function OwnerWorkspaceScreens({
     // 포인트 및 커뮤니티 / 상품 / 폐기
     case "points":
       return <PointManagementScreen ctx={screenContext} />;
-    case "notifications":
-      return <NotificationListScreen ctx={screenContext} />;
     case "subscription-detail":
       return (
-        <Screen
-          title="구독 관리"
-          subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다."
-        >
+        <Screen title="구독 관리" subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다.">
           <section className="empty-state">
             <h3>구독 관리 화면</h3>
-            <p>
-              구독 방식 대신 포인트를 충전하고 AI 진단 이용 시 차감하는
-              구조입니다.
-            </p>
-            <button
-              className="primary"
-              type="button"
-              onClick={() => screenContext.go("points")}
-            >
+            <p>구독 방식 대신 포인트를 충전하고 AI 진단 이용 시 차감하는 구조입니다.</p>
+            <button className="primary" type="button" onClick={() => screenContext.go("points")}>
               포인트 관리로 이동
             </button>
           </section>
@@ -222,18 +197,10 @@ export default function OwnerWorkspaceScreens({
     case "ledger":
     case "settings":
       return (
-        <Screen
-          title="연결 준비 화면"
-          subtitle="아직 세부 화면이 연결되지 않은 메뉴입니다."
-        >
+        <Screen title="연결 준비 화면" subtitle="아직 세부 화면이 연결되지 않은 메뉴입니다.">
           <section className="empty-state">
-            <h3>
-              {navItems.find((item) => item[0] === page)?.[1] || "준비중"} 화면
-            </h3>
-            <p>
-              현재 선택한 메뉴는 화면 연결을 준비 중입니다. 필요한 기능부터
-              순서대로 추가할 수 있습니다.
-            </p>
+            <h3>{navItems.find((item) => item[0] === page)?.[1] || "준비중"} 화면</h3>
+            <p>현재 선택한 메뉴는 화면 연결을 준비 중입니다. 필요한 기능부터 순서대로 추가할 수 있습니다.</p>
           </section>
         </Screen>
       );
