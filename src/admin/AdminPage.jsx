@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
+import { useAuth } from "@/auth/auth-context";
 import {
   defaultBenefits,
   defaultInquiries,
@@ -36,12 +37,66 @@ import AdminBenefitsPage from "./benefit/AdminBenefitsPage";
 import AdminLayoutShell from "./common/AdminLayoutShell";
 import AdminPageModals from "./common/AdminPageModals";
 import { supportFaqs } from "../landing/support/supportMockData";
+import adminInquiryApi, { canUseAdminInquiryApi } from "./inquiry/adminInquiryApi";
+
+const INQUIRY_TYPE_LABELS = {
+  PRE_SIGNUP: "가입 전 문의",
+  SERVICE: "서비스 이용",
+  PAYMENTS: "포인트·결제",
+  DATA: "장부·데이터 연동",
+  AI: "AI 진단",
+  COMMUNITY: "커뮤니티 신고",
+  ETC: "기타",
+};
+
+const INQUIRY_STATUS_LABELS = {
+  PENDING: "접수",
+  IN_PROGRESS: "처리 중",
+  COMPLETED: "답변 완료",
+};
+
+const INQUIRY_STATUS_VALUES = Object.entries(INQUIRY_STATUS_LABELS).reduce(
+  (values, [value, label]) => ({ ...values, [label]: value }),
+  {}
+);
+
+function formatInquiryDate(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) {
+    return value || "";
+  }
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hours = String(date.getHours()).padStart(2, "0");
+  const minutes = String(date.getMinutes()).padStart(2, "0");
+  return `${year}.${month}.${day} ${hours}:${minutes}`;
+}
+
+function toAdminInquiryViewModel(item) {
+  return {
+    id: item.id,
+    type: INQUIRY_TYPE_LABELS[item.type] || item.type || "기타",
+    title: item.title || "",
+    content: item.content || "",
+    writer: item.writer || (item.member ? "회원" : "비회원"),
+    email: item.email || "",
+    member: Boolean(item.member),
+    status: INQUIRY_STATUS_LABELS[item.status] || item.status || "접수",
+    createdAt: formatInquiryDate(item.createdAt),
+    answeredAt: formatInquiryDate(item.answeredAt),
+    answer: item.answer || "",
+  };
+}
 
 export default function AdminPage() {
   ensureSharedContent();
   const navigate = useNavigate();
   const location = useLocation();
+  const auth = useAuth();
   const page = getAdminPageFromPath(location.pathname) || "dashboard";
+  const inquiryApiEnabled =
+    canUseAdminInquiryApi() && auth.isAuthenticated && auth.hasRole("admin") && !auth.isMock;
   const [query, setQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberBusinessId, setSelectedMemberBusinessId] = useState(null);
@@ -57,7 +112,9 @@ export default function AdminPage() {
     }));
   });
   const [benefits, setBenefits] = useState(() => readStoredList("restore-benefits", defaultBenefits));
-  const [inquiries, setInquiries] = useState(() => readStoredList("restore-inquiries", defaultInquiries));
+  const [inquiries, setInquiries] = useState(() =>
+    inquiryApiEnabled ? [] : readStoredList("restore-inquiries", defaultInquiries)
+  );
   const [promptTemplates, setPromptTemplates] = useState(() => {
     const stored = readStoredList("restore-prompt-templates", defaultPromptTemplates);
     return Array.isArray(stored) && stored.length >= 9 ? stored : defaultPromptTemplates;
@@ -82,6 +139,25 @@ export default function AdminPage() {
       return;
     }
   }, [location.pathname, navigate]);
+
+  useEffect(() => {
+    if (!inquiryApiEnabled) return undefined;
+    let ignore = false;
+    adminInquiryApi.list()
+      .then((items) => {
+        if (!ignore) {
+          setInquiries(Array.isArray(items) ? items.map(toAdminInquiryViewModel) : []);
+        }
+      })
+      .catch(() => {
+        if (!ignore) {
+          setInquiries([]);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [inquiryApiEnabled]);
 
   const goAdmin = (next, options = {}) => {
     setQuery("");
@@ -159,7 +235,22 @@ export default function AdminPage() {
     promptTemplates.find((item) => item.id === selectedPromptId) || promptTemplates[0] || null
   ), [promptTemplates, selectedPromptId]);
 
-  const answerInquiry = (id, status, answer) => {
+  const answerInquiry = async (id, status, answer) => {
+    if (inquiryApiEnabled) {
+      try {
+        const updated = await adminInquiryApi.answer(id, {
+          status: INQUIRY_STATUS_VALUES[status] || "PENDING",
+          answer,
+        });
+        setInquiries((items) =>
+          items.map((item) => (item.id === id ? toAdminInquiryViewModel(updated) : item))
+        );
+        setSelectedInquiry(null);
+      } catch {
+        alert("문의 답변 저장에 실패했습니다.");
+      }
+      return;
+    }
     const next = inquiries.map((item) => item.id === id ? { ...item, status, answer } : item);
     setInquiries(next);
     writeStoredList("restore-inquiries", next);
