@@ -1,4 +1,34 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import { apiClient } from "../../common/apiClient.js";
+import "./LedgerSectionCommon.css";
+
+const CATEGORY_OPTIONS = [
+  "미분류",
+  "치킨류",
+  "소스",
+  "음료",
+  "커피",
+  "디저트",
+  "옵션/소스",
+];
+
+const formatWon = (value) => `${Number(value || 0).toLocaleString()}원`;
+
+const getInitialRows = (initialMappedData, parsedSalesData) => {
+  if (Array.isArray(initialMappedData) && initialMappedData.length > 0) {
+    return initialMappedData;
+  }
+  if (Array.isArray(parsedSalesData)) {
+    return parsedSalesData;
+  }
+  return [];
+};
+
+const getDisplayOriginalText = (item) => {
+  const originalText = String(item?.originalText || "");
+  if (!item?.isOption) return originalText;
+  return originalText.replace(/^\s*↳\s*\[추가\]\s*/, "");
+};
 
 export default function SalesMappingReviewScreen({
   ctx,
@@ -6,22 +36,30 @@ export default function SalesMappingReviewScreen({
   initialMappedData = [],
   onSaveToLedger,
 }) {
-  const { go, showMessage, uploadedFile: contextUploadedFile } = ctx;
+  const {
+    go,
+    showMessage,
+    uploadedFile: contextUploadedFile,
+    parsedSalesData,
+  } = ctx;
   const uploadedFile = uploadedFileProp || contextUploadedFile;
+  const businessId = ctx.businessId || ctx.selectedBusinessId || 1;
 
   const [isAnalyzing, setIsAnalyzing] = useState(true);
-
-  const [mappedData, setMappedData] = useState(() => initialMappedData || []);
+  const [mappedData, setMappedData] = useState(() =>
+    getInitialRows(initialMappedData, parsedSalesData),
+  );
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setMappedData(initialMappedData || []);
+      setMappedData(getInitialRows(initialMappedData, parsedSalesData));
       setIsAnalyzing(false);
-      showMessage("명세서 파일 분석 및 항목 매핑이 완료되었습니다.");
+      showMessage?.("명세서 파일 분석 및 항목 매핑이 완료되었습니다.");
     }, 3000);
 
     return () => clearTimeout(timer);
-  }, [initialMappedData, showMessage]);
+  }, [initialMappedData, parsedSalesData, showMessage]);
 
   const handleCategoryChange = (id, newCategory) => {
     setMappedData((prev) =>
@@ -31,26 +69,49 @@ export default function SalesMappingReviewScreen({
     );
   };
 
-  const handleConfirmSave = () => {
-    if (typeof onSaveToLedger === "function") {
-      onSaveToLedger(mappedData);
-      showMessage(
-        "검토 완료된 데이터가 성공적으로 장부에 반영(DB 저장)되었습니다.",
-      );
-    } else {
-      showMessage("정부 누적 시스템 연동에 실패하였습니다.");
-    }
-    go("ledger-main");
+  const handleProductChange = (id, newProduct) => {
+    setMappedData((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, mappedProduct: newProduct } : item,
+      ),
+    );
   };
 
-  // 상단 요약바
+  const handleConfirmSave = async () => {
+    if (mappedData.length === 0) {
+      showMessage?.("저장할 정산 데이터가 없습니다.");
+      return;
+    }
+
+    try {
+      setSaving(true);
+
+      if (typeof onSaveToLedger === "function") {
+        await onSaveToLedger(mappedData);
+      } else {
+        await apiClient.post("confirm", {
+          searchParams: { businessId },
+          json: mappedData,
+        });
+      }
+
+      ctx.setParsedSalesData?.([]);
+      ctx.setUploadedFile?.(null);
+      showMessage?.("검토 완료된 매출 데이터가 장부에 저장되었습니다.");
+      go?.("ledger-sales");
+    } catch (error) {
+      console.error("장부 저장 실패", error);
+      showMessage?.("장부 저장에 실패하였습니다.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const totalItemsCount = mappedData.length;
   const totalAmount = mappedData.reduce(
-    (sum, item) => sum + (item.amount || 0),
+    (sum, item) => sum + Number(item.amount || 0),
     0,
   );
-
-  // 전체 항목 중 매칭 성공한 비율 계산
   const successCount = mappedData.filter(
     (item) => item.status === "success",
   ).length;
@@ -59,7 +120,6 @@ export default function SalesMappingReviewScreen({
       ? ((successCount / totalItemsCount) * 100).toFixed(1)
       : 0;
 
-  // 현재 분석중일 때 보여주는 화면 로직
   if (isAnalyzing) {
     return (
       <div
@@ -83,7 +143,6 @@ export default function SalesMappingReviewScreen({
             backgroundColor: "#ffffff",
           }}
         >
-          {/* 동그란 원형 로딩 스피너 애니메이션 요소 */}
           <div
             style={{
               display: "flex",
@@ -102,7 +161,6 @@ export default function SalesMappingReviewScreen({
               }}
             />
           </div>
-          {/* CSS Animation 등록을 위한 style 태그 삽입 */}
           <style>{`
             @keyframes spin {
               0% { transform: rotate(0deg); }
@@ -199,11 +257,10 @@ export default function SalesMappingReviewScreen({
               {" "}
               [미등록 상품(확인)]
             </span>{" "}
-            상태인 항목은 알맞은 카테고리를 선택해 주세요.
+            상태인 항목은 알맞은 카테고리와 상품명을 확인해 주세요.
           </p>
         </div>
 
-        {/* 상단 요약 통계 KPI 지표 */}
         <div
           className="review-summary-kpis"
           style={{
@@ -253,13 +310,13 @@ export default function SalesMappingReviewScreen({
                 marginBottom: "4px",
               }}
             >
-              차감 반영 정산 총 금액
+              정산 총 금액
             </span>
             <strong
               className="sales-color"
               style={{ fontSize: "20px", color: "#b45309" }}
             >
-              {totalAmount.toLocaleString()}원
+              {formatWon(totalAmount)}
             </strong>
           </div>
           <div
@@ -287,7 +344,6 @@ export default function SalesMappingReviewScreen({
           </div>
         </div>
 
-        {/* 데이터 테이블 */}
         <div
           className="responsive-data-table mapping-table"
           style={{
@@ -299,6 +355,9 @@ export default function SalesMappingReviewScreen({
           <div
             className="table-header mapping-grid-layout"
             style={{
+              display: "grid",
+              gridTemplateColumns: "2fr 1.2fr 1.2fr 80px 120px 120px",
+              alignItems: "center",
               fontWeight: "bold",
               backgroundColor: "#f9f6f2",
               borderBottom: "2px solid #eaddcf",
@@ -314,98 +373,120 @@ export default function SalesMappingReviewScreen({
             <span className="cell-center">매칭 상태</span>
           </div>
 
-          {/* 파싱된 행 데이터 바인딩 */}
+          <datalist id="ledger-category-options">
+            {CATEGORY_OPTIONS.map((category) => (
+              <option key={category} value={category} />
+            ))}
+          </datalist>
+
           <div style={{ maxHeight: "450px", overflowY: "auto" }}>
-            {mappedData.map((item) => (
-              <div
-                className={`data-row mapping-grid-layout item-status-${item.status}`}
-                key={item.id}
-                style={{
-                  padding: "12px 16px",
-                  borderBottom: "1px solid #f4ece4",
-                  alignItems: "center",
-                  backgroundColor: item.isOption ? "#fdfcfb" : "#ffffff",
-                  paddingLeft: item.isOption ? "32px" : "16px",
-                }}
-              >
-                <span
-                  className="original-text"
-                  title={item.originalText}
+            {mappedData.length === 0 ? (
+              <div className="empty-management-state">
+                분석된 정산 데이터가 없습니다.
+              </div>
+            ) : (
+              mappedData.map((item, index) => (
+                <div
+                  className={`data-row mapping-grid-layout item-status-${item.status}`}
+                  key={item.id || index}
                   style={{
-                    color: item.isOption ? "#8a8073" : "#33291e",
-                    fontSize: item.isOption ? "13px" : "14px",
+                    display: "grid",
+                    gridTemplateColumns:
+                      "2fr 1.2fr 1.2fr 80px 120px 120px",
+                    padding: "12px 16px",
+                    borderBottom: "1px solid #f4ece4",
+                    alignItems: "center",
+                    backgroundColor: item.isOption ? "#fdfcfb" : "#ffffff",
+                    paddingLeft: item.isOption ? "32px" : "16px",
                   }}
                 >
-                  {item.isOption ? "↳ [추가]" : "🔍"}{" "}
-                  {item.originalText.replace("  ↳ [추가] ", "")}
-                </span>
-
-                <span className="cell-center">
-                  <select
-                    className="filter-select mini-select"
-                    value={item.mappedCategory}
-                    onChange={(e) =>
-                      handleCategoryChange(item.id, e.target.value)
-                    }
-                    style={{
-                      padding: "4px 8px",
-                      borderRadius: "6px",
-                      border: "1px solid #cbd5e1",
-                      fontSize: "13px",
-                    }}
-                  >
-                    <option value="미분류">미분류</option>
-                    <option value="치킨류">치킨류</option>
-                    <option value="소스">소스</option>
-                    <option value="음료">음료</option>
-                    <option value="커피">커피</option>
-                    <option value="디저트">디저트</option>
-                  </select>
-                </span>
-
-                <span
-                  className="cell-center font-medium"
-                  style={{ fontSize: "14px" }}
-                >
-                  {item.mappedProduct}
-                </span>
-                <span
-                  className="cell-center"
-                  style={{ fontSize: "14px", color: "#64748b" }}
-                >
-                  {item.qty}개
-                </span>
-                <span
-                  className="cell-center font-bold"
-                  style={{ fontSize: "14px", color: "#334155" }}
-                >
-                  {item.amount > 0 ? `${item.amount.toLocaleString()}원` : "-"}
-                </span>
-
-                <span className="cell-center">
                   <span
-                    className={`status-tag ${item.status}`}
+                    className="original-text"
+                    title={item.originalText}
                     style={{
-                      padding: "4px 8px",
-                      borderRadius: "6px",
-                      fontSize: "12px",
-                      fontWeight: "600",
-                      backgroundColor:
-                        item.status === "success" ? "#e6f4ea" : "#fef3c7",
-                      color: item.status === "success" ? "#137333" : "#d97706",
+                      color: item.isOption ? "#8a8073" : "#33291e",
+                      fontSize: item.isOption ? "13px" : "14px",
                     }}
                   >
-                    {item.status === "success"
-                      ? "상품매칭 성공"
-                      : "미등록 상품(확인)"}
+                    {item.isOption ? "↳ [추가]" : "🔍"}{" "}
+                    {getDisplayOriginalText(item)}
                   </span>
-                </span>
-              </div>
-            ))}
+
+                  <span className="cell-center">
+                    <input
+                      className="filter-select mini-select"
+                      list="ledger-category-options"
+                      value={item.mappedCategory || ""}
+                      onChange={(event) =>
+                        handleCategoryChange(item.id, event.target.value)
+                      }
+                      style={{
+                        padding: "4px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "13px",
+                      }}
+                    />
+                  </span>
+
+                  <span className="cell-center font-medium">
+                    <input
+                      value={item.mappedProduct || ""}
+                      onChange={(event) =>
+                        handleProductChange(item.id, event.target.value)
+                      }
+                      style={{
+                        width: "100%",
+                        maxWidth: "150px",
+                        padding: "4px 8px",
+                        borderRadius: "6px",
+                        border: "1px solid #cbd5e1",
+                        fontSize: "14px",
+                      }}
+                    />
+                  </span>
+
+                  <span
+                    className="cell-center"
+                    style={{ fontSize: "14px", color: "#64748b" }}
+                  >
+                    {item.qty || 0}개
+                  </span>
+
+                  <span
+                    className="cell-center font-bold"
+                    style={{ fontSize: "14px", color: "#334155" }}
+                  >
+                    {Number(item.amount || 0) > 0
+                      ? formatWon(item.amount)
+                      : "-"}
+                  </span>
+
+                  <span className="cell-center">
+                    <span
+                      className={`status-tag ${item.status}`}
+                      style={{
+                        padding: "4px 8px",
+                        borderRadius: "6px",
+                        fontSize: "12px",
+                        fontWeight: "600",
+                        backgroundColor:
+                          item.status === "success" ? "#e6f4ea" : "#fef3c7",
+                        color:
+                          item.status === "success" ? "#137333" : "#d97706",
+                      }}
+                    >
+                      {item.status === "success"
+                        ? "상품 일치"
+                        : "미등록 상품(확인 요망)"}
+                    </span>
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
-        {/* 하단 액션 버튼 영역 */}
         <div
           className="review-action-row"
           style={{
@@ -417,8 +498,9 @@ export default function SalesMappingReviewScreen({
         >
           <button
             className="btn-unified btn-brown-secondary"
-            onClick={() => go("ledger-sales")}
+            onClick={() => go?.("ledger-sales")}
             style={{ padding: "10px 20px", borderRadius: "8px" }}
+            disabled={saving}
           >
             취소하고 돌아가기
           </button>
@@ -430,8 +512,9 @@ export default function SalesMappingReviewScreen({
               borderRadius: "8px",
               fontWeight: "600",
             }}
+            disabled={saving || mappedData.length === 0}
           >
-            확인 및 장부 저장하기 ➔
+            {saving ? "저장 중" : "검토 완료 후 저장"}
           </button>
         </div>
       </div>

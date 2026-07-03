@@ -467,6 +467,7 @@ export default function UserLayout() {
       ownerWorkspaceMockByBusinessId["BIZ-001"].ledgerEntries,
   );
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [parsedSalesData, setParsedSalesData] = useState([]);
   const [selectedLedgerId, setSelectedLedgerId] = useState("LED-001");
   const [ledgerTab, setLedgerTab] = useState("매출");
   const [ledgerViewMode, setLedgerViewMode] = useState("월");
@@ -1533,6 +1534,8 @@ export default function UserLayout() {
     toggleTask,
     uploadedFile,
     setUploadedFile,
+    parsedSalesData,
+    setParsedSalesData,
     unassignedTasks,
     unreadNotificationCount,
     verifyBusinessRegistration,

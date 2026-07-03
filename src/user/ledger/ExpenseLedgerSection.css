@@ -1,0 +1,5 @@
+@import "./LedgerSectionCommon.css";
+
+/* 지출 섹션 전용 보정 */
+.summary-chart-card .expense-breakdown div div i { background: #a16207; }
+.summary-chart-card .section-heading-row h3::before { content: "💸 "; }
