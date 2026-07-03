@@ -8,7 +8,7 @@ import "../styles/community/Community-chat.css";
 import "../styles/community/Community-detail.css";
 import "../styles/community/Community-write.css";
 import "../styles/community/Community-Search.css";
-import { readStorage, removeStorage } from "../common/storage";
+import { readStorage, removeStorage, writeStorage } from "../common/storage";
 import { getAppPathForPage } from "../common/internalRoutes";
 import { useAuth } from "@/auth/auth-context";
 
@@ -60,6 +60,51 @@ function AppSidebarShell({ sidebarProps }) {
   );
 }
 
+function sameBusinessId(left, right) {
+  return String(left ?? "") === String(right ?? "");
+}
+
+function resolveBusinessSelection(businesses, preferredBusinessId) {
+  const selected =
+    businesses.find((item) => sameBusinessId(item.id, preferredBusinessId)) ||
+    businesses.find((item) => item.current) ||
+    businesses.find((item) => item.representative) ||
+    businesses[0];
+
+  return selected?.id ? String(selected.id) : "";
+}
+
+function getBusinessIndustry(business) {
+  return (
+    business?.category ||
+    business?.industryMinor ||
+    business?.businessCategory ||
+    business?.industryMajor ||
+    ""
+  );
+}
+
+function getAddressParts(address = "") {
+  return String(address).split(/\s+/).map((part) => part.trim()).filter(Boolean);
+}
+
+function getBusinessDistrict(business) {
+  const parts = getAddressParts(business?.address);
+  return (
+    parts.find((part) => /[가-힣A-Za-z0-9]+(구|군)$/.test(part)) ||
+    parts.find((part) => /[가-힣A-Za-z0-9]+시$/.test(part) && !/(특별시|광역시)$/.test(part)) ||
+    ""
+  );
+}
+
+function getBusinessDong(business) {
+  const parts = getAddressParts(business?.address);
+  return (
+    parts.find((part) => /[가-힣A-Za-z0-9]+(동|읍|면|리)$/.test(part)) ||
+    getBusinessDistrict(business)
+  );
+}
+
 function PageLayout({ headerProps, appSidebarProps, sidebarProps, chatProps, sidebarMenu, children }) {
   return (
     <div className="community-page community-flow-page v80">
@@ -80,30 +125,49 @@ export default function CommunityHomePage() {
   const navigate = useNavigate();
   const auth = useAuth();
   const loggedIn = auth.isAuthenticated;
+  const isRealUser = loggedIn && !auth.isMock && auth.hasRole("user");
 
   // ── 현재 사용자 ──
-  const currentOwnerId =
-    (auth.hasRole("user") && auth.member?.memberId) ||
+  const mockOwnerId =
     readStorage("restore-account-id") ||
     ownerAccountsSeed[0].id;
-  const currentOwner =
-    ownerAccountsSeed.find((o) => o.id === currentOwnerId) || ownerAccountsSeed[0];
-  const nickname = auth.member?.nickname || readStorage("restore-nickname") || currentOwner.nickname;
-  const currentIndustry = currentOwner.community.industry;
-  const currentDistrict = currentOwner.community.district;
-  const currentDong = currentOwner.community.dong;
-  const ownerBusinesses = businessListSeed.filter((item) => currentOwner.businessIds.includes(item.id));
+  const mockOwner =
+    ownerAccountsSeed.find((o) => o.id === mockOwnerId) || ownerAccountsSeed[0];
+  const nickname = auth.member?.nickname || readStorage("restore-nickname") || mockOwner.nickname;
+  const ownerBusinesses = isRealUser
+    ? Array.isArray(auth.member?.businesses) ? auth.member.businesses : []
+    : businessListSeed.filter((item) => mockOwner.businessIds.includes(item.id));
   const [selectedBusinessId, setSelectedBusinessId] = useState(() => {
-    const storedBusinessId = readStorage("restore-business-id");
-    return currentOwner.businessIds.includes(storedBusinessId) ? storedBusinessId : currentOwner.defaultBusinessId;
+    return readStorage("restore-business-id");
   });
-  const currentBusiness = ownerBusinesses.find((item) => item.id === selectedBusinessId) || ownerBusinesses[0];
-  const currentBusinessName = currentBusiness?.name || currentOwner.community.mainBusiness;
-  const headerBusiness = currentBusiness || {
-    id: selectedBusinessId || currentOwner.defaultBusinessId,
-    name: currentBusinessName,
-  };
-  const headerBusinesses = ownerBusinesses.length > 0 ? ownerBusinesses : [headerBusiness];
+  const effectiveSelectedBusinessId = resolveBusinessSelection(
+    ownerBusinesses,
+    selectedBusinessId || mockOwner.defaultBusinessId,
+  );
+  const currentBusiness =
+    ownerBusinesses.find((item) => sameBusinessId(item.id, effectiveSelectedBusinessId)) ||
+    ownerBusinesses[0];
+  const currentBusinessName =
+    currentBusiness?.name ||
+    (isRealUser ? "등록된 사업장 없음" : mockOwner.community.mainBusiness);
+  const currentIndustry =
+    getBusinessIndustry(currentBusiness) ||
+    (isRealUser ? "업종 미등록" : mockOwner.community.industry);
+  const currentDistrict =
+    getBusinessDistrict(currentBusiness) ||
+    (isRealUser ? "지역 미등록" : mockOwner.community.district);
+  const currentDong =
+    getBusinessDong(currentBusiness) ||
+    (isRealUser ? currentDistrict : mockOwner.community.dong);
+  const headerBusiness = currentBusiness || (
+    isRealUser
+      ? null
+      : {
+          id: effectiveSelectedBusinessId || mockOwner.defaultBusinessId,
+          name: currentBusinessName,
+        }
+  );
+  const headerBusinesses = ownerBusinesses.length > 0 ? ownerBusinesses : headerBusiness ? [headerBusiness] : [];
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
@@ -123,6 +187,14 @@ export default function CommunityHomePage() {
       if (sidebarHoverCloseTimer.current) window.clearTimeout(sidebarHoverCloseTimer.current);
     };
   }, []);
+
+  useEffect(() => {
+    if (effectiveSelectedBusinessId) {
+      writeStorage("restore-business-id", effectiveSelectedBusinessId);
+    } else {
+      removeStorage("restore-business-id");
+    }
+  }, [effectiveSelectedBusinessId]);
 
   // ── 탭 & 검색 상태 ──
   const [activeTab, setActiveTab] = useState(() => {
@@ -180,9 +252,10 @@ export default function CommunityHomePage() {
   };
 
   const selectBusiness = (businessId) => {
-    const next = ownerBusinesses.find((item) => item.id === businessId);
+    const next = ownerBusinesses.find((item) => sameBusinessId(item.id, businessId));
     if (!next) return;
     setSelectedBusinessId(next.id);
+    writeStorage("restore-business-id", next.id);
   };
 
   const logout = () => {
@@ -409,14 +482,14 @@ export default function CommunityHomePage() {
     nickname,
     onLogout: logout,
     selectBusiness,
-    selectedBusinessId,
+    selectedBusinessId: effectiveSelectedBusinessId,
     setSidebarOpen,
     sidebarOpen,
   };
   const sidebarProps = {
     setSelectedMenu: changeTab, nickname,
     currentIndustry, currentDistrict,
-    currentBusinessName, joinedAt: currentOwner.joinedAt,
+    currentBusinessName, joinedAt: auth.member?.joinedAt || auth.member?.createdAt || mockOwner.joinedAt,
   };
   const appSidebarProps = {
     closeSidebarPreview,
