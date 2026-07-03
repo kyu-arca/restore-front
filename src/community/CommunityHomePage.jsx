@@ -134,6 +134,7 @@ export default function CommunityHomePage() {
   const mockOwner =
     ownerAccountsSeed.find((o) => o.id === mockOwnerId) || ownerAccountsSeed[0];
   const nickname = auth.member?.nickname || readStorage("restore-nickname") || mockOwner.nickname;
+  const currentOwnerId = auth.member?.memberId || auth.member?.id || mockOwner.id;
   const ownerBusinesses = isRealUser
     ? Array.isArray(auth.member?.businesses) ? auth.member.businesses : []
     : businessListSeed.filter((item) => mockOwner.businessIds.includes(item.id));
@@ -511,7 +512,6 @@ export default function CommunityHomePage() {
   const layoutProps = { headerProps, appSidebarProps, sidebarProps, chatProps };
 
   if (writeMode) {
-    console.log(auth.member) // 추가
     return (
       <PageLayout {...layoutProps} sidebarMenu={activeTab}>
         <CommunityWritePage

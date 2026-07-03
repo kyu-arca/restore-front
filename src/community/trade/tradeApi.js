@@ -1,4 +1,5 @@
 import api from "../communityApi";
+export { TRADE_STATUS_LABEL } from "./tradeStatus";
 
 const TRADE_TYPE_MAP = {
   "재고 요청": "REQUEST",
@@ -48,9 +49,3 @@ export const updateTradePost = (postId, form, tradeTagLabel, memberId) =>
 
 export const deleteTradePost = (postId, memberId) =>
   api.delete(`/trade-posts/${postId}`, { params: { memberId } });
-
-export const TRADE_STATUS_LABEL = {
-  OPEN: "판매중",
-  RESERVED: "예약중",
-  COMPLETED: "거래완료",
-};

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import TiptapEditor from "../write/TiptapEditor";
+import { getTradeStatusClassName, getTradeStatusLabel } from "./tradeStatus";
 
 export default function TradeEditPage({ post, onSave, onCancel }) {
   const [form, setForm] = useState({
@@ -109,8 +110,8 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
           {/* 상태 */}
           <div className="form-group">
             <label>거래 상태</label>
-            <span className={`trade-status-badge trade-status-${post.tradeStatus?.toLowerCase()}`}>
-              {TRADE_STATUS_LABEL[post.tradeStatus]}
+            <span className={`trade-status-badge trade-status-${getTradeStatusClassName(post)}`}>
+              {getTradeStatusLabel(post)}
             </span>
             <p className="write-form-hint">
               거래 상태는 채팅방에서 자동으로 변경됩니다.
