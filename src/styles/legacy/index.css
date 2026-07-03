@@ -944,19 +944,18 @@ body,.landing-page,.support-page,.restore-app,.community-page{font-family:"Noto 
 .admin-app .admin-sidebar .admin-nav button:hover:not(.active){color:#fffdf8 !important;background:rgba(255, 253, 248, 0.08) !important;}
 
 @media (max-width: 520px){
-  .restore-app .header-business-switcher.header-business-summary-wrap{
-    flex:1 1 min(210px, calc(100vw - 180px)) !important;
-    min-width:0 !important;
-    max-width:min(210px, calc(100vw - 180px)) !important;
+  .restore-app .app-header .header-business-switcher.header-business-summary-wrap{
+    flex:1 1 auto !important;
+    min-width:230px !important;
+    max-width:none !important;
   }
-  .restore-app .header-business-summary{
+  .restore-app .app-header .header-business-summary{
     width:100% !important;
     min-width:0 !important;
-    max-width:100% !important;
-    padding-left:10px !important;
-    padding-right:10px !important;
+    max-width:240px !important;
+    padding:8px 14px 8px 16px !important;
   }
-  .restore-app .header-business-text b{
-    max-width:130px !important;
+  .restore-app .app-header .header-business-text b{
+    max-width:220px !important;
   }
 }

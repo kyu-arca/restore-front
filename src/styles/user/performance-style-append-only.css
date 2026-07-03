@@ -1,0 +1,614 @@
+/* ========================================================================
+   performance final seed compatibility style patch 2026-07-03
+   목적: 성과추적 최종 seed/LLM JSON 화면용 className을 기존 re:store 스타일에 맞춤.
+   주의: JS/데이터 정규화는 건드리지 않고 CSS만 보정합니다.
+======================================================================== */
+
+.performance-screen {
+  --restore-perf-green: #2f7d4b;
+  --restore-perf-green-soft: #eef8f1;
+  --restore-perf-brown: #705837;
+  --restore-perf-brown-soft: #fffaf0;
+  --restore-perf-border: #e6ebe5;
+  --restore-perf-card: #fffdf8;
+  --restore-perf-text: #241c17;
+  --restore-perf-muted: #6f756e;
+}
+
+.performance-screen .card {
+  overflow: visible;
+}
+
+.performance-result-block {
+  margin-top: 18px;
+}
+
+.performance-result-block:first-child {
+  margin-top: 0;
+}
+
+.performance-section-title-row {
+  padding: 0 2px;
+}
+
+.performance-section-title-row h3 {
+  margin: 0 0 6px;
+  color: var(--restore-perf-text);
+  font-size: 20px;
+  letter-spacing: -0.02em;
+}
+
+.performance-section-title-row p {
+  margin: 0;
+  line-height: 1.55;
+}
+
+/* 상단: 계획 목표/핵심 지표 */
+.performance-plan-target-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(340px, .95fr);
+  gap: 18px;
+  align-items: stretch;
+  background: linear-gradient(135deg, rgba(255, 250, 240, .98), rgba(238, 248, 241, .94));
+  border-color: rgba(47, 125, 75, .16);
+}
+
+.performance-plan-target-main h2,
+.performance-plan-conclusion-banner h2,
+.performance-conclusion-main h2 {
+  margin: 8px 0 6px;
+}
+
+.performance-plan-target-main h2 {
+  color: #201915;
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+}
+
+.performance-plan-target-main p {
+  margin: 0;
+  color: #3f4a42;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.performance-plan-target-main small {
+  display: block;
+  margin-top: 12px;
+  color: var(--restore-perf-muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.performance-target-metric-list {
+  padding: 18px;
+  border: 1px solid rgba(47, 125, 75, .16);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .74);
+}
+
+.performance-target-metric-list b {
+  display: block;
+  color: var(--restore-perf-text);
+  font-size: 15px;
+}
+
+.performance-target-metric-list p {
+  margin: 8px 0 12px;
+  color: #5b625b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.performance-target-metric-list div,
+.performance-related-metric-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.performance-target-metric-list span,
+.performance-related-metric-chips span {
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: var(--restore-perf-green-soft);
+  color: #247045;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* 분석 기준 */
+.performance-analysis-basis-card {
+  display: grid;
+  gap: 16px;
+}
+
+.performance-analysis-basis-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.performance-analysis-basis-grid article {
+  min-height: 126px;
+  padding: 16px;
+  border: 1px solid var(--restore-perf-border);
+  border-radius: 18px;
+  background: var(--restore-perf-card);
+}
+
+.performance-analysis-basis-grid small,
+.performance-analysis-basis-grid b,
+.performance-analysis-basis-grid p {
+  display: block;
+}
+
+.performance-analysis-basis-grid small {
+  color: var(--restore-perf-muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.performance-analysis-basis-grid b {
+  margin-top: 8px;
+  color: var(--restore-perf-text);
+  font-size: 17px;
+  line-height: 1.35;
+  word-break: keep-all;
+}
+
+.performance-analysis-basis-grid p {
+  margin: 8px 0 0;
+  color: #565d56;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.performance-data-limit-note {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fff8e8;
+  color: #725821;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.5;
+}
+
+/* 성과 판단 */
+.performance-plan-conclusion-banner,
+.performance-conclusion-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(320px, .95fr);
+  gap: 18px;
+  align-items: stretch;
+  background: linear-gradient(135deg, #fffaf0, #eef8f1);
+  border-color: rgba(47, 125, 75, .18);
+}
+
+.performance-conclusion-main h2 {
+  color: #201915;
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: -0.04em;
+}
+
+.performance-conclusion-main p {
+  max-width: 760px;
+  margin: 0;
+  color: #3f4a42;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+.performance-conclusion-main small {
+  display: block;
+  margin-top: 12px;
+  color: var(--restore-perf-muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.performance-conclusion-reasons {
+  padding: 18px;
+  border: 1px solid rgba(47, 125, 75, .16);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, .74);
+}
+
+.performance-conclusion-reasons b {
+  display: block;
+  margin-top: 12px;
+  color: var(--restore-perf-text);
+  font-size: 15px;
+}
+
+.performance-conclusion-reasons b:first-child {
+  margin-top: 0;
+}
+
+.performance-conclusion-reasons ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.performance-conclusion-reasons li {
+  color: #4d534d;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* 지표 카드 */
+.performance-target-metric-grid {
+  margin-top: 12px;
+  margin-bottom: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.performance-metric-card {
+  min-height: 160px;
+}
+
+.performance-target-metric-grid .performance-metric-card {
+  min-height: 172px;
+  background: #fffefa;
+}
+
+.performance-metric-card-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.performance-metric-card-head small {
+  min-width: 0;
+}
+
+.performance-metric-card-head span {
+  display: inline-flex;
+  margin: 0;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--restore-perf-green-soft);
+  color: #247045;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.performance-metric-card.positive b,
+.performance-metric-card.success b {
+  color: #247045;
+}
+
+.performance-metric-card.warning b,
+.performance-metric-card.danger b {
+  color: #a14b38;
+}
+
+.performance-metric-card.neutral b {
+  color: #79683b;
+}
+
+.performance-metric-card p {
+  margin: 10px 0 0;
+  color: #565d56;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* 전체 재무 카드 */
+.performance-finance-summary-card {
+  display: grid;
+  gap: 16px;
+}
+
+.performance-finance-summary-card .performance-metric-grid {
+  margin-bottom: 0;
+}
+
+.performance-finance-mini-card {
+  min-height: 132px;
+  padding: 15px;
+  border: 1px solid #e3ddd2;
+  border-radius: 16px;
+  background: var(--restore-perf-card);
+}
+
+.performance-finance-mini-card small,
+.performance-finance-mini-card b,
+.performance-finance-mini-card span {
+  display: block;
+}
+
+.performance-finance-mini-card small {
+  color: var(--restore-perf-muted);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.performance-finance-mini-card b {
+  margin-top: 8px;
+  color: #247045;
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.performance-finance-mini-card.warning b {
+  color: #a14b38;
+}
+
+.performance-finance-mini-card span {
+  display: inline-flex;
+  width: fit-content;
+  margin-top: 8px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--restore-perf-green-soft);
+  color: #247045;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.performance-finance-mini-card p {
+  margin: 8px 0 0;
+  color: #565d56;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* 그래프 */
+.performance-plan-related-section {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.performance-plan-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.performance-plan-chart-grid.one-column {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.performance-plan-chart-card,
+.performance-pair-chart-card {
+  margin-top: 0;
+  overflow: hidden;
+}
+
+.performance-axis-note {
+  display: inline-flex;
+  width: fit-content;
+  margin: 10px 0 10px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: #f4faf3;
+  color: #3f6848;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.performance-chart-box.performance-fixed-chart-box,
+.performance-fixed-chart-box {
+  height: 320px;
+  min-height: 320px;
+  overflow: hidden;
+}
+
+.performance-clean-chart-box {
+  padding: 12px 10px 6px;
+  background: #fffefa;
+}
+
+.performance-change-rate-chart-card {
+  max-width: 100%;
+}
+
+.performance-pair-chart-card .recharts-wrapper,
+.performance-change-rate-chart-card .recharts-wrapper {
+  font-family: inherit;
+}
+
+.performance-pair-chart-card .recharts-legend-item-text,
+.performance-change-rate-chart-card .recharts-legend-item-text {
+  color: #403b34 !important;
+  font-weight: 800;
+}
+
+.performance-pair-chart-card .recharts-tooltip-wrapper,
+.performance-change-rate-chart-card .recharts-tooltip-wrapper {
+  z-index: 10;
+}
+
+.performance-no-chart-card {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  border-style: dashed;
+  background: #fffaf0;
+}
+
+.performance-no-chart-card h3 {
+  margin: 0;
+  color: #201915;
+}
+
+.performance-no-chart-card p {
+  margin: 0;
+  color: #6f5e3b;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* 실행 근거 */
+.performance-execution-link-card {
+  display: grid;
+  gap: 16px;
+}
+
+.performance-execution-link-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.performance-execution-link-list article {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--restore-perf-border);
+  border-radius: 18px;
+  background: var(--restore-perf-card);
+}
+
+.performance-execution-link-list h4 {
+  margin: 8px 0 0;
+  color: var(--restore-perf-text);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.performance-execution-link-list p {
+  margin: 0;
+  color: #4d534d;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.performance-execution-link-list p b {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--restore-perf-text);
+  font-size: 12px;
+}
+
+.performance-execution-link-list ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.performance-execution-link-list li {
+  color: #4d534d;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.performance-execution-link-status {
+  display: inline-flex;
+  width: fit-content;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--restore-perf-green-soft);
+  color: #247045;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.performance-execution-link-status.incomplete {
+  background: #fff0ed;
+  color: #a14b38;
+}
+
+/* 데이터 기준 테이블 */
+.performance-detail-table-wide {
+  overflow-x: auto;
+}
+
+.performance-detail-table-wide .performance-detail-table-row {
+  grid-template-columns: 72px minmax(118px, .9fr) 128px 132px 92px 92px 104px 112px 112px 112px;
+  min-width: 1120px;
+}
+
+.performance-result-source-table.performance-detail-table-wide .performance-detail-table-row {
+  grid-template-columns: minmax(150px, .9fr) minmax(220px, 1.2fr) minmax(130px, .8fr);
+  min-width: 0;
+}
+
+/* 성과추적 이력 화면 */
+.performance-history-screen .performance-filter-card,
+.performance-history-screen .performance-history-table-card {
+  display: grid;
+  gap: 16px;
+}
+
+.performance-history-screen .performance-filter-row {
+  align-items: center;
+}
+
+.performance-history-screen .performance-summary-kpis {
+  margin-bottom: 18px;
+}
+
+.performance-history-screen .performance-history-row {
+  grid-template-columns: 110px minmax(190px, 1.3fr) minmax(160px, .9fr) minmax(120px, .7fr) minmax(120px, .7fr) minmax(120px, .75fr) 96px 108px;
+}
+
+.performance-history-screen .performance-history-row.head {
+  background: #f5f7f4;
+}
+
+/* 반응형 */
+@media (max-width: 1280px) {
+  .performance-plan-target-card,
+  .performance-plan-conclusion-banner,
+  .performance-conclusion-banner,
+  .performance-plan-chart-grid,
+  .performance-execution-link-list {
+    grid-template-columns: 1fr;
+  }
+
+  .performance-analysis-basis-grid,
+  .performance-target-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .performance-history-screen .performance-history-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .performance-history-screen .performance-history-row.head {
+    display: none;
+  }
+}
+
+@media (max-width: 980px) {
+  .performance-chart-box.performance-fixed-chart-box,
+  .performance-fixed-chart-box {
+    height: 280px;
+    min-height: 280px;
+  }
+}
+
+@media (max-width: 760px) {
+  .performance-plan-target-main h2,
+  .performance-conclusion-main h2 {
+    font-size: 22px;
+  }
+
+  .performance-analysis-basis-grid,
+  .performance-target-metric-grid,
+  .performance-plan-chart-grid,
+  .performance-execution-link-list,
+  .performance-history-screen .performance-history-row {
+    grid-template-columns: 1fr;
+  }
+
+  .performance-graph-control-row .section-heading-row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

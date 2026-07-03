@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 import "./SalesLedgerSection.css";
@@ -23,6 +23,11 @@ const getFormattedDate = (date) => {
 
 export default function LossLedgerSection({ ctx, businessId }) {
   const { MiniStat, go, showMessage, setSelectedLedgerId } = ctx;
+  const showMessageRef = useRef(showMessage);
+
+  useEffect(() => {
+    showMessageRef.current = showMessage;
+  }, [showMessage]);
 
   const now = new Date();
   const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -40,9 +45,13 @@ export default function LossLedgerSection({ ctx, businessId }) {
   const averageLoss = totalCount ? Math.round(totalLoss / totalCount) : 0;
   const maxLoss = lossList.reduce((max, item) => Math.max(max, Number(item.amount || item.lossAmount || 0)), 0);
 
-  const fetchLossData = async () => {
+  // 페이징
+  const PAGE_SIZE = 10;
+ const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  const fetchLossData = useCallback(async () => {
     if (startDate > endDate) {
-      showMessage("종료일은 시작일보다 빠를 수 없습니다.");
+      showMessageRef.current?.("종료일은 시작일보다 빠를 수 없습니다.");
       return;
     }
 
@@ -66,11 +75,11 @@ export default function LossLedgerSection({ ctx, businessId }) {
       setStatistics(statsData || null);
     } catch (error) {
       console.error("손실 조회 실패", error);
-      showMessage("손실 데이터를 불러오지 못했습니다.");
+      showMessageRef.current?.("손실 데이터를 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [businessId, endDate, startDate]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -78,7 +87,7 @@ export default function LossLedgerSection({ ctx, businessId }) {
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [businessId]);
+  }, [fetchLossData]);
 
   const handleCategoryChange = (e) => {
     const nextCategory = e.target.value;
@@ -166,7 +175,9 @@ export default function LossLedgerSection({ ctx, businessId }) {
           {lossList.length === 0 ? (
             <div className="empty-management-state">선택한 기간에 조회되는 손실 내역이 없습니다.</div>
           ) : (
-            lossList.map((item) => {
+            lossList
+            .slice(0, visibleCount)
+            .map((item) => {
               const itemDate = item.lossDate || item.date || item.createdAt;
               const amount = item.amount || item.lossAmount;
               return (
@@ -187,6 +198,16 @@ export default function LossLedgerSection({ ctx, businessId }) {
                       상세
                     </button>
                   </span>
+                       {lossList.length > visibleCount && (
+                          <div className="ledger-load-more">
+                              <button
+                                className="btn-unified btn-brown-secondary"
+                                 onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                              >
+                                    더보기 ({lossList.length - visibleCount}건 남음)
+                            </button>
+                          </div>
+                        )}
                 </div>
               );
             })

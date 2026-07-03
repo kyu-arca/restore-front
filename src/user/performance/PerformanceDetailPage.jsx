@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { getPerformanceTrackingResult } from "./performanceApi";
 import { performanceResults, performanceTrackingResultDummy } from "./performanceMockData";
 import PerformanceResultView from "./PerformanceResultView";
 
@@ -9,22 +11,50 @@ export default function PerformanceDetailPage({ ctx }) {
     go,
     selectedPerformanceResultId,
   } = ctx;
+  const [result, setResult] = useState(performanceTrackingResultDummy);
+  const [errorMessage, setErrorMessage] = useState("");
+
+  useEffect(() => {
+    if (page !== "performance-detail" || !selectedPerformanceResultId) return undefined;
+
+    let stopped = false;
+    const timer = window.setTimeout(() => {
+      if (stopped) return;
+      setErrorMessage("");
+
+      getPerformanceTrackingResult(selectedPerformanceResultId)
+        .then((response) => {
+          if (stopped) return;
+          setResult(response || performanceResults.find((item) => String(item.performance_tracking_id) === String(selectedPerformanceResultId)) || performanceTrackingResultDummy);
+        })
+        .catch((error) => {
+          if (stopped) return;
+          console.error("[re:store] performance detail fetch failed", error);
+          setResult(performanceResults.find((item) => String(item.performance_tracking_id) === String(selectedPerformanceResultId)) || performanceTrackingResultDummy);
+          setErrorMessage("성과 확인 상세를 불러오지 못해 임시 데이터를 표시합니다.");
+        });
+    }, 0);
+
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+  }, [page, selectedPerformanceResultId]);
 
   if (page !== "performance-detail") return null;
-
-  const result = performanceResults.find((item) => item.performance_tracking_id === selectedPerformanceResultId) || performanceTrackingResultDummy;
 
   return (
     <Screen
       className="performance-screen performance-detail-screen"
-      title="성과추적 상세"
-      subtitle="저장된 성과추적 결과를 실행계획 목표 지표, AI 판단, 화면용 JSON 기준으로 다시 확인합니다."
+      title="성과 확인 상세"
+      subtitle="저장된 성과 확인 결과를 실행계획 목표 지표와 장부 흐름 기준으로 다시 확인합니다."
     >
+      {errorMessage && <section className="card"><p className="form-error-message">{errorMessage}</p></section>}
       <PerformanceResultView
         result={result}
         footerActions={(
           <FooterActions>
-            <button className="ghost" type="button" onClick={() => go("performance-history")}>성과추적 이력 목록으로</button>
+            <button className="ghost" type="button" onClick={() => go("performance-history")}>성과 확인 이력으로</button>
             <button className="ghost" type="button" onClick={() => go("plan-history-detail")}>연결 실행계획 보기</button>
             <button className="primary" type="button" onClick={() => go("diagnosis-result")}>연결 진단 보기</button>
           </FooterActions>

@@ -1,9 +1,9 @@
 import { ReportButton } from "../common";
+import { getTradeStatusClassName, getTradeStatusLabel } from "./tradeStatus";
 
 export default function TradeDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike, onEdit }) {
-  const isMine = post.owner === nickname;
-
   if (!post) return null;
+  const isMine = post.owner === nickname;
 
   return (
     <main className="community-detail-main">
@@ -18,8 +18,8 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
             ) : (
               <ReportButton label="신고" />
             )}
-            <span className={`application-status ${post.status === "판매중" ? "승인" : ""}`}>
-              {post.status}
+            <span className={`trade-status-badge trade-status-${getTradeStatusClassName(post)}`}>
+              {getTradeStatusLabel(post)}
             </span>
           </div>
         </div>

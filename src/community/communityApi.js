@@ -1,12 +1,19 @@
-﻿import { canUseResourceApi, createResourceApi } from "../common/resourceApi";
+import apiClient from "../common/apiClient";
 
-const BASE_PATH = "/community";
-
-export function canUseCommunityApi() {
-  return canUseResourceApi();
+function communityPath(path) {
+  const normalizedPath = String(path || "").replace(/^\/+/, "");
+  return `community/${normalizedPath}`;
 }
 
-export const communityApi = createResourceApi(BASE_PATH);
+export const communityApi = {
+  get: (path, options) => apiClient.get(communityPath(path), options),
+  post: (path, bodyOrOptions, options) =>
+    apiClient.post(communityPath(path), bodyOrOptions, options),
+  put: (path, bodyOrOptions, options) =>
+    apiClient.put(communityPath(path), bodyOrOptions, options),
+  patch: (path, bodyOrOptions, options) =>
+    apiClient.patch(communityPath(path), bodyOrOptions, options),
+  delete: (path, options) => apiClient.delete(communityPath(path), options),
+};
 
 export default communityApi;
-

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { getPlanDetail, updatePlanTaskChecklist } from "./actionPlanApi";
 import { normalizePlanDetailResponse } from "./actionPlanApiMapper";
 import {
@@ -11,6 +11,7 @@ import {
 import {
   getCurrentPlanWeekNo,
   getPlanWeekLockMessage,
+  getRecommendedTaskGroups,
   isEditablePlanWeek,
 } from "./actionPlanHelpers";
 
@@ -39,6 +40,7 @@ function PlanWeekDetails({ payload, InfoTable, onChecklistToggle, updatingKey, c
   const plan = payload?.plan || {};
   const planStorageId = payload?.storageId || `${payload?.diagnosisId || "DIAG"}-${plan.planName || "PLAN"}`;
   const tasks = Array.isArray(plan.tasks) ? plan.tasks : [];
+  const weekGroups = getRecommendedTaskGroups(tasks);
   const isBackendSource = payload?.source === "backend";
   const [, setVersion] = useState(0);
 
@@ -53,54 +55,92 @@ function PlanWeekDetails({ payload, InfoTable, onChecklistToggle, updatingKey, c
   };
 
   return (
-    <div className="api-plan-week-list seller-week-plan-list">
-      {tasks.map((task) => (
-        <details className="api-plan-week-item seller-week-plan-item" key={task.taskId} open={task.weekNo === 1}>
-          <summary>
-            <span className="tag green">{task.weekNo}주차</span>
-            <div>
-              <h4>{task.taskTitle}</h4>
-              <p>{task.taskContent}</p>
+    <div className="api-plan-week-list seller-week-plan-list grouped-week-plan-list">
+      {weekGroups.map((group) => {
+        const firstTask = group.tasks[0];
+        const weekNo = Number((firstTask?.weekNo ?? group.title.replace(/\D/g, "")) || 1);
+        const isEditableWeek = isEditablePlanWeek(weekNo, currentWeekNo);
+        const lockMessage = isEditableWeek ? "" : getPlanWeekLockMessage(weekNo, currentWeekNo, plan.startDate, plan.endDate);
+        const completedInWeek = group.tasks.filter((task) => Boolean(task.executed) || (task.checklistJson || []).some((item) => Boolean(item.isCompleted))).length;
+
+        return (
+          <details className="api-plan-week-item seller-week-plan-item grouped-week-plan-item" key={group.key} open={weekNo === 1}>
+            <summary>
+              <span className="tag green">{group.title}</span>
+              <div>
+                <h4>{group.goal || firstTask?.taskTitle || `${group.title} 실행`}</h4>
+                <p>{group.tasks.length}개 실행 항목 · 완료 {completedInWeek}/{group.tasks.length}개</p>
+              </div>
+            </summary>
+            <InfoTable rows={[
+              ["주차 목표", group.goal || firstTask?.expectedResult || "-"],
+              ["확인 방법", firstTask?.completionCriteria || "POS 데이터와 실행 기록을 함께 확인"],
+              ["관련 지표", Array.from(new Set(group.tasks.map((task) => task.metric).filter(Boolean))).join(", ") || "-"],
+            ]} />
+            <div className="api-plan-checklist-list grouped-week-task-list">
+              <h5>{group.title} 요일별 실행</h5>
+              {group.tasks.map((task) => {
+                const checklistItems = Array.isArray(task.checklistJson) && task.checklistJson.length
+                  ? task.checklistJson
+                  : [{
+                      dayNo: task.taskOrder || 1,
+                      dayOfWeek: "",
+                      taskTitle: task.taskTitle,
+                      content: task.taskContent,
+                      expectedOutput: task.expectedResult,
+                      isCompleted: Boolean(task.executed),
+                    }];
+
+                return (
+                  <article className="grouped-week-task-card" key={task.taskId}>
+                    <div className="grouped-week-task-head">
+                      <span className="history-task-status">{task.taskOrder ? `${task.taskOrder}번째` : "실행"}</span>
+                      <div>
+                        <b>{task.taskTitle}</b>
+                        <p>{task.taskContent}</p>
+                      </div>
+                    </div>
+                    <InfoTable rows={[
+                      ["주요 목표", task.expectedResult || "-"],
+                      ["확인 방법", task.completionCriteria || "-"],
+                      ["연결 지표", task.metric || "-"],
+                    ]} />
+                    <div className="api-plan-checklist-list compact-checklist-list">
+                      {checklistItems.map((item, index) => {
+                        const dayNo = item.dayNo || index + 1;
+                        const checked = Boolean(item.isCompleted) || (!isBackendSource && isChecklistCompleted(planStorageId, task.taskId, dayNo));
+                        const itemKey = `${task.taskId}-${dayNo}`;
+
+                        return (
+                          <label
+                            className={`api-plan-checklist-item executable ${checked ? "done" : ""} ${isEditableWeek ? "" : "locked"}`}
+                            key={itemKey}
+                            title={lockMessage || undefined}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              disabled={updatingKey === itemKey || !isEditableWeek}
+                              onChange={(event) => handleToggle(task, dayNo, event.target.checked)}
+                            />
+                            <span className="history-task-status">{item.dayOfWeek || `DAY ${dayNo}`}</span>
+                            <div>
+                              <b>{item.taskTitle || item.content || task.taskTitle}</b>
+                              <small>{item.content || item.taskDescription || task.taskContent || "확인할 내용을 기록합니다."}</small>
+                              {item.expectedOutput && <em>확인할 것: {item.expectedOutput}</em>}
+                              {lockMessage && <em className="plan-week-lock-message">{lockMessage}</em>}
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </article>
+                );
+              })}
             </div>
-          </summary>
-          <InfoTable rows={[
-            ["주차 목표", task.expectedResult || "-"],
-            ["확인 방법", task.completionCriteria || "-"],
-            ["연결 지표", task.metric || "-"],
-          ]} />
-          <div className="api-plan-checklist-list">
-            <h5>요일별 계획</h5>
-            {(task.checklistJson || []).map((item, index) => {
-              const dayNo = item.dayNo || index + 1;
-              const checked = Boolean(item.isCompleted) || (!isBackendSource && isChecklistCompleted(planStorageId, task.taskId, dayNo));
-              const itemKey = `${task.taskId}-${dayNo}`;
-              const isEditableWeek = isEditablePlanWeek(task.weekNo, currentWeekNo);
-              const lockMessage = isEditableWeek ? "" : getPlanWeekLockMessage(task.weekNo, currentWeekNo, plan.startDate, plan.endDate);
-              return (
-                <label
-                  className={`api-plan-checklist-item executable ${checked ? "done" : ""} ${isEditableWeek ? "" : "locked"}`}
-                  key={itemKey}
-                  title={lockMessage || undefined}
-                >
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={updatingKey === itemKey || !isEditableWeek}
-                    onChange={(event) => handleToggle(task, dayNo, event.target.checked)}
-                  />
-                  <span className="history-task-status">{item.dayOfWeek || `DAY ${dayNo}`}</span>
-                  <div>
-                    <b>{item.taskTitle || item.content}</b>
-                    <small>{item.content || item.taskDescription || "확인할 내용을 기록합니다."}</small>
-                    {item.expectedOutput && <em>확인할 것: {item.expectedOutput}</em>}
-                    {lockMessage && <em className="plan-week-lock-message">{lockMessage}</em>}
-                  </div>
-                </label>
-              );
-            })}
-          </div>
-        </details>
-      ))}
+          </details>
+        );
+      })}
     </div>
   );
 }
@@ -112,6 +152,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
     Screen,
     go,
     page,
+    setSelectedHistoryDiagnosis,
   } = ctx;
 
   const selected = useMemo(() => readSelectedActionPlanHistory(), []);
@@ -123,7 +164,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
 
   const activePlanId = selectedPlanId || payload?.plan?.planId;
 
-  const loadPlanDetail = async () => {
+  const loadPlanDetail = useCallback(async () => {
     if (!activePlanId) return;
 
     setLoading(true);
@@ -135,11 +176,11 @@ export default function PlanHistoryDetailScreen({ ctx }) {
       setPayload(normalized);
     } catch (error) {
       console.error("[re:store] plan detail fetch failed", error);
-      setErrorMessage("백엔드 계획 상세를 불러오지 못했습니다. 임시 저장된 내용을 표시합니다.");
+      setErrorMessage("계획 상세를 불러오지 못해 임시 저장된 내용을 표시합니다.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [activePlanId]);
 
   useEffect(() => {
     if (page !== "plan-history-detail") return undefined;
@@ -149,8 +190,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
     }, 0);
 
     return () => window.clearTimeout(timerId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, activePlanId]);
+  }, [page, loadPlanDetail]);
 
   const handleChecklistToggle = async (taskId, dayNo, nextCompleted) => {
     const itemKey = `${taskId}-${dayNo}`;
@@ -165,7 +205,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
       await loadPlanDetail();
     } catch (error) {
       console.error("[re:store] checklist update failed", error);
-      setErrorMessage("체크 상태를 백엔드에 저장하지 못했습니다.");
+      setErrorMessage("체크 상태를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       setUpdatingKey("");
     }
@@ -268,6 +308,23 @@ export default function PlanHistoryDetailScreen({ ctx }) {
 
       <FooterActions>
         <button className="ghost" onClick={() => go("plan-history")}>계획 이력 목록으로</button>
+        {payload.diagnosisId && (
+          <button
+            className="primary"
+            type="button"
+            onClick={() => {
+              setSelectedHistoryDiagnosis?.({
+                diagnosisId: payload.diagnosisId,
+                businessId: payload.businessId,
+                diagnosisName: payload.diagnosisName,
+                status: "COMPLETED",
+              });
+              go("diagnosis-result");
+            }}
+          >
+            연결된 진단 보기
+          </button>
+        )}
       </FooterActions>
     </Screen>
   );

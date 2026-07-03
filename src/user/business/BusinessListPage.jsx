@@ -29,7 +29,7 @@ export default function BusinessListScreen({ ctx }) {
   };
 
   return (
-    <Screen title="사업장 관리" subtitle="사업장 목록, 등록, 정보 수정을 마이페이지와 같은 탭·카드 구조로 관리합니다." className="business-account-screen">
+    <Screen title="사업장 관리" subtitle="사업장 목록과 등록을 마이페이지와 같은 탭·카드 구조로 관리합니다." className="business-account-screen">
       <div className="account-page-wrap business-account-wrap">
         <div className="account-tabs business-account-tabs" role="tablist" aria-label="사업장 관리 탭">
           <button className="active" type="button" onClick={() => go("business-list")}>
@@ -39,10 +39,6 @@ export default function BusinessListScreen({ ctx }) {
           <button type="button" onClick={() => go("business-register")}>
             <span className="material-symbols-rounded" aria-hidden="true">add_business</span>
             사업장 등록
-          </button>
-          <button type="button" onClick={() => go("business-detail")}>
-            <span className="material-symbols-rounded" aria-hidden="true">edit_square</span>
-            사업장 정보 수정
           </button>
         </div>
 

@@ -1,3 +1,5 @@
+import { getTradeStatusClassName, getTradeStatusLabel } from "./tradeStatus";
+
 export default function TradeBoardPage({ posts, nickname, openInquiryChat, openWrite, keyword, onKeywordChange, postCount, onOpenDetail }) {
   return (
     <div style={{ position: "relative" }} className="trade-board">
@@ -29,8 +31,8 @@ export default function TradeBoardPage({ posts, nickname, openInquiryChat, openW
               <td className="col-views">{post.item}</td>
               <td className="col-likes">{post.price}</td>
               <td className="col-status">
-                <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
-                  {post.status}
+                <span className={`trade-status-badge trade-status-${getTradeStatusClassName(post)}`}>
+                  {getTradeStatusLabel(post)}
                 </span>
               </td>
             </tr>

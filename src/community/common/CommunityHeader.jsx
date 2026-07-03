@@ -30,6 +30,10 @@ export default function CommunityHeader({
     writeStorage("restore-open-page", page);
     navigate("/app/mypage");
   };
+  const openNotificationList = () => {
+    writeStorage("restore-open-page", "notifications");
+    navigate("/app/notifications");
+  };
 
   return (
     <header className="community-header community-owner-header-v86 community-owner-header-v88">
@@ -111,7 +115,7 @@ export default function CommunityHeader({
                   ))}
                 </div>
                 <div className="notification-popover-footer">
-                  <button onClick={() => navigate("/notices")}>공지사항 전체 보기</button>
+                  <button onClick={openNotificationList}>알림 전체 보기</button>
                   <button onClick={() => navigate("/support")}>고객센터 보기</button>
                 </div>
               </section>

@@ -6,11 +6,24 @@ import authApi from "./authApi";
 import { getRouteForRole } from "@/auth/auth-state";
 import { useAuth } from "@/auth/auth-context";
 
+const socialLoginButtons = [
+  {
+    provider: "kakao",
+    label: "카카오 로그인",
+    imageSrc: "/kakao_login/ko/kakao_login_large_wide.png",
+  },
+  {
+    provider: "naver",
+    label: "네이버 로그인",
+    imageSrc: "/NAVER_login_KR/NAVER_login_Light_KR_green_wide_H48.png",
+  },
+];
+
 export default function LoginPage() {
   const navigate = useNavigate();
   const { login, loginMock } = useAuth();
-  const [loginId, setLoginId] = useState(loginTestAccounts[0].id);
-  const [password, setPassword] = useState(loginTestAccounts[0].password);
+  const [loginId, setLoginId] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -80,7 +93,7 @@ export default function LoginPage() {
         </section>
 
         <form onSubmit={handleLogin}>
-          <label htmlFor="login-id">이메일 또는 관리자 ID</label>
+          <label htmlFor="login-id">이메일</label>
           <input
             id="login-id"
             name="loginId"
@@ -111,8 +124,7 @@ export default function LoginPage() {
           {error && <div className="auth-error">{error}</div>}
 
           <div className="auth-helper">
-            <label><input type="checkbox" /> 로그인 상태 유지</label>
-            <button type="button" onClick={() => navigate("/password-reset")}>로그인 실패 초기화</button>
+            <button type="button" onClick={() => navigate("/password-reset")}>비밀번호 재설정</button>
           </div>
 
           <button className="auth-primary" type="submit" disabled={submitting}>
@@ -120,11 +132,19 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <div className="auth-divider"><span>또는 사장님 소셜 로그인</span></div>
+        <div className="auth-divider" aria-hidden="true" />
 
         <div className="social-buttons">
-          <button type="button" onClick={() => handleSocialLogin("kakao")}>카카오로 로그인</button>
-          <button type="button" onClick={() => handleSocialLogin("naver")}>네이버로 로그인</button>
+          {socialLoginButtons.map((button) => (
+            <button
+              type="button"
+              key={button.provider}
+              className={`social-login-button social-login-button-${button.provider}`}
+              onClick={() => handleSocialLogin(button.provider)}
+            >
+              <img src={button.imageSrc} alt={button.label} />
+            </button>
+          ))}
         </div>
 
         <p className="auth-bottom">

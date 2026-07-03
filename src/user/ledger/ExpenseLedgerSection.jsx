@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 import "./SalesLedgerSection.css";
@@ -33,6 +33,11 @@ function buildBreakdown(rows) {
 
 export default function ExpenseLedgerSection({ ctx, businessId }) {
   const { MiniStat, go, showMessage, setSelectedLedgerId } = ctx;
+  const showMessageRef = useRef(showMessage);
+
+  useEffect(() => {
+    showMessageRef.current = showMessage;
+  }, [showMessage]);
 
   const now = new Date();
   const firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -48,9 +53,13 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
   const maxExpense = expenseList.reduce((max, item) => Math.max(max, Number(item.amount || item.expenseAmount || 0)), 0);
   const breakdown = statistics?.categoryExpense || statistics?.categorySales || buildBreakdown(expenseList);
 
-  const fetchExpenseData = async () => {
+  // 페이징
+  const PAGE_SIZE = 10;
+ const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+
+  const fetchExpenseData = useCallback(async () => {
     if (startDate > endDate) {
-      showMessage("종료일은 시작일보다 빠를 수 없습니다.");
+      showMessageRef.current?.("종료일은 시작일보다 빠를 수 없습니다.");
       return;
     }
 
@@ -74,11 +83,11 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
       setStatistics(statsData || null);
     } catch (error) {
       console.error("지출 조회 실패", error);
-      showMessage("지출 데이터를 불러오지 못했습니다.");
+      showMessageRef.current?.("지출 데이터를 불러오지 못했습니다.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [businessId, endDate, startDate]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -86,7 +95,7 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [businessId]);
+  }, [fetchExpenseData]);
 
   return (
     <>
@@ -149,7 +158,9 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
           {expenseList.length === 0 ? (
             <div className="empty-management-state">선택한 기간에 조회되는 지출 내역이 없습니다.</div>
           ) : (
-            expenseList.map((item) => {
+            expenseList
+            .slice(0, visibleCount)
+            .map((item) => {
               const itemDate = item.expenseDate || item.date || item.createdAt;
               const amount = item.amount || item.expenseAmount;
               return (
@@ -170,6 +181,16 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
                       상세
                     </button>
                   </span>
+                      {expenseList.length > visibleCount && (
+                          <div className="ledger-load-more">
+                              <button
+                                className="btn-unified btn-brown-secondary"
+                                 onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                              >
+                                    더보기 ({expenseList.length - visibleCount}건 남음)
+                            </button>
+                          </div>
+                        )}
                 </div>
               );
             })

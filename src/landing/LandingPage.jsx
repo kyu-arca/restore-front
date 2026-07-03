@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
-import { defaultNotices, ensureSharedContent, readStoredList } from "./sharedContent";
+import { ensureSharedContent } from "./sharedContent";
 import PublicHeader from "./PublicHeader";
 import "../styles/landing/LandingPage.css";
 import { landingFeatureCards } from "./landingMockData";
@@ -11,10 +11,6 @@ export default function LandingPage() {
   const { hasRole, isAuthenticated: loggedIn } = useAuth();
   const isUser = loggedIn && hasRole("user");
   ensureSharedContent();
-  const notices = useMemo(
-    () => readStoredList("restore-notices", defaultNotices).slice(0, 3),
-    []
-  );
 
   useEffect(() => {
     if (window.location.hash === "#features") {
@@ -95,23 +91,12 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="landing-section notice-preview-section">
-          <div className="section-heading split-heading"><div><span>공지사항</span><h2>가입 전에도 주요 운영 소식을 확인하세요.</h2></div><button className="landing-ghost" onClick={() => navigate("/notices")}>전체 공지 보기</button></div>
-          <div className="landing-notice-list">
-            {notices.map((notice) => (
-              <button key={notice.id} onClick={() => navigate("/notices")}>
-                <span>{notice.pinned ? "중요" : "안내"}</span><strong>{notice.title}</strong><small>{notice.createdAt}</small>
-              </button>
-            ))}
-          </div>
-        </section>
-
         <section className="landing-section benefit-section" id="benefits">
           <div className="benefit-copy"><span>왜 re:store인가요?</span><h2>데이터를 보여주는 데서 끝나지 않습니다.</h2><p>현재 상태를 진단하고, 무엇을 먼저 해야 하는지 정리한 뒤, 실제 일정에 배치하고 완료 여부까지 관리할 수 있습니다.</p></div>
           <div className="benefit-list">
             <article><b>근거 중심 분석</b><p>입력된 데이터 범위 안에서 분석하고, 없는 수치를 임의로 만들지 않도록 요청합니다.</p></article>
             <article><b>선택한 형식으로 한 번만 생성</b><p>AI 진단 결과를 바탕으로 4주 실행 체크리스트를 생성하고, 생성 후 주차 구조는 고정합니다.</p></article>
-            <article><b>비회원 고객센터</b><p>가입 전에도 공지사항과 정부 지원 혜택을 확인하고, 이메일로 문의하고 답변을 받을 수 있습니다.</p></article>
+            <article><b>비회원 고객센터</b><p>가입 전에도 고객센터를 통해 문의하고, 이메일로 답변을 받을 수 있습니다.</p></article>
           </div>
         </section>
 
@@ -126,7 +111,7 @@ export default function LandingPage() {
       <footer className="landing-footer">
         <div><b>re:store</b><p>소상공인을 위한 경영 관리 서비스</p></div>
         <div className="footer-links">
-          <button onClick={() => navigate("/notices")}>공지사항</button>{isUser && <button onClick={() => navigate("/benefits")}>정부 지원 혜택</button>}<button onClick={() => navigate("/support")}>고객센터</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
+          {isUser && <button onClick={() => navigate("/benefits")}>정부 지원 혜택</button>}<button onClick={() => navigate("/support")}>고객센터</button><button onClick={() => navigate("/terms")}>이용약관</button><button onClick={() => navigate("/privacy")}>개인정보 처리방침</button><span>© 2026 re:store</span>
         </div>
       </footer>
     </div>

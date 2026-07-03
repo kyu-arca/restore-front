@@ -36,7 +36,6 @@ export const ownerMenuConfig = [
     children: [
       { key: "business-list", label: "사업장 목록" },
       { key: "business-register", label: "사업장 등록" },
-      { key: "business-detail", label: "사업장 정보 수정" },
     ],
   },
   {

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import DateField from "../../atoms/DateField";
+import BusinessTimeSelect from "./BusinessTimeSelect";
 import KakaoAddressSearch from "./KakaoAddressSearch";
 import businessApi, {
   canUseBusinessApi,
@@ -170,10 +171,6 @@ export default function BusinessRegisterScreen({ ctx }) {
             <span className="material-symbols-rounded" aria-hidden="true">add_business</span>
             사업장 등록
           </button>
-          <button type="button" onClick={() => go("business-detail")}>
-            <span className="material-symbols-rounded" aria-hidden="true">edit_square</span>
-            사업장 정보 수정
-          </button>
         </div>
 
         <div className="business-account-form-grid">
@@ -276,8 +273,8 @@ export default function BusinessRegisterScreen({ ctx }) {
               </div>
             </div>
             <div className="account-form-grid business-time-select-grid">
-              <div className="account-field-block"><label className="account-field-label">영업 시작 시간</label><select value={newBusinessForm.openTime || "09:00"} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, openTime: event.target.value }))}>{["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00"].map((time) => <option key={time}>{time}</option>)}</select></div>
-              <div className="account-field-block"><label className="account-field-label">영업 종료 시간</label><select value={newBusinessForm.closeTime || "22:00"} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, closeTime: event.target.value }))}>{["15:00","16:00","17:00","18:00","19:00","20:00","21:00","22:00","23:00","00:00","01:00","02:00"].map((time) => <option key={time}>{time}</option>)}</select></div>
+              <BusinessTimeSelect label="영업 시작 시간" value={newBusinessForm.openTime || "09:00"} onChange={(openTime) => setNewBusinessForm((prev) => ({ ...prev, openTime }))} />
+              <BusinessTimeSelect label="영업 종료 시간" value={newBusinessForm.closeTime || "22:00"} onChange={(closeTime) => setNewBusinessForm((prev) => ({ ...prev, closeTime }))} />
             </div>
             <div className="account-field-block"><label className="account-field-label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={newBusinessForm.snsUrl} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, snsUrl: event.target.value }))} placeholder="https://restoreai.store/" /></div>
           </section>

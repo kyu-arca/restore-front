@@ -129,6 +129,17 @@ const INITIAL_LOSSES = [
   },
 ];
 
+const HOURLY_CHART_DATA = [
+  { name: "00-04", amount: 0 },
+  { name: "04-08", amount: 4500 },
+  { name: "08-12", amount: 14500 },
+  { name: "12-16", amount: 31500 }, // 최댓값 (오늘의 피크 타임)
+  { name: "16-20", amount: 13500 },
+  { name: "20-24", amount: 0 },
+];
+const MAX_HOURLY_CHART_AMOUNT =
+  Math.max(...HOURLY_CHART_DATA.map((item) => item.amount)) || 1;
+
 const DEFAULT_SALES_FILTERS = {
   channel: "전체 판매채널",
   method: "전체 결제수단",
@@ -192,20 +203,8 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   const [currentMemoId, setCurrentMemoId] = useState(null);
   const [memoInputValue, setMemoInputValue] = useState("");
 
-  const hourlyChartData = [
-    { name: "00-04", amount: 0 },
-    { name: "04-08", amount: 4500 },
-    { name: "08-12", amount: 14500 },
-    { name: "12-16", amount: 31500 }, // 최댓값 (오늘의 피크 타임)
-    { name: "16-20", amount: 13500 },
-    { name: "20-24", amount: 0 },
-  ];
-
-  const maxAmount = useMemo(() => {
-    const amounts = hourlyChartData.map((d) => d.amount);
-    const max = Math.max(...amounts);
-    return max === 0 ? 1 : max;
-  }, [hourlyChartData]);
+  const hourlyChartData = HOURLY_CHART_DATA;
+  const maxAmount = MAX_HOURLY_CHART_AMOUNT;
 
   const [salesFilters, setSalesFilters] = useState(DEFAULT_SALES_FILTERS);
   const [displayedSales, setDisplayedSales] = useState(INITIAL_SALES);

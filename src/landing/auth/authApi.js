@@ -1,5 +1,43 @@
 import apiClient, { getApiUrl } from "../../common/apiClient.js";
 
+/**
+ * @typedef {import("../../auth/auth-context.js").AuthMember} AuthMember
+ */
+
+/**
+ * @typedef {Object} LoginCredentials
+ * @property {string} email
+ * @property {string} password
+ */
+
+/**
+ * @typedef {Object} TokenResponse
+ * @property {string} [accessToken]
+ * @property {string} [refreshToken]
+ * @property {string} [tokenType]
+ * @property {number} [expiresIn]
+ */
+
+/**
+ * @typedef {Record<string, unknown>} SignUpPayload
+ */
+
+/**
+ * @typedef {Object} AuthApi
+ * @property {(credentials: LoginCredentials) => Promise<TokenResponse>} login
+ * @property {() => Promise<string>} refresh
+ * @property {() => Promise<void>} logout
+ * @property {(currentBusinessId?: string|number) => Promise<AuthMember>} getCurrentMember
+ * @property {(provider: string) => string} getSocialLoginUrl
+ * @property {(email: string) => Promise<any>} sendVerificationCode
+ * @property {(email: string, code: string) => Promise<any>} confirmVerificationCode
+ * @property {(nickname: string) => Promise<any>} checkNicknameExists
+ * @property {(email: string) => Promise<any>} sendPasswordFailureResetCode
+ * @property {(email: string, code: string) => Promise<any>} resetPasswordFailures
+ * @property {(payload: SignUpPayload) => Promise<any>} signUp
+ */
+
+/** @type {AuthApi} */
 export const authApi = {
   async login(credentials) {
     const tokenResponse = await apiClient.post("/auth/login", credentials, {

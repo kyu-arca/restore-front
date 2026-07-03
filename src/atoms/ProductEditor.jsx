@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { notifyUser } from "../common/uiFeedback";
 import toNumber from "./toNumber";
 
@@ -19,6 +19,8 @@ function readStoredCategories() {
   }
 }
 
+const EMPTY_INGREDIENTS = [];
+
 export default function ProductEditor({
   initialProduct,
   categories = [],
@@ -37,7 +39,7 @@ export default function ProductEditor({
     return fallbackCategories.filter((category) => category !== "전체");
   }, [categories]);
 
-  const { register, handleSubmit, watch } = useForm({
+  const { register, handleSubmit, control } = useForm({
     defaultValues: {
       category: initialProduct?.category || "",
       name: initialProduct?.name || "",
@@ -47,18 +49,26 @@ export default function ProductEditor({
     },
   });
 
-  const currentCategory = watch("category");
-  const [selectedIngredients, setSelectedIngredients] = useState(
-    initialProduct?.ingredients || [],
-  );
+  const currentCategory = useWatch({ control, name: "category" });
+  const watchedSalePrice = useWatch({ control, name: "salePrice" });
+  const watchedCostPrice = useWatch({ control, name: "costPrice" });
+  const initialIngredients = initialProduct?.ingredients || EMPTY_INGREDIENTS;
+  const initialProductKey = [
+    initialProduct?.id || initialProduct?.name || "new-product",
+    initialIngredients.join("\u001F"),
+  ].join("\u001E");
+  const [ingredientSelection, setIngredientSelection] = useState(() => ({
+    items: initialIngredients,
+    productKey: initialProductKey,
+  }));
+  const selectedIngredients =
+    ingredientSelection.productKey === initialProductKey
+      ? ingredientSelection.items
+      : initialIngredients;
   const [ingredientsOpen, setIngredientsOpen] = useState(false);
 
-  useEffect(() => {
-    setSelectedIngredients(initialProduct?.ingredients || []);
-  }, [initialProduct]);
-
-  const salePrice = toNumber(watch("salePrice"));
-  const costPrice = toNumber(watch("costPrice"));
+  const salePrice = toNumber(watchedSalePrice);
+  const costPrice = toNumber(watchedCostPrice);
   const marginRate =
     salePrice > 0
       ? Math.round(((salePrice - costPrice) / salePrice) * 1000) / 10
@@ -70,11 +80,18 @@ export default function ProductEditor({
   const isLowMargin = marginRate < targetMarginRate;
 
   const toggleIngredient = (ingredient) => {
-    setSelectedIngredients((prev) =>
-      prev.includes(ingredient)
-        ? prev.filter((item) => item !== ingredient)
-        : [...prev, ingredient],
-    );
+    setIngredientSelection((prev) => {
+      const currentItems =
+        prev.productKey === initialProductKey ? prev.items : initialIngredients;
+      const nextItems = currentItems.includes(ingredient)
+        ? currentItems.filter((item) => item !== ingredient)
+        : [...currentItems, ingredient];
+
+      return {
+        items: nextItems,
+        productKey: initialProductKey,
+      };
+    });
   };
 
   const submit = (form) => {
