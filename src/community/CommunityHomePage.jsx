@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { businessListSeed, ownerAccountsSeed } from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
@@ -8,9 +8,9 @@ import "../styles/community/Community-chat.css";
 import "../styles/community/Community-detail.css";
 import "../styles/community/Community-write.css";
 import "../styles/community/Community-Search.css";
-import { readStorage, removeStorage, writeStorage } from "../common/storage";
+import { readStorage, removeStorage } from "../common/storage";
 import { getAppPathForPage } from "../common/internalRoutes";
-import { useAuth } from "@/auth/auth-context";
+import useCurrentBusiness from "../user/business/useCurrentBusiness";
 
 import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems, receivedApplications, sentApplications } from "./communityMockData";
 import CommunityHeader from "./common/CommunityHeader";
@@ -58,20 +58,6 @@ function AppSidebarShell({ sidebarProps }) {
       />
     </div>
   );
-}
-
-function sameBusinessId(left, right) {
-  return String(left ?? "") === String(right ?? "");
-}
-
-function resolveBusinessSelection(businesses, preferredBusinessId) {
-  const selected =
-    businesses.find((item) => sameBusinessId(item.id, preferredBusinessId)) ||
-    businesses.find((item) => item.current) ||
-    businesses.find((item) => item.representative) ||
-    businesses[0];
-
-  return selected?.id ? String(selected.id) : "";
 }
 
 function getBusinessIndustry(business) {
@@ -123,9 +109,6 @@ function PageLayout({ headerProps, appSidebarProps, sidebarProps, chatProps, sid
 
 export default function CommunityHomePage() {
   const navigate = useNavigate();
-  const auth = useAuth();
-  const loggedIn = auth.isAuthenticated;
-  const isRealUser = loggedIn && !auth.isMock && auth.hasRole("user");
 
   // ── 현재 사용자 ──
   const mockOwnerId =
@@ -133,21 +116,24 @@ export default function CommunityHomePage() {
     ownerAccountsSeed[0].id;
   const mockOwner =
     ownerAccountsSeed.find((o) => o.id === mockOwnerId) || ownerAccountsSeed[0];
+  const fallbackBusinesses = useMemo(
+    () => businessListSeed.filter((item) => mockOwner.businessIds.includes(item.id)),
+    [mockOwner.businessIds],
+  );
+  const {
+    auth,
+    businesses: ownerBusinesses,
+    currentBusiness,
+    isRealUser,
+    selectBusiness,
+    selectedBusinessId: effectiveSelectedBusinessId,
+  } = useCurrentBusiness({
+    fallbackBusinesses,
+    fallbackBusinessId: mockOwner.defaultBusinessId,
+  });
+  const loggedIn = auth.isAuthenticated;
   const nickname = auth.member?.nickname || readStorage("restore-nickname") || mockOwner.nickname;
   const currentOwnerId = auth.member?.memberId || auth.member?.id || mockOwner.id;
-  const ownerBusinesses = isRealUser
-    ? Array.isArray(auth.member?.businesses) ? auth.member.businesses : []
-    : businessListSeed.filter((item) => mockOwner.businessIds.includes(item.id));
-  const [selectedBusinessId, setSelectedBusinessId] = useState(() => {
-    return readStorage("restore-business-id");
-  });
-  const effectiveSelectedBusinessId = resolveBusinessSelection(
-    ownerBusinesses,
-    selectedBusinessId || mockOwner.defaultBusinessId,
-  );
-  const currentBusiness =
-    ownerBusinesses.find((item) => sameBusinessId(item.id, effectiveSelectedBusinessId)) ||
-    ownerBusinesses[0];
   const currentBusinessName =
     currentBusiness?.name ||
     (isRealUser ? "등록된 사업장 없음" : mockOwner.community.mainBusiness);
@@ -188,14 +174,6 @@ export default function CommunityHomePage() {
       if (sidebarHoverCloseTimer.current) window.clearTimeout(sidebarHoverCloseTimer.current);
     };
   }, []);
-
-  useEffect(() => {
-    if (effectiveSelectedBusinessId) {
-      writeStorage("restore-business-id", effectiveSelectedBusinessId);
-    } else {
-      removeStorage("restore-business-id");
-    }
-  }, [effectiveSelectedBusinessId]);
 
   // ── 탭 & 검색 상태 ──
   const [activeTab, setActiveTab] = useState(() => {
@@ -250,13 +228,6 @@ export default function CommunityHomePage() {
 
   const goLedger = (page) => {
     goApp(page);
-  };
-
-  const selectBusiness = (businessId) => {
-    const next = ownerBusinesses.find((item) => sameBusinessId(item.id, businessId));
-    if (!next) return;
-    setSelectedBusinessId(next.id);
-    writeStorage("restore-business-id", next.id);
   };
 
   const logout = () => {
