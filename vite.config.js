@@ -18,6 +18,9 @@ export default defineConfig({
     },
   },
   server: {
+    headers: {
+      "Service-Worker-Allowed": "/",
+    },
     proxy: {
       "/v1": {
         target: "http://localhost:8080",

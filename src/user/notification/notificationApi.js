@@ -3,6 +3,7 @@ import apiClient, { isApiConnected } from "../../common/apiClient.js";
 const BASE_PATH = "/notifications";
 
 const TARGET_META = {
+  BUSINESS: { category: "사업장", page: "business-list" },
   WALLET: { category: "포인트", page: "points" },
   TODO: { category: "할 일", page: "plan-detail" },
   POST: { category: "게시글", page: "my-posts" },

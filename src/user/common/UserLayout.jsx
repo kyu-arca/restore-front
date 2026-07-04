@@ -103,6 +103,7 @@ import usePlanChecklistState from "../actionPlan/usePlanChecklistState";
 import useLedgerSummaryData from "../ledger/useLedgerSummaryData";
 import useMarketAnalysisData from "../market/useMarketAnalysisData";
 import { useAuth } from "@/auth/auth-context";
+import { FOREGROUND_PUSH_MESSAGE_EVENT } from "@/notifications/firebase-config";
 import notificationApi, {
   canUseNotificationApi,
 } from "../notification/notificationApi";
@@ -578,7 +579,6 @@ export default function UserLayout() {
     setProductIngredients(defaultProductIngredients);
     setExpenseCategories(defaultExpenseCategories);
     setWasteReasons(defaultWasteReasons);
-    setNotifications([]);
     setSelectedProductId(null);
     setSelectedLedgerId(null);
     setSelectedHistoryDiagnosis(null);
@@ -603,6 +603,14 @@ export default function UserLayout() {
     setWastePage(1);
   }, []);
 
+  const refreshNotifications = useCallback(async () => {
+    if (!shouldUseNotificationApi) return [];
+
+    const nextNotifications = await notificationApi.list();
+    setNotifications(nextNotifications);
+    return nextNotifications;
+  }, [shouldUseNotificationApi]);
+
   const refreshBusinesses = useCallback(async (preferredBusinessId, options = {}) => {
     if (!shouldUseBusinessApi) return [];
 
@@ -624,8 +632,15 @@ export default function UserLayout() {
     }
     setSelectedBusinessId(nextSelected);
     await auth.refreshMember?.().catch(() => null);
+    await refreshNotifications().catch(() => null);
     return nextBusinesses;
-  }, [auth, resetBusinessScopedState, selectedBusinessId, shouldUseBusinessApi]);
+  }, [
+    auth,
+    refreshNotifications,
+    resetBusinessScopedState,
+    selectedBusinessId,
+    shouldUseBusinessApi,
+  ]);
 
   useEffect(() => {
     if (!shouldUseBusinessApi) {
@@ -904,6 +919,26 @@ export default function UserLayout() {
       cancelled = true;
     };
   }, [auth.member?.memberId, shouldUseNotificationApi]);
+
+  useEffect(() => {
+    if (!shouldUseNotificationApi) return undefined;
+
+    const handleForegroundPushMessage = () => {
+      void refreshNotifications().catch((error) => {
+        console.warn("[re:store] failed to refresh notifications", error);
+      });
+    };
+    window.addEventListener(
+      FOREGROUND_PUSH_MESSAGE_EVENT,
+      handleForegroundPushMessage,
+    );
+    return () => {
+      window.removeEventListener(
+        FOREGROUND_PUSH_MESSAGE_EVENT,
+        handleForegroundPushMessage,
+      );
+    };
+  }, [refreshNotifications, shouldUseNotificationApi]);
 
   const goSalesInput = () => {
     go("sales-input");

@@ -73,10 +73,58 @@ async function syncFcmToken(apiClient, token) {
   return syncPromise;
 }
 
-function getServiceWorkerUrl() {
-  return import.meta.env.DEV
+export function getServiceWorkerUrl(env = import.meta.env) {
+  return env?.DEV
     ? "/src/notifications/firebase-messaging-sw.js"
     : "/firebase-messaging-sw.js";
+}
+
+export function getServiceWorkerRegistrationOptions(env = import.meta.env) {
+  const options = { type: "module" };
+  if (env?.DEV) {
+    options.scope = "/";
+  }
+  return options;
+}
+
+export async function waitForActiveServiceWorkerRegistration(
+  registration,
+  timeoutMs = 10000,
+) {
+  if (registration?.active) return registration;
+
+  const worker = registration?.installing || registration?.waiting;
+  if (worker) {
+    return new Promise((resolve, reject) => {
+      let timeoutId;
+      const cleanup = () => {
+        if (timeoutId) globalThis.clearTimeout(timeoutId);
+        worker.removeEventListener?.("statechange", handleStateChange);
+      };
+      const handleStateChange = () => {
+        if (worker.state === "activated") {
+          cleanup();
+          resolve(registration);
+        }
+        if (worker.state === "redundant") {
+          cleanup();
+          reject(new Error("Firebase service worker became redundant."));
+        }
+      };
+
+      timeoutId = globalThis.setTimeout(() => {
+        cleanup();
+        reject(new Error("Timed out waiting for Firebase service worker activation."));
+      }, timeoutMs);
+      worker.addEventListener("statechange", handleStateChange);
+      handleStateChange();
+    });
+  }
+
+  if (typeof navigator !== "undefined" && navigator.serviceWorker?.ready) {
+    return navigator.serviceWorker.ready;
+  }
+  return registration;
 }
 
 async function getServiceWorkerRegistration() {
@@ -84,9 +132,11 @@ async function getServiceWorkerRegistration() {
     throw new Error("Service workers are not supported in this browser.");
   }
 
-  return navigator.serviceWorker.register(getServiceWorkerUrl(), {
-    type: "module",
-  });
+  const registration = await navigator.serviceWorker.register(
+    getServiceWorkerUrl(),
+    getServiceWorkerRegistrationOptions(),
+  );
+  return waitForActiveServiceWorkerRegistration(registration);
 }
 
 function showForegroundNotification(payload) {
