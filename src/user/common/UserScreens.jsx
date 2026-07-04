@@ -36,6 +36,7 @@ import ProductMarginScreen from "../product/ProductMarginPage";
 import WasteListScreen from "../disposal/DisposalListPage";
 import WasteRegisterScreen from "../disposal/DisposalRegisterPage";
 import WasteStatsScreen from "../disposal/DisposalStatsPage";
+import NotificationListScreen from "../notification/NotificationListPage";
 import AdminLoginScreen from "../../admin/auth/AdminLoginPage";
 import AdminDashboardScreen from "../../admin/dashboard/AdminDashboardPage";
 import AdminMembersScreen from "../../admin/members/AdminMembersPage";
@@ -137,6 +138,8 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     // 포인트 및 커뮤니티 / 상품 / 폐기
     case "points":
       return <PointManagementScreen ctx={screenContext} />;
+    case "notifications":
+      return <NotificationListScreen ctx={screenContext} />;
     case "subscription-detail":
       return (
         <Screen title="구독 관리" subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다.">
