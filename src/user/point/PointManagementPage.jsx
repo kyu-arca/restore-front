@@ -1,7 +1,9 @@
-import { useMemo, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import DateField from "../../atoms/DateField";
+import pointApi, { canUsePointApi } from "./pointApi";
 import { pointHistoryRows, paymentHistoryRows, diagnosisPointUses } from "./pointMockData";
+import { requestPortOnePayment } from "./portoneBrowserSdk";
 
 function parseRowDate(at) {
   const datePart = String(at || "").split(" ")[0];
@@ -18,13 +20,57 @@ function formatPointValue(value) {
   return `${value.toLocaleString()}P`;
 }
 
-function formatDateTimeAt(date = new Date()) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  const hours = String(date.getHours()).padStart(2, "0");
-  const minutes = String(date.getMinutes()).padStart(2, "0");
-  return `${year}.${month}.${day} ${hours}:${minutes}`;
+function formatSignedPointValue(value) {
+  const sign = value > 0 ? "+" : "";
+  return `${sign}${value.toLocaleString()}P`;
+}
+
+function formatCurrencyValue(value) {
+  return `${value.toLocaleString()}원`;
+}
+
+function formatDateTimeAt(value = new Date()) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const parts = new Intl.DateTimeFormat("ko-KR", {
+    day: "2-digit",
+    hour: "2-digit",
+    hour12: false,
+    minute: "2-digit",
+    month: "2-digit",
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+  }).formatToParts(date).reduce((acc, part) => {
+    acc[part.type] = part.value;
+    return acc;
+  }, {});
+
+  return `${parts.year}.${parts.month}.${parts.day} ${parts.hour}:${parts.minute}`;
+}
+
+function toPointHistoryRow(row) {
+  return {
+    at: formatDateTimeAt(row.createdAt),
+    user: row.referenceType === "DIAGNOSIS" ? row.reason : " ",
+    type: row.type,
+    amount: formatSignedPointValue(Number(row.amount || 0)),
+    feature: row.feature,
+    reason: row.reason,
+    balance: formatPointValue(Number(row.balance || 0)),
+  };
+}
+
+function toPaymentRow(row) {
+  return {
+    at: formatDateTimeAt(row.paidAt || row.cancelledAt),
+    method: row.method || "-",
+    amount: formatCurrencyValue(Number(row.amount || 0)),
+    points: formatSignedPointValue(Number(row.points || 0)),
+    status: row.status,
+    orderId: row.paymentId,
+    pointsUnused: Boolean(row.refundAvailable),
+    receiptUrl: row.receiptUrl,
+  };
 }
 
 export default function PointManagementScreen({ ctx }) {
@@ -52,18 +98,53 @@ export default function PointManagementScreen({ ctx }) {
   const [pointRows, setPointRows] = useState(pointHistoryRows);
   const [currentBalance, setCurrentBalance] = useState(() => parsePointValue(pointHistoryRows[0]?.balance || "0P"));
   const [processingRefunds, setProcessingRefunds] = useState({});
+  const [pointApiLoading, setPointApiLoading] = useState(false);
+  const [paymentProcessing, setPaymentProcessing] = useState(false);
   const chargeAmount = selectedAmount === "custom" ? Number(customAmount || 0) : Number(selectedAmount);
   const customTooSmall = selectedAmount === "custom" && chargeAmount > 0 && chargeAmount < 10000;
-  const diagnosisSectionRef = useRef(null);
+  const showMessageRef = useRef(showMessage);
   const [currentPage, setCurrentPage] = useState(1);
   const [paymentPage, setPaymentPage] = useState(1);
   const itemsPerPage = 5;
 
-  const scrollToDiagnosis = () => {
-    if (diagnosisSectionRef.current) {
-      diagnosisSectionRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+  useEffect(() => {
+    showMessageRef.current = showMessage;
+  }, [showMessage]);
+
+  const refreshPointData = useCallback(async ({ quiet = false } = {}) => {
+    if (!canUsePointApi()) return;
+
+    setPointApiLoading(true);
+    try {
+      const [balanceResponse, historyResponses, paymentResponses] = await Promise.all([
+        pointApi.getBalance(),
+        pointApi.getHistories(),
+        pointApi.getPayments(),
+      ]);
+
+      setCurrentBalance(Number(balanceResponse?.balance || 0));
+      if (Array.isArray(historyResponses)) {
+        setPointRows(historyResponses.map(toPointHistoryRow));
+      }
+      if (Array.isArray(paymentResponses)) {
+        setPaymentRows(paymentResponses.map(toPaymentRow));
+      }
+    } catch (error) {
+      if (!quiet) {
+        showMessageRef.current(`포인트 정보를 불러오지 못했습니다. ${error?.message || "다시 시도해주세요."}`);
+      }
+    } finally {
+      setPointApiLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      refreshPointData({ quiet: true });
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [refreshPointData]);
 
   const rowsByTab = useMemo(() => {
     return pointRows.filter((row) => {
@@ -95,7 +176,6 @@ export default function PointManagementScreen({ ctx }) {
 
   const detailRows = detailOpen === "usage" ? pointRows.filter((row) => row.type === "사용") : detailOpen === "charge" ? pointRows.filter((row) => row.type === "충전") : pointRows;
   const detailTitle = detailOpen === "usage" ? "포인트 사용 내역 전체" : detailOpen === "charge" ? "충전 내역 전체" : "포인트 전체 내역";
-  const fixedHistoryRows = Array.from({ length: 5 }, (_, index) => rowsByTab[index] || null);
 
   const filteredPaymentRows = useMemo(() => paymentRows.filter((item) => {
     const rowDate = parseRowDate(item.at);
@@ -160,11 +240,80 @@ export default function PointManagementScreen({ ctx }) {
     return { label: "환불불가", disabled: true, primary: false };
   };
 
+  const requestPayment = async () => {
+    if (!chargeAmount || customTooSmall || paymentProcessing) return;
+
+    if (!canUsePointApi()) {
+      const newBalance = currentBalance + chargeAmount;
+      const now = new Date();
+      const paymentId = `MOCK-ORD-${now.getTime()}`;
+      setPaymentRows((prev) => [
+        {
+          at: formatDateTimeAt(now),
+          method: "테스트 결제",
+          amount: formatCurrencyValue(chargeAmount),
+          points: formatSignedPointValue(chargeAmount),
+          status: "결제 완료",
+          orderId: paymentId,
+          pointsUnused: true,
+        },
+        ...prev,
+      ]);
+      setPointRows((prev) => [
+        {
+          at: formatDateTimeAt(now),
+          user: " ",
+          type: "충전",
+          amount: formatSignedPointValue(chargeAmount),
+          feature: "포인트 충전",
+          reason: "PortOne 테스트 결제",
+          balance: formatPointValue(newBalance),
+        },
+        ...prev,
+      ]);
+      setCurrentBalance(newBalance);
+      setPaymentOpen(false);
+      showMessage(`${chargeAmount.toLocaleString()}P 충전이 완료되었습니다.`);
+      return;
+    }
+
+    setPaymentProcessing(true);
+    try {
+      const preparedPayment = await pointApi.preparePayment(chargeAmount);
+      const portOneResponse = await requestPortOnePayment(preparedPayment);
+
+      if (portOneResponse?.code) {
+        throw new Error(portOneResponse.message || "PortOne 결제가 완료되지 않았습니다.");
+      }
+
+      const completedPayment = await pointApi.completePayment(
+        portOneResponse?.paymentId || preparedPayment.paymentId,
+      );
+
+      setCurrentBalance(Number(completedPayment?.balance || 0));
+      await refreshPointData({ quiet: true });
+      setPaymentOpen(false);
+      showMessage(`${chargeAmount.toLocaleString()}P 충전이 완료되었습니다.`);
+    } catch (error) {
+      showMessage(`결제 처리에 실패했습니다. ${error?.message || "다시 시도해주세요."}`);
+    } finally {
+      setPaymentProcessing(false);
+    }
+  };
+
   const requestRefund = async (item) => {
     if (!isRefundEligible(item)) return;
     setProcessingRefunds((prev) => ({ ...prev, [item.orderId]: true }));
 
     try {
+      if (canUsePointApi()) {
+        const response = await pointApi.refundPayment(item.orderId, "사용자 요청 환불");
+        setCurrentBalance(Number(response?.balance || 0));
+        await refreshPointData({ quiet: true });
+        showMessage(`환불이 완료되었습니다. 현재 보유 포인트: ${formatPointValue(Number(response?.balance || 0))}`);
+        return;
+      }
+
       const refundPoints = parsePointValue(item.points);
       const newBalance = currentBalance - refundPoints;
 
@@ -284,6 +433,7 @@ export default function PointManagementScreen({ ctx }) {
           <h2>{formatPointValue(currentBalance)}</h2>
           <p>충전, 사용, 환불 등의 모든 포인트 증감 내역이 기록됩니다.</p> 
           <p>AI 진단 1회 요청 시 5,000P가 차감됩니다. </p>
+          {pointApiLoading && <p className="muted">포인트 정보를 새로 불러오는 중입니다.</p>}
         </div>
         <div className="card point-charge-card" style={{ flex: 1 }}>
           <b>포인트 충전</b>
@@ -308,10 +458,10 @@ export default function PointManagementScreen({ ctx }) {
           <button
             className="primary"
             style={{ marginTop: "10px" }}
-            disabled={!chargeAmount || customTooSmall}
+            disabled={!chargeAmount || customTooSmall || paymentProcessing}
             onClick={() => setPaymentOpen(true)}
           >
-            충전하기
+            {paymentProcessing ? "처리중..." : "충전하기"}
           </button>
         </div>
       </section>
@@ -543,10 +693,10 @@ export default function PointManagementScreen({ ctx }) {
           <section className="crud-modal point-payment-modal" onMouseDown={(event) => event.stopPropagation()}>
             <div className="crud-modal-header"><div><small>포인트 결제</small><h2>{chargeAmount.toLocaleString()}P 충전</h2></div><button onClick={() => setPaymentOpen(false)}>×</button></div>
             <div className="crud-modal-body">
-              <div className="payment-summary-box"><span>결제 금액</span><b>{chargeAmount.toLocaleString()}원</b><small>프로토타입 화면에서는 실제 결제가 진행되지 않습니다.</small></div>
-              <label>결제 수단<select><option>신한카드 1234</option><option>새 카드 등록</option><option>계좌이체</option></select></label>
+              <div className="payment-summary-box"><span>결제 금액</span><b>{chargeAmount.toLocaleString()}원</b><small>PortOne 테스트 채널로 결제창을 호출한 뒤 서버에서 결제 결과를 검증합니다.</small></div>
+              <label>결제 수단<select disabled={paymentProcessing}><option>PortOne 결제창에서 선택</option></select></label>
               <label className="check-row"><input type="checkbox" defaultChecked /> 결제 조건과 포인트 충전 정책을 확인했습니다.</label>
-              <div className="footer-actions"><button className="ghost" onClick={() => setPaymentOpen(false)}>취소</button><button className="primary" onClick={() => { setPaymentOpen(false); showMessage(`${chargeAmount.toLocaleString()}P 충전이 완료되었습니다.`); }}>결제하기</button></div>
+              <div className="footer-actions"><button className="ghost" disabled={paymentProcessing} onClick={() => setPaymentOpen(false)}>취소</button><button className="primary" disabled={paymentProcessing} onClick={requestPayment}>{paymentProcessing ? "처리중..." : "결제하기"}</button></div>
             </div>
           </section>
         </div>
