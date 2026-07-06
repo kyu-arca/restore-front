@@ -108,7 +108,7 @@ export const performanceTrackingResultDummy = {
   risk_factors: [
     "분석 가능한 완료 월이 1개월이라 장기 추세 판단은 제한적입니다.",
     "같은 기간의 계절 요인이나 운영 변화가 함께 영향을 줬을 수 있습니다.",
-    "현재 DB에 없는 외부 플랫폼 상세 지표는 판단하지 않았습니다.",
+    "현재 앱에 없는 외부 플랫폼 상세 지표는 판단하지 않았습니다.",
   ],
   plan: {
     plan_id: 101,
@@ -302,7 +302,7 @@ export const performanceTrackingResultDummy = {
     baselinePeriod: "2026-04",
     afterPeriods: ["2026-05"],
     taskExecution: { totalTaskCount: 4, completedTaskCount: 3, completionRate: 75 },
-    dataLimitations: ["현재 월은 제외", "현재 DB에 없는 외부 플랫폼 상세 지표 미포함"],
+    dataLimitations: ["현재 월은 제외", "현재 앱에 없는 외부 플랫폼 상세 지표 미포함"],
   },
   result_json: {
     aiJudgement: "IMPROVED",

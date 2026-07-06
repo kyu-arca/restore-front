@@ -1,19 +1,39 @@
 import { useEffect } from "react";
-import { getAppPageFromPath, getAppPathForPage, getAutoOpenOwnerMenus } from "../../common/internalRoutes";
+import {
+  getAppPageFromPath,
+  getAppPathForPage,
+  getAutoOpenOwnerMenus,
+  normalizeAppPageForUser,
+} from "../../common/internalRoutes";
 
-export function getInitialUserPage(pathname, getFallbackPage) {
-  return getAppPageFromPath(pathname) || getFallbackPage();
+export function getInitialUserPage(pathname, getFallbackPage, options) {
+  const page = getAppPageFromPath(pathname) || getFallbackPage();
+  return normalizeAppPageForUser(page, options);
 }
 
-export default function useUserRouteSync({ location, navigate, page, setLedgerTab, setOpenMenu, setPage }) {
+export default function useUserRouteSync({
+  allowLegacyPlan = true,
+  location,
+  navigate,
+  page,
+  setLedgerTab,
+  setOpenMenu,
+  setPage,
+}) {
   useEffect(() => {
-    const nextPage = getAppPageFromPath(location.pathname);
-    if (!nextPage) {
+    const routePage = getAppPageFromPath(location.pathname);
+    if (!routePage) {
       navigate(getAppPathForPage("dashboard"), { replace: true });
       return;
     }
+
+    const nextPage = normalizeAppPageForUser(routePage, { allowLegacyPlan });
+    if (nextPage !== routePage) {
+      navigate(getAppPathForPage(nextPage), { replace: true });
+    }
+
     setPage((prev) => (prev === nextPage ? prev : nextPage));
-  }, [location.pathname, navigate, setPage]);
+  }, [allowLegacyPlan, location.pathname, navigate, setPage]);
 
   useEffect(() => {
     const autoOpen = getAutoOpenOwnerMenus(page);

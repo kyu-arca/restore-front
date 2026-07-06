@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { getPerformanceTrackingResult } from "./performanceApi";
-import { performanceResults, performanceTrackingResultDummy } from "./performanceMockData";
 import PerformanceResultView from "./PerformanceResultView";
 
 export default function PerformanceResultPage({ ctx }) {
@@ -11,7 +10,7 @@ export default function PerformanceResultPage({ ctx }) {
     go,
     selectedPerformanceResultId,
   } = ctx;
-  const [result, setResult] = useState(performanceTrackingResultDummy);
+  const [result, setResult] = useState(null);
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
@@ -25,13 +24,13 @@ export default function PerformanceResultPage({ ctx }) {
       getPerformanceTrackingResult(selectedPerformanceResultId)
         .then((response) => {
           if (stopped) return;
-          setResult(response || performanceResults.find((item) => String(item.performance_tracking_id) === String(selectedPerformanceResultId)) || performanceTrackingResultDummy);
+          setResult(response || null);
         })
         .catch((error) => {
           if (stopped) return;
           console.error("[re:store] performance result fetch failed", error);
-          setResult(performanceResults.find((item) => String(item.performance_tracking_id) === String(selectedPerformanceResultId)) || performanceTrackingResultDummy);
-          setErrorMessage("성과 확인 결과를 불러오지 못해 임시 데이터를 표시합니다.");
+          setResult(null);
+          setErrorMessage("성과 확인 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
         });
     }, 0);
 
@@ -50,16 +49,26 @@ export default function PerformanceResultPage({ ctx }) {
       subtitle="선택한 실행계획의 목표와 연결된 지표가 실행 이후 어떻게 변했는지 확인합니다. 단독 효과로 단정하지 않습니다."
     >
       {errorMessage && <section className="card"><p className="form-error-message">{errorMessage}</p></section>}
-      <PerformanceResultView
-        result={result}
-        footerActions={(
+      {result ? (
+        <PerformanceResultView
+          result={result}
+          footerActions={(
+            <FooterActions>
+              <button className="ghost" type="button" onClick={() => go("performance")}>성과 확인 목록으로</button>
+              <button className="ghost" type="button" onClick={() => go("performance-history")}>성과 확인 이력 보기</button>
+              <button className="primary" type="button" onClick={() => go("performance")}>다른 계획 확인하기</button>
+            </FooterActions>
+          )}
+        />
+      ) : (
+        <section className="empty-state">
+          <h3>표시할 성과 확인 결과가 없습니다.</h3>
+          <p>{errorMessage || "성과 확인 요청을 다시 진행해 주세요."}</p>
           <FooterActions>
-            <button className="ghost" type="button" onClick={() => go("performance")}>성과 확인 목록으로</button>
-            <button className="ghost" type="button" onClick={() => go("performance-history")}>성과 확인 이력 보기</button>
-            <button className="primary" type="button" onClick={() => go("performance")}>다른 계획 확인하기</button>
+            <button className="primary" type="button" onClick={() => go("performance")}>성과 확인 목록으로</button>
           </FooterActions>
-        )}
-      />
+        </section>
+      )}
     </Screen>
   );
 }

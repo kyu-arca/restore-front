@@ -2,6 +2,8 @@ export default function UserContextHelpPanel({ currentPageHelp, helpPanelPositio
   return (
     <section
       className="screen-context-help-panel context-help-popover"
+      role="dialog"
+      aria-modal="false"
       aria-label="현재 화면 도움말"
       style={{
         "--help-panel-top": `${helpPanelPosition.top}px`,
@@ -9,7 +11,7 @@ export default function UserContextHelpPanel({ currentPageHelp, helpPanelPositio
       }}
     >
       <div className="context-help-head">
-        <span>현재 화면 도움말</span>
+        <span>화면 도움말</span>
         <button type="button" onClick={onClose} aria-label="도움말 닫기">×</button>
       </div>
       <div className="context-help-title">

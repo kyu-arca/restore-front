@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getTodayDateInput } from "../../common/dateRangeUtils.js";
 
 export default function ExpenseInputScreen({ ctx }) {
   const {
@@ -13,7 +14,7 @@ export default function ExpenseInputScreen({ ctx }) {
   } = ctx;
 
   // --- 상태 관리 정의 ---
-  const [expenseDate, setExpenseDate] = useState("2026-06-25");
+  const [expenseDate, setExpenseDate] = useState(() => getTodayDateInput());
   const [selectedCategory, setSelectedCategory] = useState(expenseCategories[0] || "");
   const [expenseType, setExpenseType] = useState("변동"); // 신규 추가: 지출 유형 (고정/변동)
   const [expenseAmount, setExpenseAmount] = useState(0);

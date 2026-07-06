@@ -40,7 +40,11 @@ export function setAuthSession({ accessToken, accountId, businessId, nickname, o
   if (ownerEmail) writeStorage(AUTH_STORAGE_KEYS.ownerEmail, ownerEmail);
   if (provider) writeStorage(AUTH_STORAGE_KEYS.mockProvider, provider);
   if (role) writeStorage(AUTH_STORAGE_KEYS.role, role);
-  writeStorage(AUTH_STORAGE_KEYS.mockLogin, "true");
+  if (accessToken) {
+    removeStorage(AUTH_STORAGE_KEYS.mockLogin);
+  } else {
+    writeStorage(AUTH_STORAGE_KEYS.mockLogin, "true");
+  }
 }
 
 export function clearAuthSession() {

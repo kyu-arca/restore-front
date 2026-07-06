@@ -1,4 +1,3 @@
-import { diagnosisSummary } from "./aiDiagnosisMockData";
 import { formatDiagnosisPurpose } from "./diagnosisDisplayUtils";
 
 export default function buildDiagnosisDetailView({ activeDiagnosisSummary, selectedHistoryDiagnosis }) {
@@ -15,13 +14,15 @@ export default function buildDiagnosisDetailView({ activeDiagnosisSummary, selec
     businessId: selectedHistoryDiagnosis.businessId || baseSummary.businessId,
     score: selectedHistoryDiagnosis.score,
     grade:
-      selectedId === baseSummary.id
-        ? diagnosisSummary.grade
+      selectedHistoryDiagnosis.grade ||
+      selectedHistoryDiagnosis.status ||
+      (selectedId === baseSummary.id
+        ? baseSummary.grade
         : selectedHistoryDiagnosis.score >= 75
           ? "양호"
           : selectedHistoryDiagnosis.score >= 65
             ? "보통"
-            : "주의",
+            : "주의"),
     period: selectedHistoryDiagnosis.period,
     purpose: [purposeLabel],
     oneLine: selectedHistoryDiagnosis.oneLine || selectedHistoryDiagnosis.summary || "진단 결과 요약을 확인하세요.",

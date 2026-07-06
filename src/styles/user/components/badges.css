@@ -1,0 +1,306 @@
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 16px;
+}
+
+
+.chip,
+.tag {
+  border: 1px solid #e4e0f6;
+  background: #f4f1ff;
+  color: #6746b5;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+
+.chip.active {
+  background: #eaf3ec;
+  border-color: #2f7d45;
+  color: #2f7d45;
+}
+
+
+.tag.green {
+  background: #eaf3ec;
+  color: #2f7d45;
+  border-color: #cfe7d5;
+}
+
+.saved-status { color: #2f7d45; background: #eaf3ec; border-radius: 999px; padding: 6px 9px; font-size: 12px; font-weight: 800; width: fit-content; }
+
+.plan-format-badge { padding: 8px 12px; border-radius: 999px; background: #f2edff; color: #6746b5; font-weight: 800; white-space: nowrap; }
+
+
+.week-number-badge {
+  flex: 0 0 auto;
+  min-width: 70px;
+  padding: 8px 11px;
+  border-radius: 999px;
+  background: #eaf3ec;
+  color: #2f7d45;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+}
+
+
+@media (max-width: 760px) {
+  .assignment-task-option {
+    grid-template-columns: 24px 1fr;
+  }
+
+  .assignment-task-option .tag,
+  .assignment-task-option .priority {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+
+
+.warning-badge {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: #fff1cc;
+  color: #9a5b00;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+
+.representative-badge {
+  color: #6746b5;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.status-toggle{border:0;border-radius:999px;padding:7px 10px;background:#f1f5f9;color:#64748b;font-weight:800}
+.status-toggle.on{background:#eaf3ec;color:#2f7d45}
+.source-tag{display:inline-flex;justify-content:center;padding:6px 9px;border-radius:999px;font-size:11px;font-weight:900}
+.source-tag.pos{background:#eaf3ec;color:#246b3a}
+.source-tag.manual{background:#f1f4f7;color:#526172}
+
+.readiness-badge { padding: 6px 8px; border-radius: 999px; font-size: 10px; font-weight: 900; }
+
+.readiness-badge.pending { background: #fff5df; color: #8b5c00; }
+
+.readiness-badge.ready { background: #eaf3ec; color: #246b3a; }
+
+.diagnosis-request-screen .chip { padding: 6px 9px; font-size: 11px; }
+
+.history-task-status { padding: 5px 7px; border-radius: 999px; background: #f1f3f1; color: #778078; text-align: center; font-size: 10px; font-weight: 900; }
+
+.history-task-status.done { background: #eaf3ec; color: #246b3a; }
+
+.diagnosis-request-screen .chip { padding: 7px 10px; }
+
+.diagnosis-request-screen .chip {
+  padding: 8px 11px;
+  font-size: 12px;
+}
+
+
+/* Business verification and diagnosis market option */
+.verification-state { border-radius: 999px; padding: 6px 9px; font-size: 10px; font-weight: 900; background: #edf0ec; color: #667085; }
+
+.verification-state.verified { background: #e4f2e7; color: #2f7d45; }
+
+.verification-state.error { background: #fff0e5; color: #c45b14; }
+
+.diagnosis-request-screen .chip{padding:10px 14px;font-size:13px;}
+
+.tag,
+.chip,
+.priority,
+.status-toggle,
+.representative-badge {
+  border-radius: 999px !important;
+  letter-spacing: -.1px !important;
+}
+
+.tag.green,
+.chip.active,
+.status-toggle.on,
+.priority.높음 {
+  background: var(--restore-green-soft) !important;
+  color: var(--restore-green-dark) !important;
+  border-color: #cde5d2 !important;
+}
+
+
+.business-register-grid .verification-state,
+.business-register-grid .tag {
+  flex-shrink: 0;
+  padding: 8px 12px !important;
+  line-height: 1.35 !important;
+}
+
+
+.plan-locked-state .tag {
+  margin-bottom: 14px;
+}
+
+
+.dashboard-tracking-summary-card .tag.green {
+  background: rgba(78, 101, 72, .10) !important;
+  border-color: rgba(78, 101, 72, .22) !important;
+  color: #4e6548 !important;
+}
+
+.plan-format-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 7px 10px !important;
+  border-radius: 999px !important;
+  background: #eef6ef !important;
+  color: #2f7d45 !important;
+  font-size: 11px !important;
+  font-weight: 900 !important;
+  white-space: nowrap !important;
+}
+
+.kakao-address-status {
+  margin: 0 !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  background: #fff8e8 !important;
+  color: #79542e !important;
+  font-size: 12px !important;
+  font-weight: 850 !important;
+  line-height: 1.5 !important;
+}
+
+
+.business-verification-card .verification-state {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: flex-start !important;
+  justify-self: start !important;
+  width: fit-content !important;
+  min-height: 32px !important;
+  padding: 7px 12px !important;
+  border: 1px solid #ded4c7 !important;
+  background: #fff !important;
+  color: #6c5745 !important;
+  font-size: 11px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+
+.business-verification-card .verification-state.verified {
+  border-color: #c9dfcf !important;
+  background: #f0f8f1 !important;
+  color: #2f7d45 !important;
+}
+
+
+.business-verification-card .verification-state.error {
+  border-color: #efc6a7 !important;
+  background: #fff5ec !important;
+  color: #b65319 !important;
+}
+
+.week-badge { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 0 12px; border-radius: 999px; background: #edf8f0; color: #217a3f; font-weight: 800; border: 1px solid #cfe7d5; }
+
+.week-status-control { flex: 0 0 auto; align-self: center; }
+
+
+.tag.danger {
+  background: #fff1f1;
+  color: #dc2626;
+}
+
+
+.ai-job-status-panel,
+.ai-job-info-card {
+  min-width: 0;
+  padding: 18px;
+  border: 1px solid #e3eadf;
+  border-radius: 20px;
+  background: #fffef9;
+}
+
+
+.ai-job-status-panel .section-heading-row.compact {
+  margin-bottom: 14px;
+}
+
+
+.ai-job-status-panel .section-heading-row.compact small,
+.ai-job-info-card h4 {
+  color: #2f7d45;
+  font-weight: 900;
+}
+
+
+.ai-job-status-panel .section-heading-row.compact h3,
+.ai-job-info-card h4 {
+  margin: 0;
+}
+
+
+.market-diagnosis-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 82px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: #eef5ef;
+  color: #2f6b4f;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+
+.market-diagnosis-status.need-analysis {
+  background: #fff0ca;
+  color: #8a5a12;
+}
+
+
+.market-diagnosis-status.unavailable {
+  background: #ebe5dc;
+  color: #7b7063;
+}
+
+
+.execution-order-badge {
+  min-width: 86px;
+  padding: 6px 9px;
+  background: #eef7f1;
+  color: #2f6b4f;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+
+.week-daily-plan-list .api-plan-checklist-item .history-task-status {
+  align-self: flex-start;
+  min-width: 52px;
+  margin-top: 1px;
+  white-space: nowrap;
+}
+
+
+@media (max-width: 760px) {
+  .week-daily-plan-card .grouped-week-task-head,
+  .week-daily-plan-list .api-plan-checklist-item.executable {
+    grid-template-columns: 1fr;
+  }
+
+  .execution-order-badge,
+  .week-daily-plan-list .api-plan-checklist-item .history-task-status {
+    width: fit-content;
+  }
+}

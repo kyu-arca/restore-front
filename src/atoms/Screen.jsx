@@ -25,7 +25,15 @@ export default function Screen({ title, subtitle, actions, className = "", child
         <div className="screen-title">
           <div className="screen-title-heading">
             <h1>{title}</h1>
-            <button type="button" className="screen-help-button" onClick={openHelp} aria-label={`${title} 도움말 열기`}>?</button>
+            <button
+              type="button"
+              className="screen-help-button"
+              onClick={openHelp}
+              aria-label={`${title} 도움말 열기`}
+              title={`${title} 도움말`}
+            >
+              <span aria-hidden="true">?</span>
+            </button>
           </div>
           <p>{subtitle}</p>
         </div>

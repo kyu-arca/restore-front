@@ -56,6 +56,7 @@ export default function UserLayoutShell({ layout, modals, navItems, screenContex
           setNotificationOpen={layout.setNotificationOpen}
           setProfileMenuOpen={layout.setProfileMenuOpen}
           setSidebarOpen={layout.setSidebarOpen}
+          showAccountSwitcher={layout.showAccountSwitcher}
           sidebarOpen={layout.sidebarOpen}
           switchOwnerAccount={layout.switchOwnerAccount}
           unreadNotificationCount={layout.unreadNotificationCount}
@@ -69,7 +70,12 @@ export default function UserLayoutShell({ layout, modals, navItems, screenContex
           />
         )}
 
-        <OwnerWorkspaceScreens screenContext={screenContext} page={layout.page} navItems={navItems} />
+        <OwnerWorkspaceScreens
+          key={screenContext.selectedBusinessId || "no-business"}
+          screenContext={screenContext}
+          page={layout.page}
+          navItems={navItems}
+        />
       </main>
 
       <UserLayoutModals {...modals} />

@@ -1,0 +1,384 @@
+.restore-app {
+  min-height: 100vh;
+  display: flex;
+}
+
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #2f7d45;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+}
+
+
+.main {
+  flex: 1;
+  min-width: 0;
+}
+
+
+.topbar {
+  height: 72px;
+  border-bottom: 1px solid #e6e8e4;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0 28px;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+
+.screen {
+  padding: 30px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+
+.screen-title {
+  margin-bottom: 22px;
+}
+
+
+.screen-title h1 {
+  font-size: 32px;
+  margin: 0 0 8px;
+  letter-spacing: -1px;
+}
+
+
+.screen-title p {
+  margin: 0;
+  color: #667085;
+}
+
+
+.grid {
+  display: grid;
+  gap: 18px;
+}
+
+
+.grid.two {
+  grid-template-columns: 1fr 1fr;
+}
+
+
+.grid.three {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+
+
+/* Product and waste management redesign */
+.page-action-header{display:flex;justify-content:space-between;align-items:center;margin-top:-56px;margin-bottom:22px;min-height:42px}
+
+.screen-title-row .screen-title { margin-bottom: 0; }
+
+.screen-title-actions { flex: 0 0 auto; }
+
+.compact-one-page .screen-title-row { margin-bottom: 12px; }
+
+.compact-one-page .screen-title h1 { font-size: 27px; margin-bottom: 4px; }
+
+.compact-one-page .screen-title p { font-size: 13px; }
+
+.compact-one-page .screen-title-row { margin-bottom: 15px; }
+
+.compact-one-page .screen-title h1 { font-size: 29px; }
+
+.compact-one-page .screen-title p { font-size: 13px; }
+
+.compact-one-page .screen-title-row {
+  align-items: center;
+  margin-bottom: 13px;
+}
+
+.compact-one-page .screen-title h1 {
+  font-size: 30px;
+}
+
+.compact-one-page .screen-title p {
+  font-size: 14px;
+}
+
+
+@media (max-width: 1180px) {
+  .compact-one-page {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+  .screen-title-actions {
+    width: 100%;
+  }
+}
+
+
+
+/* 2026-06 vertical position refinement: remove hidden top spacing and lift page content */
+.screen { padding-top: 18px; }
+
+.screen-title { margin-bottom: 16px; }
+
+.screen-title-row { margin-bottom: 16px; }
+
+.compact-one-page .screen-title-row { margin-bottom: 9px; }
+
+.screen-title-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;}
+
+.diagnosis-request-screen .screen-title-row{margin-bottom:10px;}
+
+.screen-title-actions:empty {
+  display: none;
+}
+
+.main{position:relative;z-index:1;}
+
+.restore-app { background: transparent !important; }
+
+.main { background: transparent !important; }
+
+.screen {
+  max-width: 1248px !important;
+  padding: 28px 30px 42px !important;
+}
+
+.screen-title,
+.page-action-header {
+  margin-bottom: 20px !important;
+}
+
+.screen-title h1 {
+  color: #17251c !important;
+  font-size: clamp(25px, 2.1vw, 32px) !important;
+  letter-spacing: -1.1px !important;
+}
+
+.screen-title p {
+  max-width: 800px !important;
+  color: #68766d !important;
+  line-height: 1.65 !important;
+}
+
+.restore-app p,
+.restore-app small,
+.restore-app li,
+.restore-app dd,
+.restore-app dt {
+  line-height: 1.65 !important;
+}
+
+.restore-app h1,
+.restore-app h2,
+.restore-app h3,
+.restore-app h4 {
+  line-height: 1.28 !important;
+}
+
+
+/* Page title and section spacing */
+.screen {
+  padding-top: 34px !important;
+}
+
+.screen-title,
+.screen-title-row,
+.page-action-header {
+  margin-bottom: 26px !important;
+}
+
+.screen-title-row, .page-action-header, .section-heading-row {
+  gap: 18px !important;
+}
+
+.screen-title h1,
+.screen-title h2,
+.page-action-header h1,
+.page-action-header h2 {
+  margin-bottom: 9px !important;
+}
+
+.screen-title p,
+.page-action-header p {
+  margin-top: 0 !important;
+  line-height: 1.7 !important;
+}
+
+
+.screen-title-heading h1 {
+  margin: 0 !important;
+}
+
+
+.screen-context-help-panel {
+  position: fixed !important;
+  top: var(--help-panel-top, 108px) !important;
+  left: var(--help-panel-left, auto) !important;
+  right: auto !important;
+  z-index: 180 !important;
+  width: min(390px, calc(100vw - 40px)) !important;
+  background: #fff !important;
+  border: 1px solid #dfe8dc !important;
+  border-radius: 22px !important;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .18) !important;
+  max-height: min(70vh, 620px) !important;
+  overflow-y: auto !important;
+}
+
+
+
+.screen-title-heading .screen-context-help-panel {
+  margin-top: 0 !important;
+}
+
+
+.restore-app .check-row {
+  align-items: flex-start;
+  gap: 12px;
+}
+
+
+.restore-app .check-row span,
+.restore-app .check-row b,
+.restore-app .check-row small {
+  min-width: 0;
+}
+
+
+.restore-app .reference-user-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  object-fit: cover !important;
+}
+
+
+/* v117: desktop-only workspace baseline and shared feedback */
+.restore-app {
+  min-width: 1180px !important;
+}
+
+
+.restore-app .main {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+
+.restore-app .screen,
+.restore-app .compact-one-page {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+
+.restore-app .screen {
+  padding: 28px 32px 34px !important;
+}
+
+
+.restore-app .compact-one-page {
+  height: auto !important;
+  min-height: calc(100vh - 92px) !important;
+  overflow: visible !important;
+}
+
+
+.restore-app .screen-title-row {
+  width: 100% !important;
+}
+
+
+/* Business registration verification card */
+.restore-app .business-verification-card {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 22px !important;
+  padding: 34px 38px 32px !important;
+  border: 1px solid #d4c4b7 !important;
+  background: #fffdf8 !important;
+  box-shadow:
+    0 4px 6px -1px rgb(0 0 0 / 0.08),
+    0 2px 4px -2px rgb(0 0 0 / 0.08),
+    5px 5px 0 #f1f3e0 !important;
+}
+
+
+.restore-app .business-verification-card::after {
+  height: 13px !important;
+  background: repeating-linear-gradient(to right, #d4c4b7 0, #d4c4b7 10px, transparent 10px, transparent 20px) !important;
+  opacity: .32 !important;
+}
+
+
+.restore-app .reference-user-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  display: block !important;
+  border-radius: 999px !important;
+  object-fit: cover !important;
+}
+
+
+/* v117: desktop-only workspace baseline and shared feedback */
+.restore-app {
+  min-width: 1180px !important;
+}
+
+
+.restore-app .main {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+
+.restore-app .screen,
+.restore-app .compact-one-page {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+
+
+.restore-app .screen {
+  padding: 28px 32px 34px !important;
+}
+
+
+.restore-app .compact-one-page {
+  height: auto !important;
+  min-height: calc(100vh - 92px) !important;
+  overflow: visible !important;
+}
+
+
+.restore-app .screen-title-row {
+  width: 100% !important;
+}
+
+
+/* AI long-running job loading screens */
+.ai-job-loading-screen .screen-content {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+
+
+/* History page layout repair: plan/diagnosis history */
+.seller-history-screen .screen-content,
+.seller-history-screen {
+  overflow: visible;
+}
