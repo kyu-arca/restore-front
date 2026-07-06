@@ -12,7 +12,10 @@ import { readStorage, removeStorage } from "../common/storage";
 import { getAppPathForPage } from "../common/internalRoutes";
 import useCurrentBusiness from "../user/business/useCurrentBusiness";
 
-import { initialCollabPosts, initialFreePosts, initialTradePosts, ownedPostsWithFallback, tabItems, receivedApplications, sentApplications } from "./communityMockData";
+import { ownedPostsWithFallback, tabItems } from "./communityMockData";
+import { createFreePost, updateFreePost, deleteFreePost } from "./free/freeApi";
+import { createCollaborationPost, getCollaborationPosts, toCollabListItem } from "./collab/collaborationApi";
+import { createTradePost } from "./trade/tradeApi";
 import CommunityHeader from "./common/CommunityHeader";
 import UserSidebar from "../user/common/UserSidebar";
 import { makeRoom } from "./common";
@@ -187,13 +190,13 @@ export default function CommunityHomePage() {
   const [regionOnly, setRegionOnly] = useState(false);
 
   // ── 게시글 데이터 ──
-  const [freePosts, setFreePosts] = useState(initialFreePosts);
-  const [tradePosts, setTradePosts] = useState(initialTradePosts);
-  const [collabPosts, setCollabPosts] = useState(initialCollabPosts);
+  const [freePosts, setFreePosts] = useState([]);
+  const [tradePosts, setTradePosts] = useState([]);
+  const [collabPosts, setCollabPosts] = useState([]);
 
   // ── 신청 내역 상태 (mockData에서 올려서 관리) ──
-  const [receivedApps, setReceivedApps] = useState(receivedApplications);
-  const [sentApps, setSentApps] = useState(sentApplications);
+  const [receivedApps, setReceivedApps] = useState([]);
+  const [sentApps, setSentApps] = useState([]);
 
   // ── 화면 모드 ──
   const [freeDetailId, setFreeDetailId] = useState(null);
@@ -392,36 +395,122 @@ export default function CommunityHomePage() {
   };
 
   // ── 글 등록 ──
-  const addPost = (form) => {
-    if (writeMode === "trade") {
-      setTradePosts((prev) => [{
-        id: `TRADE-${Date.now()}`, type: form.type, title: form.title,
-        item: form.item || "미입력", quantity: form.quantity || "협의",
-        price: form.price || "협의", status: "모집 중", distanceKm: 0,
-        owner: nickname, business: currentBusinessName, place: currentDong,
-        createdAt: "방금", description: form.content, inquiries: 0, image: form.image,
-      }, ...prev]);
-      setActiveTab("trade");
-    } else if (writeMode === "collab") {
-      setCollabPosts((prev) => [{
-        id: `COLLAB-${Date.now()}`, category: form.category, title: form.title,
-        role: form.role || "협의", period: "일정 협의",
-        place: form.place || currentDistrict, owner: nickname,
-        business: currentBusinessName, status: "모집 중", inquiries: 0,
-        description: form.content,
-      }, ...prev]);
-      setActiveTab("collab");
-    } else {
-      setFreePosts((prev) => [{
-        id: `FREE-${Date.now()}`, board: "자유글", industry: currentIndustry,
-        district: currentDistrict, dong: currentDong, title: form.title,
-        author: nickname, business: currentBusinessName, createdAt: "방금",
-        summary: form.content, content: form.content, likes: 0, views: 0,
-        comments: [], image: form.image,
-      }, ...prev]);
-      setActiveTab("free");
+  const addPost = async (form) => {
+    try {
+      switch (form.category) {
+
+        // 자유게시판
+        case "free": {
+          const postId = await createFreePost(
+            {
+              ...form,
+              freeType: form.type,
+            },
+            currentOwnerId,
+            effectiveSelectedBusinessId,
+            currentIndustry,
+            form.fileIds || [],
+          );
+
+          setFreePosts((prev) => [
+            {
+              id: postId,
+              board: "자유글",
+              industry: currentIndustry,
+              district: currentDistrict,
+              dong: currentDong,
+              title: form.title,
+              author: nickname,
+              business: currentBusinessName,
+              createdAt: "방금",
+              summary: form.content,
+              content: form.content,
+              likes: 0,
+              views: 0,
+              comments: [],
+              image: form.image,
+              type: form.type,
+            },
+            ...prev,
+          ]);
+
+          setActiveTab("free");
+          break;
+        }
+
+        // 협업
+        case "collab": {
+          const postId = await createCollaborationPost(
+            form,
+            effectiveSelectedBusinessId,
+          );
+
+          setCollabPosts((prev) => [
+            {
+              id: postId,
+              type: form.type,
+              title: form.title,
+              role: form.recruitRole,
+              period: form.period,
+              place: form.region,
+              owner: nickname,
+              business: currentBusinessName,
+              status: "모집 중",
+              inquiries: 0,
+              description: form.content,
+            },
+            ...prev,
+          ]);
+
+          setActiveTab("collab");
+          break;
+        }
+
+        // 재고거래
+        case "trade": {
+          const postId = await createTradePost(
+            form,
+            form.type,
+            currentOwnerId,
+            effectiveSelectedBusinessId,
+          );
+
+          setTradePosts((prev) => [
+            {
+              id: postId,
+              type: form.type,
+              title: form.title,
+              item: form.product,
+              quantity: form.quantity,
+              price: form.price,
+              status: "모집 중",
+              distanceKm: 0,
+              owner: nickname,
+              business: currentBusinessName,
+              place: currentDong,
+              createdAt: "방금",
+              description: form.content,
+              inquiries: 0,
+              image: form.images,
+            },
+            ...prev,
+          ]);
+
+          setActiveTab("trade");
+          break;
+        }
+
+        default:
+          alert("게시판을 선택해주세요.");
+          return;
+      }
+
+      setWriteMode(null);
+
+    } catch (error) {
+      console.error(error);
+      alert("게시글 등록에 실패했습니다.");
     }
-    setWriteMode(null);
   };
 
   // ── 수정 / 상태변경 ──
@@ -435,6 +524,22 @@ export default function CommunityHomePage() {
     if (kind === "trade") setTradePosts((prev) => prev.map((i) => i.id === id ? { ...i, ...changes } : i));
     if (kind === "collab") setCollabPosts((prev) => prev.map((i) => i.id === id ? { ...i, ...changes } : i));
   };
+
+  // ── 삭제 ──
+  const handleDelete = async(id)  => {
+    if (!window.confirm("정말 삭제하시겠습니까?")) return;
+
+    try {
+      await deleteFreePost(id, currentOwnerId);
+      setFreePosts((prev) => prev.filter((p) => p.id !== id));
+      setFreeDetailId(null);
+
+      alert("게시글이 삭제되었습니다.");
+    } catch (error) {
+      console.error("게시글 삭제 실패", error);
+      alert("본인이 작성한 글이 아니거나 서버 오류로 삭제할 수 없습니다. 다시 시도해주세요");
+    }
+  };  
 
   // ── 파생값 ──
   const reverseActivityMap = {
@@ -504,10 +609,18 @@ export default function CommunityHomePage() {
       <PageLayout {...layoutProps} sidebarMenu="free">
         <FreeEditPage
           post={post}
-          onSave={(id, form) => {
-            setFreePosts((prev) => prev.map((p) => p.id === id ? { ...p, ...form } : p));
-            setFreeEditId(null);
-            setFreeDetailId(id);
+          onSave={async(id, form) => {
+            try {
+              await updateFreePost(id, form, currentIndustry);
+              setFreePosts((prev) => prev.map((p) => p.id === id ? { ...p, ...form, industry: currentIndustry } : p));
+              setFreeEditId(null);
+              setFreeDetailId(id);
+
+              alert("게시글이 수정되었습니다.");
+            } catch (error) {
+              console.error("게시글 수정 실패", error);
+              alert("본인이 작성한 글이 아니거나 서버 오류로 수정할 수 없습니다. 다시 시도해주세요");
+            }
           }}
           onCancel={() => {
             setFreeEditId(null);
@@ -532,6 +645,7 @@ export default function CommunityHomePage() {
             setFreeDetailId(null);
             setFreeEditId(freeDetailId);
           }}
+          onDelete={() => handleDelete(freeDetailId)}
         />
       </PageLayout>
     );
