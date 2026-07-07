@@ -107,7 +107,7 @@ import { FOREGROUND_PUSH_MESSAGE_EVENT } from "@/notifications/firebase-config";
 import notificationApi, {
   canUseNotificationApi,
 } from "../notification/notificationApi";
-import mypageApi, { canUseMypageApi } from "../mypage/mypageApi";
+import { getApiUrl } from "../../common/apiClient";
 import {
   defaultExpenseCategories,
   defaultProductCategories,
@@ -167,6 +167,13 @@ const EMPTY_OWNER_WORKSPACE_DATASET = {
 
 function sameBusinessId(left, right) {
   return String(left || "") === String(right || "");
+}
+
+function resolveProfileImageUrl(profileImageUrl) {
+  const value = String(profileImageUrl || "").trim();
+  if (!value) return "";
+  if (/^(https?:|blob:|data:)/i.test(value)) return value;
+  return getApiUrl(value);
 }
 
 function resolveBusinessSelection(businesses, storedBusinessId = "") {
@@ -305,9 +312,20 @@ export default function UserLayout() {
     email: auth.member?.email || initialOwner.email,
     name: auth.member?.name || initialOwner.name,
     nickname: initialSession.nickname || initialOwner.nickname,
-    profileImageKey: auth.member?.profileImageKey || "",
-    profileImageUrl: "",
+    phone: auth.member?.phone || auth.member?.phoneNumber || initialOwner.phone,
+    marketingConsent:
+      auth.member?.marketingConsent ?? initialOwner.marketingConsent,
+    profileImageUrl: resolveProfileImageUrl(
+      auth.member?.profileImageUrl || initialOwner.profileImageUrl,
+    ),
   }));
+  const authProfileImageUrl = resolveProfileImageUrl(
+    auth.member?.profileImageUrl,
+  );
+  const viewAccount =
+    auth.isAuthenticated && !auth.isMock
+      ? { ...account, profileImageUrl: authProfileImageUrl }
+      : account;
   const [businesses, setBusinesses] = useState(() => {
     if (shouldUseBusinessApi) return memberBusinesses;
     return businessListSeed.filter((item) =>
@@ -330,19 +348,15 @@ export default function UserLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
-  const authMemberId = auth.member?.memberId;
-  const authProfileImageKey = auth.member?.profileImageKey;
   const shouldUseNotificationApi =
     auth.isAuthenticated && !auth.isMock && isUser && canUseNotificationApi();
-  const [notifications, setNotifications] = useState(
-    () => {
-      if (shouldUseNotificationApi) return [];
-      return (
-        getOwnerWorkspaceDataset(selectedBusinessId)?.notifications ||
-        notificationSeed
-      );
-    },
-  );
+  const [notifications, setNotifications] = useState(() => {
+    if (shouldUseNotificationApi) return [];
+    return (
+      getOwnerWorkspaceDataset(selectedBusinessId)?.notifications ||
+      notificationSeed
+    );
+  });
   const [dashboardCustomizeOpen, setDashboardCustomizeOpen] = useState(false);
   const [dashboardSummaryCards, setDashboardSummaryCards] = useState([
     "todaySales",
@@ -525,51 +539,6 @@ export default function UserLayout() {
     return () => window.clearTimeout(timer);
   }, [toastMessage]);
 
-  useEffect(() => {
-    if (
-      !auth.isAuthenticated ||
-      auth.isMock ||
-      !authMemberId ||
-      !authProfileImageKey ||
-      !canUseMypageApi()
-    ) {
-      return undefined;
-    }
-
-    let active = true;
-    let objectUrl = "";
-
-    mypageApi
-      .getProfileImage(authMemberId)
-      .then((blob) => {
-        objectUrl = URL.createObjectURL(blob);
-        if (!active) return;
-        setAccount((prev) => ({
-          ...prev,
-          profileImageKey: authProfileImageKey,
-          profileImageUrl: objectUrl,
-        }));
-      })
-      .catch(() => {
-        if (active) {
-          setAccount((prev) =>
-            prev.profileImageUrl ? { ...prev, profileImageUrl: "" } : prev,
-          );
-        }
-      });
-
-    return () => {
-      active = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [
-    auth.isAuthenticated,
-    auth.isMock,
-    authMemberId,
-    authProfileImageKey,
-  ]);
-
-
   const resetBusinessScopedState = useCallback(() => {
     setProducts([]);
     setWasteHistory([]);
@@ -611,36 +580,42 @@ export default function UserLayout() {
     return nextNotifications;
   }, [shouldUseNotificationApi]);
 
-  const refreshBusinesses = useCallback(async (preferredBusinessId, options = {}) => {
-    if (!shouldUseBusinessApi) return [];
+  const refreshBusinesses = useCallback(
+    async (preferredBusinessId, options = {}) => {
+      if (!shouldUseBusinessApi) return [];
 
-    const nextBusinesses = await businessApi.list();
-    const nextSelected = resolveBusinessSelection(
-      nextBusinesses,
-      preferredBusinessId || readStorage("restore-business-id"),
-    );
+      const nextBusinesses = await businessApi.list();
+      const nextSelected = resolveBusinessSelection(
+        nextBusinesses,
+        preferredBusinessId || readStorage("restore-business-id"),
+      );
 
-    if (options.resetScopedState || !sameBusinessId(selectedBusinessId, nextSelected)) {
-      resetBusinessScopedState();
-    }
+      if (
+        options.resetScopedState ||
+        !sameBusinessId(selectedBusinessId, nextSelected)
+      ) {
+        resetBusinessScopedState();
+      }
 
-    setBusinesses(markCurrentBusiness(nextBusinesses, nextSelected));
-    if (nextSelected) {
-      storeSelectedBusinessId(nextSelected);
-    } else {
-      removeStorage("restore-business-id");
-    }
-    setSelectedBusinessId(nextSelected);
-    await auth.refreshMember?.().catch(() => null);
-    await refreshNotifications().catch(() => null);
-    return nextBusinesses;
-  }, [
-    auth,
-    refreshNotifications,
-    resetBusinessScopedState,
-    selectedBusinessId,
-    shouldUseBusinessApi,
-  ]);
+      setBusinesses(markCurrentBusiness(nextBusinesses, nextSelected));
+      if (nextSelected) {
+        storeSelectedBusinessId(nextSelected);
+      } else {
+        removeStorage("restore-business-id");
+      }
+      setSelectedBusinessId(nextSelected);
+      await auth.refreshMember?.().catch(() => null);
+      await refreshNotifications().catch(() => null);
+      return nextBusinesses;
+    },
+    [
+      auth,
+      refreshNotifications,
+      resetBusinessScopedState,
+      selectedBusinessId,
+      shouldUseBusinessApi,
+    ],
+  );
 
   useEffect(() => {
     if (!shouldUseBusinessApi) {
@@ -963,21 +938,33 @@ export default function UserLayout() {
       showMessage("개업일을 입력하세요.");
       return;
     }
-
+    let verificationResult = {
+      active: true,
+      businessStatus: "확인 완료",
+      checkedAt: "",
+      closingDate: "-",
+      matched: true,
+      taxType: "-",
+      valid: true,
+    };
     if (canUseBusinessApi()) {
       try {
-        const active = await businessApi.verifyRegistration({
+        verificationResult = await businessApi.verifyRegistration({
           ...newBusinessForm,
           registrationNumber: normalized,
         });
-        if (!active) {
+        if (!verificationResult.valid) {
           setBusinessVerification({ status: "error", result: null });
-          showMessage("국세청 사업자 상태가 유효하지 않습니다.");
+          showMessage(
+            verificationResult.matched
+              ? "국세청 사업자 상태가 유효하지 않습니다."
+              : "사업자등록번호 상태를 확인할 수 없습니다.",
+          );
           return;
         }
       } catch {
         setBusinessVerification({ status: "error", result: null });
-        showMessage("국세청 사업자 상태 확인에 실패했습니다.");
+        showMessage("국세청 사업자 확인에 실패했습니다.");
         return;
       }
     }
@@ -985,13 +972,7 @@ export default function UserLayout() {
     setNewBusinessForm((prev) => ({ ...prev, registrationNumber: normalized }));
     setBusinessVerification({
       status: "verified",
-      result: {
-        matched: true,
-        businessStatus: "계속사업자",
-        taxType: "부가가치세 일반과세자",
-        closingDate: "-",
-        checkedAt: "2026.06.12 13:38",
-      },
+      result: verificationResult,
     });
   };
 
@@ -1055,7 +1036,10 @@ export default function UserLayout() {
           .filter((item) => item.id)
           .map((item) => notificationApi.markRead(item.id)),
       ).catch((error) => {
-        console.warn("[re:store] failed to mark all notifications as read", error);
+        console.warn(
+          "[re:store] failed to mark all notifications as read",
+          error,
+        );
       });
     }
   };
@@ -1315,7 +1299,7 @@ export default function UserLayout() {
     WeekAssignmentAccordions,
     WeekSelectionWarnings,
     WeekTaskAccordions,
-    account,
+    account: viewAccount,
     accountProfile,
     activeBusiness,
     activeBusinessData,
@@ -1604,7 +1588,7 @@ export default function UserLayout() {
   };
 
   const layoutContext = {
-    account,
+    account: viewAccount,
     business: activeBusiness,
     businesses,
     businessSwitcherOpen,
