@@ -208,6 +208,7 @@ export default function UserLayout() {
   const [page, setPage] = useState(() =>
     getInitialUserPage(location.pathname, consumeRequestedPage),
   );
+  const [pageParams, setPageParams] = useState({});
   const initialSession = {
     accountId:
       (isUser && auth.member?.memberId) || readStorage("restore-account-id"),
@@ -856,8 +857,9 @@ export default function UserLayout() {
     setLedgerTab(tab);
     go(next, options);
   };
-  const goFactor = (next, params) => {
-    setLedgerTab(params);
+  const goFactor = (next, ledgerTabValue, params) => {
+    setLedgerTab(ledgerTabValue);
+    setPageParams(params);
     setPage(next);
     setBusinessSwitcherOpen(false);
     setNotificationOpen(false);
@@ -1397,6 +1399,7 @@ export default function UserLayout() {
     openNotification,
     ownerAccountsSeed,
     page,
+    pageParams,
     periodLedgerTransactions,
     planConfig,
     planHistory: activePlanHistory,
@@ -1484,6 +1487,7 @@ export default function UserLayout() {
     setOpenAccordion,
     setOpenMenu,
     setPage,
+    setPageParams,
     setPlanConfig,
     setProductCategories,
     setProductCategoryFilter,

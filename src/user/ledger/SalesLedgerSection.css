@@ -82,13 +82,43 @@
 
     .ledger-transaction-row {
         display: grid;
-        grid-template-columns: 110px 80px 110px 140px 1fr 90px;
+        grid-template-columns: 1fr 1fr 1.1fr 0.7fr 2.4fr 0.7fr;
         align-items: center;
         padding: 12px 16px;
         border-bottom: 1px solid #f3effa;
         font-size: 13.5px;
         transition: background-color 0.2s ease;
     }
+
+    .ledger-entry-card .ledger-transaction-row.sales-ledger-row {
+  grid-template-columns: 95px 120px 75px 95px minmax(330px, 1fr) 95px 105px  65px;
+}
+
+.ledger-entry-card .sales-ledger-row > .deduction-head,
+.ledger-entry-card .sales-ledger-row > .deduction-cell {
+  justify-self: stretch !important;
+  width: 100% !important;
+}
+
+    .ledger-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.ledger-pagination button {
+  min-width: 34px;
+  height: 34px;
+}
+
+.ledger-pagination button.active {
+  background: #8b5e3c;
+  color: #fff;
+  border-color: #8b5e3c;
+  font-weight: 700;
+}
 
         .btn-unified {
             display: inline-flex;
@@ -121,6 +151,10 @@
 
 .ledger-load-more button{
     min-width:180px;
+}
+
+.ledger-row-actions {
+  margin-left: 15px;
 }
 
 /* SalesLedgerSection: 조회 필터와 입력 액션 분리 */
@@ -178,77 +212,206 @@
   flex-shrink: 0;
 }
 
-/* SalesLedgerSection: 그래프 대신 최고/최저 매출 요약 */
-.sales-period-extreme-card {
-  padding: 24px;
-  background: #ffffff;
-  border-radius: 12px;
-  border: 1px solid #eee4da;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-  margin-bottom: 20px;
-}
-
-.sales-extreme-grid {
+.dashboard-kpis.sales-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 18px;
+  grid-template-columns: repeat(5, 180px);
+  gap: 80px;
+  align-items: stretch;
+    justify-content: start;
 }
 
-.sales-extreme-item {
-  border: 1px solid #eaddcf;
+.sales-kpi-card {
+  width: 250px;
+  position: relative;
+  padding: 16px 12px;
   border-radius: 12px;
-  padding: 18px 20px;
-  background: #faf9f7;
+  background: #fff;
+  border: 1px solid #eadfd4;
+  box-shadow: 0 10px 24px rgba(83, 54, 33, 0.08);
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.sales-kpi-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6px;
+  background: #b08968;
+}
+
+.sales-kpi-card span {
+  display: block;
+  font-size: 13px;
+  color: #867466;
+  margin-bottom: 8px;
+}
+
+.sales-kpi-card strong {
+  display: block;
+  font-size: 20px;
+  color: #3f2a1d;
+  line-height: 1.2;
+}
+
+.sales-kpi-card small {
+  display: block;
+  margin-top: 4px;
+  font-size: 15px;
+  font-weight: 400;
+  color: #d64545;
+}
+
+.kpi-title{
+    display:flex;
+    align-items:center;
+}
+
+.kpi-title small{
+    display:inline-block;
+    align-items:center;
+    margin-left: 5px;
+    padding:3px 8px;
+    border-radius:999px;
+    font-size:12px;
+    font-weight:700;
+}
+
+.sales-kpi-card small.high-green {
+  background:#e9f8ef;
+  color:#1f9456 !important;
+}
+
+.sales-kpi-card small.low-red{
+  background:#fff0f0;
+  color:#c72a2a !important;
+}
+
+.sales-kpi-card.total::before {
+  background: #8b5e34;
+}
+
+.sales-kpi-card.average::before {
+  background: #b08968;
+}
+
+.sales-kpi-card.count::before {
+  background: #7f5539;
+}
+
+.sales-kpi-card.high::before {
+  background: #2f8f5b;
+}
+
+.sales-kpi-card.low::before {
+  background: #c46a4a;
+}
+
+.sales-kpi-card.high {
+  background: linear-gradient(135deg, #ffffff 0%, #f1fbf5 100%);
+}
+
+.sales-kpi-card.low {
+  background: linear-gradient(135deg, #ffffff 0%, #fff5f1 100%);
+}
+
+.sales-ledger-row {
+  grid-template-columns: 120px 150px 90px minmax(380px, 1fr) 120px 80px;
+}
+
+.sales-ledger-row .positive-text {
+  justify-self: center;
+  min-width: 130px;
+  height: 34px;
+
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.sales-extreme-item.high {
-  border-left: 5px solid #5c4b40;
-}
-
-.sales-extreme-item.low {
-  border-left: 5px solid #bdaaa0;
-}
-
-.sales-extreme-label-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #4a3e3d;
-}
-
-.sales-extreme-badge {
-  display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 38px;
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: #6b5343;
-  color: #ffffff;
-  font-size: 11px;
-  font-weight: 800;
-}
 
-.sales-extreme-item.low .sales-extreme-badge {
-  background: #eaddcf;
-  color: #6b5343;
-}
+  padding: 0 14px;
+  border-radius: 8px;
 
-.sales-extreme-date {
-  margin: 0;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 700;
-  color: #8c766c;
 }
 
-.sales-extreme-amount {
-  font-size: 24px;
-  color: #2e7d32;
-  line-height: 1.2;
+.deduction-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+}
+
+.deduction-sub-head {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* 동일하게 */
+  column-gap: 12px;
+  width: 100%;
+}
+
+.deduction-cell {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr); /* 헤더와 동일 */
+  column-gap: 12px;
+  width: 100%;
+  align-items: center;
+}
+
+.deduction-sub-head small {
+  font-size: 11px;
+  color: #9b8777;
+  font-weight: 600;
+}
+
+.deduction-cell span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 28px;
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: #fff7f2;
+  color: #c45a3c;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.deduction-cell span,
+.deduction-sub-head small {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.deduction-sub-head,
+.deduction-cell {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  column-gap: 18px;
+  width: 100%;
+}
+
+.deduction-cell > span,
+.deduction-sub-head > small {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deduction-cell span.empty {
+  color: #c8b9ae;
+  background: #faf7f5;
+}
+
+.deduction-total {
+  color: #c45a3c;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 @media (max-width: 900px) {
@@ -256,6 +419,18 @@
     flex-direction: column;
     align-items: flex-start;
   }
+
+  @media (max-width: 1200px) {
+  .sales-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .sales-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}
 
   .sales-ledger-action-buttons {
     width: 100%;

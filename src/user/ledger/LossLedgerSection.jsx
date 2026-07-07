@@ -1,15 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 import "./SalesLedgerSection.css";
-import "./LossLedgerSection.css"
-
-
-const DB_PRODUCTS = {
-  커피: ["아메리카노", "카페라떼", "바닐라라떼"],
-  디저트: ["치즈케이크", "크로플", "초코쿠키"],
-  음료: ["자몽에이드", "딸기스무디", "녹차라떼"],
-};
+import "./LossLedgerSection.css";
 
 const formatLedgerWon = (value) =>
   `${Math.round(Number(value || 0)).toLocaleString()}원`;
@@ -22,7 +15,7 @@ const getFormattedDate = (date) => {
 };
 
 export default function LossLedgerSection({ ctx, businessId }) {
-  const { MiniStat, go, showMessage, setSelectedLedgerId } = ctx;
+  const { MiniStat, go, goFactor, showMessage, setSelectedLedgerId } = ctx;
   const showMessageRef = useRef(showMessage);
 
   useEffect(() => {
@@ -34,22 +27,43 @@ export default function LossLedgerSection({ ctx, businessId }) {
 
   const [startDate, setStartDate] = useState(getFormattedDate(firstDay));
   const [endDate, setEndDate] = useState(getFormattedDate(now));
-  const [selectedCategory, setSelectedCategory] = useState("커피");
-  const [selectedProduct, setSelectedProduct] = useState("아메리카노");
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState("");
   const [lossList, setLossList] = useState([]);
   const [statistics, setStatistics] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const totalLoss = statistics?.totalLoss ?? lossList.reduce((sum, item) => sum + Number(item.amount || item.lossAmount || 0), 0);
-  const totalCount = statistics?.totalLossCount ?? lossList.length;
-  const averageLoss = totalCount ? Math.round(totalLoss / totalCount) : 0;
-  const maxLoss = lossList.reduce((max, item) => Math.max(max, Number(item.amount || item.lossAmount || 0)), 0);
+  const openLossFactorDetailByDate = useCallback(
+  (date, rows = []) => {
+    const detailParams = {
+      type: "손실",
+      ledgerTab: "손실",
+      businessId,
+      date,
+      startDate: date,
+      endDate: date,
+      initialLossRows: rows,
+    };
+
+    setSelectedLedgerId?.(`loss-${date}`);
+    ctx.setLedgerTab?.("손실");
+    ctx.setPageParams?.(detailParams);
+
+    goFactor("ledger-factor-detail", "손실", detailParams);
+  },
+  [businessId, ctx, goFactor, setSelectedLedgerId],
+);
 
   // 페이징
   const PAGE_SIZE = 10;
- const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+ const [currentPage, setCurrentPage] = useState(1);
 
   const fetchLossData = useCallback(async () => {
+      if (!businessId) {
+    showMessageRef.current?.("사업장 정보가 없습니다.");
+    return;
+  }
+
     if (startDate > endDate) {
       showMessageRef.current?.("종료일은 시작일보다 빠를 수 없습니다.");
       return;
@@ -58,21 +72,20 @@ export default function LossLedgerSection({ ctx, businessId }) {
     try {
       setLoading(true);
 
-      const listData = await apiClient.get("losses", {
-        searchParams: { businessId, startDate, endDate },
-      });
+     const [listData, statsData] = await Promise.all([
 
-      let statsData = null;
-      try {
-        statsData = await apiClient.get("losses/statistics", {
-          searchParams: { businessId, startDate, endDate },
-        });
-      } catch (statsError) {
-        console.warn("손실 통계 API가 아직 없어서 목록 기준으로 계산합니다.", statsError);
-      }
+    apiClient.get("loss/period", {
+        searchParams: { businessId, startDate, endDate},
+      }),
+
+      apiClient.get("loss/statistics", {
+        searchParams: { businessId, startDate, endDate},
+      }),
+    ]);
 
       setLossList(Array.isArray(listData) ? listData : []);
       setStatistics(statsData || null);
+      setCurrentPage(1);
     } catch (error) {
       console.error("손실 조회 실패", error);
       showMessageRef.current?.("손실 데이터를 불러오지 못했습니다.");
@@ -89,16 +102,120 @@ export default function LossLedgerSection({ ctx, businessId }) {
     return () => clearTimeout(timer);
   }, [fetchLossData]);
 
+    const lossCategories = useMemo(() => {
+  return [
+    ...new Set(
+      lossList
+        .map(item => item.productCategory || item.category)
+        .filter(Boolean)
+    ),
+  ];
+}, [lossList]);
+
+const lossProducts = useMemo(() => {
+  return lossList
+    .filter(item =>
+      !selectedCategory ||
+      (item.productCategory || item.category) === selectedCategory
+    )
+    .map(item => item.productName)
+    .filter(Boolean)
+    .filter((v, i, arr) => arr.indexOf(v) === i);
+}, [lossList, selectedCategory]);
+
+  useEffect(() => {
+    if (!selectedCategory && lossCategories.length) {
+        setSelectedCategory(lossCategories[0]);
+    }
+}, [selectedCategory, lossCategories]);
+
+useEffect(() => {
+    if (!selectedProduct && lossProducts.length) {
+        setSelectedProduct(lossProducts[0]);
+    }
+}, [selectedProduct, lossProducts]);
+
+
   const handleCategoryChange = (e) => {
     const nextCategory = e.target.value;
     setSelectedCategory(nextCategory);
-    setSelectedProduct(DB_PRODUCTS[nextCategory]?.[0] || "");
+    
+    const firstProduct = lossList.find(
+    item =>
+        (item.productCategory || item.category) === nextCategory)?.productName;
+
+    setSelectedProduct(firstProduct || "");
   };
 
   const handleSearchLossTrend = () => {
     showMessage(`[${selectedCategory} > ${selectedProduct}] 상품의 기간별 손실 추이를 조회했습니다.`);
     fetchLossData();
   };
+
+const getLossDate = (item) => {
+  const rawDate =
+    item.lossDate ||
+    item.createdDate ||
+    item.date ||
+    item.lossAt ||
+    item.createdAt;
+
+  if (!rawDate) return "-";
+
+  return String(rawDate).slice(0, 10);
+};
+
+const groupedLossEntries = useMemo(() => {
+  const grouped = lossList.reduce((acc, item) => {
+    const date = getLossDate(item);
+
+    if (!acc[date]) {
+      acc[date] = [];
+    }
+
+    acc[date].push(item);
+    return acc;
+  }, {});
+
+  return Object.entries(grouped).sort(
+    ([dateA], [dateB]) => new Date(dateB) - new Date(dateA)
+  );
+}, [lossList]);
+
+const totalPages = Math.ceil(groupedLossEntries.length / PAGE_SIZE);
+
+const pagedLossEntries = groupedLossEntries.slice(
+  (currentPage - 1) * PAGE_SIZE,
+  currentPage * PAGE_SIZE
+);
+
+  const openLossFactorDetail = useCallback(
+    (item) => {
+      const rawDate = item.lossDate || item.date || item.createdAt;
+      const detailDate = rawDate?.substring?.(0, 10) || rawDate || startDate;
+
+      const detailParams = {
+        type: "손실",
+        ledgerTab: "손실",
+        businessId,
+        date: detailDate,
+        startDate: detailDate,
+        endDate: detailDate,
+      };
+
+      setSelectedLedgerId?.(item.entryId || item.id);
+      ctx.setLedgerTab?.("손실");
+      ctx.setPageParams?.(detailParams);
+
+      if (goFactor) {
+        goFactor("ledger-factor-detail", "손실", detailParams);
+        return;
+      }
+
+      go("ledger-factor-detail");
+    },
+    [businessId, ctx, go, goFactor, setSelectedLedgerId, startDate],
+  );
 
   return (
     <>
@@ -118,41 +235,38 @@ export default function LossLedgerSection({ ctx, businessId }) {
         </button>
       </section>
 
-      <section className="dashboard-kpis">
-        <MiniStat label="기간 총 손실" value={formatLedgerWon(totalLoss)} />
-        <MiniStat label="손실 건수" value={`${totalCount || 0}건`} />
-        <MiniStat label="평균 손실" value={formatLedgerWon(averageLoss)} />
-        <MiniStat label="최대 손실" value={formatLedgerWon(maxLoss)} />
-      </section>
-
-      <section className="card summary-chart-card split-bottom-card">
-        <div className="section-heading-row simple"><h3>상품별 손실 추이</h3></div>
-        <div className="loss-interactive-selector-row">
-          <select className="filter-select mini-select" value={selectedCategory} onChange={handleCategoryChange}>
-            {Object.keys(DB_PRODUCTS).map((category) => <option key={category} value={category}>{category}</option>)}
-          </select>
-          <select className="filter-select mini-select" value={selectedProduct} onChange={(e) => setSelectedProduct(e.target.value)}>
-            {(DB_PRODUCTS[selectedCategory] || []).map((productName) => <option key={productName} value={productName}>{productName}</option>)}
-          </select>
-          <button type="button" className="primary search-trend-btn" onClick={handleSearchLossTrend}>손실 추이 조회</button>
+      <section className="dashboard-kpis sales-kpi-grid">
+        <div className="sales-kpi-card total">
+          <span>기간 총 손실</span>
+          <strong>{formatLedgerWon(statistics?.totalLoss)}</strong>
         </div>
 
-        <div className="loss-line-graph-container">
-          <div className="graph-target-indicator">🎯 현재 조회 제품: <span>{selectedCategory} &gt; {selectedProduct}</span></div>
-          <div className="svg-line-chart-space">
-            <svg viewBox="0 0 300 80" className="trend-line-svg">
-              <path d="M 10 65 L 60 40 L 110 55 L 160 20 L 210 45 L 260 15 L 290 30" fill="none" stroke="#8b9467" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-              {[{ x: 10, y: 65, v: "5%" }, { x: 60, y: 40, v: "12%" }, { x: 110, y: 55, v: "8%" }, { x: 160, y: 20, v: "22%" }, { x: 210, y: 45, v: "11%" }, { x: 260, y: 15, v: "25%" }, { x: 290, y: 30, v: "18%" }].map((point, index) => (
-                <g key={index}>
-                  <circle cx={point.x} cy={point.y} r="4" fill="#556b2f" />
-                  <text x={point.x} y={point.y - 7} fontSize="9" textAnchor="middle" fill="#4a3e3d" fontWeight="bold">{point.v}</text>
-                </g>
-              ))}
-            </svg>
-            <div className="svg-x-axis-labels"><span>초순</span><span>중순</span><span>하순</span></div>
-          </div>
+        <div className="sales-kpi-card count">
+          <span>손실 건수</span>
+          <strong>{statistics?.totalLossCount || 0}건</strong>
         </div>
-      </section>
+
+        <div className="sales-kpi-card average">
+          <span>평균 손실</span>
+          <strong>{formatLedgerWon(statistics?.averageLoss)}</strong>
+        </div>
+
+      <div className="sales-kpi-card high">
+        <span className="kpi-title">
+          최대 손실
+          <small className="high-green">{statistics?.maxLossDate || "-"}</small>
+        </span>
+        <strong>{formatLedgerWon(statistics?.maxLoss)}</strong>
+      </div>
+
+      <div className="sales-kpi-card low">
+        <span className="kpi-title">
+          최소 손실
+          <small className="low-red">{statistics?.minLossDate || "-"}</small>
+        </span>
+        <strong>{formatLedgerWon(statistics?.minLoss)}</strong>
+      </div>
+    </section>
 
       <section className="card ledger-entry-card">
         <div className="section-heading-row ledger-list-heading">
@@ -172,47 +286,77 @@ export default function LossLedgerSection({ ctx, businessId }) {
             <span className="cell-center">관리</span>
           </div>
 
-          {lossList.length === 0 ? (
-            <div className="empty-management-state">선택한 기간에 조회되는 손실 내역이 없습니다.</div>
-          ) : (
-            lossList
-            .slice(0, visibleCount)
-            .map((item) => {
-              const itemDate = item.lossDate || item.date || item.createdAt;
-              const amount = item.amount || item.lossAmount;
-              return (
-                <div className="data-row ledger-transaction-row" key={item.id || item.entryId}>
-                  <span className="cell-center text-muted">{itemDate?.substring(0, 10) || "-"}</span>
-                  <span className="cell-center"><b className="ledger-type loss">손실</b></span>
-                  <span className="cell-center text-dark font-medium">{item.productName || item.category || item.lossCategory || "기타"}</span>
-                  <span className="cell-center font-bold negative-text">-{formatLedgerWon(amount)}</span>
-                  <span className="cell-left text-memo" title={item.memo}>{item.memo || item.reason || "-"}</span>
-                  <span className="cell-center ledger-row-actions">
-                    <button
-                      className="ghost small"
-                      onClick={() => {
-                        setSelectedLedgerId?.(item.entryId || item.id);
-                        go("ledger-factor-detail", { type: "손실", date: itemDate });
-                      }}
-                    >
-                      상세
-                    </button>
-                  </span>
-                       {lossList.length > visibleCount && (
-                          <div className="ledger-load-more">
-                              <button
-                                className="btn-unified btn-brown-secondary"
-                                 onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                              >
-                                    더보기 ({lossList.length - visibleCount}건 남음)
-                            </button>
-                          </div>
-                        )}
-                </div>
-              );
-            })
-          )}
+          {groupedLossEntries.length === 0 ? (
+  <div className="empty-management-state">
+    선택한 기간에 조회되는 손실 내역이 없습니다.
+  </div>
+) : (
+  pagedLossEntries.map(([date, rows]) => {
+    const totalAmount = rows.reduce(
+      (sum, item) => sum + Number(item.amount || item.lossAmount || 0),
+      0
+    );
+
+    const names = [
+      ...new Set(
+        rows.map(
+          (item) =>
+            item.productName ||
+            item.category ||
+            item.lossCategory ||
+            "기타"
+        )
+      ),
+    ].join(", ");
+
+    return (
+      <div className="data-row ledger-transaction-row" key={date}>
+        <span className="cell-center text-muted">{date}</span>
+
+        <span className="cell-center">
+          <b className="ledger-type loss">손실</b>
+        </span>
+
+        <span className="cell-center text-dark font-medium">
+          {names}
+        </span>
+
+        <span className="cell-center font-bold negative-text">
+          -{formatLedgerWon(totalAmount)}
+        </span>
+
+        <span className="cell-left text-memo">
+          {rows.length}건의 손실 내역
+        </span>
+
+        <span className="cell-center ledger-row-actions">
+          <button
+            className="ghost small"
+            onClick={() => openLossFactorDetailByDate(date, rows)}
+          >
+            상세
+          </button>
+        </span>
+      </div>
+    );
+  })
+)}
         </div>
+      
+{totalPages > 1 && (
+  <div className="ledger-pagination">
+    {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNo) => (
+      <button
+        key={pageNo}
+        type="button"
+        className={`ghost small ${currentPage === pageNo ? "active" : ""}`}
+        onClick={() => setCurrentPage(pageNo)}
+      >
+        {pageNo}
+      </button>
+    ))}
+  </div>
+)}
       </section>
     </>
   );

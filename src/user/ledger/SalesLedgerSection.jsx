@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 import "./SalesLedgerSection.css"
@@ -18,6 +18,7 @@ export default function SalesLedgerSection({ ctx, businessId }) {
   const {
     MiniStat,
     go,
+    goFactor,
     showMessage,
     setSelectedLedgerId,
   } = ctx;
@@ -41,7 +42,7 @@ export default function SalesLedgerSection({ ctx, businessId }) {
 
   // 페이징
   const PAGE_SIZE = 10;
- const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+ const [currentPage, setCurrentPage] = useState(1);
 
   // 선택 기간의 일별 매출 요약
   // 장부 메인에는 매출 추이 그래프를 두고, 매출 입력 및 내역 페이지에서는
@@ -65,6 +66,29 @@ export default function SalesLedgerSection({ ctx, businessId }) {
     return item.amount < min.amount ? item : min;
   }, null);
 
+const formatMonthDay = (date) => {
+  if (!date) return "-";
+
+  const text = String(date).trim();
+
+  if (text.includes("월") && text.includes("일")) {
+    return text;
+  }
+
+  if (text.endsWith("일")) {
+    const month = Number(startDate.split("-")[1]);
+    return `${month}월 ${text}`;
+  }
+
+  const parts = text.split("-");
+
+  if (parts.length >= 3) {
+    return `${Number(parts[1])}월 ${Number(parts[2])}일`;
+  }
+
+  return text;
+};
+
   // 조회 함수
   const fetchSalesData = useCallback(async () => {
     if (startDate > endDate) {
@@ -83,8 +107,9 @@ export default function SalesLedgerSection({ ctx, businessId }) {
         searchParams: { businessId, startDate, endDate },
       });
 
-      setSalesList(listData || []);
+      setSalesList(Array.isArray(listData) ? listData : []);
       setStatistics(statsData || null);
+      setCurrentPage(1);
     } catch (error) {
       console.error("매출 조회 실패", error);
       showMessageRef.current?.("매출 데이터를 불러오지 못했습니다.");
@@ -108,7 +133,7 @@ export default function SalesLedgerSection({ ctx, businessId }) {
     if (!file) return;
 
       const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", file)
 
     try {
 
@@ -131,6 +156,145 @@ export default function SalesLedgerSection({ ctx, businessId }) {
       showMessage("파일 분석에 실패했습니다.");
     }
   };
+
+  const getSalesDate = (order) => {
+  const rawDate =
+    order.orderPeriod ||
+    order.salesDate ||
+    order.date ||
+    order.createdDate ||
+    order.createdAt;
+
+  if (!rawDate) return "-";
+
+  return String(rawDate).slice(0, 10);
+};
+
+const normalizeSalesChannel = (channel) => {
+  if (!channel || channel === "-") {
+    return "매장판매";
+  }
+
+  if (channel === "매장") {
+    return "매장판매";
+  }
+
+  if (channel === "배달앱") {
+    return "배달앱";
+  }
+
+  return channel;
+};
+
+const formatSalesChannels = (rows) => {
+  const channels = [
+    ...new Set(
+      rows.map((order) => normalizeSalesChannel(order.salesChannel))
+    ),
+  ];
+
+  if (channels.length <= 2) {
+    return channels.join(", ") || "매장판매";
+  }
+
+  return `${channels[0]}, ${channels[1]} 등`;
+};
+
+
+const groupedSalesEntries = useMemo(() => {
+  const grouped = salesList.reduce((acc, order) => {
+    const date = getSalesDate(order);
+
+    if (!acc[date]) {
+      acc[date] = [];
+    }
+
+    acc[date].push(order);
+    return acc;
+  }, {});
+
+  return Object.entries(grouped).sort(
+    ([dateA], [dateB]) => new Date(dateB) - new Date(dateA)
+  );
+}, [salesList]);
+
+const totalPages = Math.ceil(groupedSalesEntries.length / PAGE_SIZE);
+const pagedSalesEntries = groupedSalesEntries.slice(
+  (currentPage - 1) * PAGE_SIZE,
+  currentPage * PAGE_SIZE
+);
+
+
+  const openSalesFactorDetail = useCallback(
+    (order) => {
+      const rawDate = order.orderPeriod || order.date || order.createdAt;
+      const detailDate = rawDate?.substring?.(0, 10) || rawDate || startDate;
+
+      const detailParams = {
+        type: "매출",
+        ledgerTab: "매출",
+        businessId,
+        date: detailDate,
+        startDate: detailDate,
+        endDate: detailDate,
+      };
+
+      setSelectedLedgerId?.(order.id);
+      ctx.setLedgerTab?.("매출");
+      ctx.setPageParams?.(detailParams);
+
+      if (goFactor) {
+        goFactor("ledger-factor-detail", "매출", detailParams);
+        return;
+      }
+
+      go("ledger-factor-detail");
+    },
+    [businessId, ctx, endDate, go, goFactor, setSelectedLedgerId, startDate],
+  );
+
+  // 버튼 넘기기
+  const openSalesFactorDetailByDate = useCallback(
+  (date) => {
+    const detailParams = {
+      type: "매출",
+      ledgerTab: "매출",
+      businessId,
+      date,
+      startDate: date,
+      endDate: date,
+    };
+
+    setSelectedLedgerId?.(`sales-${date}`);
+    ctx.setLedgerTab?.("매출");
+    ctx.setPageParams?.(detailParams);
+
+    goFactor("ledger-factor-detail", "매출", detailParams);
+  },
+  [businessId, ctx, goFactor, setSelectedLedgerId],
+);
+
+
+  // 차감비용 보여주기 
+  const adjustmentSummary = useMemo(() => {
+  const summary = {};
+
+  salesList.forEach((order) => {
+    (order.adjustments || []).forEach((adj) => {
+      const name = adj.name || "기타 차감";
+      summary[name] = (summary[name] || 0) + Number(adj.amount || 0);
+    });
+  });
+
+  const items = Object.entries(summary).map(([name, amount]) => ({
+    name,
+    amount,
+  }));
+
+  const total = items.reduce((sum, item) => sum + item.amount, 0);
+
+  return { items, total };
+}, [salesList]);
 
     return (
     <>
@@ -198,58 +362,31 @@ export default function SalesLedgerSection({ ctx, businessId }) {
         </div>
       </section>
 
-      <section className="dashboard-kpis">
-        <MiniStat label="기간 총 매출" value={formatLedgerWon(statistics?.totalSales)} />
-        <MiniStat label="평균 객단가" value={formatLedgerWon(statistics?.averageOrderPrice)} />
-        <MiniStat label="주문 건수" value={`${statistics?.totalOrderCount || 0}건`} />
-        <MiniStat label="최대 매출" value={formatLedgerWon(statistics?.maxSaleAmount)} />
-      </section>
-
-      <section className="card sales-period-extreme-card">
-        <div className="section-heading-row simple">
-          <div>
-            <h3>선택 기간 매출 최고·최저일</h3>
-            <p>매출 추이 그래프는 장부 메인에서 확인하고, 이 페이지에서는 조회 기간의 극값을 바로 확인합니다.</p>
+      <section className="dashboard-kpis sales-kpi-grid">
+         <div className="sales-kpi-card total">
+            <span>기간 총 매출</span>
+            <strong>{formatLedgerWon(statistics?.totalSales)}</strong>
           </div>
-        </div>
 
-        {normalizedDailySales.length === 0 ? (
-          <div className="empty-management-state">
-            선택한 기간에 비교할 일별 매출 데이터가 없습니다.
+          <div className="sales-kpi-card average">
+            <span>평균 객단가</span>
+            <strong>{formatLedgerWon(statistics?.averageOrderPrice)}</strong>
           </div>
-        ) : (
-          <div className="sales-extreme-grid">
-            <div className="sales-extreme-item high">
-              <div className="sales-extreme-label-row">
-                <span className="sales-extreme-badge">최대</span>
-                <strong>가장 큰 매출</strong>
-              </div>
-              <p className="sales-extreme-date">{maxDailySale?.date || "-"}</p>
-              <strong className="sales-extreme-amount">
-                {formatLedgerWon(maxDailySale?.amount)}
-              </strong>
-            </div>
 
-            <div className="sales-extreme-item low">
-              <div className="sales-extreme-label-row">
-                <span className="sales-extreme-badge">최소</span>
-                <strong>가장 적은 매출</strong>
-              </div>
-              <p className="sales-extreme-date">{minDailySale?.date || "-"}</p>
-              <strong className="sales-extreme-amount">
-                {formatLedgerWon(minDailySale?.amount)}
-              </strong>
-            </div>
+          <div className="sales-kpi-card count">
+            <span>주문 건수</span>
+            <strong>{statistics?.totalOrderCount || 0}건</strong>
           </div>
-        )}
 
-        <div className="beautiful-summary-badge positive-badge wide-badge-box">
-          <span className="badge-icon">📌</span>
-          <p className="ledger-summary-line">
-            선택 구간 <strong>{startDate} - {endDate}</strong> 안에서
-            일별 매출을 비교한 결과입니다. 매출 흐름 전체 그래프는 장부 메인 화면에서 확인합니다.
-          </p>
-        </div>
+          <div className="sales-kpi-card high">
+            <span className="kpi-title">최대 매출<small className="high-green">{formatMonthDay(maxDailySale?.date) || ""}</small> </span>
+            <strong>{formatLedgerWon(maxDailySale?.amount)}</strong>
+          </div>
+
+          <div className="sales-kpi-card low">
+            <span className="kpi-title">최소 매출<small className="low-red">{formatMonthDay(minDailySale?.date) || ""}</small></span>
+            <strong>{formatLedgerWon(minDailySale?.amount)}</strong>
+          </div>
       </section>
 
       <section className="card ledger-entry-card">
@@ -261,73 +398,147 @@ export default function SalesLedgerSection({ ctx, businessId }) {
         </div>
 
         <div className="responsive-data-table">
-          <div className="data-row ledger-transaction-row data-head">
+          <div className="data-row ledger-transaction-row sales-ledger-row data-head">
             <span className="cell-center">날짜</span>
-            <span className="cell-center">채널</span>
-            <span className="cell-center">결제수단</span>
-            <span className="cell-center">금액</span>
-            <span className="cell-left">상품</span>
-            <span className="cell-center">관리</span>
+            <span className="cell-center">추가 판매 채널</span>
+            <span className="cell-left">상품 건수</span>
+            <span className="cell-center">객단가</span>
+            <span className="cell-center deduction-head">차감비용
+                 <span className="deduction-sub-head">
+                      <small>배달대행료</small>
+                      <small>중계이용료</small>
+                      <small>프로모션</small>
+                    </span>
+                </span>
+           <span className="cell-center">차감총액</span>
+           <span className="cell-center">실매출</span>
+           <span className="cell-center">비고</span>
           </div>
 
-          {salesList.length === 0 ? (
-            <div className="empty-management-state">
-              선택한 기간에 조회되는 매출 내역이 없습니다.
-            </div>
-          ) : (
-            salesList.slice(0, visibleCount).map((order) => (
-              <div className="data-row ledger-transaction-row" key={order.id}>
-                <span className="cell-center text-muted">
-                  {order.orderPeriod?.substring(0, 10) || "-"}
-                </span>
+        {groupedSalesEntries.length === 0 ? (
+          <div className="empty-management-state">
+            선택한 기간에 조회되는 매출 내역이 없습니다.
+          </div>
+        ) : (
+          pagedSalesEntries.map(([date, rows]) => {
+            const totalAmount = rows.reduce(
+              (sum, order) => sum + Number(order.paidAmount || order.amount || 0),
+              0
+            );
+
+            const channels = formatSalesChannels(rows);
+            
+            const productCount = rows.reduce(
+              (sum, order) => sum + Number((order.items || []).length || 0),0
+            );
+
+              const deductionMap = rows.reduce(
+                (acc, order) => {
+                  (order.adjustments || []).forEach((adj) => {
+                    const name = adj.name || "";
+
+                    if (name.includes("배달대행료")) {
+                      acc.deliveryFee += Number(adj.amount || 0);
+                    }
+
+                    if (name.includes("중계")) {
+                      acc.platformFee += Number(adj.amount || 0);
+                    }
+
+                    if (name.includes("프로모션")) {
+                      acc.promotion += Number(adj.amount || 0);
+                    }
+                  });
+
+                  return acc;
+                },
+                {
+                  deliveryFee: 0,
+                  platformFee: 0,
+                  promotion: 0,
+                }
+              );
+
+                  const deductionTotal =
+                    deductionMap.deliveryFee +
+                    deductionMap.platformFee +
+                    deductionMap.promotion;
+
+                  const averageOrderPrice =
+                    rows.length > 0 ? Math.round(totalAmount / rows.length) : 0;
+
+            return (
+              <div className="data-row ledger-transaction-row sales-ledger-row" key={date}>
+                <span className="cell-center text-muted">{date}</span>
 
                 <span className="cell-center">
-                  {order.salesChannel || "직접 입력"}
-                </span>
-
-                <span className="cell-center">
-                  {order.paymentMethod || "-"}
-                </span>
-
-                <span className="cell-center font-bold positive-text">
-                  {formatLedgerWon(order.paidAmount)}
+                  {channels}
                 </span>
 
                 <span className="cell-left text-memo">
-                  {order.items?.map((item) => item.productName).join(", ") ||
-                    order.memo ||
-                    "-"}
+                    {productCount > 0 ? `${productCount}건` : `${rows.length}건`}
+                </span>
+
+                  <span className="cell-center">
+                    {formatLedgerWon(averageOrderPrice)}
+                    </span>
+
+                <span className="cell-center deduction-cell">
+                  <span>
+                    {deductionMap.deliveryFee > 0
+                      ? `-${formatLedgerWon(deductionMap.deliveryFee)}`
+                      : "-"}
+                  </span>
+
+                  <span>
+                    {deductionMap.platformFee > 0
+                      ? `-${formatLedgerWon(deductionMap.platformFee)}`
+                      : "-"}
+                  </span>
+
+                  <span>
+                    {deductionMap.promotion > 0
+                      ? `-${formatLedgerWon(deductionMap.promotion)}`
+                      : "-"}
+                  </span>
+                </span>
+
+                <span className="cell-center deduction-total">
+                  {deductionTotal > 0 ? `-${formatLedgerWon(deductionTotal)}` : "-"}
+                  </span>
+                
+                <span className="cell-center font-bold positive-text">
+                  {formatLedgerWon(totalAmount)}
                 </span>
 
                 <span className="cell-center ledger-row-actions">
                   <button
                     className="ghost small"
-                    onClick={() => {
-                      setSelectedLedgerId(order.id);
-                      go("ledger-factor-detail", {
-                        type: "매출",
-                        date: order.orderPeriod,
-                      });
-                    }}
+                    onClick={() => openSalesFactorDetailByDate(date)}
                   >
                     상세
                   </button>
                 </span>
               </div>
-            ))
-          )}
-        </div>
-        {salesList.length > visibleCount && (
-          <div className="ledger-load-more">
-            <button
-              className="btn-unified btn-brown-secondary"
-              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-            >
-              더보기 ({salesList.length - visibleCount}건 남음)
-            </button>
-          </div>
+            );
+          })
         )}
-      </section>
-    </>
-  );
-}
+        </div>
+                {totalPages > 1 && (
+                  <div className="ledger-pagination">
+                    {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNo) => (
+                      <button
+                        key={pageNo}
+                        type="button"
+                        className={`ghost small ${currentPage === pageNo ? "active" : ""}`}
+                        onClick={() => setCurrentPage(pageNo)}
+                      >
+                        {pageNo}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          );
+        }
