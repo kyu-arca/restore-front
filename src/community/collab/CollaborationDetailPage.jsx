@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ReportButton } from "../common";
 
-export default function CollaborationDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike, onEdit }) {
+export default function CollaborationDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike, onEdit, onDelete }) {
   const isMine = post.owner === nickname;
   const [showForm, setShowForm] = useState(false);
   const [message, setMessage] = useState("");
@@ -25,15 +25,18 @@ export default function CollaborationDetailPage({ post, nickname, onBack, onInqu
           <button type="button" onClick={onBack}>← 목록으로</button>
           <div className="detail-page-head-right">
             {isMine ? (
-              <button type="button" className="outline" onClick={onEdit}>
-                수정
-              </button>
+              <>
+                <button type="button" className="outline" onClick={onEdit}>수정</button>
+                <button type="button" className="outline" onClick={onDelete}>삭제</button>
+              </>
             ) : (
-              <ReportButton label="신고" />
+              <>
+                <ReportButton label="신고" />
+                <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
+                  {post.status}
+                </span>
+              </>
             )}
-            <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
-              {post.status}
-            </span>
           </div>
         </div>
 
@@ -79,8 +82,10 @@ export default function CollaborationDetailPage({ post, nickname, onBack, onInqu
 
         <dl className="collab-detail-dl">
           <div><dt>모집 역할</dt><dd>{post.role}</dd></div>
+          <div><dt>모집 인원</dt><dd>{post.recruitCount ?? 0}명</dd></div>
+          <div><dt>모집 마감일</dt><dd>{post.deadline}</dd></div>
           <div><dt>진행 기간</dt><dd>{post.period}</dd></div>
-          <div><dt>업종 / 지역</dt><dd>{post.category} · {post.place}</dd></div>
+          <div><dt>업종 / 지역</dt><dd>{post.categoryLabel} · {post.place}</dd></div>
           <div><dt>진행 상태</dt><dd>{post.status}</dd></div>
         </dl>
 

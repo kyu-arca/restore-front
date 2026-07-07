@@ -56,25 +56,20 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
           <button type="button" onClick={onBack}>← 목록으로</button>
 
           <div className="detail-page-head-right">
-            {onEdit && (
-              <button type="button" className="outline" onClick={onEdit}>
-                수정
-              </button>
+            {onEdit ? (
+              <>
+                <button type="button" className="outline" onClick={onEdit}>수정</button>
+                <button type="button" className="outline" onClick={onDelete}>삭제</button>
+              </>
+            ) : (
+              <ReportButton label="신고" />
             )}
-
-            {onDelete && (
-              <button type="button" className="outline danger" onClick={onDelete}>
-                삭제
-              </button>
-            )}
-
-            <ReportButton label="신고" />
           </div>
         </div>
 
         {/* 게시판 라벨 */}
         <div className="free-detail-board-label">
-          <span className="community-badge free">{post.industry}</span>
+          <span className="community-badge free">{post.type}</span>
         </div>
 
         <h1 className="free-detail-title">{post.title}</h1>
@@ -92,7 +87,7 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
             <div className="free-detail-author-meta">
               <span>{post.business}</span>
               <span>·</span>
-              <span>{post.district} {post.dong}</span>
+              <span>{post.district}</span>
             </div>
           </div>
         </div>
