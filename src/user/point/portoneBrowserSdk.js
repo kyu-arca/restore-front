@@ -1,74 +1,44 @@
-export const DEFAULT_PORTONE_SDK_URL =
-  "https://cdn.portone.io/v2/browser-sdk.js";
+import PortOne from "@portone/browser-sdk/v2";
 
-let sdkLoadPromise = null;
+function buildCustomer(customer) {
+  if (!customer || typeof customer !== "object") return undefined;
 
-export function resetPortOneBrowserSdkLoaderForTest() {
-  sdkLoadPromise = null;
+  const normalized = Object.fromEntries(
+    Object.entries({
+      fullName: customer.fullName,
+    }).filter(
+      ([, value]) => value !== undefined && value !== null && value !== "",
+    ),
+  );
+
+  return Object.keys(normalized).length > 0 ? normalized : undefined;
 }
 
-export async function loadPortOneBrowserSdk({
-  document: targetDocument = globalThis.document,
-  sdkUrl = DEFAULT_PORTONE_SDK_URL,
-  window: targetWindow = globalThis.window,
-} = {}) {
-  if (targetWindow?.PortOne) {
-    return targetWindow.PortOne;
-  }
-
-  if (!targetDocument?.createElement || !targetDocument?.head) {
-    throw new Error("PortOne browser SDK can only be loaded in a browser.");
-  }
-
-  if (sdkLoadPromise) {
-    return sdkLoadPromise;
-  }
-
-  sdkLoadPromise = new Promise((resolve, reject) => {
-    const existingScript = targetDocument.querySelector?.(
-      'script[data-portone-sdk="true"]',
-    );
-    const script = existingScript || targetDocument.createElement("script");
-
-    script.dataset.portoneSdk = "true";
-    script.async = true;
-    script.src = sdkUrl || DEFAULT_PORTONE_SDK_URL;
-    script.onload = () => {
-      if (targetWindow?.PortOne) {
-        resolve(targetWindow.PortOne);
-        return;
-      }
-      reject(new Error("PortOne browser SDK loaded without PortOne global."));
-    };
-    script.onerror = () => {
-      sdkLoadPromise = null;
-      reject(new Error("Failed to load PortOne browser SDK."));
-    };
-
-    if (!existingScript) {
-      targetDocument.head.appendChild(script);
-    }
-  });
-
-  return sdkLoadPromise;
+export function buildPortOnePaymentRequest(paymentRequest) {
+  return Object.fromEntries(
+    Object.entries({
+      currency: paymentRequest?.currency,
+      orderName: paymentRequest?.orderName,
+      paymentId: paymentRequest?.paymentId,
+      payMethod: paymentRequest?.payMethod,
+      storeId: paymentRequest?.storeId,
+      totalAmount: paymentRequest?.totalAmount,
+      channelKey: paymentRequest?.channelKey,
+      channelGroupId: paymentRequest?.channelGroupId,
+      bypass: paymentRequest?.bypass,
+      customer: buildCustomer(paymentRequest?.customer),
+      products: paymentRequest?.products,
+      productType: paymentRequest?.productType,
+      redirectUrl: paymentRequest?.redirectUrl,
+    }).filter(
+      ([, value]) => value !== undefined && value !== null && value !== "",
+    ),
+  );
 }
 
-export async function requestPortOnePayment(paymentRequest, dependencies = {}) {
-  const PortOne = await loadPortOneBrowserSdk({
-    ...dependencies,
-    sdkUrl: paymentRequest.sdkUrl,
-  });
-
-  return PortOne.requestPayment({
-    storeId: paymentRequest.storeId,
-    channelKey: paymentRequest.channelKey,
-    paymentId: paymentRequest.paymentId,
-    orderName: paymentRequest.orderName,
-    totalAmount: paymentRequest.totalAmount,
-    currency: paymentRequest.currency,
-    payMethod: paymentRequest.payMethod,
-    customer: paymentRequest.customer,
-    products: paymentRequest.products,
-    productType: paymentRequest.productType,
-  });
+export async function requestPortOnePayment(
+  paymentRequest,
+  { requestPayment = PortOne.requestPayment } = {},
+) {
+  return requestPayment(buildPortOnePaymentRequest(paymentRequest));
 }
