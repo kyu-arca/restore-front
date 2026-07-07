@@ -1,14 +1,11 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import "../../styles/landing/AuthPages.css";
+import { normalizePhoneNumber } from "../../common/format";
 import { writeStorage } from "../../common/storage";
 import authApi from "./authApi";
 
 const PHONE_NUMBER_PATTERN = /^01\d{8,9}$/;
-
-function normalizePhoneNumber(value) {
-  return String(value || "").replace(/\D/g, "");
-}
 
 export default function SignupPage() {
   const navigate = useNavigate();
@@ -22,6 +19,7 @@ export default function SignupPage() {
   const [nicknameCheck, setNicknameCheck] = useState("idle");
   const [checkedNickname, setCheckedNickname] = useState("");
   const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -147,7 +145,10 @@ export default function SignupPage() {
       setError("이메일 인증을 완료하세요.");
       return;
     }
-    if (trimmedNickname && (trimmedNickname.length < 2 || trimmedNickname.length > 12)) {
+    if (
+      trimmedNickname &&
+      (trimmedNickname.length < 2 || trimmedNickname.length > 12)
+    ) {
       setError("닉네임은 2~12자로 입력하세요.");
       return;
     }
@@ -158,7 +159,14 @@ export default function SignupPage() {
       setError("닉네임 중복 확인을 완료하세요.");
       return;
     }
-    if (trimmedPhoneNumber && !PHONE_NUMBER_PATTERN.test(normalizedPhoneNumber)) {
+    if (password !== passwordConfirm) {
+      setError("비밀번호와 확인값이 일치하지 않습니다.");
+      return;
+    }
+    if (
+      trimmedPhoneNumber &&
+      !PHONE_NUMBER_PATTERN.test(normalizedPhoneNumber)
+    ) {
       setError("연락처는 01012345678 형식의 휴대폰 번호로 입력하세요.");
       return;
     }
@@ -171,6 +179,7 @@ export default function SignupPage() {
       await authApi.signUp({
         email: trimmedEmail,
         password,
+        passwordConfirm,
         name: trimmedName || null,
         nickname: trimmedNickname,
         phoneNumber: normalizedPhoneNumber || null,
@@ -200,13 +209,17 @@ export default function SignupPage() {
         <p>계정을 만든 뒤 사업장 정보를 등록할 수 있습니다.</p>
 
         <form onSubmit={handleSignup}>
-          <label>이름 <span className="optional-label">선택</span></label>
+          <label>
+            이름 <span className="optional-label">선택</span>
+          </label>
           <input
             value={name}
             onChange={(event) => setName(event.target.value)}
           />
 
-          <label>닉네임 <span className="optional-label">선택</span></label>
+          <label>
+            닉네임 <span className="optional-label">선택</span>
+          </label>
           <div className="auth-inline">
             <input
               value={nickname}
@@ -296,7 +309,20 @@ export default function SignupPage() {
             required
           />
 
-          <label>연락처 <span className="optional-label">선택</span></label>
+          <label>비밀번호 확인</label>
+          <input
+            type="password"
+            value={passwordConfirm}
+            onChange={(event) => setPasswordConfirm(event.target.value)}
+            autoComplete="new-password"
+            minLength={8}
+            maxLength={72}
+            required
+          />
+
+          <label>
+            연락처 <span className="optional-label">선택</span>
+          </label>
           <input
             value={phoneNumber}
             onChange={(event) => setPhoneNumber(event.target.value)}

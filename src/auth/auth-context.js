@@ -46,6 +46,8 @@ import { createContext, useContext } from "react";
  * @property {string} [nickname]
  * @property {string} [name]
  * @property {string} [phone]
+ * @property {string} [phoneNumber]
+ * @property {boolean} [marketingConsent]
  * @property {string} [status]
  * @property {"USER"|"ADMIN"|"user"|"admin"|string} [role]
  * @property {AuthBusiness[]} [businesses]

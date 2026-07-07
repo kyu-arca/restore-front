@@ -2,12 +2,15 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router";
 import "../../styles/landing/AuthPages.css";
 import authApi from "./authApi";
+import { validatePasswordResetSubmit } from "./passwordResetForm";
 
 export default function PasswordResetPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -24,22 +27,28 @@ export default function PasswordResetPage() {
     setMessage("");
 
     try {
-      await authApi.sendPasswordFailureResetCode(trimmedEmail);
+      await authApi.sendPasswordResetCode(trimmedEmail);
       setStep(2);
       setMessage("인증번호를 발송했습니다. 이메일을 확인하세요.");
     } catch {
-      setError("인증번호 발송에 실패했습니다. 이메일을 확인한 뒤 다시 시도하세요.");
+      setError(
+        "인증번호 발송에 실패했습니다. 이메일을 확인한 뒤 다시 시도하세요.",
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  const resetFailures = async (event) => {
+  const resetPassword = async (event) => {
     event.preventDefault();
-    const trimmedEmail = email.trim();
-    const trimmedCode = code.trim();
-    if (!trimmedCode) {
-      setError("인증번호를 입력하세요.");
+    const validation = validatePasswordResetSubmit({
+      email,
+      code,
+      newPassword,
+      confirmPassword,
+    });
+    if (!validation.ok) {
+      setError(validation.error);
       return;
     }
 
@@ -48,9 +57,17 @@ export default function PasswordResetPage() {
     setMessage("");
 
     try {
-      await authApi.resetPasswordFailures(trimmedEmail, trimmedCode);
+      await authApi.resetPassword(
+        validation.email,
+        validation.code,
+        validation.newPassword,
+        validation.newPasswordConfirm,
+      );
       setStep(3);
-      setMessage("로그인 실패 횟수가 초기화되었습니다.");
+      setCode("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setMessage("비밀번호가 재설정되었습니다. 새 비밀번호로 로그인하세요.");
     } catch {
       setError("인증번호가 일치하지 않거나 만료되었습니다.");
     } finally {
@@ -65,14 +82,14 @@ export default function PasswordResetPage() {
       </button>
 
       <main className="auth-card">
-        <span className="auth-label">로그인 실패 초기화</span>
+        <span className="auth-label">비밀번호 재설정</span>
         <h1>이메일로 계정을 확인합니다.</h1>
-        <p>반복된 비밀번호 오류로 잠긴 로그인을 이메일 인증 후 초기화합니다.</p>
+        <p>가입한 이메일로 인증번호를 받은 뒤 새 비밀번호를 설정합니다.</p>
 
         <div className="reset-steps">
           <span className={step >= 1 ? "active" : ""}>1 이메일 확인</span>
-          <span className={step >= 2 ? "active" : ""}>2 인증번호 확인</span>
-          <span className={step >= 3 ? "active" : ""}>3 초기화 완료</span>
+          <span className={step >= 2 ? "active" : ""}>2 새 비밀번호 입력</span>
+          <span className={step >= 3 ? "active" : ""}>3 재설정 완료</span>
         </div>
 
         {step === 1 && (
@@ -96,7 +113,7 @@ export default function PasswordResetPage() {
         )}
 
         {step === 2 && (
-          <form className="auth-form-block" onSubmit={resetFailures}>
+          <form className="auth-form-block" onSubmit={resetPassword}>
             <label>인증번호</label>
             <input
               value={code}
@@ -105,8 +122,26 @@ export default function PasswordResetPage() {
               maxLength={5}
               pattern="\d{5}"
             />
-            <button className="auth-primary" type="submit" disabled={submitting}>
-              {submitting ? "확인 중" : "초기화하기"}
+            <label>새 비밀번호</label>
+            <input
+              type="password"
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+              autoComplete="new-password"
+            />
+            <label>새 비밀번호 확인</label>
+            <input
+              type="password"
+              value={confirmPassword}
+              onChange={(event) => setConfirmPassword(event.target.value)}
+              autoComplete="new-password"
+            />
+            <button
+              className="auth-primary"
+              type="submit"
+              disabled={submitting}
+            >
+              {submitting ? "재설정 중" : "비밀번호 재설정"}
             </button>
             <button
               className="auth-secondary"
@@ -121,7 +156,11 @@ export default function PasswordResetPage() {
 
         {step === 3 && (
           <div className="auth-form-block">
-            <button className="auth-primary" type="button" onClick={() => navigate("/login")}>
+            <button
+              className="auth-primary"
+              type="button"
+              onClick={() => navigate("/login")}
+            >
               로그인 화면으로 이동
             </button>
           </div>
