@@ -42,9 +42,12 @@ export default function BusinessRegisterScreen({ ctx }) {
 
   if (page !== "business-register") return null;
 
-  const resetVerification = () => setBusinessVerification({ status: "idle", result: null });
+  const resetVerification = () =>
+    setBusinessVerification({ status: "idle", result: null });
   const industry = normalizeBusinessIndustry(newBusinessForm);
-  const industryMinorOptions = getBusinessIndustryMinorOptions(industry.industryMajor);
+  const industryMinorOptions = getBusinessIndustryMinorOptions(
+    industry.industryMajor,
+  );
   const updateIndustryMajor = (industryMajor) => {
     const industryMinor = getBusinessIndustryMinorOptions(industryMajor)[0];
     const nextIndustry = normalizeBusinessIndustry({ industryMinor });
@@ -60,24 +63,25 @@ export default function BusinessRegisterScreen({ ctx }) {
       ...nextIndustry,
     }));
   };
-  const resetNewBusinessForm = () => setNewBusinessForm({
-    name: "새 사업장",
-    registrationNumber: "",
-    representativeName: "",
-    openingDate: "",
-    ...normalizeBusinessIndustry({
-      industryMajor: DEFAULT_BUSINESS_INDUSTRY_MAJOR,
-      industryMinor: DEFAULT_BUSINESS_INDUSTRY_MINOR,
-    }),
-    address: "",
-    operationType: "오프라인 매장",
-    operatingDays: BUSINESS_WEEKDAYS,
-    openTime: "09:00",
-    closeTime: "22:00",
-    employeeCount: "",
-    snsUrl: "",
-    ...getAddressMetadataReset(),
-  });
+  const resetNewBusinessForm = () =>
+    setNewBusinessForm({
+      name: "새 사업장",
+      registrationNumber: "",
+      representativeName: "",
+      openingDate: "",
+      ...normalizeBusinessIndustry({
+        industryMajor: DEFAULT_BUSINESS_INDUSTRY_MAJOR,
+        industryMinor: DEFAULT_BUSINESS_INDUSTRY_MINOR,
+      }),
+      address: "",
+      operationType: "오프라인 매장",
+      operatingDays: BUSINESS_WEEKDAYS,
+      openTime: "09:00",
+      closeTime: "22:00",
+      employeeCount: "",
+      snsUrl: "",
+      ...getAddressMetadataReset(),
+    });
   const updateAddressManually = (address) => {
     setNewBusinessForm((prev) => ({
       ...prev,
@@ -106,7 +110,9 @@ export default function BusinessRegisterScreen({ ctx }) {
     newBusinessForm.placeName,
   );
   const registerBusiness = async () => {
-    const registrationNumber = normalizeRegistrationNumber(newBusinessForm.registrationNumber);
+    const registrationNumber = normalizeRegistrationNumber(
+      newBusinessForm.registrationNumber,
+    );
     if (!newBusinessForm.name.trim() || registrationNumber.length !== 10) {
       showMessage("사업장명과 사업자등록번호 10자리를 입력하세요.");
       return;
@@ -128,7 +134,9 @@ export default function BusinessRegisterScreen({ ctx }) {
           registrationNumber,
         });
         if (refreshBusinesses) {
-          await refreshBusinesses(createdBusiness.id, { resetScopedState: true });
+          await refreshBusinesses(createdBusiness.id, {
+            resetScopedState: true,
+          });
         } else {
           setBusinesses((prev) => [...prev, createdBusiness]);
           setSelectedBusinessId(createdBusiness.id);
@@ -160,15 +168,31 @@ export default function BusinessRegisterScreen({ ctx }) {
   };
 
   return (
-    <Screen title="사업장 등록" subtitle="국세청 사업자 확인 후 기본 정보와 운영 정보를 등록합니다." className="business-account-screen">
+    <Screen
+      title="사업장 등록"
+      subtitle="국세청 사업자 확인 후 기본 정보와 운영 정보를 등록합니다."
+      className="business-account-screen"
+    >
       <div className="account-page-wrap business-account-wrap">
-        <div className="account-tabs business-account-tabs" role="tablist" aria-label="사업장 관리 탭">
+        <div
+          className="account-tabs business-account-tabs"
+          role="tablist"
+          aria-label="사업장 관리 탭"
+        >
           <button type="button" onClick={() => go("business-list")}>
-            <span className="material-symbols-rounded" aria-hidden="true">storefront</span>
+            <span className="material-symbols-rounded" aria-hidden="true">
+              storefront
+            </span>
             사업장 목록
           </button>
-          <button className="active" type="button" onClick={() => go("business-register")}>
-            <span className="material-symbols-rounded" aria-hidden="true">add_business</span>
+          <button
+            className="active"
+            type="button"
+            onClick={() => go("business-register")}
+          >
+            <span className="material-symbols-rounded" aria-hidden="true">
+              add_business
+            </span>
             사업장 등록
           </button>
         </div>
@@ -177,63 +201,171 @@ export default function BusinessRegisterScreen({ ctx }) {
           <section className="account-sketch-card business-account-card business-verification-card">
             <div className="business-verification-card-head">
               <div className="account-card-heading business-verification-heading">
-                <span className="material-symbols-rounded" aria-hidden="true">verified</span>
+                <span className="material-symbols-rounded" aria-hidden="true">
+                  verified
+                </span>
                 <div>
                   <h3>사업자 확인</h3>
-                  <p>사업자등록번호, 대표자명, 개업일을 기준으로 국세청 등록 정보를 확인합니다.</p>
+                  <p>
+                    사업자등록번호 기준으로 국세청 사업자 상태를 확인합니다.
+                  </p>
                 </div>
               </div>
-              <span className={`verification-state ${businessVerification.status}`}>{businessVerification.status === "verified" ? "확인 완료" : businessVerification.status === "error" ? "확인 필요" : "확인 전"}</span>
+              <span
+                className={`verification-state ${businessVerification.status}`}
+              >
+                {businessVerification.status === "verified"
+                  ? "확인 완료"
+                  : businessVerification.status === "error"
+                    ? "확인 필요"
+                    : "확인 전"}
+              </span>
             </div>
             <div className="business-verification-input-panel">
               <div className="account-field-block business-registration-number-field">
                 <label className="account-field-label">사업자등록번호</label>
                 <div className="account-inline-field business-number-row">
-                  <input value={newBusinessForm.registrationNumber} onChange={(event) => { setNewBusinessForm((prev) => ({ ...prev, registrationNumber: event.target.value })); resetVerification(); }} placeholder="000-00-00000" />
+                  <input
+                    value={newBusinessForm.registrationNumber}
+                    onChange={(event) => {
+                      setNewBusinessForm((prev) => ({
+                        ...prev,
+                        registrationNumber: event.target.value,
+                      }));
+                      resetVerification();
+                    }}
+                    placeholder="000-00-00000"
+                  />
                 </div>
               </div>
               <div className="account-form-grid business-verification-meta-grid">
-                <div className="account-field-block"><label className="account-field-label">대표자명</label><input value={newBusinessForm.representativeName} onChange={(event) => { setNewBusinessForm((prev) => ({ ...prev, representativeName: event.target.value })); resetVerification(); }} /></div>
-                <DateField label="개업일" className="account-field-block" labelClassName="account-field-label" value={newBusinessForm.openingDate} onChange={(value) => { setNewBusinessForm((prev) => ({ ...prev, openingDate: value })); resetVerification(); }} />
+                <div className="account-field-block">
+                  <label className="account-field-label">
+                    대표자명 <small>선택</small>
+                  </label>
+                  <input
+                    value={newBusinessForm.representativeName}
+                    onChange={(event) => {
+                      setNewBusinessForm((prev) => ({
+                        ...prev,
+                        representativeName: event.target.value,
+                      }));
+                      resetVerification();
+                    }}
+                    placeholder="선택 입력"
+                  />
+                </div>
+                <DateField
+                  label="개업일"
+                  className="account-field-block"
+                  labelClassName="account-field-label"
+                  value={newBusinessForm.openingDate}
+                  onChange={(value) => {
+                    setNewBusinessForm((prev) => ({
+                      ...prev,
+                      openingDate: value,
+                    }));
+                    resetVerification();
+                  }}
+                />
               </div>
-              <button className="business-registration-lookup-button full-width-button" type="button" onClick={verifyBusinessRegistration}>
-                <span className="material-symbols-rounded" aria-hidden="true">manage_search</span>
+              <button
+                className="business-registration-lookup-button full-width-button"
+                type="button"
+                onClick={verifyBusinessRegistration}
+              >
+                <span className="material-symbols-rounded" aria-hidden="true">
+                  manage_search
+                </span>
                 <span>사업자번호 확인</span>
               </button>
             </div>
             {businessVerification.result ? (
               <div className="business-verification-result success">
-                <div><span>✓</span><b>국세청 등록정보와 일치합니다.</b></div>
-                <InfoTable rows={[["사업자 상태", businessVerification.result.businessStatus], ["과세 유형", businessVerification.result.taxType], ["폐업일", businessVerification.result.closingDate], ["확인 시각", businessVerification.result.checkedAt]]} />
+                <div>
+                  <span>✓</span>
+                  <b>국세청 등록정보와 일치합니다.</b>
+                </div>
+                <InfoTable
+                  rows={[
+                    ["사업자 상태", businessVerification.result.businessStatus],
+                    ["과세 유형", businessVerification.result.taxType],
+                    ["폐업일", businessVerification.result.closingDate],
+                    ["확인 시각", businessVerification.result.checkedAt],
+                  ]}
+                />
               </div>
             ) : (
-              <div className="business-verification-guide"><b>왜 먼저 확인하나요?</b><p>휴·폐업 사업자의 등록을 제한하고 사업자번호, 대표자명, 개업일이 국세청 정보와 일치하는지 확인합니다.</p></div>
+              <div className="business-verification-guide">
+                <b>왜 먼저 확인하나요?</b>
+                <p>
+                  휴·폐업 사업자의 등록을 제한하고 사업자등록번호의 현재 상태를
+                  확인합니다.
+                </p>
+              </div>
             )}
           </section>
 
           <section className="account-sketch-card business-account-card">
             <div className="account-card-heading">
-              <span className="material-symbols-rounded" aria-hidden="true">edit_location_alt</span>
+              <span className="material-symbols-rounded" aria-hidden="true">
+                edit_location_alt
+              </span>
               <div>
                 <h3>사업장 정보</h3>
                 <p>등록 주소와 업종은 상권 분석 기준값으로 함께 사용됩니다.</p>
               </div>
             </div>
-            <div className="account-field-block"><label className="account-field-label">사업장명</label><input value={newBusinessForm.name} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, name: event.target.value }))} /></div>
+            <div className="account-field-block">
+              <label className="account-field-label">사업장명</label>
+              <input
+                value={newBusinessForm.name}
+                onChange={(event) =>
+                  setNewBusinessForm((prev) => ({
+                    ...prev,
+                    name: event.target.value,
+                  }))
+                }
+              />
+            </div>
             {showPlaceNameSuggestion && (
               <div className="kakao-place-name-suggestion">
                 <span>
                   <small>카카오맵 장소명</small>
                   <b>{newBusinessForm.placeName}</b>
                 </span>
-                <button className="account-soft-button compact" type="button" onClick={applyKakaoPlaceName}>
+                <button
+                  className="account-soft-button compact"
+                  type="button"
+                  onClick={applyKakaoPlaceName}
+                >
                   장소명 적용
                 </button>
               </div>
             )}
             <div className="account-form-grid">
-              <div className="account-field-block"><label className="account-field-label">업종 대분류</label><select value={industry.industryMajor} onChange={(event) => updateIndustryMajor(event.target.value)}>{BUSINESS_INDUSTRY_GROUPS.map((group) => <option key={group.major}>{group.major}</option>)}</select></div>
-              <div className="account-field-block"><label className="account-field-label">업종 소분류</label><select value={industry.industryMinor} onChange={(event) => updateIndustryMinor(event.target.value)}>{industryMinorOptions.map((minor) => <option key={minor}>{minor}</option>)}</select></div>
+              <div className="account-field-block">
+                <label className="account-field-label">업종 대분류</label>
+                <select
+                  value={industry.industryMajor}
+                  onChange={(event) => updateIndustryMajor(event.target.value)}
+                >
+                  {BUSINESS_INDUSTRY_GROUPS.map((group) => (
+                    <option key={group.major}>{group.major}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="account-field-block">
+                <label className="account-field-label">업종 소분류</label>
+                <select
+                  value={industry.industryMinor}
+                  onChange={(event) => updateIndustryMinor(event.target.value)}
+                >
+                  {industryMinorOptions.map((minor) => (
+                    <option key={minor}>{minor}</option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="account-field-block">
               <label className="account-field-label">주소</label>
@@ -246,25 +378,65 @@ export default function BusinessRegisterScreen({ ctx }) {
               />
             </div>
             <div className="account-form-grid">
-              <div className="account-field-block"><label className="account-field-label">운영 방식</label><select value={newBusinessForm.operationType || "오프라인 매장"} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, operationType: event.target.value }))}><option>오프라인 매장</option><option>온라인 병행</option><option>배달 중심</option><option>예약제 운영</option></select></div>
-              <div className="account-field-block"><label className="account-field-label">직원 수</label><input type="number" min="0" inputMode="numeric" value={newBusinessForm.employeeCount ?? ""} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, employeeCount: event.target.value }))} placeholder="예: 3" /></div>
+              <div className="account-field-block">
+                <label className="account-field-label">운영 방식</label>
+                <select
+                  value={newBusinessForm.operationType || "오프라인 매장"}
+                  onChange={(event) =>
+                    setNewBusinessForm((prev) => ({
+                      ...prev,
+                      operationType: event.target.value,
+                    }))
+                  }
+                >
+                  <option>오프라인 매장</option>
+                  <option>온라인 병행</option>
+                  <option>배달 중심</option>
+                  <option>예약제 운영</option>
+                </select>
+              </div>
+              <div className="account-field-block">
+                <label className="account-field-label">직원 수</label>
+                <input
+                  type="number"
+                  min="0"
+                  inputMode="numeric"
+                  value={newBusinessForm.employeeCount ?? ""}
+                  onChange={(event) =>
+                    setNewBusinessForm((prev) => ({
+                      ...prev,
+                      employeeCount: event.target.value,
+                    }))
+                  }
+                  placeholder="예: 3"
+                />
+              </div>
             </div>
             <div className="account-field-block business-day-select-block">
               <label className="account-field-label">영업 요일</label>
               <div className="business-day-button-row">
                 {BUSINESS_WEEKDAYS.map((day) => {
-                  const selectedDays = newBusinessForm.operatingDays || BUSINESS_WEEKDAYS;
+                  const selectedDays =
+                    newBusinessForm.operatingDays || BUSINESS_WEEKDAYS;
                   const selected = selectedDays.includes(day);
                   return (
                     <button
                       type="button"
                       key={day}
                       className={selected ? "active" : ""}
-                      onClick={() => setNewBusinessForm((prev) => {
-                        const current = prev.operatingDays || BUSINESS_WEEKDAYS;
-                        const next = current.includes(day) ? current.filter((item) => item !== day) : [...current, day];
-                        return { ...prev, operatingDays: next.length ? next : current };
-                      })}
+                      onClick={() =>
+                        setNewBusinessForm((prev) => {
+                          const current =
+                            prev.operatingDays || BUSINESS_WEEKDAYS;
+                          const next = current.includes(day)
+                            ? current.filter((item) => item !== day)
+                            : [...current, day];
+                          return {
+                            ...prev,
+                            operatingDays: next.length ? next : current,
+                          };
+                        })
+                      }
                     >
                       {day}
                     </button>
@@ -273,14 +445,52 @@ export default function BusinessRegisterScreen({ ctx }) {
               </div>
             </div>
             <div className="account-form-grid business-time-select-grid">
-              <BusinessTimeSelect label="영업 시작 시간" value={newBusinessForm.openTime || "09:00"} onChange={(openTime) => setNewBusinessForm((prev) => ({ ...prev, openTime }))} />
-              <BusinessTimeSelect label="영업 종료 시간" value={newBusinessForm.closeTime || "22:00"} onChange={(closeTime) => setNewBusinessForm((prev) => ({ ...prev, closeTime }))} />
+              <BusinessTimeSelect
+                label="영업 시작 시간"
+                value={newBusinessForm.openTime || "09:00"}
+                onChange={(openTime) =>
+                  setNewBusinessForm((prev) => ({ ...prev, openTime }))
+                }
+              />
+              <BusinessTimeSelect
+                label="영업 종료 시간"
+                value={newBusinessForm.closeTime || "22:00"}
+                onChange={(closeTime) =>
+                  setNewBusinessForm((prev) => ({ ...prev, closeTime }))
+                }
+              />
             </div>
-            <div className="account-field-block"><label className="account-field-label">홍보용 SNS 링크 <span className="optional-label">선택</span></label><input type="url" value={newBusinessForm.snsUrl} onChange={(event) => setNewBusinessForm((prev) => ({ ...prev, snsUrl: event.target.value }))} placeholder="https://restoreai.store/" /></div>
+            <div className="account-field-block">
+              <label className="account-field-label">
+                홍보용 SNS 링크 <span className="optional-label">선택</span>
+              </label>
+              <input
+                type="url"
+                value={newBusinessForm.snsUrl}
+                onChange={(event) =>
+                  setNewBusinessForm((prev) => ({
+                    ...prev,
+                    snsUrl: event.target.value,
+                  }))
+                }
+                placeholder="https://restoreai.store/"
+              />
+            </div>
           </section>
         </div>
       </div>
-      <FooterActions><button className="ghost" onClick={() => go("business-list")}>취소</button><button className="primary" disabled={saving || businessVerification.status !== "verified"} onClick={registerBusiness}>{saving ? "등록 중" : "사업장 등록"}</button></FooterActions>
+      <FooterActions>
+        <button className="ghost" onClick={() => go("business-list")}>
+          취소
+        </button>
+        <button
+          className="primary"
+          disabled={saving || businessVerification.status !== "verified"}
+          onClick={registerBusiness}
+        >
+          {saving ? "등록 중" : "사업장 등록"}
+        </button>
+      </FooterActions>
     </Screen>
   );
 }
