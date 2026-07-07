@@ -184,6 +184,8 @@ npm run lint
 | -------------- | ---------------------- | ----------------------- |
 | `dev`          | `npm run dev`          | Vite 개발 서버 실행     |
 | `build`        | `npm run build`        | 프로덕션 빌드 생성      |
+| `test`         | `npm run test`         | Vitest 테스트 실행      |
+| `test:watch`   | `npm run test:watch`   | Vitest watch 모드 실행  |
 | `lint`         | `npm run lint`         | ESLint 검사             |
 | `format`       | `npm run format`       | Prettier 자동 포맷      |
 | `format:check` | `npm run format:check` | Prettier 포맷 검사      |
