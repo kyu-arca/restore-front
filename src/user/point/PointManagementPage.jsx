@@ -9,12 +9,30 @@ import {
 } from "../../common/format.js";
 import pointApi, { canUsePointApi } from "./pointApi";
 import {
-  pointHistoryRows,
-  paymentHistoryRows,
   diagnosisPointUses,
+  paymentHistoryRows,
+  pointHistoryRows,
 } from "./pointMockData";
 import { toPaymentRow } from "./paymentRowMapper";
 import { requestPortOnePayment } from "./portoneBrowserSdk";
+
+function formatDateValue(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function createDefaultPointPeriod(baseDate = new Date()) {
+  const start = new Date(baseDate);
+  start.setDate(baseDate.getDate() - 15);
+  const end = new Date(baseDate);
+  end.setDate(baseDate.getDate() + 15);
+  return {
+    start: formatDateValue(start),
+    end: formatDateValue(end),
+  };
+}
 
 function parseRowDate(at) {
   const datePart = String(at || "").split(" ")[0];
@@ -39,30 +57,68 @@ function toPointHistoryRow(row) {
   };
 }
 
+function toUnifiedPointRow(row, index) {
+  const actionLabel =
+    row.feature === "AI 진단" && row.reason ? row.reason : "";
+
+  return {
+    id: `point-${row.at}-${row.type}-${index}`,
+    source: "point",
+    at: row.at,
+    rowDate: parseRowDate(row.at),
+    category: "포인트",
+    type: row.type,
+    target: row.type === "사용" ? row.user || "-" : "-",
+    method: "-",
+    amount: "-",
+    points: row.amount,
+    feature: row.feature || row.reason || "-",
+    actionLabel,
+    balanceOrStatus: row.balance,
+    searchText: `${row.at} ${row.user || ""} ${row.type || ""} ${row.amount || ""} ${row.feature || ""} ${row.reason || ""} ${row.balance || ""}`,
+  };
+}
+
+function toUnifiedPaymentRow(row, index) {
+  return {
+    id: row.orderId || `payment-${row.at}-${index}`,
+    source: "payment",
+    at: row.at,
+    rowDate: parseRowDate(row.at),
+    category: "결제",
+    type: row.status,
+    target: row.method,
+    method: row.method,
+    amount: row.amount,
+    points: row.points,
+    feature: "포인트 충전",
+    actionLabel: row.orderId,
+    balanceOrStatus: row.status,
+    payment: row,
+    searchText: `${row.at} ${row.method || ""} ${row.amount || ""} ${row.points || ""} ${row.status || ""} ${row.orderId || ""}`,
+  };
+}
+
+function compareRowsDesc(a, b) {
+  return `${b.rowDate} ${b.at}`.localeCompare(`${a.rowDate} ${a.at}`);
+}
+
 export default function PointManagementScreen({ ctx }) {
   const {
     page,
     Screen,
-    FooterActions,
     showMessage,
     diagnosisHistory = [],
     setSelectedHistoryDiagnosis,
     go,
   } = ctx;
-  const [mainTab, setMainTab] = useState("point");
   const [selectedAmount, setSelectedAmount] = useState("30000");
   const [customAmount, setCustomAmount] = useState("");
-  const [historyTab, setHistoryTab] = useState("all");
-  const [pointQuery, setPointQuery] = useState("");
-  const [paymentQuery, setPaymentQuery] = useState("");
+  const [historyType, setHistoryType] = useState("all");
+  const [historyQuery, setHistoryQuery] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("all");
   const [paymentOpen, setPaymentOpen] = useState(false);
-  const [detailOpen, setDetailOpen] = useState(null);
-  const [diagnosisDetailOpen, setDiagnosisDetailOpen] = useState(false);
-  const [period, setPeriod] = useState({
-    start: "2026-05-01",
-    end: "2026-06-30",
-  });
+  const [period, setPeriod] = useState(() => createDefaultPointPeriod());
   const [paymentRows, setPaymentRows] = useState(paymentHistoryRows);
   const [pointRows, setPointRows] = useState(pointHistoryRows);
   const [currentBalance, setCurrentBalance] = useState(() =>
@@ -71,16 +127,15 @@ export default function PointManagementScreen({ ctx }) {
   const [processingRefunds, setProcessingRefunds] = useState({});
   const [pointApiLoading, setPointApiLoading] = useState(false);
   const [paymentProcessing, setPaymentProcessing] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 7;
+  const showMessageRef = useRef(showMessage);
   const chargeAmount =
     selectedAmount === "custom"
       ? Number(customAmount || 0)
       : Number(selectedAmount);
   const customTooSmall =
     selectedAmount === "custom" && chargeAmount > 0 && chargeAmount < 10000;
-  const showMessageRef = useRef(showMessage);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [paymentPage, setPaymentPage] = useState(1);
-  const itemsPerPage = 5;
 
   useEffect(() => {
     showMessageRef.current = showMessage;
@@ -133,30 +188,51 @@ export default function PointManagementScreen({ ctx }) {
     };
   }, [refreshPointData]);
 
-  const rowsByTab = useMemo(() => {
-    return pointRows.filter((row) => {
-      const matchesTab =
-        historyTab === "all" ||
-        (historyTab === "usage" && row.type === "사용") ||
-        (historyTab === "charge" && row.type === "충전");
+  const unifiedRows = useMemo(
+    () =>
+      [
+        ...pointRows.map(toUnifiedPointRow),
+        ...paymentRows.map(toUnifiedPaymentRow),
+      ].sort(compareRowsDesc),
+    [paymentRows, pointRows],
+  );
 
-      const rowDate = parseRowDate(row.at);
+  const filteredRows = useMemo(() => {
+    const query = historyQuery.trim();
+    return unifiedRows.filter((row) => {
+      const matchesType =
+        historyType === "all" ||
+        (historyType === "point" && row.source === "point") ||
+        (historyType === "payment" && row.source === "payment") ||
+        (historyType === "usage" && row.type === "사용") ||
+        (historyType === "charge" &&
+          (row.type === "충전" || row.source === "payment")) ||
+        (historyType === "refund" &&
+          (row.type === "환불" || row.type === "환불완료"));
+
+      const matchesPaymentStatus =
+        paymentStatus === "all" ||
+        row.source !== "payment" ||
+        row.balanceOrStatus
+          ?.replace(/\s+/g, "")
+          .includes(paymentStatus.replace(/\s+/g, ""));
+
       const matchesPeriod =
-        (!period.start || !rowDate || rowDate >= period.start) &&
-        (!period.end || !rowDate || rowDate <= period.end);
+        (!period.start || !row.rowDate || row.rowDate >= period.start) &&
+        (!period.end || !row.rowDate || row.rowDate <= period.end);
 
-      const targetText = `${row.user || ""} ${row.feature || ""} ${row.reason || ""}`;
-      const matchesQuery =
-        !pointQuery.trim() || targetText.includes(pointQuery.trim());
+      const matchesQuery = !query || row.searchText.includes(query);
 
-      return matchesTab && matchesPeriod && matchesQuery;
+      return matchesType && matchesPaymentStatus && matchesPeriod && matchesQuery;
     });
-  }, [historyTab, period.start, period.end, pointQuery, pointRows]);
+  }, [historyQuery, historyType, paymentStatus, period.end, period.start, unifiedRows]);
 
-  const indexOfLastItem = currentPage * itemsPerPage;
-  const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentHistoryRows = rowsByTab.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.ceil(rowsByTab.length / itemsPerPage);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / itemsPerPage));
+  const safePage = Math.min(currentPage, totalPages);
+  const currentRows = filteredRows.slice(
+    (safePage - 1) * itemsPerPage,
+    safePage * itemsPerPage,
+  );
 
   const openDiagnosis = (purpose) => {
     const match =
@@ -167,60 +243,9 @@ export default function PointManagementScreen({ ctx }) {
     go("diagnosis-result");
   };
 
-  const detailRows =
-    detailOpen === "usage"
-      ? pointRows.filter((row) => row.type === "사용")
-      : detailOpen === "charge"
-        ? pointRows.filter((row) => row.type === "충전")
-        : pointRows;
-  const detailTitle =
-    detailOpen === "usage"
-      ? "포인트 사용 내역 전체"
-      : detailOpen === "charge"
-        ? "충전 내역 전체"
-        : "포인트 전체 내역";
-
-  const filteredPaymentRows = useMemo(
-    () =>
-      paymentRows.filter((item) => {
-        const rowDate = parseRowDate(item.at);
-        const matchesPeriod =
-          (!period.start || !rowDate || rowDate >= period.start) &&
-          (!period.end || !rowDate || rowDate <= period.end);
-
-        const matchesStatus =
-          paymentStatus === "all" ||
-          (item.status &&
-            item.status
-              .replace(/\s+/g, "")
-              .includes(paymentStatus.replace(/\s+/g, "")));
-
-        const text = `${item.method} ${item.amount} ${item.points} ${item.status} ${item.orderId}`;
-        const matchesQuery =
-          !paymentQuery.trim() || text.includes(paymentQuery.trim());
-        return matchesPeriod && matchesStatus && matchesQuery;
-      }),
-    [paymentRows, paymentStatus, paymentQuery, period.end, period.start],
-  );
-
-  const paymentTotalPages = Math.max(
-    1,
-    Math.ceil(filteredPaymentRows.length / itemsPerPage),
-  );
-  const safePaymentPage = Math.min(paymentPage, paymentTotalPages);
-  const paymentIndexOfLastItem = safePaymentPage * itemsPerPage;
-  const paymentIndexOfFirstItem = paymentIndexOfLastItem - itemsPerPage;
-  const currentPaymentRows = filteredPaymentRows.slice(
-    paymentIndexOfFirstItem,
-    paymentIndexOfLastItem,
-  );
-
-  /* ★ 포트원 영수증 URL 팝업 노출 함수 ★ */
   const openReceiptPopup = (receiptUrl) => {
-    // 실제 결제 건에 URL이 저장되어 있다면 쓰고, 프로토타입 단계에서는 포트원 공식 샘플 영수증 주소를 fallback으로 띄웁니다.
     const url =
       receiptUrl || "https://iniweb.inicis.com/DefaultBrand.do?m=receipt_card";
-
     const popupWidth = 450;
     const popupHeight = 700;
     const left = window.screen.width / 2 - popupWidth / 2;
@@ -390,212 +415,34 @@ export default function PointManagementScreen({ ctx }) {
 
   if (page !== "points") return null;
 
-  if (diagnosisDetailOpen) {
-    return (
-      <Screen
-        title="AI 진단 사용 내역 전체"
-        subtitle="포인트가 차감된 AI 진단 사용 기록을 전체 기준으로 확인합니다."
-        className="point-detail-page-screen"
-      >
-        <section className="card point-detail-page-card">
-          <div className="section-heading-row">
-            <div>
-              <h3>AI 진단 사용 내역 전체</h3>
-              <p className="muted">
-                진단 목적을 누르면 해당 진단 결과 화면으로 이동합니다.
-              </p>
-            </div>
-            <button
-              className="ghost"
-              type="button"
-              onClick={() => setDiagnosisDetailOpen(false)}
-            >
-              포인트 관리로 돌아가기
-            </button>
-          </div>
-          <div className="structure-table four ai-diagnosis-usage-table">
-            <div className="structure-table-head">
-              <span>일시</span>
-              <span>진단 목적</span>
-              <span>차감 포인트</span>
-              <span>상태</span>
-            </div>
-            {diagnosisPointUses.map((row) => (
-              <div
-                className="structure-table-row"
-                key={`diagnosis-detail-${row.at}-${row.purpose}`}
-              >
-                <span>{row.at}</span>
-                <button
-                  className="linklike"
-                  onClick={() => openDiagnosis(row.purpose)}
-                >
-                  {row.purpose}
-                </button>
-                <span>{row.point}</span>
-                <span>{row.status}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-        <FooterActions>
-          <button
-            className="ghost"
-            onClick={() => setDiagnosisDetailOpen(false)}
-          >
-            이전
-          </button>
-        </FooterActions>
-      </Screen>
-    );
-  }
-
-  if (detailOpen) {
-    return (
-      <Screen
-        title={detailTitle}
-        subtitle="포인트 사용, 충전에 대한 상세내역입니다."
-        className="point-detail-page-screen"
-      >
-        <section className="card point-detail-page-card">
-          <div className="section-heading-row">
-            <div>
-              <h3>{detailTitle}</h3>
-              <p className="muted">
-                기간변경을 통해 해당 조건의 내역을 확인해보세요.
-              </p>
-            </div>
-            <button
-              className="ghost"
-              type="button"
-              onClick={() => setDetailOpen(null)}
-            >
-              포인트 관리로 돌아가기
-            </button>
-          </div>
-          <div className="form-grid point-detail-period-row">
-            <DateField
-              label="시작일"
-              value={period.start}
-              onChange={(value) =>
-                setPeriod((prev) => ({ ...prev, start: value }))
-              }
-            />
-            <DateField
-              label="종료일"
-              value={period.end}
-              min={period.start}
-              onChange={(value) =>
-                setPeriod((prev) => ({ ...prev, end: value }))
-              }
-            />
-          </div>
-          <div className="tab-row point-history-tabs">
-            <button
-              className={detailOpen === "all" ? "active" : ""}
-              onClick={() => setDetailOpen("all")}
-            >
-              전체 내역
-            </button>
-            <button
-              className={detailOpen === "usage" ? "active" : ""}
-              onClick={() => setDetailOpen("usage")}
-            >
-              포인트 사용 내역
-            </button>
-            <button
-              className={detailOpen === "charge" ? "active" : ""}
-              onClick={() => setDetailOpen("charge")}
-            >
-              충전 내역
-            </button>
-          </div>
-          <div className="structure-table point-detail-table">
-            <div className="structure-table-head">
-              <span>일시</span>
-              <span>대상(이용처)</span>
-              <span>포인트</span>
-              <span>사용 기능</span>
-              <span>AI 사용내역</span>
-              <span>잔여</span>
-            </div>
-            {detailRows.map((row) => (
-              <div className="structure-table-row" key={`detail-${row.at}`}>
-                <span>{row.at}</span>
-                <span>{row.type === "사용" ? row.user : "-"}</span>
-                <span>{row.amount}</span>
-                <span>{row.feature}</span>
-                {row.feature === "AI 진단" && row.reason ? (
-                  <button
-                    className="linklike"
-                    onClick={() => openDiagnosis(row.reason)}
-                  >
-                    {row.reason}
-                  </button>
-                ) : (
-                  "-"
-                )}
-                <span>{row.balance}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-        <FooterActions>
-          <button className="ghost" onClick={() => setDetailOpen(null)}>
-            이전
-          </button>
-        </FooterActions>
-      </Screen>
-    );
-  }
-
   return (
     <Screen
       title="포인트 & 결제 내역 관리"
-      subtitle="포인트 충전 및 사용, 결제 내역을 확인할 수 있습니다."
+      subtitle="포인트 충전, 사용, 결제 내역을 하나의 내역에서 확인하고 필터링합니다."
+      className="point-management-screen"
     >
-      <div
-        className="tab-row point-history-tabs"
-        style={{ marginBottom: "24px" }}
-      >
-        <button
-          className={mainTab === "point" ? "active" : ""}
-          onClick={() => setMainTab("point")}
-        >
-          포인트 내역
-        </button>
-        <button
-          className={mainTab === "payment" ? "active" : ""}
-          onClick={() => setMainTab("payment")}
-        >
-          결제 내역
-        </button>
-      </div>
-      <section
-        className="point-hero-grid"
-        style={{
-          display: mainTab === "point" ? "flex" : "none",
-          gap: "var(--gap-card, 24px)",
-          marginBottom: "var(--gap-card, 24px)",
-        }}
-      >
-        <div className="card point-balance-card" style={{ flex: 2 }}>
+      <section className="point-hero-grid point-unified-hero">
+        <div className="card point-balance-card">
           <span className="eyebrow">현재 보유 포인트</span>
           <h2>{formatPoint(currentBalance)}</h2>
           <p>충전, 사용, 환불 등의 모든 포인트 증감 내역이 기록됩니다.</p>
-          <p>AI 진단 1회 요청 시 5,000P가 차감됩니다. </p>
+          <p>AI 진단 1회 요청 시 5,000P가 차감됩니다.</p>
           {pointApiLoading && (
             <p className="muted">포인트 정보를 새로 불러오는 중입니다.</p>
           )}
         </div>
-        <div className="card point-charge-card" style={{ flex: 1 }}>
-          <b>포인트 충전</b>
+        <div className="card point-charge-card">
+          <div>
+            <b>포인트 충전</b>
+            <p className="muted">필요한 금액을 선택한 뒤 결제 수단을 확인합니다.</p>
+          </div>
           <div className="point-charge-options">
             {["10000", "30000", "50000"].map((point) => (
               <button
                 className={selectedAmount === point ? "active" : ""}
                 key={point}
                 onClick={() => setSelectedAmount(point)}
+                type="button"
               >
                 {Number(point).toLocaleString()}P
               </button>
@@ -603,6 +450,7 @@ export default function PointManagementScreen({ ctx }) {
             <button
               className={selectedAmount === "custom" ? "active" : ""}
               onClick={() => setSelectedAmount("custom")}
+              type="button"
             >
               직접 입력
             </button>
@@ -628,147 +476,71 @@ export default function PointManagementScreen({ ctx }) {
           )}
           <button
             className="primary"
-            style={{ marginTop: "10px" }}
             disabled={!chargeAmount || customTooSmall || paymentProcessing}
             onClick={() => setPaymentOpen(true)}
+            type="button"
           >
             {paymentProcessing ? "처리중..." : "충전하기"}
           </button>
         </div>
       </section>
 
-      <section
-        className="grid two"
-        style={{ display: mainTab === "point" ? "grid" : "none" }}
-      >
-        <article
-          className="card ai-diagnosis-summary-card"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
-          }}
-        >
-          <div
-            className="section-heading-row"
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-            }}
-          >
+      <section className="grid two point-guide-grid">
+        <article className="card ai-diagnosis-summary-card">
+          <div className="section-heading-row">
             <div>
               <h3>AI 진단 사용 요약</h3>
             </div>
           </div>
-          <div
-            className="metric-list-vertical"
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              marginTop: "12px",
-              flexGrow: 1,
-              justifyContent: "center",
-            }}
-          >
-            <div
-              className="metric-item-row"
-              style={{ display: "flex", justifyContent: "space-between" }}
-            >
+          <div className="metric-list-vertical">
+            <div className="metric-item-row">
               <span>전체 사용</span>
               <b>{diagnosisPointUses.length}회</b>
             </div>
-            <div
-              className="metric-item-row"
-              style={{ display: "flex", justifyContent: "space-between" }}
-            >
+            <div className="metric-item-row">
               <span>총 차감 포인트</span>
               <b>{(diagnosisPointUses.length * 5000).toLocaleString()}P</b>
             </div>
-            <div
-              className="metric-item-row"
-              style={{ display: "flex", justifyContent: "space-between" }}
-            >
+            <div className="metric-item-row">
               <span>최근 진단</span>
               <b>{diagnosisPointUses[0].at}</b>
             </div>
           </div>
         </article>
-        <article className="card">
+        <article className="card point-guide-card">
           <h3>포인트 이용안내</h3>
-          <p className="muted" style={{ marginTop: "12px" }}>
-            <strong
-              style={{
-                fontSize: "1.05rem",
-                color: "var(--text-color-strong, #111)",
-              }}
-            >
-              최소충전
-            </strong>{" "}
-            : 포인트는 최소 10,000P부터 자유롭게 충전할 수 있습니다.
+          <p className="muted">
+            <strong>최소충전</strong> : 포인트는 최소 10,000P부터 자유롭게
+            충전할 수 있습니다.
           </p>
           <p className="muted">
-            <strong
-              style={{
-                fontSize: "1.05rem",
-                color: "var(--text-color-strong, #111)",
-              }}
-            >
-              차감기준
-            </strong>{" "}
-            : AI진단 기능 요청시 1회당 5,000P가 즉시 차감됩니다.
+            <strong>차감기준</strong> : AI 진단 기능 요청 시 1회당 5,000P가
+            즉시 차감됩니다.
           </p>
           <p className="muted">
-            <strong
-              style={{
-                fontSize: "1.05rem",
-                color: "var(--text-color-strong, #111)",
-              }}
-            >
-              유효기간
-            </strong>{" "}
-            : 포인트의 유효기간은 관련 법령(상법 제64조)에 의거, 충전일로부터
-            **5년**간 유지됩니다.
+            <strong>유효기간</strong> : 포인트의 유효기간은 충전일로부터 5년간
+            유지됩니다.
           </p>
           <p className="muted">
-            <strong
-              style={{
-                fontSize: "1.05rem",
-                color: "var(--text-color-strong, #111)",
-              }}
-            >
-              환불안내
-            </strong>{" "}
-            : 충전 후 미사용 포인트에 한해 7일 이내 전액 환불 가능합니다.
+            <strong>환불안내</strong> : 충전 후 미사용 포인트에 한해 7일 이내
+            전액 환불 가능합니다.
           </p>
         </article>
       </section>
 
-      <section
-        className="card"
-        style={{ display: mainTab === "point" ? "block" : "none" }}
-      >
+      <section className="card point-unified-history-card">
         <div className="section-heading-row">
           <div>
-            <h3>포인트 내역</h3>
+            <h3>통합 내역</h3>
             <p className="muted">
-              조회 조건에 맞는 포인트 충전 및 사용 내역입니다.
+              포인트 증감과 결제 기록을 같은 기준으로 조회합니다.
             </p>
           </div>
         </div>
 
-        <div
-          className="form-grid point-detail-period-row"
-          style={{
-            marginBottom: "16px",
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "12px",
-          }}
-        >
+        <div className="point-history-filter-grid">
           <DateField
-            label="시작일"
+            label="조회 시작"
             value={period.start}
             onChange={(value) => {
               setPeriod((prev) => ({ ...prev, start: value }));
@@ -776,7 +548,7 @@ export default function PointManagementScreen({ ctx }) {
             }}
           />
           <DateField
-            label="종료일"
+            label="조회 종료"
             value={period.end}
             min={period.start}
             onChange={(value) => {
@@ -784,400 +556,143 @@ export default function PointManagementScreen({ ctx }) {
               setCurrentPage(1);
             }}
           />
-        </div>
-
-        <div
-          className="tab-row point-history-tabs"
-          style={{ marginBottom: "16px", gap: "12px", alignItems: "center" }}
-        >
-          <div style={{ display: "flex", gap: "inherit" }}>
-            <button
-              className={historyTab === "all" ? "active" : ""}
-              onClick={() => {
-                setHistoryTab("all");
+          <label>
+            내역 구분
+            <select
+              value={historyType}
+              onChange={(event) => {
+                setHistoryType(event.target.value);
                 setCurrentPage(1);
               }}
             >
-              전체 내역
-            </button>
-            <button
-              className={historyTab === "usage" ? "active" : ""}
-              onClick={() => {
-                setHistoryTab("usage");
-                setCurrentPage(1);
-              }}
-            >
-              포인트 사용 내역
-            </button>
-            <button
-              className={historyTab === "charge" ? "active" : ""}
-              onClick={() => {
-                setHistoryTab("charge");
-                setCurrentPage(1);
-              }}
-            >
-              충전 내역
-            </button>
-          </div>
-          <input
-            value={pointQuery}
-            onChange={(event) => {
-              setPointQuery(event.target.value);
-              setCurrentPage(1);
-            }}
-            placeholder="대상, 사용 기능, AI 사용내역 검색"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              padding: "10px 12px",
-              border: "1px solid #dce2de",
-              borderRadius: "10px",
-              background: "#fff",
-              font: "inherit",
-            }}
-          />
-        </div>
-
-        <div
-          className="structure-table point-history-fixed-table"
-          style={{ width: "100%" }}
-        >
-          <div
-            className="structure-table-head"
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(6, 1fr)",
-              width: "100%",
-              textAlign: "center",
-            }}
-          >
-            <span>일시</span>
-            <span>대상(이용처)</span>
-            <span>포인트</span>
-            <span>사용 기능</span>
-            <span>AI 사용내역</span>
-            <span>잔여</span>
-          </div>
-
-          {currentHistoryRows.map((row) => (
-            <div
-              className="structure-table-row"
-              key={row.at}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(6, 1fr)",
-                width: "100%",
-                textAlign: "center",
-                alignItems: "center",
-              }}
-            >
-              <span>{row.at}</span>
-              <span>{row.type === "사용" ? row.user : "-"}</span>
-              <span>{row.amount}</span>
-              <span>{row.feature}</span>
-              <span>
-                {row.feature === "AI 진단" && row.reason ? (
-                  <button
-                    className="linklike"
-                    onClick={() => openDiagnosis(row.reason)}
-                  >
-                    {row.reason}
-                  </button>
-                ) : (
-                  "-"
-                )}
-              </span>
-              <span>{row.balance}</span>
-            </div>
-          ))}
-
-          {currentHistoryRows.length < itemsPerPage &&
-            Array.from({
-              length: itemsPerPage - currentHistoryRows.length,
-            }).map((_, index) => (
-              <div
-                className="structure-table-row empty-fixed-row"
-                key={`empty-${index}`}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(6, 1fr)",
-                  width: "100%",
-                  textAlign: "center",
-                  color: "var(--text-muted, #999)",
-                }}
-              >
-                <span>-</span>
-                <span>-</span>
-                <span>-</span>
-                <span>-</span>
-                <span>-</span>
-                <span>-</span>
-              </div>
-            ))}
-        </div>
-
-        <div
-          className="pagination-row"
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            gap: "8px",
-            marginTop: "20px",
-          }}
-        >
-          <button
-            className="ghost"
-            disabled={currentPage === 1}
-            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-            style={{
-              padding: "4px 12px",
-              border: "1px solid var(--border-color, #e0e0e0)",
-              borderRadius: "4px",
-            }}
-          >
-            이전
-          </button>
-          <span style={{ fontSize: "14px", fontWeight: "500" }}>
-            {currentPage} / {totalPages || 1}
-          </span>
-          <button
-            className="ghost"
-            disabled={currentPage === totalPages || totalPages === 0}
-            onClick={() =>
-              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-            }
-            style={{
-              padding: "4px 12px",
-              border: "1px solid var(--border-color, #e0e0e0)",
-              borderRadius: "4px",
-            }}
-          >
-            다음
-          </button>
-        </div>
-      </section>
-
-      <section
-        className="card"
-        style={{ display: mainTab === "payment" ? "block" : "none" }}
-      >
-        <div className="section-heading-row">
-          <div>
-            <h3>결제 내역</h3>
-            <p className="muted">
-              포인트 충전 결제 내역을 결제 상태, 주문번호로 필터링하여
-              확인합니다.
-            </p>
-          </div>
-        </div>
-
-        <div
-          className="form-grid point-detail-period-row"
-          style={{
-            marginBottom: "16px",
-            display: "grid",
-            gridTemplateColumns: "1fr 1fr",
-            gap: "12px",
-          }}
-        >
-          <DateField
-            label="시작일"
-            value={period.start}
-            onChange={(value) => {
-              setPeriod((prev) => ({ ...prev, start: value }));
-              setPaymentPage(1);
-            }}
-          />
-          <DateField
-            label="종료일"
-            value={period.end}
-            min={period.start}
-            onChange={(value) => {
-              setPeriod((prev) => ({ ...prev, end: value }));
-              setPaymentPage(1);
-            }}
-          />
-        </div>
-
-        <div
-          className="tab-row point-history-tabs"
-          style={{ marginBottom: "16px", gap: "12px", alignItems: "center" }}
-        >
-          <label
-            style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}
-          >
+              <option value="all">전체</option>
+              <option value="point">포인트</option>
+              <option value="usage">포인트 사용</option>
+              <option value="charge">충전</option>
+              <option value="refund">환불</option>
+              <option value="payment">결제</option>
+            </select>
+          </label>
+          <label>
             결제 상태
             <select
               value={paymentStatus}
               onChange={(event) => {
                 setPaymentStatus(event.target.value);
-                setPaymentPage(1);
+                setCurrentPage(1);
               }}
             >
               <option value="all">전체</option>
-              <option value="결제완료">결제완료</option>
-              <option value="결제대기">결제대기</option>
-              <option value="결제취소">결제취소</option>
-              <option value="환불완료">환불완료</option>
+              <option value="결제완료">결제 완료</option>
+              <option value="입금확인중">입금 확인중</option>
+              <option value="결제취소">결제 취소</option>
+              <option value="환불완료">환불 완료</option>
             </select>
           </label>
-          <input
-            value={paymentQuery}
-            onChange={(event) => {
-              setPaymentQuery(event.target.value);
-              setPaymentPage(1);
-            }}
-            placeholder="결제 수단, 상태, 주문번호 검색"
-            style={{
-              flex: 1,
-              minWidth: 0,
-              padding: "10px 12px",
-              border: "1px solid #dce2de",
-              borderRadius: "10px",
-              background: "#fff",
-              font: "inherit",
-            }}
-          />
+          <label className="point-history-query-field">
+            통합 검색
+            <input
+              value={historyQuery}
+              onChange={(event) => {
+                setHistoryQuery(event.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="진단 목적, 결제 수단, 주문번호 검색"
+            />
+          </label>
         </div>
 
-        <div
-          className="structure-table point-history-fixed-table"
-          style={{ width: "100%" }}
-        >
-          <div
-            className="structure-table-head"
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(7, 1fr)",
-              width: "100%",
-              textAlign: "center",
-            }}
-          >
+        <div className="structure-table point-history-fixed-table point-unified-history-table">
+          <div className="structure-table-head">
             <span>일시</span>
-            <span>결제 수단</span>
+            <span>구분</span>
+            <span>내역</span>
+            <span>대상 / 결제 수단</span>
             <span>결제 금액</span>
-            <span>충전 포인트</span>
-            <span>상태</span>
-            <span>주문번호</span>
-            <span>환불하기</span>
+            <span>포인트</span>
+            <span>딥링크</span>
+            <span>잔여 / 상태</span>
           </div>
 
-          {currentPaymentRows.map((row) => {
-            const refundState = getRefundButtonState(row);
+          {currentRows.map((row) => {
+            const refundState = row.payment
+              ? getRefundButtonState(row.payment)
+              : null;
             return (
-              <div
-                className="structure-table-row"
-                key={row.orderId}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(7, 1fr)",
-                  width: "100%",
-                  textAlign: "center",
-                  alignItems: "center",
-                }}
-              >
+              <div className="structure-table-row" key={row.id}>
                 <span>{row.at}</span>
-                <span>{row.method}</span>
+                <span>{row.category}</span>
+                <span>{row.feature}</span>
+                <span>{row.target}</span>
                 <span>{row.amount}</span>
                 <span>{row.points}</span>
-                <span>{row.status}</span>
                 <span>
-                  <button
-                    className="linklike"
-                    onClick={() => openReceiptPopup(row.receiptUrl)}
-                    style={{ fontWeight: "600", textDecoration: "underline" }}
-                  >
-                    {row.orderId}
-                  </button>
+                  {row.source === "payment" ? (
+                    <button
+                      className="linklike"
+                      onClick={() => openReceiptPopup(row.payment?.receiptUrl)}
+                      type="button"
+                    >
+                      {row.actionLabel}
+                    </button>
+                  ) : row.actionLabel ? (
+                    <button
+                      className="linklike"
+                      onClick={() => openDiagnosis(row.actionLabel)}
+                      type="button"
+                    >
+                      {row.actionLabel}
+                    </button>
+                  ) : (
+                    "-"
+                  )}
                 </span>
-                <span>
-                  <button
-                    className={refundState.primary ? "primary" : "ghost"}
-                    type="button"
-                    onClick={() => requestRefund(row)}
-                    disabled={
-                      refundState.disabled || processingRefunds[row.orderId]
-                    }
-                    style={{
-                      width: "50%",
-                      textAlign: "center",
-                      opacity: refundState.disabled ? 0.5 : 1,
-                    }}
-                  >
-                    {processingRefunds[row.orderId]
-                      ? "처리중..."
-                      : refundState.label}
-                  </button>
+                <span className="point-history-status-cell">
+                  <b>{row.balanceOrStatus}</b>
+                  {row.payment && (
+                    <button
+                      className={refundState.primary ? "primary" : "ghost"}
+                      type="button"
+                      onClick={() => requestRefund(row.payment)}
+                      disabled={
+                        refundState.disabled ||
+                        processingRefunds[row.payment.orderId]
+                      }
+                    >
+                      {processingRefunds[row.payment.orderId]
+                        ? "처리중..."
+                        : refundState.label}
+                    </button>
+                  )}
                 </span>
               </div>
             );
           })}
 
-          {currentPaymentRows.length < itemsPerPage &&
-            Array.from({
-              length: itemsPerPage - currentPaymentRows.length,
-            }).map((_, index) => (
-              <div
-                className="structure-table-row empty-fixed-row"
-                key={`payment-empty-${index}`}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(7, 1fr)",
-                  width: "100%",
-                  textAlign: "center",
-                  color: "var(--text-muted, #999)",
-                }}
-              >
-                <span>-</span>
-                <span>-</span>
-                <span>-</span>
-                <span>-</span>
-                <span>-</span>
-                <span>-</span>
-                <span>-</span>
-              </div>
-            ))}
+          {currentRows.length === 0 && (
+            <div className="structure-table-row empty-fixed-row">
+              <span>조회 조건에 맞는 내역이 없습니다.</span>
+            </div>
+          )}
         </div>
 
-        <div
-          className="pagination-row"
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "center",
-            gap: "8px",
-            marginTop: "20px",
-          }}
-        >
+        <div className="pagination-row point-history-pagination">
           <button
             className="ghost"
-            disabled={safePaymentPage === 1}
-            onClick={() => setPaymentPage((prev) => Math.max(prev - 1, 1))}
-            style={{
-              padding: "4px 12px",
-              border: "1px solid var(--border-color, #e0e0e0)",
-              borderRadius: "4px",
-            }}
+            disabled={safePage === 1}
+            onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+            type="button"
           >
             이전
           </button>
-          <span style={{ fontSize: "14px", fontWeight: "500" }}>
-            {safePaymentPage} / {paymentTotalPages || 1}
+          <span>
+            {safePage} / {totalPages}
           </span>
           <button
             className="ghost"
-            disabled={
-              safePaymentPage === paymentTotalPages || paymentTotalPages === 0
-            }
-            onClick={() =>
-              setPaymentPage((prev) => Math.min(prev + 1, paymentTotalPages))
-            }
-            style={{
-              padding: "4px 12px",
-              border: "1px solid var(--border-color, #e0e0e0)",
-              borderRadius: "4px",
-            }}
+            disabled={safePage === totalPages}
+            onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+            type="button"
           >
             다음
           </button>
@@ -1198,7 +713,9 @@ export default function PointManagementScreen({ ctx }) {
                 <small>포인트 결제</small>
                 <h2>{chargeAmount.toLocaleString()}P 충전</h2>
               </div>
-              <button onClick={() => setPaymentOpen(false)}>×</button>
+              <button onClick={() => setPaymentOpen(false)} type="button">
+                ×
+              </button>
             </div>
             <div className="crud-modal-body">
               <div className="payment-summary-box">
@@ -1224,6 +741,7 @@ export default function PointManagementScreen({ ctx }) {
                   className="ghost"
                   disabled={paymentProcessing}
                   onClick={() => setPaymentOpen(false)}
+                  type="button"
                 >
                   취소
                 </button>
@@ -1231,6 +749,7 @@ export default function PointManagementScreen({ ctx }) {
                   className="primary"
                   disabled={paymentProcessing}
                   onClick={requestPayment}
+                  type="button"
                 >
                   {paymentProcessing ? "처리중..." : "결제하기"}
                 </button>
