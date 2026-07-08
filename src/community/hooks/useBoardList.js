@@ -15,21 +15,21 @@ export function useBoardList({ enabled, fetchFn, mapFn, searchParams, refreshKey
   const [total, setTotal] = useState(0);
 
   const searchParamsKey = JSON.stringify(searchParams);
-  const [pagination, setPagination] = useState(() => ({
+  const [pageState, setPageState] = useState(() => ({
     searchParamsKey,
     page: 0,
   }));
 
   // 검색어/필터가 바뀐 렌더부터 조회 페이지를 0으로 간주
-  const page = pagination.searchParamsKey === searchParamsKey ? pagination.page : 0;
+  const page = pageState.searchParamsKey === searchParamsKey ? pageState.page : 0;
   const setPage = useCallback((nextPage) => {
-    setPagination((prev) => {
-      const currentPage = prev.searchParamsKey === searchParamsKey ? prev.page : 0;
-      return {
-        searchParamsKey,
-        page: typeof nextPage === "function" ? nextPage(currentPage) : nextPage,
-      };
-    });
+    setPageState((prev) => ({
+      searchParamsKey,
+      page:
+        typeof nextPage === "function"
+          ? nextPage(prev.searchParamsKey === searchParamsKey ? prev.page : 0)
+          : nextPage,
+    }));
   }, [searchParamsKey]);
 
   useEffect(() => {
