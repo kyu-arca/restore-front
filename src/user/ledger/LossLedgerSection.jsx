@@ -112,20 +112,29 @@ export default function LossLedgerSection({ ctx, businessId }) {
   ];
 }, [lossList]);
 
-const effectiveSelectedCategory = selectedCategory || lossCategories[0] || "";
-
 const lossProducts = useMemo(() => {
   return lossList
     .filter(item =>
-      !effectiveSelectedCategory ||
-      (item.productCategory || item.category) === effectiveSelectedCategory
+      !selectedCategory ||
+      (item.productCategory || item.category) === selectedCategory
     )
     .map(item => item.productName)
     .filter(Boolean)
     .filter((v, i, arr) => arr.indexOf(v) === i);
-}, [lossList, effectiveSelectedCategory]);
+}, [lossList, selectedCategory]);
 
-const effectiveSelectedProduct = selectedProduct || lossProducts[0] || "";
+  useEffect(() => {
+    if (!selectedCategory && lossCategories.length) {
+        setSelectedCategory(lossCategories[0]);
+    }
+}, [selectedCategory, lossCategories]);
+
+useEffect(() => {
+    if (!selectedProduct && lossProducts.length) {
+        setSelectedProduct(lossProducts[0]);
+    }
+}, [selectedProduct, lossProducts]);
+
 
   const handleCategoryChange = (e) => {
     const nextCategory = e.target.value;
@@ -139,7 +148,7 @@ const effectiveSelectedProduct = selectedProduct || lossProducts[0] || "";
   };
 
   const handleSearchLossTrend = () => {
-    showMessage(`[${effectiveSelectedCategory} > ${effectiveSelectedProduct}] 상품의 기간별 손실 추이를 조회했습니다.`);
+    showMessage(`[${selectedCategory} > ${selectedProduct}] 상품의 기간별 손실 추이를 조회했습니다.`);
     fetchLossData();
   };
 

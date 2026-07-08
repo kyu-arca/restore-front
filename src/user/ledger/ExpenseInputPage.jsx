@@ -44,7 +44,7 @@ const handleSaveExpenseInput = async () => {
 }
 
   const payload = {
-    businessId: ctx.selectedBusinessId || ctx.business?.id || 1,
+    businessId: ctx.businessId || 1,
     categoryId,
     type: expenseType,
     amount: Number(expenseAmount),
