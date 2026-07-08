@@ -1,13 +1,19 @@
-import api from "../communityApi";
+import communityApi from "../communityApi";
 
-export const getComments = (postId) => api.get("/comments", { params: { postId } });
+export const getComments = (postId) => communityApi.get("/comments", { params: { postId } });
 
 export const createComment = (request, businessId) =>
-  api.post("/comments", request, { params: { businessId } });
+  communityApi.post("/comments", request, { params: { businessId } });
 
 export const updateComment = (commentId, request) =>
-  api.put(`/comments/${commentId}`, request);
+  communityApi.put(`/comments/${commentId}`, request);
 
-export const deleteComment = (commentId) => api.delete(`/comments/${commentId}`);
+export const deleteComment = (commentId) => communityApi.delete(`/comments/${commentId}`);
 
-export const toggleCommentLike = (commentId) => api.post(`/comments/${commentId}/like`);
+export const toggleCommentLike = (commentId) => communityApi.post(`/comments/${commentId}/like`);
+
+export const getMyComments = (page = 0, size = 10) =>
+  communityApi.get("/comments/my", { params: { page, size, sort: "createdAt,desc" } });
+
+export const getPostsCommentedByMe = (page = 0, size = 10) =>
+  communityApi.get("/comments/my/posts", { params: { page, size, sort: "createdAt,desc" } });

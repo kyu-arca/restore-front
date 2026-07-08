@@ -140,8 +140,36 @@ function OwnedPostsTable({ items, kind, onOpen }) {
   );
 }
 
-/* ── 작성댓글 / 댓글단 글 / 좋아요한 글 공통 테이블 ── */
-function SimplePostTable({ posts, emptyMsg, onOpen }) {
+/* ── 작성댓글 전용 테이블 (내용 / 작성일 / 좋아요) ── */
+function MyCommentsTable({ comments, emptyMsg, onOpen }) {
+  return (
+    <table className="board-table">
+      <thead>
+        <tr>
+          <th className="col-title">내용</th>
+          <th className="col-date">작성일</th>
+          <th className="col-status">좋아요</th>
+        </tr>
+      </thead>
+      <tbody>
+        {comments.length === 0 ? (
+          <tr><td colSpan={3} className="empty-message">{emptyMsg}</td></tr>
+        ) : comments.map((comment) => (
+          <tr key={comment.commentId} className="board-row" onClick={() => onOpen?.(comment.id)} style={{ cursor: "pointer" }}>
+            <td className="col-title">
+              <span className="board-row-title">{comment.text}</span>
+            </td>
+            <td className="col-date">{comment.createdAt}</td>
+            <td className="col-status">{comment.likes ?? 0}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/* ── 댓글단 글 / 좋아요한 글 공통 테이블 (제목 / 작성자 / 작성일 / 조회 / 좋아요) ── */
+function SimplePostTable({ posts, emptyMsg, onOpen, showBoardLabel = true }) {
   return (
     <table className="board-table">
       <thead>
@@ -159,7 +187,10 @@ function SimplePostTable({ posts, emptyMsg, onOpen }) {
         ) : posts.map((post) => (
           <tr key={post.id} className="board-row" onClick={() => onOpen?.(post.id)} style={{ cursor: "pointer" }}>
             <td className="col-title">
-              <BoardLabel type={post.boardType ?? "free"} />
+              {showBoardLabel && <BoardLabel type={post.boardType ?? "free"} />}
+              {post.type && (
+                <span className={`community-tag community-tag-${post.type}`}>{post.type}</span>
+              )}
               <span className="board-row-title">
                 {post.title}
                 {post.comments?.length > 0 && <span className="board-comment-count"> [{post.comments.length}]</span>}
@@ -230,11 +261,10 @@ export default function CommunityMyPostsPage({
 
       {/* ── 작성댓글 ── */}
       {myPostTab === "comments" && (
-        <SimplePostTable
-          posts={myComments}
+        <MyCommentsTable
+          comments={myComments}
           emptyMsg="작성한 댓글이 없습니다."
           onOpen={openFreePost}
-          showAction
         />
       )}
 
@@ -244,7 +274,7 @@ export default function CommunityMyPostsPage({
           posts={myCommentedPosts}
           emptyMsg="댓글을 남긴 글이 없습니다."
           onOpen={openFreePost}
-          showAction
+          showBoardLabel={false}
         />
       )}
 
@@ -254,10 +284,8 @@ export default function CommunityMyPostsPage({
           posts={myLikedPosts}
           emptyMsg="좋아요한 글이 없습니다."
           onOpen={openFreePost}
-          showAction
         />
       )}
-
     </section>
   );
 }

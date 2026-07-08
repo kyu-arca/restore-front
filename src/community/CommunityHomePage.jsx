@@ -39,6 +39,7 @@ import {
   toggleTradePostLike,
 } from "./trade/tradeApi";
 import { useTradeDetail } from "./hooks/useTradeDetail";
+import { useMyActivity } from "./hooks/useMyActivity";
 import CommunityHeader from "./common/CommunityHeader";
 import UserSidebar from "../user/common/UserSidebar";
 import { makeRoom } from "./common";
@@ -311,6 +312,9 @@ export default function CommunityHomePage() {
     );
   const currentLike = (post) =>
     (post?.likes ?? post?.likeCount ?? 0) + (post && likedIds.includes(post.id) ? 1 : 0);
+
+  // ── 내 활동 ──
+  const { myComments, myCommentedPosts, myLikedPosts } = useMyActivity(myPostTab);
 
   // ── 채팅 ──
   const [chatFilter, setChatFilter] = useState("전체");
@@ -695,6 +699,11 @@ export default function CommunityHomePage() {
 };
 
   // ── 파생값 ──
+  const getSidebarMenu = (boardTab) => {
+    if (activeTab === "all") return "all";
+    if (activeTab === "applications") return reverseActivityMap[myPostTab] ?? "applications";
+    return boardTab;
+  };
   const reverseActivityMap = {
     posts: "my-posts", comments: "my-comments",
     commented: "my-commented", liked: "my-liked",
@@ -760,7 +769,7 @@ export default function CommunityHomePage() {
 
   if (freeEditId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu="free">
+      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("free")}>
         {freeDetailLoading || !freeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -792,7 +801,7 @@ export default function CommunityHomePage() {
 
   if (freeDetailId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={activeTab === "all" ? "all" : activeTab === "applications" ? reverseActivityMap[myPostTab] ?? "applications" : activeTab}>
+      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("free")}>
         {freeDetailLoading || !freeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -801,6 +810,7 @@ export default function CommunityHomePage() {
             liked={freeDetail.isLiked}
             likeCount={freeDetail.likeCount}
             onLike={() => handleFreeLike(freeDetailId)}
+            businessId={effectiveSelectedBusinessId}
             onBack={() => {
               setFreeDetailId(null); 
               setFreeRefreshKey((k) => k + 1);
@@ -823,7 +833,7 @@ export default function CommunityHomePage() {
 
   if (collabEditId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu="collab">
+      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("collab")}>
         {collabDetailLoading || !collabDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -846,7 +856,7 @@ export default function CommunityHomePage() {
 
   if (collabDetailId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={activeTab === "all" ? "all" : "collab"}>
+      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("collab")}>
         {collabDetailLoading || !collabDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -875,7 +885,7 @@ export default function CommunityHomePage() {
 
   if (tradeEditId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu="trade">
+      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("trade")}>
         {tradeDetailLoading || !tradeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -898,7 +908,7 @@ export default function CommunityHomePage() {
 
   if (tradeDetailId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={activeTab === "all" ? "all" : "trade"}>
+      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("trade")}>
         {tradeDetailLoading || !tradeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -1077,6 +1087,9 @@ export default function CommunityHomePage() {
                 openFreePost={(id) => { setActiveTab("free"); setFreeDetailId(id); }}
                 updateOwnedStatus={updateOwnedStatus}
                 updateOwnedPost={updateOwnedPost}
+                myComments={myComments}
+                myCommentedPosts={myCommentedPosts}
+                myLikedPosts={myLikedPosts}
               />
             )}
 
