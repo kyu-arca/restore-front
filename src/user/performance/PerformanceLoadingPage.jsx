@@ -37,23 +37,6 @@ const PERFORMANCE_STEPS = [
   },
 ];
 
-const PERFORMANCE_PREVIEW_MESSAGES = {
-  COLLECTING_DATA: "실행계획 데이터를 확인하고 있습니다.",
-  BUILDING_PROMPT: "성과 확인 지표와 필요한 장부 데이터를 정리하고 있습니다.",
-  CALLING_LLM: "AI가 실행계획 이후 지표 변화를 해석하고 있습니다.",
-  PARSING_RESULT: "AI 응답을 성과 확인 화면에 맞게 정리하고 있습니다.",
-  SAVING_RESULT: "성과 확인 결과를 저장하고 있습니다.",
-};
-
-function getNextPreviewStep(currentStep) {
-  const currentIndex = PERFORMANCE_STEPS.findIndex(
-    (item) => item.key === currentStep,
-  );
-  const nextIndex =
-    currentIndex < 0 ? 0 : (currentIndex + 1) % PERFORMANCE_STEPS.length;
-  return PERFORMANCE_STEPS[nextIndex];
-}
-
 function normalizePerformanceJob(response = {}, fallback = {}) {
   const performanceTrackingId =
     response.performanceTrackingId ??
@@ -104,41 +87,6 @@ export default function PerformanceLoadingPage({ ctx }) {
     if (
       page !== "performance-loading" ||
       !job?.performanceTrackingId ||
-      !job?.previewMode ||
-      errorMessage
-    )
-      return undefined;
-
-    const intervalId = window.setInterval(() => {
-      setJob((prevJob) => {
-        const nextStep = getNextPreviewStep(prevJob?.step);
-        const nextJob = {
-          ...prevJob,
-          status: "PROCESSING",
-          step: nextStep.key,
-          message: PERFORMANCE_PREVIEW_MESSAGES[nextStep.key] || nextStep.label,
-          previewMode: true,
-        };
-        setCurrentPerformanceJob(nextJob);
-        writeJsonStorage(PERFORMANCE_JOB_STORAGE_KEY, nextJob);
-        return nextJob;
-      });
-    }, 1800);
-
-    return () => window.clearInterval(intervalId);
-  }, [
-    errorMessage,
-    job?.performanceTrackingId,
-    job?.previewMode,
-    page,
-    setCurrentPerformanceJob,
-  ]);
-
-  useEffect(() => {
-    if (
-      page !== "performance-loading" ||
-      !job?.performanceTrackingId ||
-      job?.previewMode ||
       errorMessage
     )
       return undefined;
@@ -228,16 +176,8 @@ export default function PerformanceLoadingPage({ ctx }) {
     <AiJobLoadingChecklist
       Screen={Screen}
       title="성과 확인 결과 생성 중"
-      subtitle={
-        job.previewMode
-          ? "분석 준비 화면을 확인하는 미리보기입니다."
-          : "요청이 저장되면 AI가 실행 이후 지표 변화를 해석합니다."
-      }
-      guide={
-        job.previewMode
-          ? "미리보기 모드에서는 단계가 자동으로 반복됩니다. 실제 요청은 발생하지 않습니다."
-          : "보통 1~2분 정도 걸릴 수 있습니다. 완료되면 자동으로 결과 화면으로 이동합니다."
-      }
+      subtitle="요청이 저장되면 AI가 실행 이후 지표 변화를 해석합니다."
+      guide="보통 1~2분 정도 걸릴 수 있습니다. 완료되면 자동으로 결과 화면으로 이동합니다."
       status={errorMessage ? "FAILED" : job.status}
       step={job.step}
       message={job.message}

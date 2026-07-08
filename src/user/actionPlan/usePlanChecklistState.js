@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import { buildFallbackChecklist, defaultChecklistWeekdays } from "./actionPlanUiData";
-import { planResultById } from "./actionPlanMockData";
 import { getTaskGroupForDate } from "./components";
 
 export default function usePlanChecklistState({
@@ -65,10 +64,9 @@ export default function usePlanChecklistState({
   const currentPlanProgress = savedPlan && selectedTaskChecklistItems.length > 0
     ? Math.round((selectedTaskChecklistItems.filter((item) => item.isCompleted).length / selectedTaskChecklistItems.length) * 100)
     : 0;
-  const currentPlanResult = activeBusinessData.planResult || planResultById.current;
+  const currentPlanResult = activeBusinessData.planResult || null;
   const selectedPlanResult = selectedPlanHistory?.result
     || activeBusinessData.planResultByPlanId?.[selectedPlanHistory?.id]
-    || planResultById[selectedPlanHistory?.id]
     || currentPlanResult;
 
   const assignmentTaskGroup = useMemo(

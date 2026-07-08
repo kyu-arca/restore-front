@@ -91,6 +91,7 @@ function buildLatestActionPlanPayload(diagnosis = {}) {
 
   return {
     diagnosisId: diagnosis.diagnosisId,
+    businessId: diagnosis.businessId || diagnosis.business_id || "",
     diagnosisName:
       diagnosis.diagnosisName || diagnosis.diagnosis_name || "AI 진단 결과",
     startDate: diagnosis.startDate || diagnosis.start_date || "",
@@ -119,13 +120,10 @@ export default function DiagnosisResultScreen({ ctx }) {
     FooterActions,
     MetricGrid,
     Screen,
-    activeDiagnosis,
     currentDiagnosisJob,
     go,
     page,
     planConfig,
-    planHistory,
-    recommendedTasksSeed,
     savedDiagnosisIds,
     selectedHistoryDiagnosis,
     setCompletedTaskIds,
@@ -157,10 +155,30 @@ export default function DiagnosisResultScreen({ ctx }) {
     selectedHistoryDiagnosis?.id;
   const resultDiagnosisId =
     selectedHistoryDiagnosisId || currentDiagnosisJob?.diagnosisId || storedDiagnosisId;
+  const isDiagnosisHistoryDetailPage = page === "diagnosis-history-detail";
+  const isDiagnosisResultPage =
+    page === "diagnosis-result" || isDiagnosisHistoryDetailPage;
+  const resultScreenTitle = isDiagnosisHistoryDetailPage
+    ? "진단 이력 상세"
+    : "AI 진단 결과";
+  const resultEmptySubtitle = isDiagnosisHistoryDetailPage
+    ? "저장된 AI 진단 결과를 다시 확인합니다."
+    : "조회할 진단 결과가 없습니다.";
+  const emptyResultHeading = isDiagnosisHistoryDetailPage
+    ? "표시할 진단 이력이 없습니다."
+    : "표시할 진단 결과가 없습니다.";
+  const emptyResultDescription = isDiagnosisHistoryDetailPage
+    ? "진단 이력 목록에서 상세 항목을 선택해 주세요."
+    : "AI 진단 요청을 먼저 진행해 주세요.";
+  const fallbackNavigationPage = isDiagnosisHistoryDetailPage
+    ? "diagnosis-history"
+    : "diagnosis-start";
+  const fallbackNavigationLabel = isDiagnosisHistoryDetailPage
+    ? "진단 이력 목록으로"
+    : "진단 요청으로 이동";
   const shouldFetchApiResult =
-    page === "diagnosis-result" &&
-    resultDiagnosisId &&
-    !String(resultDiagnosisId).startsWith("PREVIEW");
+    isDiagnosisResultPage &&
+    Boolean(resultDiagnosisId);
 
   useEffect(() => {
     if (!shouldFetchApiResult) return undefined;
@@ -180,6 +198,15 @@ export default function DiagnosisResultScreen({ ctx }) {
         .then((response) => {
           if (stopped) return;
           const mapped = mapDiagnosisResultResponse(response);
+          if (!mapped) {
+            console.error("[re:store] invalid diagnosis result response", response);
+            setApiDiagnosis(null);
+            setResultError(
+              "AI 진단 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            );
+            return;
+          }
+
           setApiDiagnosis(mapped);
           if (mapped.diagnosisId) {
             writeStorage(
@@ -193,7 +220,7 @@ export default function DiagnosisResultScreen({ ctx }) {
           if (stopped) return;
           console.error("[re:store] diagnosis result fetch failed", error);
           setResultError(
-            "AI 진단 결과를 불러오지 못했습니다. 백엔드 result endpoint와 diagnosisId를 확인하세요.",
+            "AI 진단 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
           );
         })
         .finally(() => {
@@ -208,7 +235,7 @@ export default function DiagnosisResultScreen({ ctx }) {
     };
   }, [resultDiagnosisId, shouldFetchApiResult, reloadKey]);
 
-  const displayDiagnosis = apiDiagnosis || activeDiagnosis || {};
+  const displayDiagnosis = apiDiagnosis || {};
   const diagnosisMetricCards = (
     displayDiagnosis.metric_json ||
     displayDiagnosis.metrics ||
@@ -284,23 +311,41 @@ export default function DiagnosisResultScreen({ ctx }) {
       return;
     }
 
-    setGeneratedPlanConfig({ ...planConfig, format: "4주 실행 체크리스트형" });
-    setPlanConfig((prev) => ({ ...prev, format: "4주 실행 체크리스트형" }));
-    setTasksGenerated(true);
-    setSavedPlan(false);
-    setSelectedTaskIds((recommendedTasksSeed || []).map((task) => task.id));
-    setCompletedTaskIds([]);
-    setSelectedHistoryDiagnosis(null);
-    go("plan-assign");
+    console.error("[re:store] diagnosis result has no linked action plan", displayDiagnosis);
+    setResultError("실행계획을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
   };
 
-  if (page !== "diagnosis-result") return null;
+  if (!isDiagnosisResultPage) return null;
+
+  if (!resultDiagnosisId) {
+    return (
+      <Screen
+        className="diagnosis-result-screen compact-one-page"
+        title={resultScreenTitle}
+        subtitle={resultEmptySubtitle}
+      >
+        <section className="empty-state">
+          <h3>{emptyResultHeading}</h3>
+          <p>{emptyResultDescription}</p>
+          <FooterActions>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => go(fallbackNavigationPage, { replace: true })}
+            >
+              {fallbackNavigationLabel}
+            </button>
+          </FooterActions>
+        </section>
+      </Screen>
+    );
+  }
 
   if (shouldFetchApiResult && resultLoading && !apiDiagnosis) {
     return (
       <Screen
         className="diagnosis-result-screen compact-one-page"
-        title="AI 진단 결과"
+        title={resultScreenTitle}
         subtitle="완료된 진단 결과를 불러오는 중입니다."
       >
         <section className="card ai-job-loading-card">
@@ -312,7 +357,7 @@ export default function DiagnosisResultScreen({ ctx }) {
               <span className="tag green">결과 조회 중</span>
               <h3>진단 결과를 불러오고 있습니다.</h3>
               <p className="muted">
-                GET /diagnoses/{resultDiagnosisId}/result 응답을 화면 구조로
+                저장된 진단 결과를 화면 구조로
                 매핑합니다.
               </p>
             </div>
@@ -326,7 +371,7 @@ export default function DiagnosisResultScreen({ ctx }) {
     return (
       <Screen
         className="diagnosis-result-screen compact-one-page"
-        title="AI 진단 결과"
+        title={resultScreenTitle}
         subtitle="결과 조회 중 오류가 발생했습니다."
       >
         <section className="empty-state">
@@ -336,9 +381,40 @@ export default function DiagnosisResultScreen({ ctx }) {
             <button
               className="ghost"
               type="button"
-              onClick={() => go("diagnosis-start", { replace: true })}
+              onClick={() => go(fallbackNavigationPage, { replace: true })}
             >
-              진단 요청으로 이동
+              {fallbackNavigationLabel}
+            </button>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => setReloadKey((prev) => prev + 1)}
+            >
+              다시 불러오기
+            </button>
+          </div>
+        </section>
+      </Screen>
+    );
+  }
+
+  if (!apiDiagnosis) {
+    return (
+      <Screen
+        className="diagnosis-result-screen compact-one-page"
+        title={resultScreenTitle}
+        subtitle="진단 결과를 확인하는 중입니다."
+      >
+        <section className="empty-state">
+          <h3>{emptyResultHeading}</h3>
+          <p>{isDiagnosisHistoryDetailPage ? emptyResultDescription : "완료된 진단 결과가 있으면 다시 불러와 주세요."}</p>
+          <div className="ai-job-loading-actions">
+            <button
+              className="ghost"
+              type="button"
+              onClick={() => go(fallbackNavigationPage, { replace: true })}
+            >
+              {fallbackNavigationLabel}
             </button>
             <button
               className="primary"
@@ -357,8 +433,8 @@ export default function DiagnosisResultScreen({ ctx }) {
     <>
       <Screen
         className="diagnosis-result-screen compact-one-page"
-        title="AI 진단 결과"
-        subtitle={`${displayDiagnosis.diagnosisName || displayDiagnosis.diagnosis_name || "진단 결과"} · ${displayDiagnosis.period || `${displayDiagnosis.start_date} ~ ${displayDiagnosis.end_date}`} 데이터를 바탕으로 현재 DB에서 확인 가능한 항목만 정리했습니다.`}
+        title={resultScreenTitle}
+        subtitle={`${displayDiagnosis.diagnosisName || displayDiagnosis.diagnosis_name || "진단 결과"} · ${displayDiagnosis.period || `${displayDiagnosis.start_date} ~ ${displayDiagnosis.end_date}`} 데이터를 바탕으로 현재 장부에서 확인 가능한 항목만 정리했습니다.`}
       >
         <section className="result-hero">
           <div className="score-card diagnosis-hero-summary-card diagnosis-score-preview-card diagnosis-static-score-card">
@@ -425,8 +501,10 @@ export default function DiagnosisResultScreen({ ctx }) {
           />
         </div>
 
+        {resultError && <p className="form-error-message">{resultError}</p>}
+
         <FooterActions>
-          {selectedHistoryDiagnosis ? (
+          {selectedHistoryDiagnosis || isDiagnosisHistoryDetailPage ? (
             <>
               <button
                 className="ghost"
@@ -449,7 +527,7 @@ export default function DiagnosisResultScreen({ ctx }) {
               <button className="primary" onClick={moveToWeeklyPlan}>
                 {displayDiagnosis.plans?.length
                   ? "실행 계획 보기"
-                  : "실행 계획 만들기"}
+                  : "실행계획 다시 확인"}
               </button>
             </>
           )}

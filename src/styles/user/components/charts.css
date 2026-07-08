@@ -1,0 +1,538 @@
+.ledger-chart{height:230px;display:flex;align-items:flex-end;gap:12px;padding:20px 8px 0;background:#f8faf7;border-radius:14px}
+.ledger-chart>div{height:100%;flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:8px}
+.ledger-chart span{width:70%;min-height:12px;border-radius:8px 8px 2px 2px;background:#2f7d45}
+
+
+.dual-bars .mine,
+.market-chart-legend i.mine {
+  background: #5d9b6d;
+}
+
+
+.dual-bars .area,
+.market-chart-legend i.area {
+  background: #7a55c7;
+}
+
+
+.dual-bars .population,
+.market-chart-legend i.population {
+  background: #5b86c5;
+}
+
+
+.plan-tracking-chart-card svg path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3;
+}
+
+
+.plan-tracking-chart-card svg line {
+  stroke: rgba(32, 92, 57, 0.14);
+}
+
+
+.plan-tracking-chart-card svg circle {
+  fill: currentColor;
+}
+
+
+.plan-tracking-chart-card svg text {
+  fill: var(--muted, #6f7b75);
+  font-size: 11px;
+}
+
+
+.plan-tracking-chart-card {
+  display: grid;
+  gap: 14px;
+}
+
+
+.plan-tracking-chart-card svg {
+  width: 100%;
+  min-height: 240px;
+  color: #4d7c55;
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(248, 245, 236, 0.72));
+}
+
+
+/* v49: graph card controls and multi-plan comparison lines */
+.chart-heading-row {
+  gap: 14px;
+  align-items: start;
+}
+
+
+.chart-mode-tabs button.active {
+  background: #79542e;
+  color: #fffdf8;
+  box-shadow: 0 8px 18px rgba(121, 84, 46, 0.18);
+}
+
+
+.chart-plan-selector button.active {
+  border-color: color-mix(in srgb, var(--series-color) 52%, #ffffff 48%);
+  background: color-mix(in srgb, var(--series-color) 10%, #fffaf2 90%);
+}
+
+
+.plan-tracking-chart-card svg g path {
+  fill: none;
+  stroke: var(--series-color);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.52;
+}
+
+
+.plan-tracking-chart-card svg g.active-series path {
+  stroke-width: 3.8;
+  opacity: 1;
+}
+
+
+.plan-tracking-chart-card svg g circle {
+  fill: #fffdf8;
+  stroke: var(--series-color);
+  stroke-width: 2.6;
+  opacity: 0.72;
+}
+
+
+.plan-tracking-chart-card svg g.active-series circle {
+  opacity: 1;
+}
+
+
+.chart-legend-row button.active {
+  border-color: color-mix(in srgb, var(--series-color) 54%, #ffffff 46%);
+  background: color-mix(in srgb, var(--series-color) 11%, #fffaf2 89%);
+  color: var(--text, #1f2a24);
+}
+
+
+@media (max-width: 760px) {
+  .chart-heading-row {
+    align-items: stretch;
+  }
+}
+
+
+.plan-tracking-chart-card svg {
+  min-height: 258px;
+  padding: 8px 0 4px;
+  border: 1px solid rgba(215, 204, 200, 0.42);
+  background: linear-gradient(180deg, rgba(255, 253, 248, 0.92), rgba(250, 246, 237, 0.70));
+}
+
+
+.plan-tracking-chart-card svg g path {
+  stroke-width: 3.2;
+  opacity: 0.72;
+  filter: drop-shadow(0 5px 6px rgba(45, 36, 30, 0.06));
+}
+
+
+.plan-tracking-chart-card svg g.active-series path {
+  stroke-width: 4.3;
+  opacity: 1;
+}
+
+
+.plan-tracking-chart-card svg g circle {
+  fill: #fffdf8;
+  stroke-width: 3;
+  opacity: 0.84;
+}
+
+
+.plan-tracking-chart-card svg g.active-series circle {
+  stroke-width: 3.4;
+  opacity: 1;
+}
+
+
+.chart-legend-row.readonly-legend span.active {
+  border-color: color-mix(in srgb, var(--series-color) 54%, #ffffff 46%);
+  background: color-mix(in srgb, var(--series-color) 11%, #fffaf2 89%);
+  color: var(--text, #1f2a24);
+}
+
+
+/* v51: 3개 계획 같이 보기 버튼을 눌렀을 때만 중첩 그래프로 전환 */
+.chart-mode-help {
+  margin: 7px 0 0;
+  color: rgba(43, 22, 19, 0.58);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.55;
+}
+
+
+/* v52: 그래프 카드에서 월별 계획 버튼을 직접 토글해 선을 중첩 표시 */
+
+.chart-plan-toggle-row button.active {
+  border-color: color-mix(in srgb, var(--series-color) 52%, #ffffff 48%);
+  background: color-mix(in srgb, var(--series-color) 11%, #fffaf2 89%);
+  color: var(--text, #1f2a24);
+  box-shadow: 0 10px 22px rgba(63, 49, 28, 0.065);
+  transform: translateY(-1px);
+}
+
+
+/* v53: 계획별 지표 방향이 달라 단일 계획 그래프로 정리 */
+.chart-plan-select-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+
+.chart-plan-select-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  max-width: 100%;
+  padding: 8px 11px;
+  border: 1px solid rgba(138, 91, 45, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 252, 246, 0.86);
+  color: rgba(43, 22, 19, 0.62);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 850;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 7px 16px rgba(63, 49, 28, 0.035);
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+
+.chart-plan-select-row button:hover,
+.chart-plan-select-row button.active {
+  border-color: color-mix(in srgb, var(--series-color) 52%, #ffffff 48%);
+  background: color-mix(in srgb, var(--series-color) 11%, #fffaf2 89%);
+  color: var(--text, #1f2a24);
+  box-shadow: 0 9px 20px rgba(63, 49, 28, 0.065);
+  transform: translateY(-1px);
+}
+
+
+.chart-plan-select-row button i {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  background: var(--series-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-color) 14%, transparent);
+}
+
+
+.chart-plan-select-row button b {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+
+.chart-plan-select-row button span {
+  overflow: hidden;
+  max-width: 180px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+@media (max-width: 760px) {
+  .chart-plan-select-row {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .chart-plan-select-row button span {
+    max-width: none;
+  }
+
+  .selected-plan-stage-values {
+    grid-template-columns: 1fr;
+  }
+}
+
+.plan-tracking-chart-card svg { width: 100%; height: 180px; display: block; margin-top: 10px; }
+
+.plan-tracking-chart-card svg line { stroke: #e3eadf; stroke-width: 1; }
+
+.plan-tracking-chart-card svg path { fill: none; stroke: #2a7b42; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+.plan-tracking-chart-card svg circle { fill: #fff; stroke: #2a7b42; stroke-width: 3; }
+
+.plan-tracking-chart-card svg text { fill: #6c7785; font-size: 12px; }
+
+.tracking-chart-grid { align-items: stretch; }
+
+.plan-tracking-chart-card svg { width: 100%; height: 180px; display: block; margin-top: 10px; }
+
+.plan-tracking-chart-card svg line { stroke: #e3eadf; stroke-width: 1; }
+
+.plan-tracking-chart-card svg path { fill: none; stroke: #2a7b42; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+
+.plan-tracking-chart-card svg circle { fill: #fff; stroke: #2a7b42; stroke-width: 3; }
+
+.plan-tracking-chart-card svg text { fill: #6c7785; font-size: 12px; }
+
+.chart-value-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 10px; }
+
+.chart-value-row span { padding: 10px; border-radius: 14px; background: #fbfcf8; border: 1px solid #e3eadf; }
+
+.chart-value-row small { display:block; color: #6a7785; margin-bottom: 3px; }
+
+.chart-value-row b { color: #1f2e3d; }
+
+@media (max-width: 900px) { .dashboard-routine-check-grid, .week-execution-grid, .tracking-chart-grid { grid-template-columns: 1fr; } .plan-tracking-screen .plan-result-hero { grid-template-columns: 1fr; } .weekly-action-summary { grid-template-columns: 1fr; } }
+
+
+.diagnosis-independent-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+
+.diagnosis-independent-chart-card {
+  padding: 14px;
+  border: 1px solid #e3eadf;
+  border-radius: 16px;
+  background: #fbfaf6;
+}
+
+
+.diagnosis-independent-chart-head,
+.diagnosis-independent-chart-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+
+.diagnosis-independent-chart-head b,
+.diagnosis-independent-chart-head span,
+.diagnosis-independent-chart-head strong,
+.diagnosis-independent-chart-foot span,
+.diagnosis-independent-chart-foot em {
+  display: block;
+}
+
+
+.diagnosis-independent-chart-head b {
+  color: #211914;
+  font-size: 15px;
+}
+
+
+.diagnosis-independent-chart-head span {
+  margin-top: 4px;
+  color: #667085;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+
+.diagnosis-independent-chart-head strong {
+  color: #2b6d3e;
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+
+.diagnosis-independent-chart-card.warning .diagnosis-independent-chart-head strong {
+  color: #9a5a28;
+}
+
+
+.diagnosis-mini-trend-svg {
+  width: 100%;
+  height: 92px;
+  margin: 12px 0 6px;
+  overflow: visible;
+}
+
+
+.diagnosis-mini-trend-svg line {
+  stroke: #e7ece4;
+  stroke-width: 1;
+}
+
+
+.diagnosis-mini-trend-svg path {
+  fill: none;
+  stroke: #2f7d45;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+
+.diagnosis-independent-chart-card.warning .diagnosis-mini-trend-svg path {
+  stroke: #b86b36;
+}
+
+
+.diagnosis-mini-trend-svg circle {
+  fill: #fff;
+  stroke: currentColor;
+  color: #2f7d45;
+  stroke-width: 3;
+}
+
+
+.diagnosis-independent-chart-card.warning .diagnosis-mini-trend-svg circle {
+  color: #b86b36;
+}
+
+
+.diagnosis-mini-trend-svg text {
+  fill: #7a817b;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+
+.diagnosis-independent-chart-foot {
+  padding-top: 8px;
+  border-top: 1px solid #ebefe8;
+  color: #667085;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+
+.diagnosis-independent-chart-foot em {
+  color: #273444;
+  font-style: normal;
+  font-weight: 900;
+  text-align: right;
+}
+
+
+@media (max-width: 1000px) {
+  .diagnosis-independent-chart-grid,
+  .seller-plan-context-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .seller-tracking-chip-list article {
+    width: 100%;
+    border-radius: 16px;
+  }
+}
+
+
+.diagnosis-independent-chart-grid.wide {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+
+.diagnosis-independent-chart-grid.wide .diagnosis-independent-chart-card {
+  min-height: 300px;
+  padding: 18px;
+}
+
+
+.diagnosis-mini-trend-svg.large {
+  height: 170px;
+  margin: 18px 0 10px;
+}
+
+
+.diagnosis-mini-trend-svg .value-label {
+  fill: #2f362f;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+
+.diagnosis-independent-chart-grid.wide .diagnosis-independent-chart-head strong {
+  font-size: 24px;
+}
+
+
+.diagnosis-independent-chart-grid.wide .diagnosis-independent-chart-head b {
+  font-size: 17px;
+}
+
+
+@media (max-width: 1000px) {
+  .diagnosis-independent-chart-grid.wide,
+  .seller-week-meta-list {
+    grid-template-columns: 1fr;
+  }
+
+  .diagnosis-monthly-flow-card.independent.wide {
+    min-height: auto;
+  }
+}
+
+
+
+/* Restore seller card balance, hover chart, and richer weekly plans */
+.diagnosis-monthly-flow-card.independent {
+  min-height: 360px;
+  margin-top: 16px;
+}
+
+
+.diagnosis-independent-chart-grid,
+.diagnosis-independent-chart-grid.wide {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+
+.diagnosis-independent-chart-card,
+.diagnosis-independent-chart-grid.wide .diagnosis-independent-chart-card {
+  min-height: 255px;
+  padding: 14px;
+}
+
+
+.diagnosis-recharts-mini-wrap {
+  height: 150px;
+  margin: 10px 0 6px;
+}
+
+
+.diagnosis-recharts-mini-wrap .recharts-cartesian-grid line {
+  stroke: #edf0ec;
+}
+
+
+.diagnosis-recharts-mini-wrap .recharts-text {
+  fill: #6f7782;
+  font-size: 11px;
+}
+
+
+.diagnosis-recharts-mini-wrap .recharts-line path {
+  stroke: #b86b36;
+}
+
+
+.diagnosis-recharts-mini-wrap .recharts-dot {
+  fill: #fff;
+  stroke: #b86b36;
+}
+
+
+@media (max-width: 1000px) {
+  .diagnosis-independent-chart-grid,
+  .diagnosis-independent-chart-grid.wide {
+    grid-template-columns: 1fr;
+  }
+}

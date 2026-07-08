@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getDiagnosisHistory } from "./aiDiagnosisApi";
 import { formatDiagnosisPurpose, formatDiagnosisPeriodType } from "./diagnosisDisplayUtils";
 import { resolveBusinessId } from "../common/resolveBusinessId";
+import { toContentArray } from "../../common/apiResponseMapper";
 
 const PAGE_SIZE = 5;
 
@@ -112,7 +113,7 @@ export default function DiagnosisHistoryScreen({ ctx }) {
       if (!businessId) {
         setDiagnoses([]);
         setLoading(false);
-        setErrorMessage("선택된 사업장의 DB ID를 확인할 수 없습니다.");
+        setErrorMessage("선택된 사업장 정보를 확인할 수 없습니다.");
         return;
       }
 
@@ -122,22 +123,20 @@ export default function DiagnosisHistoryScreen({ ctx }) {
       getDiagnosisHistory({ businessId })
         .then((response) => {
           if (stopped) return;
-          const nextItems = Array.isArray(response)
-            ? response
-                .filter(isCompletedDiagnosis)
-                .filter((item) => {
-                  const itemBusinessId = resolveBusinessId(item.businessId, item.business_id);
-                  return !itemBusinessId || itemBusinessId === businessId;
-                })
-                .map((item, index) => normalizeDiagnosisItem(item, index, "backend"))
-            : [];
+          const nextItems = toContentArray(response)
+            .filter(isCompletedDiagnosis)
+            .filter((item) => {
+              const itemBusinessId = resolveBusinessId(item.businessId, item.business_id);
+              return !itemBusinessId || itemBusinessId === businessId;
+            })
+            .map((item, index) => normalizeDiagnosisItem(item, index, "backend"));
           setDiagnoses(nextItems);
         })
         .catch((error) => {
           if (stopped) return;
           console.error("[re:store] diagnosis history fetch failed", error);
           setDiagnoses([]);
-          setErrorMessage("백엔드 진단 이력을 불러오지 못했습니다. 완료된 진단만 표시됩니다.");
+          setErrorMessage("진단 이력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
         })
         .finally(() => {
           if (!stopped) setLoading(false);
@@ -219,7 +218,7 @@ export default function DiagnosisHistoryScreen({ ctx }) {
               key={`${item.source}-${item.diagnosisId}`}
               onOpen={(selected) => {
                 setSelectedHistoryDiagnosis(selected);
-                go("diagnosis-result");
+                go("diagnosis-history-detail");
               }}
             />
           )) : (

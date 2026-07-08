@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { getTodayDateInput } from "../../common/dateRangeUtils.js";
 
 // DB의 product 테이블 Mock Data 구조 정의 (재료 및 재료별 단가 데이터 추가 확장)
 const DB_PRODUCTS = {
@@ -63,7 +64,7 @@ export default function LossInputScreen({ ctx }) {
   const updateCategories = setLossCategories ? setLossCategories : setLocalLossCategories;
 
   // --- 상태 관리 정의 ---
-  const [lossDate, setLossDate] = useState("2026-06-24");
+  const [lossDate, setLossDate] = useState(() => getTodayDateInput());
   const [selectedCategory, setSelectedCategory] = useState("커피");
   const [selectedProductName, setSelectedProductName] = useState("아메리카노");
   

@@ -70,4 +70,3 @@ common/resourceApi.js   # list/get/create/update/delete 공통 API 팩토리
 백엔드 연결 시에는 `.env`의 `VITE_API_BASE_URL`을 우선 사용하고, 로컬에서는 현재 접속 host 기준으로 `localhost:8080` 또는 `127.0.0.1:8080`에 자동 연결합니다.
 화면별 `*Api.js`의 `BASE_PATH`는 실제 API 경로에 맞춥니다.
 인증 화면과 라우터, 헤더는 `auth/`의 `AuthProvider`/`useAuth` 기준으로 동작합니다.
-mock을 계속 보여줘야 하는 화면은 `common/resourceApi.js`의 `fetchWithMockFallback(apiCall, fallback)`을 사용하면 API 실패 시 기존 mock 데이터로 내려갈 수 있습니다.

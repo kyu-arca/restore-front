@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
-import { allowedTrackingStatuses, trackingPlanColors } from "./actionPlanResultPageMockData";
+
+const allowedTrackingStatuses = ["유지 흐름", "일부 유지", "확인 필요", "판단 보류", "데이터 부족"];
+const trackingPlanColors = ["#2f8f58", "#8a5b2d", "#7b68b8"];
 
 function toAllowedStatus(status = "") {
   if (allowedTrackingStatuses.includes(status)) return status;
@@ -133,35 +135,7 @@ function SelectedTrackingDetailCard({ selectedPlan }) {
   );
 }
 
-function buildFallbackTrackingPlans(currentPlanResult, planOverview) {
-  const trackingMonths = currentPlanResult.trackingMonths || [
-    { month: "3월", morningOrders: 189, recommendedMenuSales: 95 },
-    { month: "4월", morningOrders: 214, recommendedMenuSales: 118 },
-    { month: "5월", morningOrders: 207, recommendedMenuSales: 110 },
-    { month: "6월", morningOrders: 198, recommendedMenuSales: 104 },
-  ];
-  const first = trackingMonths[0] || { morningOrders: 0 };
-  const second = trackingMonths[1] || first;
-  const last = trackingMonths[trackingMonths.length - 1] || first;
-  return [
-    {
-      month: "3월",
-      planTitle: planOverview?.title || currentPlanResult.title || "아침 추천 메뉴 구성",
-      sourceAnalysis: "주문 흐름 감소",
-      metricName: currentPlanResult.primaryTrackingLabel || "07~10시 주문건수",
-      before: `${Number(first.morningOrders || 0).toLocaleString()}건`,
-      after: `${Number(second.morningOrders || 0).toLocaleString()}건`,
-      current: `${Number(last.morningOrders || 0).toLocaleString()}건`,
-      status: "일부 유지",
-      unit: currentPlanResult.primaryTrackingUnit || "건",
-      chartData: trackingMonths.map((item) => ({ month: item.month, value: item.morningOrders })),
-    },
-  ];
-}
-
-function normalizeTrackingPlan(item, index, currentPlanResult, planOverview) {
-  const fallbackPlans = buildFallbackTrackingPlans(currentPlanResult, planOverview);
-  const fallback = fallbackPlans[index] || fallbackPlans[0];
+function normalizeTrackingPlan(item, index, currentPlanResult) {
   const months = currentPlanResult.trackingMonths || [];
   const metricKey = item.metricKey || (index === 1 ? "takeoutOrders" : index === 2 ? "recommendedMenuSales" : "morningOrders");
   const chartData = item.chartData || months.map((monthItem) => ({
@@ -170,18 +144,18 @@ function normalizeTrackingPlan(item, index, currentPlanResult, planOverview) {
   }));
 
   return {
-    id: item.id || `${item.month || fallback.month}-${item.planTitle || fallback.planTitle}`,
-    month: item.month || fallback.month,
-    planTitle: item.planTitle || item.title || fallback.planTitle,
-    sourceAnalysis: item.sourceAnalysis || item.diagnosisBasis || fallback.sourceAnalysis,
-    metricName: item.metricName || item.primaryTrackingMetric || item.primaryMetricLabel || fallback.metricName,
-    before: item.before || item.baseline || item.diagnosisValue || fallback.before,
-    after: item.after || item.afterValue || fallback.after,
-    current: item.current || item.currentValue || fallback.current,
-    status: toAllowedStatus(item.status || fallback.status),
+    id: item.id || `${item.month || "기간"}-${item.planTitle || item.title || index}`,
+    month: item.month || "기간 확인",
+    planTitle: item.planTitle || item.title || "실행계획",
+    sourceAnalysis: item.sourceAnalysis || item.diagnosisBasis || "표시할 데이터가 없습니다.",
+    metricName: item.metricName || item.primaryTrackingMetric || item.primaryMetricLabel || "표시할 데이터가 없습니다.",
+    before: item.before || item.baseline || item.diagnosisValue || "-",
+    after: item.after || item.afterValue || "-",
+    current: item.current || item.currentValue || "-",
+    status: toAllowedStatus(item.status || "데이터 부족"),
     interpretation: item.interpretation || "관련 지표 흐름은 확인되지만 특정 계획의 단독 효과로 단정하지 않습니다.",
-    unit: item.unit || fallback.unit || currentPlanResult.primaryTrackingUnit || "",
-    chartData: chartData.length > 0 ? chartData : fallback.chartData,
+    unit: item.unit || currentPlanResult.primaryTrackingUnit || "",
+    chartData,
   };
 }
 
@@ -192,27 +166,45 @@ export default function PlanResultScreen({ ctx }) {
     currentPlanResult,
     go,
     page,
-    planOverview,
   } = ctx;
 
   const resultData = currentPlanResult || EMPTY_PLAN_RESULT;
   const normalizedPlans = useMemo(() => {
-    const sourcePlans = resultData.recentTrackingPlans || resultData.relatedTrackingPlans || buildFallbackTrackingPlans(resultData, planOverview);
+    const sourcePlans = resultData.recentTrackingPlans || resultData.relatedTrackingPlans || [];
     return sourcePlans.slice(0, 3).map((item, index) => ({
-      ...normalizeTrackingPlan(item, index, resultData, planOverview),
+      ...normalizeTrackingPlan(item, index, resultData),
       color: trackingPlanColors[index % trackingPlanColors.length],
     }));
-  }, [resultData, planOverview]);
+  }, [resultData]);
 
   const [selectedPlanId, setSelectedPlanId] = useState(normalizedPlans[0]?.id || "");
   const selectedPlan = normalizedPlans.find((item) => item.id === selectedPlanId) || normalizedPlans[0];
   const overview = resultData.trackingOverview || {};
-  const trackingMetricCount = overview.trackingMetricCount ?? resultData.trackingMetricCount ?? 7;
-  const maintainedFlowCount = overview.maintainedFlowCount ?? 2;
-  const needCheckCount = overview.needCheckCount ?? 1;
+  const trackingMetricCount = overview.trackingMetricCount ?? resultData.trackingMetricCount ?? 0;
+  const maintainedFlowCount = overview.maintainedFlowCount ?? 0;
+  const needCheckCount = overview.needCheckCount ?? 0;
   const timeline = resultData.timeline || normalizedPlans.map((item) => ({ id: item.id, month: item.month, title: item.planTitle, note: "관련 지표 추적" }));
 
   if (page !== "plan-result") return null;
+
+  if (!normalizedPlans.length) {
+    return (
+      <Screen
+        className="plan-result-screen plan-tracking-screen"
+        title="성과 추적"
+        subtitle="실행계획과 연결된 실제 지표 흐름을 확인합니다."
+      >
+        <section className="empty-state">
+          <h3>표시할 성과 추적 데이터가 없습니다.</h3>
+          <p>실행계획과 연결된 추적 결과가 저장되면 이 화면에서 확인할 수 있습니다.</p>
+          <FooterActions>
+            <button className="ghost" onClick={() => go("plan-detail")}>실행 계획 확인으로 돌아가기</button>
+            <button className="primary" onClick={() => go("diagnosis-start")}>다시 AI 진단하기</button>
+          </FooterActions>
+        </section>
+      </Screen>
+    );
+  }
 
   return (
     <Screen

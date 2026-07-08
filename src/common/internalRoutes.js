@@ -13,6 +13,7 @@ const APP_PAGE_TO_SLUG = {
   "diagnosis-history": "diagnosis-history",
   "diagnosis-loading": "diagnosis-loading",
   "diagnosis-result": "diagnosis-result",
+  "diagnosis-history-detail": "diagnosis-history-detail",
   "plan-generate": "plan-generate",
   "plan-assign": "plan-assign",
   "plan-preview": "plan-preview",
@@ -27,6 +28,7 @@ const APP_PAGE_TO_SLUG = {
   "performance-detail": "performance-detail",
   market: "market",
   "market-history": "market-history",
+  "market-detail": "market/detail",
   "business-list": "businesses",
   "business-register": "business-register",
   "business-detail": "business-detail",
@@ -55,6 +57,13 @@ const APP_PAGE_TO_SLUG = {
   "my-posts": "my-posts",
 };
 
+const LEGACY_PLAN_PAGES = new Set(["plan-assign", "plan-preview"]);
+
+export function normalizeAppPageForUser(page, { allowLegacyPlan = true } = {}) {
+  if (!allowLegacyPlan && LEGACY_PLAN_PAGES.has(page)) return "plan-detail";
+  return page;
+}
+
 const APP_SLUG_TO_PAGE = Object.entries(APP_PAGE_TO_SLUG).reduce(
   (acc, [page, slug]) => {
     acc[slug] = page;
@@ -80,7 +89,12 @@ const APP_SLUG_TO_PAGE = Object.entries(APP_PAGE_TO_SLUG).reduce(
 );
 
 export function getAppPageFromPath(pathname = "") {
-  const [slug = ""] = getTail(pathname, "/app").split("/");
+  const [slug = "", subSlug = ""] = getTail(pathname, "/app").split("/");
+
+  if (slug === "market" && subSlug === "detail") {
+    return "market-detail";
+  }
+
   return APP_SLUG_TO_PAGE[slug] || null;
 }
 

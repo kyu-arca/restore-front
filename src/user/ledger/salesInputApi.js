@@ -1,5 +1,5 @@
 export const MISSING_SALES_BUSINESS_ID_MESSAGE =
-  "선택된 사업장의 DB ID를 확인할 수 없습니다.";
+  "선택된 사업장 정보를 확인할 수 없습니다.";
 
 export function resolveSalesBusinessId(ctx = {}) {
   return String(

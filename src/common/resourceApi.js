@@ -14,15 +14,3 @@ export function createResourceApi(basePath) {
 export function canUseResourceApi() {
   return isApiConnected();
 }
-
-export async function fetchWithMockFallback(apiCall, fallback) {
-  if (!isApiConnected()) return fallback;
-
-  try {
-    return await apiCall();
-  } catch (error) {
-    console.warn("[re:store] API request failed. Falling back to mock data.", error);
-    return fallback;
-  }
-}
-

@@ -1,39 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { toContentArray } from "../../common/apiResponseMapper";
 import { getPerformanceTrackingHistory } from "./performanceApi";
-import { performanceResults as performanceResultMock } from "./performanceMockData";
 import { resolveBusinessId } from "../common/resolveBusinessId";
-
-const judgementLabels = {
-  IMPROVED: "좋아지는 흐름",
-  IMPROVED_WITH_CAUTION: "좋아지는 중 · 주의 필요",
-  MIXED: "일부 개선",
-  PARTIAL_KEEP: "일부 유지",
-  NEED_CHECK: "확인 필요",
-  NEEDS_ADJUSTMENT: "조정 필요",
-  NOT_IMPROVED: "개선 미흡",
-  LACK: "데이터 부족",
-  INSUFFICIENT_DATA: "데이터 부족",
-};
-
-function getPlanName(row = {}) {
-  return row.plan_name || row.planName || row.plan?.plan_name || row.plan?.planName || "실행계획";
-}
-
-function getPlanGoal(row = {}) {
-  return row.plan_goal || row.planGoal || row.plan?.plan_goal || row.plan?.planGoal || "";
-}
-
-function getPeriod(row = {}) {
-  const start = row.analysis_start_month || row.analysisStartMonth || row.start_month || row.startMonth;
-  const end = row.analysis_end_month || row.analysisEndMonth || row.end_month || row.endMonth;
-  if (!start && !end) return "-";
-  if (start === end || !end) return start || end;
-  return `${start} ~ ${end}`;
-}
-
-function getCreatedDate(row = {}) {
-  return row.created_at?.slice(0, 10) || row.createdAt?.slice(0, 10) || "-";
-}
+import { getJudgementLabel } from "./performanceConstants";
+import { getCreatedDate, getNestedPlanGoal, getNestedPlanName, getPerformancePeriod } from "./performanceApiMapper";
 
 function formatRate(value) {
   const numeric = Number(value);
@@ -53,7 +23,7 @@ export default function PerformanceHistoryPage({ ctx }) {
   const [statusFilter, setStatusFilter] = useState("전체");
   const [periodFilter, setPeriodFilter] = useState("전체");
   const [sortOrder, setSortOrder] = useState("latest");
-  const [rows, setRows] = useState(performanceResultMock);
+  const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -71,13 +41,13 @@ export default function PerformanceHistoryPage({ ctx }) {
       getPerformanceTrackingHistory(businessId)
         .then((response) => {
           if (stopped) return;
-          setRows(Array.isArray(response) ? response : []);
+          setRows(toContentArray(response));
         })
         .catch((error) => {
           if (stopped) return;
           console.error("[re:store] performance history fetch failed", error);
-          setRows(performanceResultMock);
-          setErrorMessage("성과 확인 이력을 불러오지 못해 임시 데이터를 표시합니다.");
+          setRows([]);
+          setErrorMessage("성과 확인 이력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
         })
         .finally(() => {
           if (!stopped) setLoading(false);
@@ -92,11 +62,12 @@ export default function PerformanceHistoryPage({ ctx }) {
 
   const filteredRows = useMemo(() => {
     const nextRows = rows.filter((item) => {
-      const statusLabel = judgementLabels[item.ai_judgement] || item.ai_judgement || "";
-      const keywordText = `${getPlanName(item)} ${getPlanGoal(item)} ${statusLabel}`.toLowerCase();
+      const rawJudgement = item.ai_judgement || item.aiJudgement;
+      const statusLabel = getJudgementLabel(rawJudgement, "");
+      const keywordText = `${getNestedPlanName(item)} ${getNestedPlanGoal(item)} ${statusLabel}`.toLowerCase();
       const keywordMatch = !keyword || keywordText.includes(keyword.toLowerCase());
       const statusMatch = statusFilter === "전체" || statusLabel === statusFilter;
-      const periodMatch = periodFilter === "전체" || getPeriod(item).includes(periodFilter);
+      const periodMatch = periodFilter === "전체" || getPerformancePeriod(item).includes(periodFilter);
       return keywordMatch && statusMatch && periodMatch;
     });
 
@@ -126,8 +97,8 @@ export default function PerformanceHistoryPage({ ctx }) {
           <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
             <option>전체</option>
             <option>좋아지는 흐름</option>
-            <option>좋아지는 중 · 주의 필요</option>
-            <option>일부 개선</option>
+            <option>개선 관찰 · 주의 필요</option>
+            <option>혼합</option>
             <option>일부 유지</option>
             <option>확인 필요</option>
             <option>데이터 부족</option>
@@ -169,15 +140,21 @@ export default function PerformanceHistoryPage({ ctx }) {
           </div>
           {filteredRows.map((row) => (
             <div className="performance-history-row owner-history-row" key={row.performance_tracking_id || row.performanceTrackingId}>
-              <span><b>{getPlanName(row)}</b><small>{getPlanGoal(row)}</small></span>
-              <span>{getPeriod(row)}</span>
+              <span><b>{getNestedPlanName(row)}</b><small>{getNestedPlanGoal(row)}</small></span>
+              <span>{getPerformancePeriod(row)}</span>
               <span>{formatRate(row.sales_change_rate ?? row.salesChangeRate)}</span>
               <span>{formatRate(row.loss_change_rate ?? row.lossChangeRate)}</span>
-              <span><em>{judgementLabels[row.ai_judgement] || row.ai_judgement || "확인 필요"}</em></span>
+              <span><em>{getJudgementLabel(row.ai_judgement || row.aiJudgement, "확인 필요")}</em></span>
               <span>{getCreatedDate(row)}</span>
               <span><button className="ghost small" type="button" onClick={() => openDetail(row.performance_tracking_id || row.performanceTrackingId)}>상세보기</button></span>
             </div>
           ))}
+          {!loading && !filteredRows.length && (
+            <section className="empty-state inline">
+              <h3>조회된 성과 확인 이력이 없습니다.</h3>
+              <p>성과 확인 요청을 완료하면 이 화면에서 다시 볼 수 있습니다.</p>
+            </section>
+          )}
         </div>
       </section>
     </Screen>

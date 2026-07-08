@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { apiClient } from "../../common/apiClient.js";
+import { getTodayDateInput } from "../../common/dateRangeUtils.js";
 import {
   MISSING_SALES_BUSINESS_ID_MESSAGE,
   resolveSalesBusinessId,
@@ -53,7 +54,7 @@ export default function SalesInputScreen({ ctx }) {
   } = ctx;
 
   // --- 직접 입력 상태 관리 정의 ---
-  const [salesDate, setSalesDate] = useState("2026-06-24");
+  const [salesDate, setSalesDate] = useState(() => getTodayDateInput());
   const [selectedTime, setSelectedTime] = useState("12:00");
   const [salesChannel, setSalesChannel] = useState("오프라인");
   const [paymentMethod, setPaymentMethod] = useState("카드");
@@ -322,7 +323,7 @@ export default function SalesInputScreen({ ctx }) {
     const entryId = `LED-FILE-${fileEntrySeq.current}`;
     const ledgerItem = {
       id: entryId,
-      date: "2026-06-24",
+      date: getTodayDateInput(),
       type: "매출",
       category: parsedData.channelType,
       amount: parsedData.netAmount,
