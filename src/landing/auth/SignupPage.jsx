@@ -52,7 +52,7 @@ export default function SignupPage() {
       await authApi.sendVerificationCode(trimmedEmail);
       setVerificationSent(true);
       setMessage(
-        "인증번호를 발송했습니다. 로컬 환경에서는 백엔드 로그를 확인하세요.",
+        "인증번호를 발송했습니다.",
       );
     } catch {
       setError(
