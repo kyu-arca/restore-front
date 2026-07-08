@@ -1,4 +1,4 @@
-import apiClient from "../../common/apiClient";
+import apiClient, { getApiUrl } from "../../common/apiClient";
 import { canUseResourceApi, createResourceApi } from "../../common/resourceApi";
 
 const BASE_PATH = "/mypage";
@@ -18,10 +18,21 @@ export const mypageApi = {
     return apiClient.put("/members/me/nickname", { nickname });
   },
 
-  changePassword(currentPassword, newPassword) {
+  updatePhoneNumber(phoneNumber) {
+    return apiClient.put("/members/me/phone-number", { phoneNumber });
+  },
+
+  updateMarketingConsent(marketingConsent) {
+    return apiClient.put("/members/me/marketing-consent", {
+      marketingConsent,
+    });
+  },
+
+  changePassword(currentPassword, newPassword, newPasswordConfirm) {
     return apiClient.put("/members/me/password", {
       currentPassword,
       newPassword,
+      newPasswordConfirm,
     });
   },
 
@@ -31,8 +42,30 @@ export const mypageApi = {
     return apiClient.put("/members/me/profile-image", formData);
   },
 
-  getProfileImage(memberId) {
-    return apiClient.getBlob(`/members/${memberId}/profile-image`);
+  getSocialAccounts() {
+    return apiClient.get("/members/me/social-accounts");
+  },
+
+  unlinkSocialAccount(provider) {
+    return apiClient.delete(
+      `/members/me/social-accounts/${String(provider).trim().toUpperCase()}`,
+    );
+  },
+
+  withdraw(password, reason) {
+    return apiClient.delete("/members/me", {
+      json: {
+        password,
+        reason: reason || undefined,
+      },
+    });
+  },
+
+  getSocialLinkUrl(provider) {
+    const normalizedProvider = String(provider || "")
+      .trim()
+      .toLowerCase();
+    return getApiUrl(`/oauth2/authorization/${normalizedProvider}?link=true`);
   },
 };
 

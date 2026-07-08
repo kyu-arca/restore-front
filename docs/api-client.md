@@ -132,7 +132,7 @@ const updated = await apiClient.put("/product/PROD-001", {
 
 ```js
 const patched = await apiClient.patch("/product/PROD-001", {
-  status: "모집중",
+  status: "판매중",
 });
 ```
 
@@ -160,6 +160,47 @@ await apiClient.put("/product/PROD-001", formData);
 ```
 
 `Content-Type`은 직접 지정하지 않습니다. 브라우저가 `multipart/form-data` boundary를 자동으로 설정해야 합니다.
+
+## 인증이 필요한 파일과 이미지 받기
+
+인증이 필요한 파일이나 이미지는 `<img src="/api/...">`처럼 URL을 직접 넣지 않습니다.
+브라우저의 일반 이미지 요청은 `Authorization` 헤더를 붙일 수 없기 때문입니다.
+
+REST API로 파일을 받아야 하면 `apiClient.getBlob()`을 사용합니다. `apiClient`가 access token과 refresh 처리를 같은 방식으로 적용합니다.
+
+```js
+const blob = await apiClient.getBlob(`/members/${memberId}/profile-image`);
+const objectUrl = URL.createObjectURL(blob);
+
+setProfileImageUrl(objectUrl);
+```
+
+React 컴포넌트에서는 object URL을 만든 뒤 cleanup에서 해제합니다.
+
+```js
+useEffect(() => {
+  let active = true;
+  let objectUrl = "";
+
+  apiClient
+    .getBlob(`/members/${memberId}/profile-image`)
+    .then((blob) => {
+      objectUrl = URL.createObjectURL(blob);
+      if (active) setProfileImageUrl(objectUrl);
+    })
+    .catch(() => {
+      if (active) setProfileImageUrl("");
+    });
+
+  return () => {
+    active = false;
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  };
+}, [memberId]);
+```
+
+공개 이미지처럼 인증이 필요 없는 리소스만 `<img src="...">`로 직접 연결합니다.
+인증이 필요한 회원 프로필 이미지, 첨부 파일 미리보기, 비공개 다운로드는 `getBlob()`을 사용합니다.
 
 ## DELETE
 
@@ -217,7 +258,7 @@ setProducts((prev) => [created, ...prev]);
 
 ```js
 const updated = await apiClient.patch("/product/PROD-001", {
-  status: "모집중",
+  status: "판매중",
 });
 
 setProducts((prev) =>

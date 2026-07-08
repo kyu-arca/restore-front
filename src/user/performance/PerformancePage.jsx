@@ -1,34 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { writeJsonStorage } from "../../common/storage";
+import { toContentArray } from "../../common/apiResponseMapper";
 import { createPerformanceTrackingRequest, getAvailablePerformancePlans, getPerformanceTrackingHistory } from "./performanceApi";
-import { performancePlanCandidates as performancePlanCandidateMock, performanceResults as performanceResultMock, performanceStatusGuides } from "./performanceMockData";
 import { resolveBusinessId } from "../common/resolveBusinessId";
-
-const PERFORMANCE_JOB_STORAGE_KEY = "restore-current-performance-job";
-
-const judgementLabels = {
-  IMPROVED: "좋아지는 흐름",
-  IMPROVED_WITH_CAUTION: "좋아지는 중 · 주의 필요",
-  MIXED: "일부 개선",
-  PARTIAL_KEEP: "일부 유지",
-  NEED_CHECK: "확인 필요",
-  NEEDS_ADJUSTMENT: "조정 필요",
-  NOT_IMPROVED: "개선 미흡",
-  LACK: "데이터 부족",
-  INSUFFICIENT_DATA: "데이터 부족",
-};
-
-function getJudgementLabel(value) {
-  return judgementLabels[value] || value || "아직 결과 없음";
-}
-
-function getReadableTrackingStatus(status) {
-  const value = String(status || "");
-  if (value === "추적 가능") return "성과 확인 가능";
-  if (value === "이미 추적 완료") return "결과 있음";
-  if (value === "추적 불가") return "아직 확인 불가";
-  return value || "확인 필요";
-}
+import { PERFORMANCE_JOB_STORAGE_KEY, getJudgementLabel, getPlanStatusClass, getReadableTrackingStatus } from "./performanceConstants";
+import {
+  getCandidateButton,
+  getPerformanceDiagnosisName,
+  getPerformancePlanId,
+  getPerformancePlanName,
+  getPerformanceResultId,
+  getTaskSummary,
+  getTrackablePeriod,
+  getTrackingMetricNames,
+  getTrackingStatusLabel,
+  normalizePerformanceCreateResponse,
+  valueOf,
+} from "./performanceApiMapper";
 
 function normalizeBusinessId(...values) {
   return resolveBusinessId(...values);
@@ -54,49 +42,6 @@ function resolveTrackingDateRange(trackablePeriod) {
   };
 }
 
-function normalizePerformanceCreateResponse(response = {}) {
-  const performanceTrackingId =
-    response.performanceTrackingId ??
-    response.trackingId ??
-    response.performance_tracking_id ??
-    response.id;
-
-  return {
-    performanceTrackingId,
-    status: response.status || "PROCESSING",
-    step: response.step || "COLLECTING_DATA",
-    message: response.message || "성과 확인 요청이 접수되었습니다.",
-    createdAt: response.createdAt || new Date().toISOString(),
-  };
-}
-
-function getCandidateButton(candidate) {
-  if (candidate.trackingStatusLabel === "추적 가능") return { label: "성과 확인하기", enabled: true, mode: "request" };
-  if (candidate.trackingStatusLabel === "이미 추적 완료") return { label: "결과 보기", enabled: true, mode: "result" };
-  return { label: candidate.disabledReason || performanceStatusGuides[candidate.trackingStatusLabel] || "아직 확인 불가", enabled: false, mode: "disabled" };
-}
-
-function getPlanStatusClass(status) {
-  return String(status || "").replace(/\s/g, "-");
-}
-
-function getTrackingMetricNames(candidate) {
-  const seed = candidate.tracking_seed_json || candidate.trackingSeedJson || {};
-  const metrics = Array.isArray(seed.trackingMetrics)
-    ? seed.trackingMetrics
-    : Array.isArray(seed.tracking_metrics)
-      ? seed.tracking_metrics
-      : Array.isArray(seed.targetMetrics)
-        ? seed.targetMetrics
-        : Array.isArray(seed.target_metrics)
-          ? seed.target_metrics
-          : [];
-
-  return metrics
-    .map((item) => (typeof item === "string" ? item : item.metricName || item.metric_name || item.metricKey || item.metric_key))
-    .filter(Boolean);
-}
-
 export default function PerformancePage({ ctx }) {
   const {
     page,
@@ -108,14 +53,14 @@ export default function PerformancePage({ ctx }) {
     setSelectedPerformanceResultId,
   } = ctx;
   const [previewPlan, setPreviewPlan] = useState(null);
-  const [planCandidates, setPlanCandidates] = useState(performancePlanCandidateMock);
-  const [performanceResults, setPerformanceResults] = useState(performanceResultMock);
-  const [selectedPlanId, setSelectedPlanId] = useState(performancePlanCandidateMock[0]?.plan_id || "");
+  const [planCandidates, setPlanCandidates] = useState([]);
+  const [performanceResults, setPerformanceResults] = useState([]);
+  const [selectedPlanId, setSelectedPlanId] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingPlans, setIsLoadingPlans] = useState(false);
 
   const selectedPlan = useMemo(
-    () => planCandidates.find((item) => String(item.plan_id) === String(selectedPlanId)) || planCandidates[0],
+    () => planCandidates.find((item) => String(getPerformancePlanId(item)) === String(selectedPlanId)) || planCandidates[0],
     [planCandidates, selectedPlanId],
   );
 
@@ -132,18 +77,19 @@ export default function PerformancePage({ ctx }) {
       getAvailablePerformancePlans(businessId)
         .then((response) => {
           if (stopped) return;
-          const candidates = Array.isArray(response) ? response : [];
+          const candidates = toContentArray(response);
           setPlanCandidates(candidates);
           setSelectedPlanId((prev) => {
-            if (candidates.some((item) => String(item.plan_id) === String(prev))) return prev;
-            return candidates[0]?.plan_id || "";
+            if (candidates.some((item) => String(getPerformancePlanId(item)) === String(prev))) return prev;
+            return getPerformancePlanId(candidates[0]) || "";
           });
         })
         .catch((error) => {
           if (stopped) return;
           console.error("[re:store] performance available plans fetch failed", error);
-          setPlanCandidates(performancePlanCandidateMock);
-          showMessage("성과 확인 가능한 계획 목록을 불러오지 못해 임시 데이터를 표시합니다.");
+          setPlanCandidates([]);
+          setSelectedPlanId("");
+          showMessage("성과 확인 가능한 계획 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
         })
         .finally(() => {
           if (!stopped) setIsLoadingPlans(false);
@@ -152,12 +98,12 @@ export default function PerformancePage({ ctx }) {
       getPerformanceTrackingHistory(businessId)
         .then((response) => {
           if (stopped) return;
-          setPerformanceResults(Array.isArray(response) ? response : []);
+          setPerformanceResults(toContentArray(response));
         })
         .catch((error) => {
           if (stopped) return;
           console.error("[re:store] performance history fetch failed", error);
-          setPerformanceResults(performanceResultMock);
+          setPerformanceResults([]);
         });
     }, 0);
 
@@ -174,35 +120,19 @@ export default function PerformancePage({ ctx }) {
     go("performance-result");
   };
 
-  const handleLoadingPreview = () => {
-    const previewJob = {
-      performanceTrackingId: "PREVIEW-PERFORMANCE",
-      status: "PROCESSING",
-      step: "COLLECTING_DATA",
-      message: "실행계획 데이터를 확인하고 있습니다.",
-      createdAt: new Date().toISOString(),
-      previewMode: true,
-    };
-
-    setPreviewPlan(null);
-    setCurrentPerformanceJob(previewJob);
-    writeJsonStorage(PERFORMANCE_JOB_STORAGE_KEY, previewJob);
-    go("performance-loading");
-  };
-
   const requestTracking = async () => {
     const targetPlan = previewPlan || selectedPlan;
     if (!targetPlan || isSubmitting) return;
 
-    const { startDate, endDate } = resolveTrackingDateRange(targetPlan.trackablePeriod);
+    const { startDate, endDate } = resolveTrackingDateRange(getTrackablePeriod(targetPlan));
     if (!startDate || !endDate) {
       showMessage("성과를 확인할 기간을 계산할 수 없습니다. 실행계획의 기간 정보를 확인해 주세요.");
       return;
     }
 
     const payload = {
-      businessId: normalizeBusinessId(targetPlan.business_id, selectedBusinessId),
-      actionPlanId: targetPlan.plan_id,
+      businessId: normalizeBusinessId(targetPlan.business_id, targetPlan.businessId, selectedBusinessId),
+      actionPlanId: getPerformancePlanId(targetPlan),
       startDate,
       endDate,
     };
@@ -243,7 +173,6 @@ export default function PerformancePage({ ctx }) {
           <span className="tag green">조회 기준</span>
           <h3>완료한 실행계획을 기준으로 성과를 확인합니다.</h3>
           <p className="muted">아직 끝나지 않은 달은 제외하고, 장부가 정리된 기간만 사용합니다.</p>
-          <button className="ghost" type="button" onClick={handleLoadingPreview}>분석 준비 화면 보기</button>
         </div>
         <div className="performance-request-rule-grid">
           <article>
@@ -258,8 +187,8 @@ export default function PerformancePage({ ctx }) {
           </article>
           <article>
             <small>최근 결과</small>
-            <b>{getJudgementLabel(latestResult?.ai_judgement)}</b>
-            <span>{latestResult?.completed_at?.slice(0, 10) || "-"}</span>
+            <b>{getJudgementLabel(latestResult?.ai_judgement || latestResult?.aiJudgement)}</b>
+            <span>{(latestResult?.completed_at || latestResult?.completedAt || "").slice(0, 10) || "-"}</span>
           </article>
         </div>
       </section>
@@ -277,20 +206,22 @@ export default function PerformancePage({ ctx }) {
           <div className="performance-plan-picker-list" role="listbox" aria-label="성과 확인 실행계획 선택">
             {planCandidates.map((candidate) => {
               const action = getCandidateButton(candidate);
-              const isActive = String(candidate.plan_id) === String(selectedPlan?.plan_id);
+              const candidatePlanId = getPerformancePlanId(candidate);
+              const statusLabel = getTrackingStatusLabel(candidate);
+              const isActive = String(candidatePlanId) === String(getPerformancePlanId(selectedPlan));
               return (
                 <button
                   className={`performance-plan-picker-item${isActive ? " active" : ""}`}
-                  key={candidate.plan_id}
+                  key={candidatePlanId}
                   type="button"
-                  onClick={() => setSelectedPlanId(candidate.plan_id)}
+                  onClick={() => setSelectedPlanId(candidatePlanId)}
                 >
                   <span>
-                    <b>{candidate.plan_name}</b>
-                    <small>{candidate.diagnosis_name}</small>
+                    <b>{getPerformancePlanName(candidate)}</b>
+                    <small>{getPerformanceDiagnosisName(candidate)}</small>
                   </span>
-                  <em className={`performance-status ${getPlanStatusClass(candidate.trackingStatusLabel)}`}>{getReadableTrackingStatus(candidate.trackingStatusLabel)}</em>
-                  <small>{action.mode === "request" ? `분석 기간 ${candidate.trackablePeriod}` : action.label}</small>
+                  <em className={`performance-status ${getPlanStatusClass(statusLabel)}`}>{getReadableTrackingStatus(statusLabel)}</em>
+                  <small>{action.mode === "request" ? `확인 기간 ${getTrackablePeriod(candidate)}` : action.label}</small>
                 </button>
               );
             })}
@@ -300,8 +231,8 @@ export default function PerformancePage({ ctx }) {
             <article className="performance-selected-plan-card">
               <div className="performance-selected-plan-head">
                 <div>
-                  <span className={`performance-status ${getPlanStatusClass(selectedPlan.trackingStatusLabel)}`}>{getReadableTrackingStatus(selectedPlan.trackingStatusLabel)}</span>
-                  <h3>{selectedPlan.plan_name}</h3>
+                  <span className={`performance-status ${getPlanStatusClass(getTrackingStatusLabel(selectedPlan))}`}>{getReadableTrackingStatus(getTrackingStatusLabel(selectedPlan))}</span>
+                  <h3>{getPerformancePlanName(selectedPlan)}</h3>
                   <p>선택한 실행계획을 기준으로 성과를 확인합니다.</p>
                 </div>
                 <button
@@ -309,7 +240,7 @@ export default function PerformancePage({ ctx }) {
                   type="button"
                   disabled={!selectedAction?.enabled}
                   onClick={() => {
-                    if (selectedAction?.mode === "result") openResult(selectedPlan.resultId);
+                    if (selectedAction?.mode === "result") openResult(getPerformanceResultId(selectedPlan));
                     if (selectedAction?.mode === "request") setPreviewPlan(selectedPlan);
                   }}
                 >
@@ -318,11 +249,11 @@ export default function PerformancePage({ ctx }) {
               </div>
 
               <div className="performance-selected-plan-meta">
-                <span><small>연결 진단</small><b>{selectedPlan.diagnosis_name}</b></span>
-                <span><small>실행 기간</small><b>{selectedPlan.start_date} ~ {selectedPlan.end_date}</b></span>
-                <span><small>확인 기간</small><b>{selectedPlan.trackablePeriod}</b></span>
-                <span><small>실행률</small><b>{(selectedPlan.taskSummary?.completionRate || 0)}%</b></span>
-                <span><small>완료 항목</small><b>{(selectedPlan.taskSummary?.completedTaskCount || 0)}/{(selectedPlan.taskSummary?.totalTaskCount || 0)}개</b></span>
+                <span><small>연결 진단</small><b>{getPerformanceDiagnosisName(selectedPlan)}</b></span>
+                <span><small>실행 기간</small><b>{valueOf(selectedPlan, "start_date", "startDate")} ~ {valueOf(selectedPlan, "end_date", "endDate")}</b></span>
+                <span><small>확인 기간</small><b>{getTrackablePeriod(selectedPlan)}</b></span>
+                <span><small>실행률</small><b>{(getTaskSummary(selectedPlan).completionRate || getTaskSummary(selectedPlan).completion_rate || 0)}%</b></span>
+                <span><small>완료 항목</small><b>{(getTaskSummary(selectedPlan).completedTaskCount || getTaskSummary(selectedPlan).completed_task_count || 0)}/{(getTaskSummary(selectedPlan).totalTaskCount || getTaskSummary(selectedPlan).total_task_count || 0)}개</b></span>
               </div>
 
               <div className="performance-progress-panel">
@@ -333,21 +264,27 @@ export default function PerformancePage({ ctx }) {
                 <div className="performance-related-metric-chips">
                   {getTrackingMetricNames(selectedPlan).map((name) => <span key={name}>{name}</span>)}
                 </div>
-                <div className="performance-progress-track" aria-label={`실행률 ${(selectedPlan.taskSummary?.completionRate || 0)}%`}>
-                  <i style={{ width: `${(selectedPlan.taskSummary?.completionRate || 0)}%` }} />
+                <div className="performance-progress-track" aria-label={`실행률 ${(getTaskSummary(selectedPlan).completionRate || getTaskSummary(selectedPlan).completion_rate || 0)}%`}>
+                  <i style={{ width: `${(getTaskSummary(selectedPlan).completionRate || getTaskSummary(selectedPlan).completion_rate || 0)}%` }} />
                 </div>
                 <div className="performance-task-columns compact">
                   <section>
                     <h4>완료 항목</h4>
-                    <ul>{(selectedPlan.taskSummary?.completedTasks || []).length ? (selectedPlan.taskSummary.completedTasks || []).slice(0, 4).map((item) => <li key={item}>{item}</li>) : <li>완료 기록 없음</li>}</ul>
+                    <ul>{(getTaskSummary(selectedPlan).completedTasks || getTaskSummary(selectedPlan).completed_tasks || []).length ? (getTaskSummary(selectedPlan).completedTasks || getTaskSummary(selectedPlan).completed_tasks || []).slice(0, 4).map((item) => <li key={item}>{item}</li>) : <li>완료 기록 없음</li>}</ul>
                   </section>
                   <section>
                     <h4>보완할 항목</h4>
-                    <ul>{(selectedPlan.taskSummary?.incompleteTasks || []).length ? (selectedPlan.taskSummary.incompleteTasks || []).slice(0, 4).map((item) => <li key={item}>{item}</li>) : <li>추가 보완 항목 없음</li>}</ul>
+                    <ul>{(getTaskSummary(selectedPlan).incompleteTasks || getTaskSummary(selectedPlan).incomplete_tasks || []).length ? (getTaskSummary(selectedPlan).incompleteTasks || getTaskSummary(selectedPlan).incomplete_tasks || []).slice(0, 4).map((item) => <li key={item}>{item}</li>) : <li>보완할 항목 없음</li>}</ul>
                   </section>
                 </div>
               </div>
             </article>
+          )}
+          {!isLoadingPlans && !planCandidates.length && (
+            <section className="empty-state inline">
+              <h3>성과를 확인할 실행계획이 없습니다.</h3>
+              <p>완료된 실행계획이 있으면 이 화면에서 성과 확인을 요청할 수 있습니다.</p>
+            </section>
           )}
         </div>
       </section>
@@ -367,22 +304,22 @@ export default function PerformancePage({ ctx }) {
               <div className="performance-preview-grid">
                 <article>
                   <small>선택한 실행계획</small>
-                  <b>{previewPlan.plan_name}</b>
+                  <b>{getPerformancePlanName(previewPlan)}</b>
                   <span>선택한 계획 기준</span>
                 </article>
                 <article>
                   <small>연결 진단</small>
-                  <b>{previewPlan.diagnosis_name}</b>
+                  <b>{getPerformanceDiagnosisName(previewPlan)}</b>
                   <span>연결된 진단 기준</span>
                 </article>
                 <article>
                   <small>실행률</small>
-                  <b>{(previewPlan.taskSummary?.completionRate || 0)}%</b>
-                  <span>완료 {(previewPlan.taskSummary?.completedTaskCount || 0)}/{(previewPlan.taskSummary?.totalTaskCount || 0)}개</span>
+                  <b>{(getTaskSummary(previewPlan).completionRate || getTaskSummary(previewPlan).completion_rate || 0)}%</b>
+                  <span>완료 {(getTaskSummary(previewPlan).completedTaskCount || getTaskSummary(previewPlan).completed_task_count || 0)}/{(getTaskSummary(previewPlan).totalTaskCount || getTaskSummary(previewPlan).total_task_count || 0)}개</span>
                 </article>
                 <article>
                   <small>확인 기간</small>
-                  <b>{previewPlan.trackablePeriod}</b>
+                  <b>{getTrackablePeriod(previewPlan)}</b>
                   <span>장부가 정리된 기간만 사용</span>
                 </article>
               </div>
@@ -416,8 +353,7 @@ export default function PerformancePage({ ctx }) {
               </div>
             </div>
             <div className="modal-footer">
-              <button className="ghost" type="button" onClick={handleLoadingPreview}>분석 준비 화면 보기</button>
-              <button className="ghost" type="button" onClick={() => setPreviewPlan(null)}>취소</button>
+                  <button className="ghost" type="button" onClick={() => setPreviewPlan(null)}>취소</button>
               <button className="primary" type="button" disabled={isSubmitting} onClick={requestTracking}>{isSubmitting ? "요청 접수 중..." : "성과 확인 요청"}</button>
             </div>
           </section>

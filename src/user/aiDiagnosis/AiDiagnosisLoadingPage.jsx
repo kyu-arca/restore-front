@@ -48,10 +48,16 @@ const STEP_FLOW = [
   },
 ];
 
-const PREVIEW_STEPS = STEP_FLOW.filter((item) => item.key !== "COMPLETED");
 
 function getStepLabel(step) {
   return STEP_LABELS[String(step || "").toUpperCase()] || step || "진행 중";
+}
+
+function getStatusLabel(status, isFailed) {
+  const normalized = String(status || "").toUpperCase();
+  if (isFailed || normalized === "FAILED") return "확인 필요";
+  if (normalized === "COMPLETED") return "완료";
+  return "진행 중";
 }
 
 function normalizeStep(step, status) {
@@ -95,6 +101,7 @@ function LoadingInfoCard({ title, children }) {
 }
 
 function formatPeriod(request = {}) {
+  if (request.periodDisplay) return request.periodDisplay;
   if (request.startDate && request.endDate) return `${request.startDate} ~ ${request.endDate}`;
   return "분석 기간 확인 중";
 }
@@ -116,12 +123,11 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
   const requestInfoRef = useRef(initialJob?.request || {});
   const pollingRef = useRef(false);
   const goRef = useRef(go);
-  const diagnosisId = initialJob?.diagnosisId || initialJob?.diagnosis_id;
+  const diagnosisId = initialJob?.diagnosisId || initialJob?.diagnosis_id || "";
 
   const [statusInfo, setStatusInfo] = useState(initialJob || null);
   const [errorMessage, setErrorMessage] = useState("");
   const requestInfo = statusInfo?.request || initialJob?.request || {};
-  const isPreviewMode = Boolean(statusInfo?.previewMode || initialJob?.previewMode);
 
   useEffect(() => {
     goRef.current = go;
@@ -137,35 +143,9 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
     }
   }, [initialJob]);
 
-  useEffect(() => {
-    if (page !== "diagnosis-loading" || !diagnosisId || !isPreviewMode) return undefined;
-
-    const intervalId = window.setInterval(() => {
-      setStatusInfo((prevStatusInfo) => {
-        const currentStep = normalizeStep(prevStatusInfo?.step, prevStatusInfo?.status);
-        const currentIndex = PREVIEW_STEPS.findIndex((item) => item.key === currentStep);
-        const nextStep = PREVIEW_STEPS[(currentIndex + 1) % PREVIEW_STEPS.length] || PREVIEW_STEPS[0];
-        const nextStatusInfo = {
-          ...(prevStatusInfo || initialJobRef.current || {}),
-          diagnosisId,
-          status: "PROCESSING",
-          step: nextStep.key,
-          message: `${nextStep.label} 단계 미리보기 중입니다.`,
-          previewMode: true,
-          request: requestInfoRef.current,
-        };
-
-        setCurrentDiagnosisJob?.(nextStatusInfo);
-        writeJsonStorage(DIAGNOSIS_JOB_STORAGE_KEY, nextStatusInfo);
-        return nextStatusInfo;
-      });
-    }, 1800);
-
-    return () => window.clearInterval(intervalId);
-  }, [diagnosisId, isPreviewMode, page, setCurrentDiagnosisJob]);
 
   useEffect(() => {
-    if (page !== "diagnosis-loading" || !diagnosisId || isPreviewMode) return undefined;
+    if (page !== "diagnosis-loading" || !diagnosisId) return undefined;
 
     let stopped = false;
     let timerId = null;
@@ -210,7 +190,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
       } catch (error) {
         if (stopped) return;
         console.error("[re:store] diagnosis status polling failed", error);
-        setErrorMessage("AI 진단 진행 상태를 확인하지 못했습니다. 백엔드 status endpoint를 확인하세요.");
+        setErrorMessage("AI 진단 진행 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
         timerId = window.setTimeout(poll, 3000);
       } finally {
         pollingRef.current = false;
@@ -224,7 +204,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
       pollingRef.current = false;
       if (timerId) window.clearTimeout(timerId);
     };
-  }, [diagnosisId, isPreviewMode, page, setCurrentDiagnosisJob]);
+  }, [diagnosisId, page, setCurrentDiagnosisJob]);
 
   if (page !== "diagnosis-loading") return null;
 
@@ -252,8 +232,8 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
   return (
     <Screen
       className="diagnosis-loading-screen ai-job-loading-screen compact-one-page"
-      title={isPreviewMode ? "AI 진단 로딩 미리보기" : "AI 진단 진행 중"}
-      subtitle={isPreviewMode ? "실제 진단 요청 없이 로딩 UI 흐름을 확인합니다." : `${requestInfo.businessName || "선택한 사업장"}의 AI 진단 결과를 생성하고 있습니다.`}
+      title="AI 진단 진행 중"
+      subtitle={`${requestInfo.businessName || "선택한 사업장"}의 AI 진단 결과를 생성하고 있습니다.`}
     >
       <section className="card ai-job-loading-card enhanced">
         <div className="ai-job-loading-hero">
@@ -261,7 +241,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
             {isFailed ? "!" : <span className="ai-loading-spinner large" aria-hidden="true" />}
           </div>
           <div>
-            <span className={`tag ${isFailed ? "danger" : "green"}`}>{isPreviewMode ? "PREVIEW" : status}</span>
+            <span className={`tag ${isFailed ? "danger" : "green"}`}>{getStatusLabel(status, isFailed)}</span>
             <h3>{isFailed ? "진행 상태 확인 필요" : getStepLabel(step)}</h3>
             <p className="muted">{isFailed ? errorMessage : currentMessage}</p>
           </div>
@@ -274,7 +254,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
                 <small>진행 단계</small>
                 <h3>AI가 처리 중인 작업</h3>
               </div>
-              <span className="tag green">{isPreviewMode ? "미리보기" : "3초마다 확인"}</span>
+              <span className="tag green">3초마다 확인</span>
             </div>
 
             <div className="ai-job-step-list">
@@ -322,8 +302,8 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
             </LoadingInfoCard>
 
             <div className="ai-job-loading-note compact">
-              <b>{isPreviewMode ? "미리보기 모드입니다." : "완료되면 자동 이동합니다."}</b>
-              <p>{isPreviewMode ? "단계가 자동으로 반복되며 실제 API 호출이나 결과 저장은 발생하지 않습니다." : "AI 응답 속도와 데이터 양에 따라 시간이 조금 더 걸릴 수 있습니다. 이 화면을 닫지 말고 기다려 주세요."}</p>
+              <b>완료되면 자동 이동합니다.</b>
+              <p>AI 응답 속도와 데이터 양에 따라 시간이 조금 더 걸릴 수 있습니다. 이 화면을 닫지 말고 기다려 주세요.</p>
             </div>
           </aside>
         </div>
@@ -334,7 +314,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
         <button
           className="primary"
           type="button"
-          disabled={!isCompleted || isPreviewMode}
+          disabled={!isCompleted}
           onClick={() => {
             writeStorage(LAST_DIAGNOSIS_ID_STORAGE_KEY, String(diagnosisId));
             showMessage?.("완료된 진단이면 결과 화면에서 조회됩니다.");

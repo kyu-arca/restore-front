@@ -1,0 +1,183 @@
+﻿/* 2026-07-06 owner screen typography normalization */
+.diagnosis-request-screen,
+.diagnosis-loading-screen,
+.diagnosis-result-screen,
+.plan-history-detail-screen,
+.seller-history-screen,
+.performance-screen {
+  font-family: var(--restore-font-family) !important;
+  font-size: var(--restore-text-base);
+  line-height: var(--restore-leading-body);
+  color: var(--restore-text);
+}
+
+.diagnosis-request-screen :where(button, input, select, textarea),
+.diagnosis-loading-screen :where(button, input, select, textarea),
+.diagnosis-result-screen :where(button, input, select, textarea),
+.plan-history-detail-screen :where(button, input, select, textarea),
+.seller-history-screen :where(button, input, select, textarea),
+.performance-screen :where(button, input, select, textarea) {
+  font-family: var(--restore-font-family) !important;
+}
+
+.diagnosis-request-screen .screen-title h1,
+.diagnosis-loading-screen .screen-title h1,
+.diagnosis-result-screen .screen-title h1,
+.plan-history-detail-screen .screen-title h1,
+.seller-history-screen .screen-title h1,
+.performance-screen .screen-title h1 {
+  font-size: var(--restore-text-2xl) !important;
+  font-weight: var(--restore-weight-strong) !important;
+  line-height: var(--restore-leading-title) !important;
+  letter-spacing: 0 !important;
+}
+
+.diagnosis-request-screen .screen-title p,
+.diagnosis-loading-screen .screen-title p,
+.diagnosis-result-screen .screen-title p,
+.plan-history-detail-screen .screen-title p,
+.seller-history-screen .screen-title p,
+.performance-screen .screen-title p {
+  font-size: var(--restore-text-md) !important;
+  font-weight: var(--restore-weight-body) !important;
+  line-height: var(--restore-leading-helper) !important;
+}
+
+.diagnosis-request-screen :where(.section-heading-row h3, .card > h3),
+.diagnosis-loading-screen :where(.section-heading-row h3, .card > h3),
+.diagnosis-result-screen :where(.section-heading-row h3, .card > h3),
+.plan-history-detail-screen :where(.section-heading-row h3, .card > h3),
+.seller-history-screen :where(.section-heading-row h3, .card > h3),
+.performance-screen :where(.section-heading-row h3, .card > h3),
+.performance-plan-related-section .section-heading-row h3 {
+  font-size: var(--restore-text-xl) !important;
+  font-weight: var(--restore-weight-strong) !important;
+  line-height: var(--restore-leading-title) !important;
+  letter-spacing: 0 !important;
+}
+
+.diagnosis-request-screen :where(h4, .grouped-week-task-head b, .performance-selected-plan-head h3),
+.diagnosis-loading-screen :where(h4, .ai-job-info-card h4),
+.diagnosis-result-screen :where(.diagnosis-card-head h3, .summary-card b),
+.plan-history-detail-screen :where(h4, .seller-daily-routine-list b, .seller-plan-context-grid b),
+.seller-history-screen :where(h3, .seller-history-card h3),
+.performance-screen :where(h4, .performance-selected-plan-head h3, .performance-chart-card h3, .performance-metric-card b) {
+  font-size: var(--restore-text-lg) !important;
+  font-weight: var(--restore-weight-strong) !important;
+  line-height: 1.35 !important;
+  letter-spacing: 0 !important;
+}
+
+.diagnosis-request-screen :where(p, .muted, .info-table > div, .info-table span, .info-table b, .selection-state-text, .market-diagnosis-toggle label),
+.diagnosis-loading-screen :where(p, .muted, li, dd, dt, .ai-job-step-item, .ai-job-info-list),
+.diagnosis-result-screen :where(p, .muted, .diagnosis-preline, .diagnosis-clamped-text, .metric small, .metric span),
+.plan-history-detail-screen :where(p, .muted, .info-table > div, .info-table span, .info-table b, .api-plan-checklist-item b, .api-plan-checklist-item small, .api-plan-checklist-item em),
+.seller-history-screen :where(p, .muted, .seller-history-meta-list, .seller-history-card small, .seller-history-card p),
+.performance-screen :where(p, .muted, li, .performance-plan-picker-item small, .performance-selected-plan-meta span, .performance-task-columns li, .performance-history-row span, .performance-history-row small, .owner-readable-note-list li) {
+  font-size: var(--restore-text-md) !important;
+  font-weight: var(--restore-weight-body) !important;
+  line-height: var(--restore-leading-body) !important;
+}
+
+.diagnosis-request-screen :where(.section-heading-row small, .tag, .chip, .readiness-badge, .selection-state-text b, .market-diagnosis-status, .market-diagnosis-toggle em),
+.diagnosis-loading-screen :where(.tag, .ai-job-step-icon, .ai-job-info-card small),
+.diagnosis-result-screen :where(.tag, .detail-more-badge, .card-open-label, .score-card small, .score-card span),
+.plan-history-detail-screen :where(.tag, .plan-format-badge, .history-task-status, .execution-order-badge, .seller-daily-routine-reason),
+.seller-history-screen :where(.tag, .history-task-status, .seller-history-pagination span, .plan-format-badge),
+.performance-screen :where(.tag, .performance-status, .performance-history-row em, .performance-axis-note, .performance-execution-link-status, .performance-related-metric-chips span) {
+  font-size: var(--restore-text-xs) !important;
+  font-weight: var(--restore-weight-control) !important;
+  line-height: var(--restore-leading-helper) !important;
+  letter-spacing: 0 !important;
+}
+
+.diagnosis-request-screen :where(button, .chip, .primary, .ghost),
+.diagnosis-loading-screen :where(button, .primary, .ghost),
+.diagnosis-result-screen :where(button, .primary, .ghost),
+.plan-history-detail-screen :where(button, .primary, .ghost),
+.seller-history-screen :where(button, .primary, .ghost),
+.performance-screen :where(button, .primary, .ghost, .market-quarter-buttons button) {
+  font-size: var(--restore-text-sm) !important;
+  font-weight: var(--restore-weight-control) !important;
+  line-height: 1.2 !important;
+  text-align: center;
+}
+
+.diagnosis-request-screen .selection-chip-row .chip,
+.performance-screen .market-quarter-buttons button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  min-height: 42px;
+}
+
+.diagnosis-request-screen :where(textarea, input, select),
+.performance-screen :where(input, select),
+.seller-history-screen :where(input, select) {
+  font-size: var(--restore-text-md) !important;
+  line-height: var(--restore-leading-helper) !important;
+}
+
+.diagnosis-period-preview.readable small,
+.diagnosis-result-screen .summary-card small,
+.performance-screen .performance-preview-grid small,
+.performance-screen .performance-detail-info-grid small,
+.performance-screen .performance-metric-card small,
+.performance-screen svg text,
+.diagnosis-result-screen svg text {
+  font-size: var(--restore-text-xs) !important;
+  line-height: var(--restore-leading-helper) !important;
+}
+
+.diagnosis-period-preview.readable b,
+.performance-screen .performance-preview-grid b,
+.performance-screen .performance-detail-info-grid b,
+.performance-screen .performance-result-info b,
+.performance-screen .performance-finance-mini-card b,
+.performance-screen .performance-metric-card b {
+  font-size: var(--restore-text-md) !important;
+  line-height: 1.35 !important;
+}
+
+.diagnosis-result-screen .result-hero h2,
+.plan-history-detail-screen .result-hero h2,
+.performance-screen .performance-conclusion-main h2,
+.performance-screen .performance-result-hero h2,
+.performance-screen .performance-detail-hero h2 {
+  font-size: var(--restore-text-2xl) !important;
+  font-weight: var(--restore-weight-strong) !important;
+  line-height: var(--restore-leading-title) !important;
+  letter-spacing: 0 !important;
+}
+
+.diagnosis-result-screen .score-card strong,
+.plan-history-detail-screen .score-card strong {
+  font-size: var(--restore-text-3xl) !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0 !important;
+}
+
+@media (max-width: 760px) {
+  .diagnosis-request-screen .screen-title h1,
+  .diagnosis-loading-screen .screen-title h1,
+  .diagnosis-result-screen .screen-title h1,
+  .plan-history-detail-screen .screen-title h1,
+  .seller-history-screen .screen-title h1,
+  .performance-screen .screen-title h1 {
+    font-size: 25px !important;
+  }
+
+  .diagnosis-request-screen :where(.section-heading-row h3, .card > h3),
+  .diagnosis-loading-screen :where(.section-heading-row h3, .card > h3),
+  .diagnosis-result-screen :where(.section-heading-row h3, .card > h3),
+  .plan-history-detail-screen :where(.section-heading-row h3, .card > h3),
+  .seller-history-screen :where(.section-heading-row h3, .card > h3),
+  .performance-screen :where(.section-heading-row h3, .card > h3) {
+    font-size: 20px !important;
+  }
+}
+
+.restore-app .app-header :where(.app-logo-main, .app-logo-sub, .header-logo-text, .header-action-button, .header-business-text, .header-profile-button, .notification-list, .profile-menu-head, .header-profile-menu button),
+.restore-app .sidebar :where(.brand, .nav-item, .sidebar-section-label, .sidebar-sub-item) {
+  font-family: var(--restore-font-family) !important;
+}

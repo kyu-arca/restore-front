@@ -1,6 +1,6 @@
 import apiClient, { isApiConnected } from "../../common/apiClient";
 
-const BASE_PATH = "/support/admin/inquiries";
+const BASE_PATH = "/admin/inquiries";
 
 export function canUseAdminInquiryApi() {
   return isApiConnected();
@@ -8,7 +8,8 @@ export function canUseAdminInquiryApi() {
 
 export const adminInquiryApi = {
   list: () => apiClient.get(BASE_PATH),
-  answer: (inquiryId, payload) => apiClient.patch(`${BASE_PATH}/${inquiryId}`, payload),
+  answer: (inquiryId, payload) =>
+    apiClient.patch(`${BASE_PATH}/${inquiryId}`, payload),
 };
 
 export default adminInquiryApi;

@@ -19,8 +19,8 @@ export function useBoardList({ enabled, fetchFn, mapFn, searchParams, refreshKey
 
   // 검색어/필터가 바뀌면 페이지를 0으로 리셋
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPage(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParamsKey]);
 
   useEffect(() => {

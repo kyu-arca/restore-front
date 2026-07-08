@@ -61,15 +61,52 @@ function normalizeChecklist(value = [], executed = false) {
   return [];
 }
 
+function normalizeDailyRoutine(item = {}, index = 0) {
+  if (!item || typeof item !== "object") {
+    const text = String(item || "").trim();
+    return text
+      ? { title: `운영 루틴 ${index + 1}`, content: text, reason: "" }
+      : null;
+  }
+
+  const title = item.title || item.routineTitle || item.routine_title || `운영 루틴 ${index + 1}`;
+  const content = item.content || item.description || item.routineContent || item.routine_content || "";
+  const reason = item.reason || item.routineReason || item.routine_reason || "";
+
+  if (!title && !content) return null;
+  return { ...item, title, content, reason };
+}
+
+function normalizeDailyRoutines(seed = {}, actionPlan = {}) {
+  const source =
+    seed.dailyRoutines ||
+    seed.daily_routines ||
+    actionPlan.dailyRoutines ||
+    actionPlan.daily_routines ||
+    [];
+
+  if (!Array.isArray(source)) return [];
+  return source.map(normalizeDailyRoutine).filter(Boolean).slice(0, 3);
+}
+
 function normalizeTrackingSeedJson(seed = {}) {
   if (!seed || typeof seed !== "object") return {};
   const actionPlan = seed.actionPlan || seed.action_plan || {};
   const trackingMetrics = seed.trackingMetrics || seed.tracking_metrics || seed.targetMetrics || seed.target_metrics || [];
+  const dailyRoutines = normalizeDailyRoutines(seed, actionPlan);
 
   return {
     ...seed,
-    actionPlan,
-    action_plan: actionPlan,
+    actionPlan: {
+      ...actionPlan,
+      dailyRoutines,
+      daily_routines: dailyRoutines,
+    },
+    action_plan: {
+      ...actionPlan,
+      dailyRoutines,
+      daily_routines: dailyRoutines,
+    },
     selectedProblem:
       seed.selectedProblem || seed.selected_problem || actionPlan.selected_problem || actionPlan.selectedProblem || "",
     selectedProblemId:
@@ -80,6 +117,8 @@ function normalizeTrackingSeedJson(seed = {}) {
       seed.expectedEffect || seed.expected_effect || actionPlan.expected_effect || actionPlan.expectedEffect || "",
     caution:
       seed.caution || actionPlan.caution || "",
+    dailyRoutines,
+    daily_routines: dailyRoutines,
     trackingMetrics,
     tracking_metrics: trackingMetrics,
   };
@@ -107,6 +146,18 @@ export function normalizePlanTaskResponse(task = {}, index = 0) {
 
 export function normalizePlanDetailResponse(response = {}) {
   const planId = response.planId || response.plan_id || response.id || "";
+  const planStartDate =
+    response.planStartDate ||
+    response.plan_start_date ||
+    response.startDate ||
+    response.start_date ||
+    "";
+  const planEndDate =
+    response.planEndDate ||
+    response.plan_end_date ||
+    response.endDate ||
+    response.end_date ||
+    "";
   const trackingSeedJson = normalizeTrackingSeedJson(response.trackingSeedJson || response.tracking_seed_json || {});
   const tasks = Array.isArray(response.tasks)
     ? response.tasks.map(normalizePlanTaskResponse).sort((a, b) => a.weekNo - b.weekNo || a.taskOrder - b.taskOrder)
@@ -119,8 +170,8 @@ export function normalizePlanDetailResponse(response = {}) {
     diagnosisId: response.diagnosisId || response.diagnosis_id || "",
     businessId: response.businessId || response.business_id || "",
     diagnosisName: response.diagnosisName || response.diagnosis_name || "AI 진단 결과",
-    startDate: response.diagnosisStartDate || response.startDate || response.start_date || "",
-    endDate: response.diagnosisEndDate || response.endDate || response.end_date || "",
+    startDate: response.diagnosisStartDate || response.diagnosis_start_date || planStartDate,
+    endDate: response.diagnosisEndDate || response.diagnosis_end_date || planEndDate,
     oneLine: trackingSeedJson.selectedProblem || response.oneLine || response.one_line || "",
     summary: response.summary || "",
     progress: response.progress || null,
@@ -128,8 +179,8 @@ export function normalizePlanDetailResponse(response = {}) {
       planId,
       planName: response.planName || response.plan_name || "AI 실행계획",
       planGoal: response.planGoal || response.plan_goal || "",
-      startDate: response.startDate || response.start_date || "",
-      endDate: response.endDate || response.end_date || "",
+      startDate: planStartDate,
+      endDate: planEndDate,
       status: response.status || "READY",
       trackingSeedJson,
       tasks,
@@ -138,19 +189,26 @@ export function normalizePlanDetailResponse(response = {}) {
 }
 
 export function normalizePlanListResponse(item = {}, index = 0) {
+  const startDate = item.startDate || item.start_date || item.planStartDate || item.plan_start_date || "";
+  const endDate = item.endDate || item.end_date || item.planEndDate || item.plan_end_date || "";
+  const createdAt = item.createdAt || item.created_at || item.createdDate || item.created_date || "";
+
   return {
     ...item,
     listId: String(item.planId || item.plan_id || item.id || index),
     planId: item.planId || item.plan_id || item.id || "",
     diagnosisId: item.diagnosisId || item.diagnosis_id || "",
     businessId: item.businessId || item.business_id || "",
-    title: item.planName || item.plan_name || "AI 실행계획",
-    goal: item.planGoal || item.plan_goal || "진단 결과를 바탕으로 실행할 계획입니다.",
-    period: item.startDate && item.endDate ? `${item.startDate} ~ ${item.endDate}` : "기간 미확인",
+    title: item.planName || item.plan_name || item.title || "AI 실행계획",
+    goal: item.planGoal || item.plan_goal || item.goal || "진단 결과를 바탕으로 실행할 계획입니다.",
+    startDate,
+    endDate,
+    createdAt,
+    period: startDate && endDate ? `${startDate} ~ ${endDate}` : item.period || "기간 미확인",
     status: item.status || "READY",
     taskCount: item.taskCount || item.task_count || 4,
-    checklistCount: Number(item.totalChecklistCount ?? item.total_checklist_count ?? 0),
-    completedCount: Number(item.completedChecklistCount ?? item.completed_checklist_count ?? 0),
+    checklistCount: Number(item.totalChecklistCount ?? item.total_checklist_count ?? item.checklistCount ?? item.checklist_count ?? 0),
+    completedCount: Number(item.completedChecklistCount ?? item.completed_checklist_count ?? item.completedCount ?? item.completed_count ?? 0),
     progress: Number(item.progress ?? 0),
     diagnosisName: item.diagnosisName || item.diagnosis_name || "AI 진단 결과",
     source: "backend",

@@ -10,84 +10,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-
-const judgementLabels = {
-  IMPROVED: "좋아지는 흐름",
-  PARTIAL_KEEP: "일부 유지",
-  NEED_CHECK: "확인 필요",
-  LACK: "데이터 부족",
-  IMPROVED_WITH_CAUTION: "좋아지는 중 · 주의 필요",
-  MIXED: "일부 개선",
-  NEEDS_ADJUSTMENT: "조정 필요",
-  NOT_IMPROVED: "개선 미흡",
-  INSUFFICIENT_DATA: "데이터 부족",
-};
-
-const metricJudgementLabels = {
-  IMPROVED: "개선",
-  ACHIEVED: "달성",
-  PARTIAL: "부분 달성",
-  NOT_IMPROVED: "미달성",
-  NOT_ACHIEVED: "미달성",
-  NEED_CHECK: "확인 필요",
-  UNCLEAR: "판단 보류",
-};
-
-const granularityLabels = {
-  daily: "일별",
-  weekly: "주차별",
-  monthly: "월별",
-};
-
-const chartColors = {
-  barPrimary: "#2f6b4f",
-  barSecondary: "#8aaa7c",
-  linePrimary: "#b4573e",
-  lineSecondary: "#7a6a4f",
-  grid: "#e7e1d8",
-  axis: "#7a756d",
-};
-
-const metricLabels = {
-  sales_total: "총 매출",
-  sales_amount: "매출",
-  expense_total: "총 지출",
-  expense_amount: "지출",
-  loss_total: "총 손실",
-  loss_amount: "손실",
-  loss_rate: "손실률",
-  order_count: "주문 수",
-  avg_order_value: "객단가",
-  profit_amount: "추정 이익",
-  estimated_profit_amount: "추정 이익",
-  changeRate: "변화율",
-};
-
-const unitByMetricKey = {
-  sales_total: "원",
-  sales_amount: "원",
-  expense_total: "원",
-  expense_amount: "원",
-  loss_total: "원",
-  loss_amount: "원",
-  order_count: "건",
-  avg_order_value: "원",
-  profit_amount: "원",
-  estimated_profit_amount: "원",
-  loss_rate: "%",
-  expense_rate: "%",
-  profit_margin: "%",
-  changeRate: "%",
-};
-
-function getConfidenceLabel(value) {
-  const normalized = String(value || "").toUpperCase();
-  if (normalized === "HIGH") return "신뢰도 높음";
-  if (normalized === "MEDIUM") return "참고용";
-  if (normalized === "LOW") return "추가 확인 필요";
-  if (normalized === "LLM_RESULT") return "AI 분석 결과";
-  return value || "AI 분석 결과";
-}
+import {
+  chartColors,
+  getConfidenceLabel,
+  getJudgementLabel,
+  getMetricJudgementLabel,
+  granularityLabels,
+  metricLabels,
+  unitByMetricKey,
+} from "./performanceConstants";
 
 function parseJsonLike(value, fallback) {
   if (value === null || value === undefined || value === "") return fallback;
@@ -145,12 +76,6 @@ function normalizeResultShape(rawResult = {}) {
 function toNumber(value) {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : 0;
-}
-
-function toOptionalNumber(value) {
-  if (value === null || value === undefined || value === "") return undefined;
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : undefined;
 }
 
 function hasValue(row, key) {
@@ -217,7 +142,7 @@ function getMetricKey(metric) {
 
 function getMetricName(metric) {
   const key = getMetricKey(metric);
-  return metric?.label || metric?.metricName || metric?.metric_name || metricLabels[key] || key || "지표";
+  return metric?.label || metric?.metricName || metric?.metric_name || metricLabels[key] || "확인 지표";
 }
 
 function getMetricUnit(metric) {
@@ -429,9 +354,13 @@ function addDerivedFields(row = {}) {
 }
 
 function getChartGroups(chartJson) {
-  const groups = asArray(chartJson?.chartGroups);
+  const groups = asArray(chartJson?.chartGroups || chartJson?.chart_groups);
   return groups.map((group) => ({
     ...group,
+    chartId: group.chartId || group.chart_id,
+    groupKey: group.groupKey || group.group_key,
+    groupType: group.groupType || group.group_type,
+    xKey: group.xKey || group.x_key,
     series: asArray(group.series),
     granularities: asObject(group.granularities),
   }));
@@ -500,7 +429,7 @@ function mergeRowsByPeriod(groups, granularity, chartJson) {
 }
 
 function getAvailableGranularities(chartJson) {
-  if (asArray(chartJson?.availableGranularities).length) return asArray(chartJson.availableGranularities);
+  if (asArray(chartJson?.availableGranularities || chartJson?.available_granularities).length) return asArray(chartJson.availableGranularities || chartJson.available_granularities);
   const groups = getChartGroups(chartJson);
   const keys = new Set();
   groups.forEach((group) => Object.keys(group.granularities || {}).forEach((key) => keys.add(key)));
@@ -508,7 +437,7 @@ function getAvailableGranularities(chartJson) {
 }
 
 function getChartDefaultGranularity(chartJson) {
-  if (chartJson?.defaultGranularity) return chartJson.defaultGranularity;
+  if (chartJson?.defaultGranularity || chartJson?.default_granularity) return chartJson.defaultGranularity || chartJson.default_granularity;
   const available = getAvailableGranularities(chartJson);
   if (available.includes("monthly")) return "monthly";
   return available[0] || "monthly";
@@ -628,7 +557,7 @@ function TrackingJudgement({ result }) {
     <section className="card performance-conclusion-banner performance-plan-conclusion-banner performance-result-block">
       <div className="performance-conclusion-main">
         <span className="tag green">성과 판단</span>
-        <h2>{judgementLabels[result.ai_judgement] || result.ai_judgement || "-"}</h2>
+        <h2>{getJudgementLabel(result.ai_judgement, "-")}</h2>
         <p>{result.ai_summary}</p>
         <small>계획 실행 이후 관찰된 지표 흐름으로 표시합니다. 다른 요인의 영향도 있을 수 있습니다.</small>
       </div>
@@ -661,7 +590,7 @@ function FocusedMetricCards({ metrics }) {
             <article className={`card performance-metric-card ${metric.tone || "neutral"}`} key={`${metric.metricKey}-${metric.label}`}>
               <div className="performance-metric-card-head">
                 <small>{getMetricName(metric)}</small>
-                <span>{metricJudgementLabels[judgement] || (metric.tone === "positive" ? "개선" : metric.tone === "warning" ? "주의" : "확인")}</span>
+                <span>{getMetricJudgementLabel(judgement, metric.tone === "positive" ? "개선" : metric.tone === "warning" ? "주의" : "확인")}</span>
               </div>
               <b>{metric.displayChangeRate || formatRate(metric.changeRate)}</b>
               <span>기준 {formatDisplayValue(metric.beforeValue ?? metric.baselineValue, unit, metric.displayBeforeValue)}</span>
@@ -800,7 +729,7 @@ function getSeriesUnit(series) {
 
 function getSeriesLabel(series) {
   const key = series?.metricKey || series?.dataKey;
-  return series?.label || metricLabels[key] || key;
+  return series?.label || metricLabels[key] || "확인 지표";
 }
 
 function getSeriesKey(series) {

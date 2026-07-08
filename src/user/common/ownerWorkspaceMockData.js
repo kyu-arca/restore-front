@@ -6,48 +6,14 @@ import { ledgerMockByBusinessId } from "../ledger/ledgerMockData";
 import { productMockByBusinessId, productsSeed } from "../product/productMockData";
 import { disposalMockByBusinessId, wasteHistorySeed } from "../disposal/disposalMockData";
 import { notificationMockByBusinessId, notificationSeed } from "./notificationMockData";
+import {
+  defaultExpenseCategories,
+  defaultProductCategories,
+  defaultProductIngredients,
+  defaultWasteReasons,
+} from "./ownerWorkspaceConstants";
 
-export const ledgerTabByPage = {
-  "ledger-sales": "매출",
-  "ledger-entry": "매출",
-  "ledger-expense": "지출",
-  "ledger-loss": "손실",
-};
-
-export const diagnosisPeriodPreviewBase = {
-  "최근 3개월": { period: "2026.03.01 ~ 2026.05.31", sales: "13,740,918원", expense: "9,788,844원", transactions: "2,414건" },
-  "최근 6개월": { period: "2025.12.01 ~ 2026.05.31", sales: "조회 조건에 따라 계산", expense: "조회 조건에 따라 계산", transactions: "조회 조건에 따라 계산" },
-  "최근 12개월": { period: "2025.06.01 ~ 2026.05.31", sales: "조회 조건에 따라 계산", expense: "조회 조건에 따라 계산", transactions: "조회 조건에 따라 계산" },
-};
-
-export function getDiagnosisPeriodPreview(periodKey, customPeriod) {
-  if (periodKey === "직접 설정") {
-    return {
-      period: `${customPeriod.start} ~ ${customPeriod.end}`,
-      sales: "조회 조건에 따라 계산",
-      expense: "조회 조건에 따라 계산",
-      transactions: "조회 조건에 따라 계산",
-    };
-  }
-  return diagnosisPeriodPreviewBase[periodKey] || diagnosisPeriodPreviewBase["최근 3개월"];
-}
-
-export const ownerWorkspaceNavItems = [
-  ["dashboard", "대시보드", "grid_view"],
-  ["ledger", "장부", "▣"],
-  ["market", "상권 분석", "▥"],
-];
-
-export const ledgerPeriodRanges = {
-  "월": { start: "2026-06-01", end: "2026-06-30" },
-  "주": { start: "2026-06-08", end: "2026-06-14" },
-  "일": { start: "2026-06-12", end: "2026-06-12" },
-};
-
-export const defaultProductCategories = ["커피", "논커피", "디저트", "시즌 메뉴"];
-export const defaultProductIngredients = ["원두", "우유", "시럽", "생크림", "딸기"];
-export const defaultExpenseCategories = ["임대료", "인건비", "재료비", "광고비", "플랫폼 수수료", "공과금"];
-export const defaultWasteReasons = ["유통기한 만료", "파손", "품질 저하", "판매 부진", "보관 오류"];
+// Dev/mock login only. Real authenticated user flows must use API data or empty state.
 
 const businessIds = businessListSeed.map((business) => business.id);
 
@@ -88,7 +54,3 @@ export function getOwnerWorkspaceDataset(businessId = "BIZ-001") {
     notifications: notification.notifications || notificationSeed,
   };
 }
-
-export const ownerWorkspaceMockByBusinessId = Object.fromEntries(
-  businessIds.map((businessId) => [businessId, getOwnerWorkspaceDataset(businessId)])
-);

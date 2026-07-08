@@ -42,7 +42,12 @@ function normalizeMember(member) {
   const businesses = Array.isArray(member.businesses)
     ? member.businesses.map(toBusinessViewModel).filter((item) => item.id)
     : [];
-  return { ...member, businesses };
+  return {
+    ...member,
+    phone: member.phone || member.phoneNumber || "",
+    marketingConsent: Boolean(member.marketingConsent),
+    businesses,
+  };
 }
 
 function persistCurrentBusiness(member) {
@@ -239,7 +244,15 @@ export function AuthProvider({ children }) {
       logout,
       updateMember,
     }),
-    [authState, completeSocialLogin, login, loginMock, logout, refreshMember, updateMember],
+    [
+      authState,
+      completeSocialLogin,
+      login,
+      loginMock,
+      logout,
+      refreshMember,
+      updateMember,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

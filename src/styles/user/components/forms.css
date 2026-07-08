@@ -1,0 +1,1166 @@
+.label {
+  display: block;
+  font-weight: 800;
+  margin: 14px 0 8px;
+}
+
+
+textarea,
+input,
+select {
+  width: 100%;
+  border: 1px solid #d9ded7;
+  border-radius: 12px;
+  padding: 12px;
+  background: #fff;
+}
+
+
+textarea {
+  min-height: 110px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+
+.date-task.selectable {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  padding: 9px 29px 9px 9px;
+}
+
+
+.date-task.selectable span {
+  line-height: 1.35;
+}
+
+
+.assignment-task-option.selected {
+  border-color: #7a55c7;
+  background: #faf8ff;
+  box-shadow: inset 0 0 0 1px #7a55c7;
+}
+
+
+
+/* v9: 흐름 명확화 및 저장 전 검증 */
+.selection-warning-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+
+.selection-warning-card {
+  border-color: #f2cf8f;
+  background: #fffbf2;
+}
+
+
+.selection-warning-card h3 {
+  margin-bottom: 6px;
+}
+
+
+.selection-warning-card p {
+  margin: 0;
+  color: #667085;
+}
+
+
+@media (max-width: 760px) {
+  .selection-warning-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+
+.business-card.selected {
+  border-color: #2f7d45;
+  box-shadow: inset 0 0 0 1px #2f7d45;
+}
+.product-form-grid .footer-actions{grid-column:1/-1}
+.margin-input-row{display:flex;align-items:center;gap:8px}
+.margin-input-row input{width:100px}
+
+@media(max-width:1050px){.product-form-grid .footer-actions{grid-column:auto}}
+.crud-modal-body .product-form-grid{margin:0}
+
+.restore-app .chip:disabled,
+.restore-app input:disabled,
+.restore-app select:disabled { cursor: not-allowed; opacity: .72; }
+
+.optional-label { color: #87928b; font-size: 11px; font-weight: 600; }
+
+.field-help { display: block; margin: 5px 0 12px; color: #849088; font-size: 12px; }
+
+.dashboard-option-list label.selected { border-color: #9bc4a4; background: #edf6ef; color: #2f7d45; }
+
+.dashboard-option-list input { width: auto; margin: 0; }
+
+.diagnosis-request-screen .label { margin: 8px 0 5px; font-size: 11px; }
+
+.diagnosis-condition-card textarea { min-height: 54px; padding: 8px 10px; font-size: 11px; resize: none; }
+
+.ledger-input-actions { justify-content: flex-end; }
+
+
+.margin-setting-card .field-help {
+  display: block;
+  margin-top: 10px;
+  color: #7a857e;
+}
+
+.diagnosis-condition-card textarea {
+  flex: 1 1 72px;
+  min-height: 72px;
+  max-height: 110px;
+}
+
+.diagnosis-request-screen .label {
+  margin: 10px 0 6px;
+  font-size: 12px;
+}
+
+.diagnosis-condition-card textarea {
+  flex: 0 0 auto;
+  min-height: 76px;
+  max-height: 90px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.market-diagnosis-toggle.selected { border-color: #bcd8c3; background: #f1f8f3; }
+
+.market-diagnosis-toggle.disabled input { cursor: not-allowed; }
+
+
+
+/* POS usage based sales input rule */
+
+.sales-entry-rule-card,
+.route-block-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+
+.diagnosis-request-screen .label{margin:0 0 8px;font-size:13px;font-weight:800;}
+
+
+
+/* 2026-06 diagnosis purpose/input correction */
+.selectable-purpose-row .chip{cursor:pointer;border:1px solid #dfe4dd;background:#fff;}
+
+.selectable-purpose-row .chip.active{border-color:#2f7d45;background:#eaf3ec;color:#2f7d45;}
+
+.diagnosis-note-input{width:100%;min-height:86px;padding:14px 16px;border:1px solid #dce3da;border-radius:12px;background:#fff;font-size:14px;line-height:1.6;color:#1f2937;resize:none;outline:none;}
+
+.diagnosis-note-input:focus{border-color:#2f7d45;box-shadow:0 0 0 3px rgba(47,125,69,.12);}
+
+input,
+select,
+textarea {
+  border-color: #d7dfd4 !important;
+  border-radius: 13px !important;
+  color: #25322a !important;
+  transition: border-color .14s ease, box-shadow .14s ease, background .14s ease !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none !important;
+  border-color: rgba(47,125,69,.55) !important;
+  box-shadow: 0 0 0 4px rgba(47,125,69,.10) !important;
+}
+
+
+.account-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+
+.account-field-block input,
+.account-auth-form input {
+  width: 100%;
+  min-height: 56px;
+  border: 2px solid rgba(43, 22, 19, .1);
+  border-radius: 12px;
+  background: rgba(253, 250, 243, .62);
+  color: #2b1613;
+  padding: 0 17px;
+  font-size: 16px;
+  font-weight: 750;
+  outline: none;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+
+
+.account-field-block input:focus,
+.account-auth-form input:focus {
+  border-color: #79542e;
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(121, 84, 46, .11);
+}
+
+
+.account-inline-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+
+.account-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 10px;
+}
+
+
+.account-form-actions.split {
+  justify-content: space-between;
+}
+
+
+.account-form-message {
+  min-height: 18px;
+  margin: 0;
+  color: rgba(43, 22, 19, .56);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+
+.account-form-message.checked,
+.account-form-message.verified,
+.account-form-message.save {
+  color: #2f7d45;
+}
+
+
+.account-form-message.taken,
+.account-form-message.error {
+  color: #c24132;
+}
+
+
+.account-switch input {
+  width: 18px;
+  height: 18px;
+  accent-color: #2f7d45;
+}
+
+
+@media (max-width: 760px) {
+  .account-consent-row, .account-social-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .account-social-card {
+    display: flex;
+  }
+
+  .account-info-grid,
+  .account-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .account-inline-field {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .account-stationery-button,
+  .account-soft-button,
+  .account-dark-button {
+    width: 100%;
+  }
+
+  .account-sketch-card {
+    padding: 30px 22px 24px;
+  }
+}
+
+
+
+/* ==== restore-07-spacing.css ==== */
+/* v19 spacing pass: tighten visual hierarchy by adding breathing room between text and actions. */
+.restore-app,
+.restore-app button,
+.restore-app input,
+.restore-app select,
+.restore-app textarea {
+  line-height: 1.5 !important;
+}
+
+
+/* Forms */
+.form-grid, .account-form-grid {
+  gap: 18px 20px !important;
+}
+
+input,
+select,
+textarea {
+  min-height: 42px !important;
+  padding: 11px 13px !important;
+  line-height: 1.55 !important;
+}
+
+textarea {
+  padding-top: 13px !important;
+}
+
+.field-help {
+  margin-top: 7px !important;
+  margin-bottom: 14px !important;
+  line-height: 1.55 !important;
+}
+
+
+
+/* ==== restore-08-form-rhythm.css ==== */
+/* Final form rhythm pass: loosen tight label/input/button clusters */
+
+.business-register-grid .card {
+  padding: 34px 36px !important;
+}
+
+
+.business-register-grid .label {
+  margin: 0 0 12px !important;
+  line-height: 1.45 !important;
+}
+
+
+.business-register-grid .label:not(:first-of-type) {
+  margin-top: 22px !important;
+}
+
+
+.business-register-grid .form-grid {
+  gap: 22px 24px !important;
+  margin: 0 0 24px !important;
+}
+
+
+.business-register-grid .form-grid label {
+  display: grid !important;
+  gap: 11px !important;
+  margin: 0 !important;
+  line-height: 1.45 !important;
+  font-weight: 800;
+}
+
+
+.business-register-grid .form-grid input,
+.business-register-grid .form-grid select {
+  margin-top: 0 !important;
+}
+
+
+.business-register-grid .field-help {
+  display: block;
+  margin: 10px 0 22px !important;
+}
+
+
+.business-register-grid .card > input,
+.business-register-grid .card > select,
+.business-register-grid .card > .inline-form {
+  margin-bottom: 22px !important;
+}
+
+
+.business-register-grid .card > .form-grid:last-of-type {
+  margin-bottom: 0 !important;
+}
+
+
+/* Apply the same readable rhythm to compact registration/detail forms elsewhere. */
+.card .form-grid > label,
+.card .modal-form-grid > label,
+.card .account-form-grid > label,
+.card .business-form-grid > label {
+  display: grid;
+  gap: 10px;
+  line-height: 1.45;
+}
+
+
+.tracking-plan-row:hover,
+.tracking-plan-row.selected {
+  background: rgba(238, 248, 241, 0.82);
+}
+
+
+.tracking-plan-row.selected {
+  box-shadow: inset 4px 0 0 #5f8f67;
+}
+
+
+.tracking-selected-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(280px, 0.8fr);
+  gap: 18px;
+}
+
+
+.selected-tracking-detail-card {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+
+.selected-tracking-detail-card h3 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+
+
+.selected-tracking-detail-card p {
+  margin: 0;
+  color: var(--muted, #6f7b75);
+  line-height: 1.7;
+}
+
+
+@media (max-width: 1180px) {
+  .tracking-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tracking-plan-row,
+  .tracking-plan-row.head {
+    grid-template-columns: 70px minmax(190px, 1fr) minmax(160px, 1fr) minmax(150px, 1fr);
+  }
+  .tracking-plan-row span:nth-child(n+5),
+  .tracking-plan-row.head span:nth-child(n+5) {
+    grid-column: span 1;
+  }
+  .tracking-selected-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.selected-tracking-flow-card {
+  gap: 16px;
+  max-height: none;
+}
+
+
+.selected-plan-flow-list {
+  display: grid;
+  gap: 12px;
+}
+
+
+.selected-plan-flow-list article {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--series-color) 22%, #e6d8ca 78%);
+  border-radius: 18px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--series-color) 7%, #fffdf8 93%), rgba(255, 252, 246, 0.84));
+  box-shadow: 0 10px 22px rgba(63, 49, 28, 0.04);
+}
+
+
+.selected-plan-flow-list header {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 9px;
+  align-items: center;
+}
+
+
+.selected-plan-flow-list header span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: rgba(255, 252, 246, 0.78);
+  color: var(--text, #1f2a24);
+  font-size: 12px;
+  font-weight: 950;
+  white-space: nowrap;
+}
+
+
+.selected-plan-flow-list header span i {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--series-color);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--series-color) 14%, transparent);
+}
+
+
+.selected-plan-flow-list header b {
+  overflow: hidden;
+  color: var(--text, #1f2a24);
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.selected-plan-flow-list > article > small {
+  color: rgba(43, 22, 19, 0.58);
+  font-weight: 750;
+  line-height: 1.45;
+}
+
+
+.selected-plan-month-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+
+.selected-plan-month-grid span {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 8px;
+  border: 1px solid rgba(138, 91, 45, 0.11);
+  border-radius: 13px;
+  background: rgba(255, 253, 248, 0.74);
+}
+
+
+.selected-plan-month-grid small {
+  color: rgba(43, 22, 19, 0.54);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+
+.selected-plan-month-grid b {
+  color: var(--text, #1f2a24);
+  font-size: 14px;
+  letter-spacing: -0.02em;
+}
+
+
+@media (max-width: 520px) {
+  .selected-plan-month-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+.selected-plan-metric-summary,
+.selected-plan-stage-values {
+  display: grid;
+  gap: 9px;
+}
+
+
+.selected-plan-metric-summary span,
+.selected-plan-stage-values span {
+  display: grid;
+  gap: 5px;
+  padding: 12px 14px;
+  border: 1px solid rgba(138, 91, 45, 0.11);
+  border-radius: 15px;
+  background: rgba(255, 252, 246, 0.76);
+}
+
+
+.selected-plan-metric-summary small,
+.selected-plan-stage-values small {
+  color: rgba(43, 22, 19, 0.54);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+
+.selected-plan-metric-summary b,
+.selected-plan-stage-values b {
+  color: var(--text, #1f2a24);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+
+.selected-plan-stage-values {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+
+.selected-plan-stage-values span {
+  min-width: 0;
+}
+
+
+.selected-plan-stage-values b {
+  font-size: 17px;
+  text-align: right;
+}
+
+
+.selected-plan-flow-list.single article {
+  border-color: color-mix(in srgb, var(--series-color) 24%, #e6d8ca 76%);
+}
+
+
+.selected-plan-flow-list.single header {
+  grid-template-columns: 1fr;
+}
+
+
+.selected-plan-flow-list.single header span {
+  justify-self: start;
+}
+
+
+.selected-plan-flow-list.single header b {
+  white-space: normal;
+  line-height: 1.45;
+}
+
+
+/* ==== restore-15-control-alignment.css ==== */
+/* v39: form control and plan-detail alignment cleanup */
+.restore-app input[type="checkbox"],
+.restore-app input[type="radio"] {
+  width: 18px !important;
+  min-width: 18px !important;
+  height: 18px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 4px;
+  flex: 0 0 18px;
+  accent-color: #2f7d45;
+}
+
+
+.structured-checklist-item input[type="checkbox"] {
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
+  accent-color: #4e6548;
+  cursor: default;
+}
+
+.structured-checklist-item input {
+  width: 18px !important;
+  height: 18px !important;
+  min-height: 18px !important;
+  padding: 0 !important;
+  margin-top: 2px !important;
+  accent-color: #2f7d45 !important;
+}
+
+
+/* Date picker layout fix for ledger, expense, sales, loss pages */
+.restore-date-field, .restore-date-picker-wrapper, .restore-date-picker-wrapper .react-datepicker__input-container, .react-datepicker__input-container {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.restore-date-input {
+  min-width: 0 !important;
+  height: 44px !important;
+  line-height: 1.4 !important;
+}
+
+.ledger-date-range .restore-date-field,
+.ledger-filter-bar .restore-date-field,
+.point-detail-period-row .restore-date-field,
+.sales-input-form .restore-date-field,
+.expense-input-form .restore-date-field,
+.waste-editor .restore-date-field {
+  min-width: 150px !important;
+}
+
+.restore-date-calendar.react-datepicker {
+  width: 292px !important;
+}
+
+.restore-date-calendar .react-datepicker__month-container {
+  width: 100% !important;
+}
+
+.restore-date-calendar .react-datepicker__week {
+  display: flex !important;
+  justify-content: center !important;
+}
+
+.restore-date-calendar .react-datepicker__day-name,
+.restore-date-calendar .react-datepicker__day,
+.restore-date-calendar .react-datepicker__time-name {
+  flex: 0 0 34px !important;
+  width: 34px !important;
+  min-width: 34px !important;
+  max-width: 34px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+  margin: 1px !important;
+  text-align: center !important;
+}
+
+
+/* Business register controlled operation inputs */
+.business-day-select-block {
+  margin-top: 12px !important;
+}
+
+.business-time-select-grid {
+  margin-top: 12px !important;
+}
+
+.business-time-select-trigger {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100% !important;
+  min-height: 56px !important;
+  padding: 0 15px 0 17px !important;
+  border: 2px solid rgba(43, 22, 19, .1) !important;
+  border-radius: 12px !important;
+  background: rgba(253, 250, 243, .62) !important;
+  color: #2b1613 !important;
+  font: inherit !important;
+  font-size: 16px !important;
+  font-weight: 850 !important;
+  text-align: left !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: border-color .16s ease, box-shadow .16s ease, background .16s ease, transform .16s ease !important;
+}
+
+.business-time-select-trigger:hover,
+.business-time-picker.open .business-time-select-trigger,
+.business-time-select-trigger:focus-visible {
+  border-color: #79542e !important;
+  background: #fff !important;
+  box-shadow: 0 0 0 4px rgba(121, 84, 46, .11) !important;
+}
+
+.business-time-select-value {
+  font-variant-numeric: tabular-nums !important;
+  letter-spacing: .01em !important;
+}
+
+.business-time-select-chevron {
+  color: #79542e !important;
+  font-size: 22px !important;
+  transition: transform .16s ease !important;
+}
+
+.business-time-picker.open .business-time-select-chevron {
+  transform: rotate(180deg) !important;
+}
+
+.business-detail-page .business-time-select-trigger {
+  min-height: 48px !important;
+  border: 1px solid #ded4ca !important;
+  background: #fff !important;
+  color: #2b1613 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+}
+
+.business-detail-page .business-time-select-trigger:hover,
+.business-detail-page .business-time-picker.open .business-time-select-trigger,
+.business-detail-page .business-time-select-trigger:focus-visible {
+  border-color: #79542e !important;
+  box-shadow: 0 0 0 4px rgba(121, 84, 46, .1) !important;
+}
+
+.business-account-form-grid .kakao-address-content {
+  grid-template-columns: 1fr !important;
+}
+
+.business-account-form-grid .kakao-address-results {
+  max-height: 220px !important;
+}
+
+.business-account-form-grid .kakao-address-map {
+  width: 100% !important;
+  min-height: 260px !important;
+}
+
+.business-detail-page .business-detail-edit-form .account-form-grid {
+  gap: 18px !important;
+}
+
+.business-detail-page .business-detail-edit-form input,
+.business-detail-page .business-detail-edit-form select {
+  min-height: 48px !important;
+  border: 1px solid #ded4ca !important;
+  border-radius: 12px !important;
+  background: #fff !important;
+  color: #2b1613 !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  box-shadow: none !important;
+}
+
+.business-detail-page .business-detail-edit-form input:focus,
+.business-detail-page .business-detail-edit-form select:focus {
+  border-color: #79542e !important;
+  box-shadow: 0 0 0 4px rgba(121, 84, 46, .1) !important;
+}
+
+.business-detail-page .business-day-select-block {
+  margin-top: 0 !important;
+}
+
+
+.business-verification-input-panel {
+  display: grid !important;
+  gap: 18px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+}
+
+
+.business-verification-card .account-field-block input,
+.business-verification-card .business-number-row input {
+  min-height: 56px !important;
+  border: 2px solid rgba(43, 22, 19, .1) !important;
+  border-radius: 12px !important;
+  background: rgba(253, 250, 243, .62) !important;
+  color: #2b1613 !important;
+  font-size: 16px !important;
+  font-weight: 750 !important;
+  box-shadow: none !important;
+}
+
+
+@media (max-width: 760px) {
+  .restore-app .business-verification-card {
+    gap: 16px !important;
+    padding: 30px 22px 24px !important;
+  }
+
+  .business-verification-card-head {
+    display: grid !important;
+    gap: 12px !important;
+  }
+
+  .business-verification-card .business-verification-heading {
+    align-items: flex-start !important;
+  }
+
+  .business-verification-input-panel {
+    padding: 0 !important;
+  }
+
+  .business-verification-card .business-verification-meta-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .business-verification-card .business-registration-lookup-button {
+    min-height: 50px !important;
+  }
+}
+
+
+.week-assign-toggle-inline input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: #2f7d45;
+}
+
+
+.week-execution-card.assign-selected {
+  border-color: rgba(47, 125, 69, .28) !important;
+  background: #fbfefb !important;
+}
+
+
+/* v120: market analysis quarter-based MVP period selector */
+.market-period-card {
+  display: grid;
+  gap: 16px;
+}
+
+
+.market-selected-period {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: center;
+  padding: 15px 16px;
+  border: 1px solid #dce8dc;
+  border-radius: 16px;
+  background: #f7fbf6;
+}
+
+
+.market-selected-period span {
+  color: #6b756a;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+
+.market-selected-period b {
+  color: #243328;
+  font-size: 15px;
+}
+
+
+.market-selected-period small {
+  grid-column: 2;
+  color: #6f786d;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+
+@media (max-width: 760px) {
+  .market-quarter-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .market-selected-period {
+    grid-template-columns: 1fr;
+  }
+
+  .market-selected-period small {
+    grid-column: 1;
+  }
+
+  .market-analysis-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.week-assign-toggle-inline input {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: #2f7d45;
+}
+
+
+.week-execution-card.assign-selected {
+  border-color: rgba(47, 125, 69, .28) !important;
+  background: #fbfefb !important;
+}
+
+
+/* v120: market analysis quarter-based MVP period selector */
+.market-period-card {
+  display: grid;
+  gap: 16px;
+}
+
+
+.market-selected-period {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 6px 14px;
+  align-items: center;
+  padding: 15px 16px;
+  border: 1px solid #dce8dc;
+  border-radius: 16px;
+  background: #f7fbf6;
+}
+
+
+.market-selected-period span {
+  color: #6b756a;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+
+.market-selected-period b {
+  color: #243328;
+  font-size: 15px;
+}
+
+
+.market-selected-period small {
+  grid-column: 2;
+  color: #6f786d;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+
+@media (max-width: 760px) {
+  .market-quarter-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .market-selected-period {
+    grid-template-columns: 1fr;
+  }
+
+  .market-selected-period small {
+    grid-column: 1;
+  }
+
+  .market-analysis-summary-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+.api-plan-checklist-item.executable input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #2f7d45;
+}
+
+
+.seller-history-toolbar.fixed input {
+  min-height: 48px;
+}
+
+
+.api-plan-checklist-item.executable.locked input {
+  cursor: not-allowed;
+  accent-color: #9ca3af;
+}
+
+
+.week-daily-plan-list .api-plan-checklist-item.executable input {
+  margin-top: 3px;
+}
+
+
+/* Market analysis compact distribution cards */
+.market-detail-compact-grid {
+  align-items: stretch;
+}
+
+.market-compact-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.market-compact-card h3 {
+  margin-bottom: 0;
+}
+
+.market-compact-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.market-compact-metrics > div {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid #eadfd4;
+  border-radius: 14px;
+  background: #fffdf8;
+}
+
+.market-compact-metrics small,
+.market-compact-note,
+.market-distribution-main small,
+.market-compact-empty small {
+  color: #7a6b60;
+}
+
+.market-compact-metrics b {
+  font-size: 16px;
+  color: #2f2118;
+}
+
+.market-compact-note {
+  margin: 0;
+  font-size: 13px;
+}
+
+.market-distribution-list {
+  display: grid;
+  gap: 8px;
+}
+
+.market-distribution-row {
+  display: grid;
+  gap: 7px;
+  padding: 10px 12px;
+  border: 1px solid #eadfd4;
+  border-radius: 14px;
+  background: #fffdf8;
+}
+
+.market-distribution-main {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.market-distribution-main b {
+  color: #2f2118;
+}
+
+.market-distribution-main span {
+  font-weight: 800;
+  text-align: right;
+}
+
+.market-distribution-bar {
+  height: 7px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #efe7dd;
+}
+
+.market-distribution-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #7a5634;
+}
+
+.market-compact-empty {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid #eadfd4;
+  border-radius: 14px;
+  background: #fffdf8;
+}
+
+@media (max-width: 1100px) {
+  .market-detail-compact-grid {
+    grid-template-columns: 1fr;
+  }
+}

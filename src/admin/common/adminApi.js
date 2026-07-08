@@ -1,12 +1,13 @@
-﻿import { canUseResourceApi, createResourceApi } from "../../common/resourceApi";
-
-const BASE_PATH = "/admin";
+import apiClient, { isApiConnected } from "../../common/apiClient";
 
 export function canUseAdminApi() {
-  return canUseResourceApi();
+  return isApiConnected();
 }
 
-export const adminApi = createResourceApi(BASE_PATH);
+export const adminApi = {
+  getDashboard: () => apiClient.get("/admin/dashboard"),
+  getMembers: () => apiClient.get("/admin/members"),
+  getBusinesses: () => apiClient.get("/admin/businesses"),
+};
 
 export default adminApi;
-

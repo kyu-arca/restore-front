@@ -1,7 +1,6 @@
 import apiClient, { isApiConnected } from "../../common/apiClient.js";
-import {
-  normalizeBusinessIndustry,
-} from "./businessIndustryOptions.js";
+import { formatNumericDateTime } from "../../common/format.js";
+import { normalizeBusinessIndustry } from "./businessIndustryOptions.js";
 
 const BASE_PATH = "/businesses";
 
@@ -14,7 +13,11 @@ export function normalizeRegistrationNumber(registrationNumber = "") {
 }
 
 function normalizeEmployeeCount(employeeCount) {
-  if (employeeCount === "" || employeeCount === null || employeeCount === undefined) {
+  if (
+    employeeCount === "" ||
+    employeeCount === null ||
+    employeeCount === undefined
+  ) {
     return null;
   }
 
@@ -43,6 +46,39 @@ function normalizeTimeValue(value, fallback) {
   return /^\d{2}:\d{2}/.test(text) ? text.slice(0, 5) : fallback;
 }
 
+function formatClosingDate(value) {
+  if (!value) return "-";
+  const text = String(value).trim();
+  if (/^\d{8}$/.test(text)) {
+    return `${text.slice(0, 4)}.${text.slice(4, 6)}.${text.slice(6, 8)}`;
+  }
+  return text || "-";
+}
+
+export function toBusinessVerificationViewModel(response) {
+  if (typeof response === "boolean") {
+    return {
+      active: response,
+      businessStatus: response ? "계속사업자" : "확인 불가",
+      checkedAt: formatNumericDateTime(new Date()),
+      closingDate: "-",
+      matched: response,
+      taxType: "-",
+      valid: response,
+    };
+  }
+
+  return {
+    active: Boolean(response?.active),
+    businessStatus: response?.businessStatus || "확인 불가",
+    checkedAt: formatNumericDateTime(response?.checkedAt),
+    closingDate: formatClosingDate(response?.closingDate),
+    matched: Boolean(response?.matched),
+    taxType: response?.taxType || "-",
+    valid: Boolean(response?.valid),
+  };
+}
+
 export function toBusinessCreatePayload(form) {
   const industry = normalizeBusinessIndustry(form);
   const { latitude, longitude } = normalizeCoordinates(form);
@@ -50,6 +86,7 @@ export function toBusinessCreatePayload(form) {
   return {
     name: form.name?.trim(),
     registrationNumber: normalizeRegistrationNumber(form.registrationNumber),
+    representativeName: form.representativeName?.trim(),
     openingDate: form.openingDate,
     category: industry.businessCategoryCode,
     representative: Boolean(form.representative),
@@ -79,7 +116,8 @@ export function toBusinessUpdatePayload(business) {
     employeeCount: normalizeEmployeeCount(business.employeeCount),
     address: business.address || "",
     legalDongCode: business.legalDongCode || "",
-    adminDongCode: business.adminDongCode || business.administrativeDongCode || "",
+    adminDongCode:
+      business.adminDongCode || business.administrativeDongCode || "",
     latitude,
     longitude,
     openTime: business.openTime || null,
@@ -95,7 +133,10 @@ export function toBusinessViewModel(response) {
     businessCategoryCode: response.category ?? response.businessCategoryCode,
   });
   const operatingDays = response.operatingDays
-    ? String(response.operatingDays).split(",").map((day) => day.trim()).filter(Boolean)
+    ? String(response.operatingDays)
+        .split(",")
+        .map((day) => day.trim())
+        .filter(Boolean)
     : [];
 
   return {
@@ -129,23 +170,33 @@ export function toBusinessViewModel(response) {
   };
 }
 
-export const businessApi = {
+const businessApi = {
   list: async () => {
     const responses = await apiClient.get(BASE_PATH);
     return Array.isArray(responses) ? responses.map(toBusinessViewModel) : [];
   },
   create: async (form) =>
-    toBusinessViewModel(await apiClient.post(BASE_PATH, toBusinessCreatePayload(form))),
+    toBusinessViewModel(
+      await apiClient.post(BASE_PATH, toBusinessCreatePayload(form)),
+    ),
   update: async (businessId, business) =>
     toBusinessViewModel(
-      await apiClient.put(`${BASE_PATH}/${businessId}`, toBusinessUpdatePayload(business)),
+      await apiClient.put(
+        `${BASE_PATH}/${businessId}`,
+        toBusinessUpdatePayload(business),
+      ),
     ),
+  remove: (businessId) => apiClient.delete(`${BASE_PATH}/${businessId}`),
   verifyRegistration: (form) =>
-    apiClient.post(`${BASE_PATH}/registration/verify`, {
-      name: form.representativeName?.trim() || undefined,
-      registrationNumber: normalizeRegistrationNumber(form.registrationNumber),
-      openingDate: form.openingDate,
-    }),
+    apiClient
+      .post(`${BASE_PATH}/registration/verify`, {
+        name: form.representativeName?.trim() || undefined,
+        registrationNumber: normalizeRegistrationNumber(
+          form.registrationNumber,
+        ),
+        openingDate: form.openingDate,
+      })
+      .then(toBusinessVerificationViewModel),
 };
 
 export default businessApi;

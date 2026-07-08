@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 import "./SalesLedgerSection.css";
@@ -32,7 +32,7 @@ function buildBreakdown(rows) {
 }
 
 export default function ExpenseLedgerSection({ ctx, businessId }) {
-  const { MiniStat, go, showMessage, setSelectedLedgerId } = ctx;
+  const { MiniStat, go, goFactor, showMessage, setSelectedLedgerId } = ctx;
   const showMessageRef = useRef(showMessage);
 
   useEffect(() => {
@@ -48,14 +48,32 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
   const [statistics, setStatistics] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const totalExpense = statistics?.totalExpense ?? expenseList.reduce((sum, item) => sum + Number(item.amount || item.expenseAmount || 0), 0);
-  const averageExpense = expenseList.length ? Math.round(totalExpense / expenseList.length) : 0;
-  const maxExpense = expenseList.reduce((max, item) => Math.max(max, Number(item.amount || item.expenseAmount || 0)), 0);
-  const breakdown = statistics?.categoryExpense || statistics?.categorySales || buildBreakdown(expenseList);
+  const breakdown = statistics?.categoryExpense || statistics?.categoryExpenses || buildBreakdown(expenseList);
+
+  // 넘기기
+  const openExpenseFactorDetailByDate = useCallback(
+  (date) => {
+    const detailParams = {
+      type: "지출",
+      ledgerTab: "지출",
+      businessId,
+      date,
+      startDate: date,
+      endDate: date,
+    };
+
+    setSelectedLedgerId?.(`expense-${date}`);
+    ctx.setLedgerTab?.("지출");
+    ctx.setPageParams?.(detailParams);
+
+    goFactor("ledger-factor-detail", "지출", detailParams);
+  },
+  [businessId, ctx, goFactor, setSelectedLedgerId],
+);
 
   // 페이징
   const PAGE_SIZE = 10;
- const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+ const [currentPage, setCurrentPage] = useState(1);
 
   const fetchExpenseData = useCallback(async () => {
     if (startDate > endDate) {
@@ -66,21 +84,19 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
     try {
       setLoading(true);
 
-      const listData = await apiClient.get("expenses", {
-        searchParams: { businessId, startDate, endDate },
-      });
+      const [listData, statsData] = await Promise.all([
 
-      let statsData = null;
-      try {
-        statsData = await apiClient.get("expenses/statistics", {
-          searchParams: { businessId, startDate, endDate },
-        });
-      } catch (statsError) {
-        console.warn("지출 통계 API가 아직 없어서 목록 기준으로 계산합니다.", statsError);
-      }
+        apiClient.get("expense/period", {
+          searchParams: { businessId, startDate, endDate},
+        }),
+        apiClient.get("expense/statistics", {
+          searchParams: {businessId, startDate, endDate},
+        })
+      ]);
 
       setExpenseList(Array.isArray(listData) ? listData : []);
       setStatistics(statsData || null);
+      setCurrentPage(1);
     } catch (error) {
       console.error("지출 조회 실패", error);
       showMessageRef.current?.("지출 데이터를 불러오지 못했습니다.");
@@ -96,6 +112,71 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
 
     return () => clearTimeout(timer);
   }, [fetchExpenseData]);
+
+
+  const getExpenseDate = (item) => {
+  const rawDate =
+    item.expenseDate ||
+    item.createdDate ||
+    item.date ||
+    item.expenseAt ||
+    item.createdAt;
+
+  if (!rawDate) return "-";
+
+  return String(rawDate).slice(0, 10);
+};
+
+const groupedExpenseEntries = useMemo(() => {
+  const grouped = expenseList.reduce((acc, item) => {
+    const date = getExpenseDate(item);
+
+    if (!acc[date]) {
+      acc[date] = [];
+    }
+
+    acc[date].push(item);
+    return acc;
+  }, {});
+
+  return Object.entries(grouped).sort(
+    ([dateA], [dateB]) => new Date(dateB) - new Date(dateA)
+  );
+}, [expenseList]);
+
+const totalPages = Math.ceil(groupedExpenseEntries.length / PAGE_SIZE);
+const pagedExpenseEntries = groupedExpenseEntries.slice(
+  (currentPage - 1) * PAGE_SIZE,
+  currentPage * PAGE_SIZE
+);
+
+  const openExpenseFactorDetail = useCallback(
+    (item) => {
+      const rawDate = item.expenseDate || item.date || item.createdAt;
+      const detailDate = rawDate?.substring?.(0, 10) || rawDate || startDate;
+
+      const detailParams = {
+        type: "지출",
+        ledgerTab: "지출",
+        businessId,
+        date: detailDate,
+        startDate: detailDate,
+        endDate: detailDate,
+      };
+
+      setSelectedLedgerId?.(item.entryId || item.id);
+      ctx.setLedgerTab?.("지출");
+      ctx.setPageParams?.(detailParams);
+
+      if (goFactor) {
+        goFactor("ledger-factor-detail", "지출", detailParams);
+        return;
+      }
+
+      go("ledger-factor-detail");
+    },
+    [businessId, ctx, go, goFactor, setSelectedLedgerId, startDate],
+  );
 
   return (
     <>
@@ -115,12 +196,38 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
         </button>
       </section>
 
-      <section className="dashboard-kpis">
-        <MiniStat label="기간 총 지출" value={formatLedgerWon(totalExpense)} />
-        <MiniStat label="지출 건수" value={`${expenseList.length}건`} />
-        <MiniStat label="평균 지출" value={formatLedgerWon(averageExpense)} />
-        <MiniStat label="최대 지출" value={formatLedgerWon(maxExpense)} />
-      </section>
+      <section className="dashboard-kpis sales-kpi-grid">
+        <div className="sales-kpi-card total">
+          <span>기간 총 지출</span>
+          <strong>{formatLedgerWon(statistics?.totalExpense)}</strong>
+        </div>
+
+        <div className="sales-kpi-card count">
+          <span>지출 건수</span>
+          <strong>{statistics?.totalExpenseCount || 0}건</strong>
+        </div>
+
+        <div className="sales-kpi-card average">
+          <span>평균 지출</span>
+          <strong>{formatLedgerWon(statistics?.averageExpense)}</strong>
+        </div>
+
+        <div className="sales-kpi-card high">
+          <span className="kpi-title">
+            최대 지출
+            <small className="high-green">{statistics?.maxExpenseDate || "-"}</small>
+          </span>
+          <strong>{formatLedgerWon(statistics?.maxExpense)}</strong>
+        </div>
+
+        <div className="sales-kpi-card low">
+          <span className="kpi-title">
+            최소 지출
+            <small className="low-red">{statistics?.minExpenseDate || "-"}</small>
+          </span>
+          <strong>{formatLedgerWon(statistics?.minExpense)}</strong>
+        </div>
+        </section>
 
       <section className="card summary-chart-card split-bottom-card">
         <div className="section-heading-row simple">
@@ -155,47 +262,68 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
             <span className="cell-center">관리</span>
           </div>
 
-          {expenseList.length === 0 ? (
-            <div className="empty-management-state">선택한 기간에 조회되는 지출 내역이 없습니다.</div>
-          ) : (
-            expenseList
-            .slice(0, visibleCount)
-            .map((item) => {
-              const itemDate = item.expenseDate || item.date || item.createdAt;
-              const amount = item.amount || item.expenseAmount;
-              return (
-                <div className="data-row ledger-transaction-row" key={item.id || item.entryId}>
-                  <span className="cell-center text-muted">{itemDate?.substring(0, 10) || "-"}</span>
-                  <span className="cell-center"><b className="ledger-type expense">지출</b></span>
-                  <span className="cell-center text-dark font-medium">{item.category || item.expenseCategory || "기타"}</span>
-                  <span className="cell-center font-bold negative-text">-{formatLedgerWon(amount)}</span>
-                  <span className="cell-left text-memo" title={item.memo}>{item.memo || item.description || "-"}</span>
-                  <span className="cell-center ledger-row-actions">
-                    <button
-                      className="ghost small"
-                      onClick={() => {
-                        setSelectedLedgerId?.(item.entryId || item.id);
-                        go("ledger-factor-detail", { type: "지출", date: itemDate });
-                      }}
-                    >
-                      상세
-                    </button>
-                  </span>
-                      {expenseList.length > visibleCount && (
-                          <div className="ledger-load-more">
-                              <button
-                                className="btn-unified btn-brown-secondary"
-                                 onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-                              >
-                                    더보기 ({expenseList.length - visibleCount}건 남음)
-                            </button>
-                          </div>
-                        )}
-                </div>
-              );
-            })
-          )}
+                  {groupedExpenseEntries.length === 0 ? (
+          <div className="empty-management-state">
+            선택한 기간에 조회되는 지출 내역이 없습니다.
+          </div>
+        ) : (
+          pagedExpenseEntries.map(([date, rows]) => {
+            const totalAmount = rows.reduce(
+              (sum, item) => sum + Number(item.amount || item.expenseAmount || 0),
+              0
+            );
+
+            const categories = [
+              ...new Set(rows.map((item) => item.category || item.expenseCategory || "기타")),
+            ].join(", ");
+
+            return (
+              <div className="data-row ledger-transaction-row" key={date}>
+                <span className="cell-center text-muted">{date}</span>
+
+                <span className="cell-center">
+                  <b className="ledger-type expense">지출</b>
+                </span>
+
+                <span className="cell-center text-dark font-medium">
+                  {categories}
+                </span>
+
+                <span className="cell-center font-bold negative-text">
+                  -{formatLedgerWon(totalAmount)}
+                </span>
+
+                <span className="cell-left text-memo">
+                  {rows.length}건의 지출 내역
+                </span>
+
+              <span className="cell-center ledger-row-actions">
+                <button
+                  className="ghost small"
+                  onClick={() => openExpenseFactorDetailByDate(date)}
+                >
+                  상세
+                </button>
+              </span>
+            </div>
+          );
+        })
+      )}
+              </div>
+              {totalPages > 1 && (
+        <div className="ledger-pagination">
+          {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNo) => (
+            <button
+              key={pageNo}
+              type="button"
+              className={`ghost small ${currentPage === pageNo ? "active" : ""}`}
+              onClick={() => setCurrentPage(pageNo)}
+            >
+              {pageNo}
+            </button>
+          ))}
         </div>
+      )}
       </section>
     </>
   );
