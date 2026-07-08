@@ -495,7 +495,6 @@ export default function CommunityHomePage() {
       .catch((error) => console.error("전체글보기 목록 조회 실패", error));
 
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, keyword, industryOnly, regionOnly, effectiveSelectedBusinessId, currentDistrict, freeRefreshKey, tradeRefreshKey, collabRefreshKey, ]);
   const allTotalPages = Math.ceil(allMergedPosts.length / PAGE_SIZE);
   const allPosts = allMergedPosts.slice(allPage * PAGE_SIZE, allPage * PAGE_SIZE + PAGE_SIZE);

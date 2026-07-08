@@ -20,7 +20,6 @@ export function useBoardList({ enabled, fetchFn, mapFn, searchParams, refreshKey
   // 검색어/필터가 바뀌면 페이지를 0으로 리셋
   useEffect(() => {
     setPage(0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParamsKey]);
 
   useEffect(() => {
@@ -35,7 +34,6 @@ export function useBoardList({ enabled, fetchFn, mapFn, searchParams, refreshKey
       })
       .catch((error) => console.error("목록 조회 실패", error));
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, page, searchParamsKey, refreshKey]);
 
   return { posts, page, setPage, totalPages, total };

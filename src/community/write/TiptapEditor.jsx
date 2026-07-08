@@ -19,7 +19,6 @@ export default function TiptapEditor({
     initialFiles.forEach(({ fileId, fileUrl }) => {
       uploadedFilesRef.current.set(fileUrl, fileId);
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const editor = useEditor({
