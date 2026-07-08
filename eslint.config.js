@@ -33,7 +33,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/**/*.test.{js,jsx}"],
+    files: ["src/**/*.{test,spec}.{js,jsx}"],
     extends: [testingLibrary.configs["flat/react"]],
   },
   {
