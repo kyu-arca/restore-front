@@ -7,6 +7,10 @@ import {
   formatSignedPoint,
   formatWon,
 } from "../../common/format.js";
+import {
+  buildPaymentSearchParams,
+  buildPointHistorySearchParams,
+} from "../../common/serverSearchParams";
 import pointApi, { canUsePointApi } from "./pointApi";
 import {
   diagnosisPointUses,
@@ -58,8 +62,7 @@ function toPointHistoryRow(row) {
 }
 
 function toUnifiedPointRow(row, index) {
-  const actionLabel =
-    row.feature === "AI 진단" && row.reason ? row.reason : "";
+  const actionLabel = row.feature === "AI 진단" && row.reason ? row.reason : "";
 
   return {
     id: `point-${row.at}-${row.type}-${index}`,
@@ -141,36 +144,55 @@ export default function PointManagementScreen({ ctx }) {
     showMessageRef.current = showMessage;
   }, [showMessage]);
 
-  const refreshPointData = useCallback(async ({ quiet = false } = {}) => {
-    if (!canUsePointApi()) return;
+  const refreshPointData = useCallback(
+    async ({ quiet = false } = {}) => {
+      if (!canUsePointApi()) return;
 
-    await Promise.resolve();
-    setPointApiLoading(true);
-    try {
-      const [balanceResponse, historyResponses, paymentResponses] =
-        await Promise.all([
-          pointApi.getBalance(),
-          pointApi.getHistories(),
-          pointApi.getPayments(),
-        ]);
+      await Promise.resolve();
+      setPointApiLoading(true);
+      try {
+        const historyParams = buildPointHistorySearchParams({
+          page: 1,
+          size: 100,
+          keyword: historyQuery,
+          historyType,
+          startDate: period.start,
+          endDate: period.end,
+        });
+        const paymentParams = buildPaymentSearchParams({
+          page: 1,
+          size: 100,
+          keyword: historyQuery,
+          status: paymentStatus,
+          startDate: period.start,
+          endDate: period.end,
+        });
+        const [balanceResponse, historyResponses, paymentResponses] =
+          await Promise.all([
+            pointApi.getBalance(),
+            pointApi.getHistoriesPage(historyParams),
+            pointApi.getPaymentsPage(paymentParams),
+          ]);
 
-      setCurrentBalance(Number(balanceResponse?.balance || 0));
-      if (Array.isArray(historyResponses)) {
-        setPointRows(historyResponses.map(toPointHistoryRow));
+        setCurrentBalance(Number(balanceResponse?.balance || 0));
+        if (Array.isArray(historyResponses?.items)) {
+          setPointRows(historyResponses.items.map(toPointHistoryRow));
+        }
+        if (Array.isArray(paymentResponses?.items)) {
+          setPaymentRows(paymentResponses.items.map(toPaymentRow));
+        }
+      } catch (error) {
+        if (!quiet) {
+          showMessageRef.current(
+            `포인트 정보를 불러오지 못했습니다. ${error?.message || "다시 시도해주세요."}`,
+          );
+        }
+      } finally {
+        setPointApiLoading(false);
       }
-      if (Array.isArray(paymentResponses)) {
-        setPaymentRows(paymentResponses.map(toPaymentRow));
-      }
-    } catch (error) {
-      if (!quiet) {
-        showMessageRef.current(
-          `포인트 정보를 불러오지 못했습니다. ${error?.message || "다시 시도해주세요."}`,
-        );
-      }
-    } finally {
-      setPointApiLoading(false);
-    }
-  }, []);
+    },
+    [historyQuery, historyType, paymentStatus, period.end, period.start],
+  );
 
   useEffect(() => {
     let active = true;
@@ -223,9 +245,18 @@ export default function PointManagementScreen({ ctx }) {
 
       const matchesQuery = !query || row.searchText.includes(query);
 
-      return matchesType && matchesPaymentStatus && matchesPeriod && matchesQuery;
+      return (
+        matchesType && matchesPaymentStatus && matchesPeriod && matchesQuery
+      );
     });
-  }, [historyQuery, historyType, paymentStatus, period.end, period.start, unifiedRows]);
+  }, [
+    historyQuery,
+    historyType,
+    paymentStatus,
+    period.end,
+    period.start,
+    unifiedRows,
+  ]);
 
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / itemsPerPage));
   const safePage = Math.min(currentPage, totalPages);
@@ -434,7 +465,9 @@ export default function PointManagementScreen({ ctx }) {
         <div className="card point-charge-card">
           <div>
             <b>포인트 충전</b>
-            <p className="muted">필요한 금액을 선택한 뒤 결제 수단을 확인합니다.</p>
+            <p className="muted">
+              필요한 금액을 선택한 뒤 결제 수단을 확인합니다.
+            </p>
           </div>
           <div className="point-charge-options">
             {["10000", "30000", "50000"].map((point) => (
@@ -514,8 +547,8 @@ export default function PointManagementScreen({ ctx }) {
             충전할 수 있습니다.
           </p>
           <p className="muted">
-            <strong>차감기준</strong> : AI 진단 기능 요청 시 1회당 5,000P가
-            즉시 차감됩니다.
+            <strong>차감기준</strong> : AI 진단 기능 요청 시 1회당 5,000P가 즉시
+            차감됩니다.
           </p>
           <p className="muted">
             <strong>유효기간</strong> : 포인트의 유효기간은 충전일로부터 5년간
@@ -691,7 +724,9 @@ export default function PointManagementScreen({ ctx }) {
           <button
             className="ghost"
             disabled={safePage === totalPages}
-            onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+            onClick={() =>
+              setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+            }
             type="button"
           >
             다음
