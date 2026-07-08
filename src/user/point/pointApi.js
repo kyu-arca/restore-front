@@ -1,4 +1,8 @@
 import apiClient, { isApiConnected } from "../../common/apiClient.js";
+import {
+  normalizePageResponse,
+  toSpringPageParams,
+} from "../../common/pageResponse";
 
 const BASE_PATH = "/point";
 
@@ -20,10 +24,25 @@ export function buildPointPaymentCompleteBody(paymentResult) {
 }
 
 export function createPointApi(client = apiClient) {
+  const getHistoriesPage = async (params = {}) =>
+    normalizePageResponse(
+      await client.get(`${BASE_PATH}/histories`, {
+        params: toSpringPageParams(params),
+      }),
+    );
+  const getPaymentsPage = async (params = {}) =>
+    normalizePageResponse(
+      await client.get(`${BASE_PATH}/payments`, {
+        params: toSpringPageParams(params),
+      }),
+    );
+
   return {
     getBalance: () => client.get(`${BASE_PATH}/balance`),
-    getHistories: () => client.get(`${BASE_PATH}/histories`),
-    getPayments: () => client.get(`${BASE_PATH}/payments`),
+    getHistoriesPage,
+    getHistories: async (params = {}) => (await getHistoriesPage(params)).items,
+    getPaymentsPage,
+    getPayments: async (params = {}) => (await getPaymentsPage(params)).items,
     preparePayment: (amount) =>
       client.post(`${BASE_PATH}/payments/prepare`, { amount }),
     completePayment: (paymentResult) =>

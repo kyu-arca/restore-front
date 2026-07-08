@@ -1,4 +1,8 @@
 import apiClient, { isApiConnected } from "../../common/apiClient.js";
+import {
+  normalizePageResponse,
+  toSpringPageParams,
+} from "../../common/pageResponse";
 
 const BASE_PATH = "/notifications";
 
@@ -59,11 +63,16 @@ export function toNotificationViewModel(response) {
 }
 
 export const notificationApi = {
-  list: async () => {
-    const responses = await apiClient.get(BASE_PATH);
-    return Array.isArray(responses)
-      ? responses.map(toNotificationViewModel)
-      : [];
+  listPage: async (params = {}) => {
+    const response = await apiClient.get(BASE_PATH, {
+      params: toSpringPageParams(params),
+    });
+    const page = normalizePageResponse(response);
+    return { ...page, items: page.items.map(toNotificationViewModel) };
+  },
+  list: async (params = {}) => {
+    const page = await notificationApi.listPage(params);
+    return page.items;
   },
   unreadCount: async () => {
     const response = await apiClient.get(`${BASE_PATH}/unread-count`);
