@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BUSINESS_CATEGORY_OPTIONS, COLLABORATION_STATUS_LABEL } from "./collaborationApi";
+import { BUSINESS_CATEGORY_OPTIONS, COLLABORATION_STATUS_LABEL, updateCollaborationPost } from "./collaborationApi";
 
 export default function CollaborationEditPage({ post, onSave, onCancel }) {
   const [form, setForm] = useState({
@@ -12,18 +12,39 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
     category: post.category || "",
     place: post.place || "",
   });
+  const [submitting, setSubmitting] = useState(false);
 
   const isEditable = post.collaborationStatus === "RECRUITING";
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!isEditable) return;
     if (!form.title.trim()) return alert("제목을 입력하세요.");
     if (!form.description.trim()) return alert("모집 내용을 입력하세요.");
     if (!form.recruitCount || form.recruitCount < 1) return alert("모집 인원을 입력하세요.");
-    onSave(post.id, form);
+
+    setSubmitting(true);
+    try {
+      await updateCollaborationPost(post.id, {
+        title: form.title,
+        content: form.description,
+        type: post.type, // 타입 변경 미지원이므로 기존 값 유지 (COLLABORATION_TYPE_MAP 키 형태 필요)
+        recruitRole: form.role,
+        recruitCount: form.recruitCount,
+        deadline: form.deadline,
+        period: form.period,
+        businessType: form.category,
+        region: form.place,
+      });
+      onSave(post.id);
+    } catch (error) {
+      console.error("협업글 수정 실패", error);
+      alert("본인이 작성한 글이 아니거나 서버 오류로 수정할 수 없습니다. 다시 시도해주세요");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

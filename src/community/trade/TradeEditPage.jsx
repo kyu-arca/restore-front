@@ -1,6 +1,7 @@
 import { useState } from "react";
 import TiptapEditor from "../write/TiptapEditor";
 import { getTradeStatusClassName, getTradeStatusLabel } from "./tradeStatus";
+import { updateTradePost } from "./tradeApi";
 
 export default function TradeEditPage({ post, onSave, onCancel }) {
   const [form, setForm] = useState({
@@ -9,33 +10,51 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
     quantity: post.quantity || "",
     price: post.price || "",
     region: post.place || "",
-    status: post.status || "판매중",
+    status: post.status || "모집중",
     content: post.description || "",
     images: [], // 기존 이미지는 URL이라 File 객체 없음
+    removeImage: false, // ← 추가: 기존 이미지 삭제 여부
+    requiredDate: post.requiredDate || "",    
+    expirationDate: post.expirationDate || "", 
   });
+  const [submitting, setSubmitting] = useState(false);
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  const removeImage = () => {
+    setForm((prev) => ({ ...prev, images: [], removeImage: true }));
+  };
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    update("images", [file]);
+    setForm((prev) => ({ ...prev, images: [file], removeImage: false })); // 새로 첨부하면 삭제 플래그는 취소
   };
 
-  const removeImage = () => update("images", []);
+  // previewSrc도 removeImage 반영
+  const previewSrc = form.images.length > 0
+    ? URL.createObjectURL(form.images[0])
+    : form.removeImage
+      ? null
+      : post.image || null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.title.trim()) return alert("제목을 입력하세요.");
     const isEmpty = !form.content || form.content === "<p></p>" || form.content.trim() === "";
     if (isEmpty) return alert("상세 설명을 입력하세요.");
-    onSave(post.id, form);
-  };
 
-  // 기존 이미지 미리보기: 새 파일이면 createObjectURL, 아니면 기존 URL
-  const previewSrc = form.images.length > 0
-    ? URL.createObjectURL(form.images[0])
-    : post.image || null;
+    setSubmitting(true);
+    try {
+      await updateTradePost(post.id, form, post.type);
+      onSave(post.id);
+    } catch (error) {
+      console.error("거래글 수정 실패", error);
+      alert("본인이 작성한 글이 아니거나 서버 오류로 수정할 수 없습니다. 다시 시도해주세요");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <main className="community-write-page-main">
@@ -106,6 +125,28 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
               />
             </div>
           </div>
+
+          {/* 유통기한 / 필요일자 — 타입에 따라 다르게 표시 */}
+          {post.type === "제공" && (
+            <div className="form-group">
+              <label>유통기한</label>
+              <input
+                type="date"
+                value={form.expirationDate}
+                onChange={(e) => update("expirationDate", e.target.value)}
+              />
+            </div>
+          )}
+          {post.type === "요청" && (
+            <div className="form-group">
+              <label>필요일자</label>
+              <input
+                type="date"
+                value={form.requiredDate}
+                onChange={(e) => update("requiredDate", e.target.value)}
+              />
+            </div>
+          )}
 
           {/* 상태 */}
           <div className="form-group">
@@ -178,11 +219,11 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
 
           {/* 버튼 */}
           <div className="community-modal-actions">
-            <button type="button" className="secondary" onClick={onCancel}>
+            <button type="button" className="secondary" onClick={onCancel} disabled={submitting}>
               취소
             </button>
-            <button type="submit" className="primary">
-              수정 완료
+            <button type="submit" className="primary" disabled={submitting}>
+              {submitting ? "저장 중..." : "수정 완료"}
             </button>
           </div>
 

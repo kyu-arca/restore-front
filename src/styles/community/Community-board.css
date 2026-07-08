@@ -189,6 +189,15 @@
   white-space: nowrap;
 }
 
+.trade-status-badge {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #f1f3f1;
+  color: #6f7b73;
+  font-size: 11px;
+  font-weight: 900;
+}
+
 /* 게시글 상태 badge (모집 중 / 협의 중 / 마감) */
 .application-status {
   padding: 6px 9px;

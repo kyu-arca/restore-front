@@ -66,6 +66,28 @@ export default function TradeWriteForm({ form, update }) {
         </div>
       </div>
 
+      {/* 유통기한 / 필요일자 — 타입에 따라 다르게 표시 */}
+      {form.type === "제공" && (
+        <div className="form-group">
+          <label>유통기한</label>
+          <input
+            type="date"
+            value={form.expirationDate || ""}
+            onChange={(e) => update("expirationDate", e.target.value)}
+          />
+        </div>
+      )}
+      {form.type === "요청" && (
+        <div className="form-group">
+          <label>필요일자</label>
+          <input
+            type="date"
+            value={form.requiredDate || ""}
+            onChange={(e) => update("requiredDate", e.target.value)}
+          />
+        </div>
+      )}
+
       {/* 이미지 — 1장 */}
       <div className="form-group">
         <label>상품 이미지 <small style={{ color: "#aaa", fontWeight: 400 }}>1장</small></label>

@@ -32,13 +32,13 @@ import apiClient, { getApiUrl } from "../../common/apiClient.js";
  * @property {(email: string) => Promise<any>} sendVerificationCode
  * @property {(email: string, code: string) => Promise<any>} confirmVerificationCode
  * @property {(nickname: string) => Promise<any>} checkNicknameExists
- * @property {(email: string) => Promise<any>} sendPasswordFailureResetCode
- * @property {(email: string, code: string) => Promise<any>} resetPasswordFailures
+ * @property {(email: string) => Promise<any>} sendPasswordResetCode
+ * @property {(email: string, code: string, newPassword: string, newPasswordConfirm: string) => Promise<any>} resetPassword
  * @property {(payload: SignUpPayload) => Promise<any>} signUp
  */
 
 /** @type {AuthApi} */
-export const authApi = {
+const authApi = {
   async login(credentials) {
     const tokenResponse = await apiClient.post("/auth/login", credentials, {
       context: { skipAuth: true, skipAuthRefresh: true },
@@ -98,9 +98,9 @@ export const authApi = {
     });
   },
 
-  sendPasswordFailureResetCode(email) {
+  sendPasswordResetCode(email) {
     return apiClient.post(
-      "/auth/password-failure-reset-code",
+      "/auth/password-reset-code",
       { email },
       {
         context: { skipAuth: true, skipAuthRefresh: true },
@@ -108,10 +108,10 @@ export const authApi = {
     );
   },
 
-  resetPasswordFailures(email, code) {
+  resetPassword(email, code, newPassword, newPasswordConfirm) {
     return apiClient.post(
-      "/auth/password-failure-reset",
-      { email, code },
+      "/auth/password-reset",
+      { email, code, newPassword, newPasswordConfirm },
       {
         context: { skipAuth: true, skipAuthRefresh: true },
       },

@@ -1,4 +1,5 @@
 import communityApi from "../communityApi";
+import { formatRelativeDate } from "../common/dateFormat";
 
 const FREE_TYPE_MAP = {
   일상: "DAILY",
@@ -6,6 +7,21 @@ const FREE_TYPE_MAP = {
   정보공유: "INFO",
   후기: "REVIEW",
 };
+
+export const FREE_TYPE_LABEL = Object.fromEntries(
+  Object.entries(FREE_TYPE_MAP).map(([kr, en]) => [en, kr]),
+);
+
+export const toFreeListItem = (res) => ({
+  id: res.postId,
+  type: FREE_TYPE_LABEL[res.freeType] ?? res.freeType,
+  title: res.title,
+  author: res.authorNickname,
+  createdAt: formatRelativeDate(res.createdAt),
+  views: res.viewCount ?? 0,
+  likes: res.likeCount ?? 0,
+  commentCount: res.commentCount ?? 0,
+});
 
 export const uploadFreePostImage = (file, memberId) => {
   const formData = new FormData();
@@ -33,31 +49,27 @@ export const createFreePost = (
     {
       title: form.title,
       content: form.content,
-      freeType: FREE_TYPE_MAP[form.tag] ?? "DAILY",
+      freeType: FREE_TYPE_MAP[form.type] || form.type || "DAILY",
       industry,
       fileIds,
     },
     { params: { memberId, businessId } },
   );
 
-export const updateFreePost = (
-  postId,
-  form,
-  memberId,
-  industry,
-  fileIds = [],
-) =>
-  communityApi.put(
+export const updateFreePost = (postId, form, industry) => {
+  return communityApi.put(
     `/free-posts/${postId}`,
     {
       title: form.title,
       content: form.content,
-      freeType: FREE_TYPE_MAP[form.tag] ?? "DAILY",
-      industry,
-      fileIds,
-    },
-    { params: { memberId } },
-  );
+      freeType: FREE_TYPE_MAP[form.type] ?? "DAILY",
+      industry: industry,
+      fileIds: form.fileIds || [],
+    });
+};
 
 export const deleteFreePost = (postId, memberId) =>
   communityApi.delete(`/free-posts/${postId}`, { params: { memberId } });
+
+export const toggleFreePostLike = (postId) =>
+  communityApi.post(`/cpost-likes/${postId}`)

@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { readJsonStorage, writeJsonStorage } from "../../common/storage";
+import { writeJsonStorage } from "../../common/storage";
 import { LAST_ACTION_PLAN_STORAGE_KEY } from "../aiDiagnosis/diagnosisStorage";
 import { getPlans } from "./actionPlanApi";
 import { normalizePlanListResponse } from "./actionPlanApiMapper";
 import { resolveBusinessId } from "../common/resolveBusinessId";
-import {
-  getPlanExecutionSummary,
-  readActionPlanHistory,
-  upsertActionPlanHistory,
-  writeSelectedActionPlanHistory,
-} from "./actionPlanExecutionStorage";
+import { writeSelectedActionPlanHistory } from "./actionPlanExecutionStorage";
+import { toContentArray } from "../../common/apiResponseMapper";
 
 const PAGE_SIZE = 5;
 
@@ -22,32 +18,6 @@ function statusText(status = "") {
   if (status === "IN_PROGRESS") return "진행 중";
   if (status === "DONE" || status === "COMPLETED") return "완료";
   return status || "진행 예정";
-}
-
-function countChecklistItems(plan = {}) {
-  return (plan.tasks || []).reduce((sum, task) => sum + (task.checklistJson?.length || task.checklist_json?.length || 0), 0);
-}
-
-function normalizeLocalHistoryItem(payload = {}, index = 0) {
-  const normalized = upsertActionPlanHistory(payload);
-  const plan = normalized.plan || {};
-  const summary = getPlanExecutionSummary(normalized);
-
-  return {
-    ...normalized,
-    listId: normalized.storageId || `LOCAL-PLAN-${index}`,
-    planId: plan.planId || normalized.planId || "",
-    title: plan.planName || "AI 실행계획",
-    goal: plan.planGoal || "진단 결과를 바탕으로 실행할 계획입니다.",
-    period: plan.startDate && plan.endDate ? `${plan.startDate} ~ ${plan.endDate}` : "기간 미확인",
-    status: statusText(plan.status),
-    taskCount: (plan.tasks || []).length,
-    checklistCount: countChecklistItems(plan),
-    completedCount: summary.completed,
-    progress: summary.progress,
-    diagnosisName: normalized.diagnosisName || "AI 진단 결과",
-    source: "local",
-  };
 }
 
 function PlanHistoryCard({ item, onOpen }) {
@@ -112,7 +82,7 @@ export default function PlanHistoryScreen({ ctx }) {
   const loadPlans = useCallback(async () => {
     if (!businessId) {
       setPlans([]);
-      setErrorMessage("선택된 사업장의 DB ID를 확인할 수 없습니다.");
+      setErrorMessage("선택된 사업장 정보를 확인할 수 없습니다.");
       return;
     }
 
@@ -121,13 +91,11 @@ export default function PlanHistoryScreen({ ctx }) {
 
     try {
       const response = await getPlans({ businessId });
-      const nextPlans = Array.isArray(response)
-        ? response.map(normalizePlanListResponse)
-        : [];
+      const nextPlans = toContentArray(response).map(normalizePlanListResponse);
       setPlans(nextPlans);
     } catch (error) {
       console.error("[re:store] plan history fetch failed", error);
-      setErrorMessage("백엔드 계획 이력을 불러오지 못했습니다. 현재 선택된 사업장의 저장 계획만 표시됩니다.");
+      setErrorMessage("실행계획 이력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
       setPlans([]);
     } finally {
       setLoading(false);

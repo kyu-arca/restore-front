@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ReportButton } from "../common";
 
-export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack, onEdit }) {
+export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack, onEdit, onDelete }) {
   const [commentText, setCommentText] = useState("");
   const [comments, setComments] = useState(post?.comments ?? []);
   const [likedComments, setLikedComments] = useState([]);
@@ -54,9 +54,13 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
         {/* 상단 네비 */}
         <div className="detail-page-head free-detail-actions-v87">
           <button type="button" onClick={onBack}>← 목록으로</button>
+
           <div className="detail-page-head-right">
             {onEdit ? (
-              <button type="button" className="outline" onClick={onEdit}>수정</button>
+              <>
+                <button type="button" className="outline" onClick={onEdit}>수정</button>
+                <button type="button" className="outline" onClick={onDelete}>삭제</button>
+              </>
             ) : (
               <ReportButton label="신고" />
             )}
@@ -65,7 +69,7 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
 
         {/* 게시판 라벨 */}
         <div className="free-detail-board-label">
-          <span className="community-badge free">{post.industry}</span>
+          <span className="community-badge free">{post.type}</span>
         </div>
 
         <h1 className="free-detail-title">{post.title}</h1>
@@ -83,7 +87,7 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
             <div className="free-detail-author-meta">
               <span>{post.business}</span>
               <span>·</span>
-              <span>{post.district} {post.dong}</span>
+              <span>{post.district}</span>
             </div>
           </div>
         </div>

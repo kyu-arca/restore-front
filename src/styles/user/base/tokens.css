@@ -1,0 +1,32 @@
+﻿/* User design tokens extracted from MainLayout.css. */
+:root {
+  --restore-bg: #f7f8f4;
+  --restore-surface: #ffffff;
+  --restore-surface-soft: #fbfcf8;
+  --restore-border: #e0e6dc;
+  --restore-border-strong: #cfdacb;
+  --restore-text: #1f2a24;
+  --restore-muted: #6f7a73;
+  --restore-green: #2f7d45;
+  --restore-green-dark: #246b3a;
+  --restore-green-soft: #eaf3ec;
+  --restore-purple: #6f55c7;
+  --restore-purple-soft: #f3f0ff;
+  --restore-danger: #d85c67;
+  --restore-warning: #a16207;
+  --restore-font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --restore-text-xs: 12px;
+  --restore-text-sm: 14px;
+  --restore-text-md: 15px;
+  --restore-text-base: 16px;
+  --restore-text-lg: 18px;
+  --restore-text-xl: 22px;
+  --restore-text-2xl: 28px;
+  --restore-text-3xl: 32px;
+  --restore-leading-title: 1.3;
+  --restore-leading-body: 1.6;
+  --restore-leading-helper: 1.5;
+  --restore-weight-body: 500;
+  --restore-weight-strong: 700;
+  --restore-weight-control: 700;
+}

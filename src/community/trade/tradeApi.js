@@ -1,10 +1,31 @@
 import communityApi from "../communityApi";
+import { formatRelativeDate } from "../common/dateFormat";
+import { TRADE_STATUS_LABEL } from "./tradeStatus";
 export { TRADE_STATUS_LABEL } from "./tradeStatus";
 
 const TRADE_TYPE_MAP = {
-  "재고 요청": "REQUEST",
-  "재고 등록": "OFFER",
+  "요청": "REQUEST",
+  "제공": "OFFER",
 };
+
+// ── 거래글 조회 ──
+export const TRADE_TYPE_LABEL = Object.fromEntries(
+  Object.entries(TRADE_TYPE_MAP).map(([kr, en]) => [en, kr]),
+);
+
+export const toTradeListItem = (res) => ({
+  id: res.postId,
+  type: TRADE_TYPE_LABEL[res.tradeType] ?? res.tradeType,
+  title: res.title,
+  owner: res.authorNickname,
+  place: res.location,
+  item: res.productName,
+  price: res.price,
+  status: TRADE_STATUS_LABEL[res.tradeStatus] ?? res.tradeStatus,
+  views: res.viewCount ?? 0,
+  likes: res.likeCount ?? 0,
+  createdAt: formatRelativeDate(res.createdAt),
+});
 
 function buildTradeFormData(form, tradeTagLabel) {
   const requestBody = {
@@ -17,6 +38,7 @@ function buildTradeFormData(form, tradeTagLabel) {
     content: form.content,
     requiredDate: form.requiredDate ?? null,
     expirationDate: form.expirationDate ?? null,
+    removeImage: !!form.removeImage,
   };
 
   const formData = new FormData();
@@ -56,3 +78,7 @@ export const updateTradePost = (postId, form, tradeTagLabel, memberId) =>
 
 export const deleteTradePost = (postId, memberId) =>
   communityApi.delete(`/trade-posts/${postId}`, { params: { memberId } });
+
+
+export const toggleTradePostLike = (postId) =>
+  communityApi.post(`/cpost-likes/${postId}`);

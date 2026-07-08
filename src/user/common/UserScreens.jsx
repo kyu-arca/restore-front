@@ -1,6 +1,7 @@
 import DiagnosisStartScreen from "../aiDiagnosis/AiDiagnosisStartPage";
 import DiagnosisHistoryScreen from "../aiDiagnosis/AiDiagnosisHistoryPage";
 import DiagnosisResultScreen from "../aiDiagnosis/AiDiagnosisResultPage";
+import DiagnosisLoadingScreen from "../aiDiagnosis/AiDiagnosisLoadingPage";
 import PlanGenerateScreen from "../actionPlan/ActionPlanGeneratePage";
 import PlanAssignScreen from "../actionPlan/ActionPlanAssignPage";
 import PlanPreviewScreen from "../actionPlan/ActionPlanPreviewPage";
@@ -14,6 +15,7 @@ import PerformanceDetailPage from "../performance/PerformanceDetailPage";
 import PerformanceResultPage from "../performance/PerformanceResultPage";
 import MarketScreen from "../market/MarketPage";
 import MarketHistoryScreen from "../market/MarketHistoryPage";
+import MarketDetailScreen from "../market/MarketDetailPage";
 import DashboardScreen from "../dashboard/DashboardPage";
 import AccountProfileScreen from "../mypage/MyPageProfilePage";
 import AccountWithdrawScreen from "../mypage/MyPageWithdrawPage";
@@ -21,6 +23,9 @@ import BusinessListScreen from "../business/BusinessListPage";
 import BusinessRegisterScreen from "../business/BusinessRegisterPage";
 import BusinessDetailScreen from "../business/BusinessDetailPage";
 import LedgerMainScreen from "../ledger/LedgerMainPage";
+import SalesLedgerSection from "../ledger/SalesLedgerSection";
+import ExpenseLedgerSection from "../ledger/ExpenseLedgerSection";
+import LossLedgerSection from "../ledger/LossLedgerSection";
 import SalesInputScreen from "../ledger/SalesInputPage";
 import ExpenseInputScreen from "../ledger/ExpenseInputPage";
 import LossInputScreen from "../ledger/LossInputPage";
@@ -28,14 +33,16 @@ import LossInputScreen from "../ledger/LossInputPage";
 import LedgerFactorsDetailPage from "../ledger/LedgerFactorsDetail";
 import PointManagementScreen from "../point/PointManagementPage";
 import MyPostsScreen from "../../community/posts/MyPostsPage";
-import ProductListScreen from "../product/ProductListPage";
-import ProductRegisterScreen from "../product/ProductRegisterPage";
-import ProductDetailScreen from "../product/ProductDetailPage";
-import ProductCategoryScreen from "../product/ProductCategoryPage";
+// import ProductListScreen from "../product/ProductListPage";
+// import ProductRegisterScreen from "../product/ProductRegisterPage";
+// import ProductDetailScreen from "../product/ProductDetailPage";
+// import ProductCategoryScreen from "../product/ProductCategoryPage";
+import ProductListScreen from "../product/ProductPage";
 import ProductMarginScreen from "../product/ProductMarginPage";
 import WasteListScreen from "../disposal/DisposalListPage";
 import WasteRegisterScreen from "../disposal/DisposalRegisterPage";
 import WasteStatsScreen from "../disposal/DisposalStatsPage";
+import NotificationListScreen from "../notification/NotificationListPage";
 import AdminLoginScreen from "../../admin/auth/AdminLoginPage";
 import AdminDashboardScreen from "../../admin/dashboard/AdminDashboardPage";
 import AdminMembersScreen from "../../admin/members/AdminMembersPage";
@@ -56,12 +63,39 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     case "dashboard":
       return <DashboardScreen ctx={screenContext} />;
 
-    case "ledger-main":
-    case "ledger-entry":
-    case "ledger-sales":
-    case "ledger-expense":
-    case "ledger-loss":
-      return <LedgerMainScreen ctx={screenContext} />;
+case "ledger-main":
+case "ledger-entry":
+  return <LedgerMainScreen ctx={screenContext} />;
+
+case "ledger-sales":
+  return (
+    <Screen title="매출 입력 및 내역" subtitle="기간별 매출을 조회하고 관리합니다.">
+      <SalesLedgerSection
+        ctx={screenContext}
+        businessId={screenContext.selectedBusinessId}
+      />
+    </Screen>
+  );
+
+case "ledger-expense":
+  return (
+    <Screen title="지출 입력 및 내역" subtitle="기간별 지출을 조회하고 관리합니다.">
+      <ExpenseLedgerSection
+        ctx={screenContext}
+        businessId={screenContext.selectedBusinessId}
+      />
+    </Screen>
+  );
+
+case "ledger-loss":
+  return (
+    <Screen title="손실 입력 및 내역" subtitle="기간별 손실을 조회하고 관리합니다.">
+      <LossLedgerSection
+        ctx={screenContext}
+        businessId={screenContext.selectedBusinessId}
+      />
+    </Screen>
+  );
 
     case "sales-input":
       return <SalesInputScreen ctx={screenContext} />;
@@ -92,7 +126,10 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     case "diagnosis-history":
       return <DiagnosisHistoryScreen ctx={screenContext} />;
     case "diagnosis-result":
+    case "diagnosis-history-detail":
       return <DiagnosisResultScreen ctx={screenContext} />;
+    case "diagnosis-loading":
+      return <DiagnosisLoadingScreen ctx={screenContext} />;
     case "plan-generate":
       return <PlanGenerateScreen ctx={screenContext} />;
     case "plan-assign":
@@ -123,6 +160,8 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       return <MarketScreen ctx={screenContext} />;
     case "market-history":
       return <MarketHistoryScreen ctx={screenContext} />;
+    case "market-detail":
+      return <MarketDetailScreen ctx={screenContext} />;
     case "account-profile":
       return <AccountProfileScreen ctx={screenContext} />;
     case "account-withdraw":
@@ -137,6 +176,8 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     // 포인트 및 커뮤니티 / 상품 / 폐기
     case "points":
       return <PointManagementScreen ctx={screenContext} />;
+    case "notifications":
+      return <NotificationListScreen ctx={screenContext} />;
     case "subscription-detail":
       return (
         <Screen title="구독 관리" subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다.">
@@ -151,14 +192,19 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
       );
     case "my-posts":
       return <MyPostsScreen ctx={screenContext} />;
+    // case "product-list":
+    //   return <ProductListScreen ctx={screenContext} />;
+    // case "product-register":
+    //   return <ProductRegisterScreen ctx={screenContext} />;
+    // case "product-detail":
+    //   return <ProductDetailScreen ctx={screenContext} />;
+    // case "product-category":
+    //   return <ProductCategoryScreen ctx={screenContext} />;
     case "product-list":
-      return <ProductListScreen ctx={screenContext} />;
     case "product-register":
-      return <ProductRegisterScreen ctx={screenContext} />;
     case "product-detail":
-      return <ProductDetailScreen ctx={screenContext} />;
     case "product-category":
-      return <ProductCategoryScreen ctx={screenContext} />;
+      return <ProductListScreen ctx={screenContext} />;
     case "product-margin":
       return <ProductMarginScreen ctx={screenContext} />;
     case "waste-list":

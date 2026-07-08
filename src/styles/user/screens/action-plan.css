@@ -1,0 +1,25 @@
+﻿/* 2026-07-06 remove duplicated week/task summary blocks */
+.clean-week-task-list {
+  margin-top: 12px;
+}
+
+.clean-week-task-list > h5 {
+  margin: 2px 0 4px;
+  color: #2f2a25;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+.clean-week-task-list .week-daily-plan-card {
+  border-color: rgba(77, 89, 73, .1);
+  background: #fffdf9;
+}
+
+.clean-week-task-list .grouped-week-task-head {
+  padding-bottom: 2px;
+}
+
+.clean-week-task-list .grouped-week-task-head p {
+  margin-top: 2px;
+}
+

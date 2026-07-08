@@ -3,6 +3,14 @@ export const DEFAULT_TIME_ZONE = "Asia/Seoul";
 export const DEFAULT_FORMAT_FALLBACK = "-";
 export const SEOUL_UTC_OFFSET_MINUTES = 9 * 60;
 
+const PAYMENT_STATUS_LABELS = {
+  CANCELLED: "결제 취소",
+  FAILED: "결제 실패",
+  PAID: "결제 완료",
+  READY: "결제 대기",
+  REFUNDED: "환불완료",
+};
+
 const formatterCache = new Map();
 
 function normalizeNumber(value) {
@@ -18,6 +26,10 @@ function normalizeDate(value) {
   if (value === null || value === undefined || value === "") return null;
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+export function normalizePhoneNumber(value) {
+  return String(value || "").replace(/\D/g, "");
 }
 
 function padDatePart(value, size = 2) {
@@ -143,6 +155,34 @@ export function formatPoint(value, options = {}) {
   return formatted === fallback ? fallback : `${formatted}P`;
 }
 
+export function formatSignedPoint(value, options = {}) {
+  const { fallback = DEFAULT_FORMAT_FALLBACK } = options;
+  const normalized = normalizeNumber(value);
+  if (normalized === null) return fallback;
+
+  const formatted = formatPoint(normalized, options);
+  return normalized > 0 ? `+${formatted}` : formatted;
+}
+
+export function formatPaymentStatus(value, options = {}) {
+  const { fallback = DEFAULT_FORMAT_FALLBACK } = options;
+  const status = String(value || "").trim();
+  if (!status) return fallback;
+
+  return PAYMENT_STATUS_LABELS[status] || status;
+}
+
+export function formatPaymentMethod(value, options = {}) {
+  const { fallback = DEFAULT_FORMAT_FALLBACK } = options;
+  const source =
+    value && typeof value === "object" ? value : { payMethod: value };
+  const cardName = String(source.cardName || "").trim();
+  if (cardName) return cardName;
+
+  const payMethod = String(source.payMethod || "").trim();
+  return payMethod || fallback;
+}
+
 export function formatPercent(value, options = {}) {
   const {
     locale = DEFAULT_LOCALE,
@@ -224,6 +264,29 @@ export function formatDateTime(value, options = {}) {
     timeZone,
     ...dateTimeFormatOptions,
   }).format(date);
+}
+
+export function formatNumericDateTime(value, options = {}) {
+  const { fallback = "", timeZone = DEFAULT_TIME_ZONE } = options;
+  const date = normalizeDate(value);
+  if (!date) return fallback;
+
+  const parts = getFormatter(Intl.DateTimeFormat, DEFAULT_LOCALE, {
+    day: "2-digit",
+    hour: "2-digit",
+    hour12: false,
+    minute: "2-digit",
+    month: "2-digit",
+    timeZone,
+    year: "numeric",
+  })
+    .formatToParts(date)
+    .reduce((acc, part) => {
+      acc[part.type] = part.value;
+      return acc;
+    }, {});
+
+  return `${parts.year}.${parts.month}.${parts.day} ${parts.hour}:${parts.minute}`;
 }
 
 export function formatInstantDateTime(value, options = {}) {

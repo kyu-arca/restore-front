@@ -26,7 +26,7 @@ export default function UserSidebar({
 
           <SidebarGroup icon="clinical_notes" label="진단 및 계획" open={openMenu.diagnosisPlan} active={page.startsWith("diagnosis") || (page.startsWith("plan") && page !== "plan-result")} onToggle={() => setOpenMenu((prev) => ({ ...prev, diagnosisPlan: !prev.diagnosisPlan }))}>
             <SidebarSubItem active={page === "diagnosis-start" || page === "diagnosis-result" || page === "diagnosis-loading" || page === "plan-generate" || page === "plan-assign" || page === "plan-preview" || page === "plan-detail"} onClick={() => go("diagnosis-start")}>진단 및 계획 생성하기</SidebarSubItem>
-            <SidebarSubItem active={page === "diagnosis-history"} onClick={() => go("diagnosis-history")}>진단 이력 조회</SidebarSubItem>
+            <SidebarSubItem active={page === "diagnosis-history" || page === "diagnosis-history-detail"} onClick={() => go("diagnosis-history")}>진단 이력 조회</SidebarSubItem>
             <SidebarSubItem active={page === "plan-history" || page === "plan-history-detail"} onClick={() => go("plan-history")}>계획 이력 조회</SidebarSubItem>
           </SidebarGroup>
 
@@ -51,7 +51,7 @@ export default function UserSidebar({
 
           <SidebarGroup icon="map" label="상권 분석" open={openMenu.market} active={page.startsWith("market")} onToggle={() => setOpenMenu((prev) => ({ ...prev, market: !prev.market }))}>
             <SidebarSubItem active={page === "market"} onClick={() => go("market")}>상권 분석</SidebarSubItem>
-            <SidebarSubItem active={page === "market-history"} onClick={() => go("market-history")}>상권분석 이력 조회</SidebarSubItem>
+            <SidebarSubItem active={page === "market-history" || page === "market-detail"} onClick={() => go("market-history")}>상권분석 이력 조회</SidebarSubItem>
           </SidebarGroup>
           <button className={clsx("nav-item", page === "points" && "active")} onClick={() => go("points")}><AppIcon name="toll" className="nav-icon" /><span>포인트 & 결제 관리</span></button>
           <button className={clsx("nav-item", page.startsWith("account") && "active")} onClick={() => go("account-profile")}><AppIcon name="manage_accounts" className="nav-icon" /><span>마이페이지</span></button>

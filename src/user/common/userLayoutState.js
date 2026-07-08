@@ -1,5 +1,4 @@
 import { readStorage, removeStorage } from "../../common/storage";
-import { getOwnerWorkspaceDataset } from "./ownerWorkspaceMockData";
 
 export function consumeRequestedPage() {
   const requested = readStorage("restore-open-page");
@@ -8,8 +7,8 @@ export function consumeRequestedPage() {
 }
 
 export function getInitialWorkflow(businessId) {
-  const dataset = getOwnerWorkspaceDataset(businessId);
-  return dataset.workflow || {
+  void businessId;
+  return {
     diagnosisReady: false,
     diagnosisRequested: false,
     tasksGenerated: false,

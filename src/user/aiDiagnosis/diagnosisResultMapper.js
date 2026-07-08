@@ -5,6 +5,88 @@ function pick(source, camelKey, snakeKey, fallback = undefined) {
   return fallback;
 }
 
+function hasPick(source, camelKey, snakeKey) {
+  if (!source || typeof source !== "object") return false;
+  return Object.prototype.hasOwnProperty.call(source, camelKey) ||
+    Object.prototype.hasOwnProperty.call(source, snakeKey);
+}
+
+function hasMeaningfulValue(value) {
+  if (value === undefined || value === null) return false;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return false;
+    if (trimmed === "{}" || trimmed === "[]") return false;
+    return true;
+  }
+  if (typeof value === "number") return Number.isFinite(value);
+  if (typeof value === "boolean") return true;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "object") return Object.keys(value).length > 0;
+  return false;
+}
+
+function pickMeaningful(source, camelKey, snakeKey) {
+  if (!hasPick(source, camelKey, snakeKey)) return undefined;
+  return pick(source, camelKey, snakeKey, undefined);
+}
+
+function hasDiagnosisResultShape(value) {
+  return [
+    ["diagnosisId", "diagnosis_id"],
+    ["score", "score"],
+    ["summary", "summary"],
+    ["oneLine", "one_line"],
+    ["detailJson", "detail_json"],
+    ["metricJson", "metric_json"],
+    ["plans", "plans"],
+  ].some(([camelKey, snakeKey]) => hasPick(value, camelKey, snakeKey));
+}
+
+function unwrapDiagnosisResultResponse(response) {
+  if (!response || typeof response !== "object" || Array.isArray(response)) return response;
+
+  const wrapperKeys = [
+    "data",
+    "result",
+    "payload",
+    "content",
+    "diagnosis",
+    "diagnosisResult",
+    "diagnosis_result",
+  ];
+
+  for (const key of wrapperKeys) {
+    const value = response[key];
+    if (
+      value &&
+      typeof value === "object" &&
+      !Array.isArray(value) &&
+      hasDiagnosisResultShape(value)
+    ) {
+      return value;
+    }
+  }
+
+  return response;
+}
+
+export function isValidDiagnosisResultResponse(response) {
+  const source = unwrapDiagnosisResultResponse(response);
+  if (!source || typeof source !== "object" || Array.isArray(source)) return false;
+
+  const meaningfulFields = [
+    pickMeaningful(source, "diagnosisId", "diagnosis_id"),
+    pickMeaningful(source, "score", "score"),
+    pickMeaningful(source, "summary", "summary"),
+    pickMeaningful(source, "oneLine", "one_line"),
+    pickMeaningful(source, "detailJson", "detail_json"),
+    pickMeaningful(source, "metricJson", "metric_json"),
+  ];
+
+  return meaningfulFields.some(hasMeaningfulValue);
+}
+
 function toNumber(value, fallback = 0) {
   const number = Number(value);
   return Number.isFinite(number) ? number : fallback;
@@ -376,9 +458,9 @@ function buildDetailItems(result, plans = []) {
   const purpose = formatDiagnosisPurpose(pick(result, "purpose", "purpose", ""), "");
   const concern = pick(result, "concern", "concern", "");
   const checkNote = pick(result, "checkNote", "check_note", "");
-  const detailJson = pick(result, "detailJson", "detail_json", {}) || {};
-  const metricJson = pick(result, "metricJson", "metric_json", {}) || {};
-  const inputJson = pick(result, "inputJson", "input_json", {}) || {};
+  const detailJson = parseMaybeJson(pick(result, "detailJson", "detail_json", {}), {}) || {};
+  const metricJson = parseMaybeJson(pick(result, "metricJson", "metric_json", {}), {}) || {};
+  const inputJson = parseMaybeJson(pick(result, "inputJson", "input_json", {}), {}) || {};
   const diagnosisJson = detailJson?.diagnosis || {};
   const mainIssue = formatBusinessLabel(detailJson?.mainIssue || detailJson?.main_issue || diagnosisJson?.main_problem_type || "", "");
   const keyFindings = Array.isArray(detailJson?.keyFindings)
@@ -460,6 +542,9 @@ function buildDetailItems(result, plans = []) {
 }
 
 export function mapDiagnosisResultResponse(response = {}) {
+  if (!isValidDiagnosisResultResponse(response)) return null;
+
+  response = unwrapDiagnosisResultResponse(response);
   const diagnosisId = pick(response, "diagnosisId", "diagnosis_id", "");
   const businessId = pick(response, "businessId", "business_id", response?.inputJson?.javaLikeInput?.business_context?.business_id || "");
   const diagnosisName = pick(response, "diagnosisName", "diagnosis_name", "AI 진단 결과");
@@ -469,13 +554,24 @@ export function mapDiagnosisResultResponse(response = {}) {
   const summary = pick(response, "summary", "summary", "진단 요약이 없습니다.");
   const scoreNote = pick(response, "scoreNote", "score_note", "");
   const checkNote = pick(response, "checkNote", "check_note", "");
-  const metricJson = pick(response, "metricJson", "metric_json", {});
-  const detailJson = pick(response, "detailJson", "detail_json", {});
-  const rawJson = pick(response, "rawJson", "raw_json", null);
-  const inputJson = pick(response, "inputJson", "input_json", null);
-  const plans = normalizePlans(pick(response, "plans", "plans", []));
-  const metricCards = buildMetricCards(response);
-  const detailItems = buildDetailItems(response, plans);
+  const metricJson = parseMaybeJson(pick(response, "metricJson", "metric_json", {}), {});
+  const detailJson = parseMaybeJson(pick(response, "detailJson", "detail_json", {}), {});
+  const rawJson = parseMaybeJson(pick(response, "rawJson", "raw_json", null), null);
+  const inputJson = parseMaybeJson(pick(response, "inputJson", "input_json", null), null);
+  const normalizedResponse = {
+    ...response,
+    metricJson,
+    metric_json: metricJson,
+    detailJson,
+    detail_json: detailJson,
+    inputJson,
+    input_json: inputJson,
+    rawJson,
+    raw_json: rawJson,
+  };
+  const plans = normalizePlans(pick(normalizedResponse, "plans", "plans", []));
+  const metricCards = buildMetricCards(normalizedResponse);
+  const detailItems = buildDetailItems(normalizedResponse, plans);
   const monthlyFlowData = buildMonthlyFlowData(metricJson, inputJson);
 
   return {

@@ -43,6 +43,71 @@ const PERIOD_LABELS = {
   CUSTOM: "직접 설정",
 };
 
+export const DIAGNOSIS_PERIOD_TYPE_BY_LABEL = {
+  "최근 3개월": "RECENT_3_MONTHS",
+  "최근 6개월": "RECENT_6_MONTHS",
+  "최근 12개월": "RECENT_12_MONTHS",
+  "직접 설정": "CUSTOM",
+};
+
+export const DIAGNOSIS_PURPOSE_OPTIONS = ["전체", "매출 감소", "순이익 저하", "원가 부담", "재고 낭비"];
+
+const REQUEST_PURPOSE_BY_LABEL = {
+  전체: "전체 진단",
+  "매출 감소": "매출 감소",
+  "순이익 저하": "순이익 저하",
+  "원가 부담": "원가 부담",
+  "재고 낭비": "재고 낭비",
+};
+
+function pad(value) {
+  return String(value).padStart(2, "0");
+}
+
+function formatDate(date) {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function getRecentFullMonthRange(monthCount) {
+  const today = new Date();
+  const endDate = new Date(today.getFullYear(), today.getMonth(), 0);
+  const startDate = new Date(endDate.getFullYear(), endDate.getMonth() - monthCount + 1, 1);
+  return {
+    startDate: formatDate(startDate),
+    endDate: formatDate(endDate),
+  };
+}
+
+export function normalizeDiagnosisPurposeSelection(value) {
+  if (Array.isArray(value)) return value.length ? value : ["전체"];
+  if (typeof value === "string" && value.trim()) return [value];
+  return ["전체"];
+}
+
+export function buildDiagnosisPurposeText(selection) {
+  const normalized = normalizeDiagnosisPurposeSelection(selection);
+  if (!normalized.length || normalized.includes("전체")) return "전체 진단";
+  return normalized.map((purpose) => REQUEST_PURPOSE_BY_LABEL[purpose] || purpose).join(", ");
+}
+
+export function getDiagnosisAnalysisRange(periodLabel, customPeriod) {
+  if (periodLabel === "직접 설정") {
+    return {
+      startDate: customPeriod?.start || "",
+      endDate: customPeriod?.end || "",
+    };
+  }
+
+  if (periodLabel === "최근 6개월") return getRecentFullMonthRange(6);
+  if (periodLabel === "최근 12개월") return getRecentFullMonthRange(12);
+  return getRecentFullMonthRange(3);
+}
+
+export function formatDiagnosisDateRange(range = {}) {
+  if (!range.startDate || !range.endDate) return "기간을 선택해 주세요.";
+  return `${range.startDate.replaceAll("-", ".")} ~ ${range.endDate.replaceAll("-", ".")}`;
+}
+
 export function formatBusinessLabel(value, fallback = "확인 필요") {
   const raw = String(value || "").trim();
   if (!raw) return fallback;
