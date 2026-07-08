@@ -76,6 +76,13 @@ const selectedProduct = useMemo(() => {
   return products.find((product) => String(product.id) === String(selectedProductId));
 }, [products, selectedProductId]);
 
+const selectedReasonValue = useMemo(() => {
+  if (selectedReasonId) return selectedReasonId;
+
+  const first = currentCategories[0];
+  return String(getCategoryId(first) || "");
+}, [currentCategories, selectedReasonId]);
+
   const currentIngredients = selectedProduct?.ingredients ?? [];
 
   // 상품 조회
@@ -105,14 +112,6 @@ useEffect(() => {
 
   fetchProducts();
 }, [page, businessId, showMessage]);
-
-// 손실 사유 세팅
-useEffect(() => {
-  if (!selectedReasonId && currentCategories.length > 0) {
-    const first = currentCategories[0];
-    setSelectedReasonId(String(getCategoryId(first) || ""));
-  }
-}, [currentCategories, selectedReasonId]);
 
 // 상품 변경
 const handleProductChange = (e) => {
@@ -153,11 +152,11 @@ const totalLossAmount = Number(amount || 0) * Number(quantity || 0);
 
   // 손실 내역 저장 핸들러
 const handleSaveLossInput = async () => {
-  if (!selectedReasonId) {
+  if (!selectedReasonValue) {
     return showMessage("손실 사유를 선택해주세요.");
   }
 
-  const categoryId = Number(selectedReasonId);
+  const categoryId = Number(selectedReasonValue);
   if (!categoryId) {
     return showMessage("손실 사유 카테고리를 선택해주세요.");
   }
@@ -216,7 +215,7 @@ const handleSaveLossInput = async () => {
 
               <div className="form-control-group">
                 <label>손실 사유 유형</label>
-                <select value={selectedReasonId} onChange={(e) => setSelectedReasonId(e.target.value)}>
+                <select value={selectedReasonValue} onChange={(e) => setSelectedReasonId(e.target.value)}>
                    {currentCategories.map((category) => {
                     const id = getCategoryId(category);
                     const name = getCategoryName(category);
