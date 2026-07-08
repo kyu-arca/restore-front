@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export const PAGE_SIZE = 10;
 
@@ -11,15 +11,25 @@ export const PAGE_SIZE = 10;
  */
 export function useBoardList({ enabled, fetchFn, mapFn, searchParams, refreshKey }) {
   const [posts, setPosts] = useState([]);
-  const [page, setPage] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [total, setTotal] = useState(0);
 
   const searchParamsKey = JSON.stringify(searchParams);
+  const [pagination, setPagination] = useState(() => ({
+    searchParamsKey,
+    page: 0,
+  }));
 
-  // 검색어/필터가 바뀌면 페이지를 0으로 리셋
-  useEffect(() => {
-    setPage(0);
+  // 검색어/필터가 바뀐 렌더부터 조회 페이지를 0으로 간주
+  const page = pagination.searchParamsKey === searchParamsKey ? pagination.page : 0;
+  const setPage = useCallback((nextPage) => {
+    setPagination((prev) => {
+      const currentPage = prev.searchParamsKey === searchParamsKey ? prev.page : 0;
+      return {
+        searchParamsKey,
+        page: typeof nextPage === "function" ? nextPage(currentPage) : nextPage,
+      };
+    });
   }, [searchParamsKey]);
 
   useEffect(() => {

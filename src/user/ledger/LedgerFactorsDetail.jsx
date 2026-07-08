@@ -27,6 +27,94 @@ const DEFAULT_ORDER_FILTERS = {
   product: "전체 상품",
 };
 
+const getArrayData = (res) => {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.content)) return res.content;
+  if (Array.isArray(res?.items)) return res.items;
+  return [];
+};
+
+const formatWon = (value) => `${Number(value || 0).toLocaleString()}원`;
+
+const formatDate = (value) => {
+  if (!value) return "-";
+
+  const text = String(value);
+
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
+    return text.slice(0, 10);
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const formatDateTime = (value) => {
+  if (!value) return "-";
+  const date = new Date(value);
+  return date.toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const normalizeSalesRows = (orders) => {
+  return orders.flatMap((order) => {
+    const orderDate = order.orderPeriod || order.date || order.createdAt || order.createdDate;
+
+    if (Array.isArray(order.items) && order.items.length > 0) {
+      return order.items.map((item) => ({
+        id: item.id,
+        orderId: order.id,
+        date: formatDateTime(orderDate),
+        channel: order.salesChannel || order.channel || "-",
+        method: order.paymentMethod || order.method || "-",
+        category: item.category || item.categoryName || "-",
+        name: item.productName || item.name || "-",
+        option: Array.isArray(item.menuOptions)
+          ? item.menuOptions.join(", ")
+          : item.menuOptions || "-",
+        qty: item.orderCount || item.quantity || 0,
+        price: item.unitPrice || 0,
+        amount: item.amount || 0,
+        status: order.canceledAt ? "취소" : "정상",
+        cancelReason: order.canceledReason || "",
+        memo: item.memo || order.memo || "",
+      }));
+    }
+
+    return [{
+      id: order.id,
+      orderId: order.saleOrdersId || order.orderId || order.id,
+      date: formatDateTime(orderDate || order.orderPeriod),
+      channel: order.salesChannel || order.channel || "-",
+      method: order.paymentMethod || order.method || "-",
+      category: order.category || order.categoryName || "-",
+      name: order.productName || order.name || "-",
+      option: Array.isArray(order.menuOptions)
+        ? order.menuOptions.join(", ")
+        : order.menuOptions || "-",
+      qty: order.orderCount || order.quantity || 0,
+      price: order.unitPrice || 0,
+      amount: order.amount || order.paidAmount || 0,
+      status: order.canceledAt ? "취소" : "정상",
+      cancelReason: order.canceledReason || "",
+      memo: order.memo || "",
+    }];
+  });
+};
+
 export default function LedgerFactorsDetailPage({ ctx }) {
   const {
     Screen,
@@ -107,62 +195,9 @@ const moveFactorDetail = (nextFactor) => {
   goFactor("ledger-factor-detail", nextFactor, detailParams);
 };
 
-const getArrayData = (res) => {
-  if (Array.isArray(res)) return res;
-  if (Array.isArray(res?.data)) return res.data;
-  if (Array.isArray(res?.content)) return res.content;
-  if (Array.isArray(res?.items)) return res.items;
-  return [];
-};
-
-const normalizeSalesRows = (orders) => {
-  return orders.flatMap((order) => {
-    const orderDate = order.orderPeriod || order.date || order.createdAt || order.createdDate;
-
-    if (Array.isArray(order.items) && order.items.length > 0) {
-      return order.items.map((item) => ({
-        id: item.id,
-        orderId: order.id,
-        date: formatDateTime(orderDate),
-        channel: order.salesChannel || order.channel || "-",
-        method: order.paymentMethod || order.method || "-",
-        category: item.category || item.categoryName || "-",
-        name: item.productName || item.name || "-",
-        option: Array.isArray(item.menuOptions)
-          ? item.menuOptions.join(", ")
-          : item.menuOptions || "-",
-        qty: item.orderCount || item.quantity || 0,
-        price: item.unitPrice || 0,
-        amount: item.amount || 0,
-        status: order.canceledAt ? "취소" : "정상",
-        cancelReason: order.canceledReason || "",
-        memo: item.memo || order.memo || "",
-      }));
-    }
-
-    return [{
-      id: order.id,
-      orderId: order.saleOrdersId || order.orderId || order.id,
-      date: formatDateTime(orderDate || order.orderPeriod),
-      channel: order.salesChannel || order.channel || "-",
-      method: order.paymentMethod || order.method || "-",
-      category: order.category || order.categoryName || "-",
-      name: order.productName || order.name || "-",
-      option: Array.isArray(order.menuOptions)
-        ? order.menuOptions.join(", ")
-        : order.menuOptions || "-",
-      qty: order.orderCount || order.quantity || 0,
-      price: order.unitPrice || 0,
-      amount: order.amount || order.paidAmount || 0,
-      status: order.canceledAt ? "취소" : "정상",
-      cancelReason: order.canceledReason || "",
-      memo: order.memo || "",
-    }];
-  });
-};
-
 const fetchLedgerFactorData = useCallback(async () => {
   try {
+    await Promise.resolve();
     setSalesRows([]);
     setExpenseRows([]);
     setLossRows([]);
@@ -276,42 +311,12 @@ useEffect(() => {
   if (page !== "ledger-factor-detail") return;
   if (!businessId || !startDate || !endDate) return;
 
-  fetchLedgerFactorData();
+  const timerId = window.setTimeout(() => {
+    void fetchLedgerFactorData();
+  }, 0);
+
+  return () => window.clearTimeout(timerId);
 }, [page, businessId, startDate, endDate, fetchLedgerFactorData]);
-
-const formatWon = (value) => `${Number(value || 0).toLocaleString()}원`;
-
-const formatDate = (value) => {
-  if (!value) return "-";
-
-  const text = String(value);
-
-  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
-    return text.slice(0, 10);
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "-";
-
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-};
-
-const formatDateTime = (value) => {
-  if (!value) return "-";
-  const date = new Date(value);
-  return date.toLocaleString("ko-KR", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
 
 const [salesFilters, setSalesFilters] = useState(DEFAULT_SALES_FILTERS);
 const [expenseFilters, setExpenseFilters] = useState(DEFAULT_EXPENSE_FILTERS);

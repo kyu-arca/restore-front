@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 export default function ProductListScreen({ ctx }) {
   const {
@@ -26,7 +26,10 @@ export default function ProductListScreen({ ctx }) {
   } = ctx;
 
   const [hoveredProductId, setHoveredProductId] = useState(null);
-  const [searchQuery, setSearchQuery] = useState(productKeyword || "");
+  const searchQuery = productKeyword || "";
+  const updateSearchQuery = (value) => {
+    setProductKeyword(value);
+  };
 
   const [isSelectMode, setIsSelectMode] = useState(false);
   const [selectedProductIds, setSelectedProductIds] = useState([]);
@@ -50,19 +53,8 @@ export default function ProductListScreen({ ctx }) {
   const [productForm, setProductForm] = useState(emptyForm);
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newIngredientName, setNewIngredientName] = useState("");
-
-  useEffect(() => {
-    setSearchQuery(productKeyword || "");
-  }, [productKeyword]);
-
-  useEffect(() => {
-    if (!productForm.category && productCategories?.length > 0) {
-      setProductForm((prev) => ({
-        ...prev,
-        category: productCategories[0],
-      }));
-    }
-  }, [productCategories]);
+  const selectedProductFormCategory =
+    productForm.category || productCategories?.[0] || "";
 
   const recommendedCategories = useMemo(() => {
     const categoryId = activeBusiness?.category || activeBusiness?.category__id;
@@ -175,7 +167,7 @@ export default function ProductListScreen({ ctx }) {
       return;
     }
 
-    if (!productForm.category) {
+    if (!selectedProductFormCategory) {
       showMessage?.("카테고리를 선택해주세요.");
       return;
     }
@@ -183,6 +175,7 @@ export default function ProductListScreen({ ctx }) {
     const normalizedItem = {
       ...productForm,
       name: productForm.name.trim(),
+      category: selectedProductFormCategory,
       salePrice: Number(productForm.salePrice) || 0,
       costPrice: Number(productForm.costPrice) || 0,
       marginRate: Number(marginRate),
@@ -246,8 +239,7 @@ export default function ProductListScreen({ ctx }) {
 
   const handleResetFilters = () => {
     setProductCategoryFilter("전체");
-    setSearchQuery("");
-    setProductKeyword("");
+    updateSearchQuery("");
     setProductStatusFilter("전체");
     setProductPage(1);
   };
@@ -433,8 +425,7 @@ export default function ProductListScreen({ ctx }) {
               value={productCategoryFilter || "전체"}
               onChange={(e) => {
                 setProductCategoryFilter(e.target.value);
-                setSearchQuery("");
-                setProductKeyword("");
+                updateSearchQuery("");
                 setProductPage(1);
               }}
             >
@@ -450,8 +441,7 @@ export default function ProductListScreen({ ctx }) {
               value={searchQuery}
               onChange={(e) => {
                 const value = e.target.value;
-                setSearchQuery(value);
-                setProductKeyword(value);
+                updateSearchQuery(value);
                 setProductPage(1);
               }}
             >
@@ -475,8 +465,7 @@ export default function ProductListScreen({ ctx }) {
               value={searchQuery}
               onChange={(e) => {
                 const value = e.target.value;
-                setSearchQuery(value);
-                setProductKeyword(value);
+                updateSearchQuery(value);
                 setProductPage(1);
               }}
               placeholder="또는 상품명 직접 입력 검색"
@@ -699,7 +688,7 @@ export default function ProductListScreen({ ctx }) {
               <label>
                 카테고리
                 <select
-                  value={productForm.category}
+                  value={selectedProductFormCategory}
                   onChange={(e) =>
                     setProductForm((prev) => ({
                       ...prev,

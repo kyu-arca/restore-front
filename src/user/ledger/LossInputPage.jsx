@@ -31,7 +31,7 @@ export default function LossInputScreen({ ctx }) {
   // --- 상태 관리 정의 ---
   const [lossDate, setLossDate] = useState(() => getTodayDateInput());
   const [products, setProducts] = useState([]);
-  const [selectedReasonId, setSelectedReasonId] = useState("");
+  const [selectedReasonIdValue, setSelectedReasonId] = useState("");
   const [selectedProductId, setSelectedProductId] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [amount, setAmount] = useState(0);
@@ -40,6 +40,13 @@ export default function LossInputScreen({ ctx }) {
   const [selectedIngredientId, setSelectedIngredientId] = useState("");
   const [customIngredientName, setCustomIngredientName] = useState("");
   const [newLossCategory, setNewLossCategory] = useState("");
+
+  const defaultReasonId = useMemo(() => {
+    const first = currentCategories[0];
+    return first ? String(getCategoryId(first) || "") : "";
+  }, [currentCategories]);
+
+  const selectedReasonId = selectedReasonIdValue || defaultReasonId;
 
   // 신규 손실 사유 추가 핸들러
 const addLossCategory = async () => {
@@ -105,14 +112,6 @@ useEffect(() => {
 
   fetchProducts();
 }, [page, businessId, showMessage]);
-
-// 손실 사유 세팅
-useEffect(() => {
-  if (!selectedReasonId && currentCategories.length > 0) {
-    const first = currentCategories[0];
-    setSelectedReasonId(String(getCategoryId(first) || ""));
-  }
-}, [currentCategories, selectedReasonId]);
 
 // 상품 변경
 const handleProductChange = (e) => {
