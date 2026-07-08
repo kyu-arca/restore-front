@@ -246,6 +246,7 @@ export default function UserLayout() {
       allowLegacyPlan: shouldUseMockDataset,
     }),
   );
+  const [pageParams, setPageParams] = useState({});
   const memberBusinesses =
     shouldUseBusinessApi && Array.isArray(auth.member?.businesses)
       ? auth.member.businesses
@@ -887,8 +888,9 @@ export default function UserLayout() {
     setLedgerTab(tab);
     go(next, options);
   };
-  const goFactor = (next, params) => {
-    setLedgerTab(params);
+  const goFactor = (next, ledgerTabValue, params) => {
+    setLedgerTab(ledgerTabValue);
+    setPageParams(params);
     setPage(next);
     setBusinessSwitcherOpen(false);
     setNotificationOpen(false);
@@ -1451,6 +1453,7 @@ export default function UserLayout() {
     marketSummaryCards,
     marketTab,
     marketTimeOpportunity,
+    lossCategories: wasteReasons,
     markAllNotificationsRead,
     navItems,
     newBusinessForm,
@@ -1466,6 +1469,7 @@ export default function UserLayout() {
     openNotification,
     ownerAccountsSeed: shouldUseMockDataset ? ownerAccountsSeed : [],
     page,
+    pageParams,
     periodLedgerTransactions,
     planConfig,
     planHistory: activePlanHistory,
@@ -1541,6 +1545,7 @@ export default function UserLayout() {
     setLedgerPeriod,
     setLedgerTab,
     setLedgerViewMode,
+    setLossCategories: setWasteReasons,
     setMarketFavorite,
     setMarketLastQuery,
     setMarketLoading,
@@ -1553,6 +1558,7 @@ export default function UserLayout() {
     setOpenAccordion,
     setOpenMenu,
     setPage,
+    setPageParams,
     setPlanConfig,
     setProductCategories,
     setProductCategoryFilter,

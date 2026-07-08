@@ -8,7 +8,7 @@ import SalesMappingReviewScreen from "./LedgerFileInput";
 import "./LedgerSectionCommon.css";
 
 const LEDGER_ENDPOINTS = {
-  salesPeriod: "/sales/period",
+  sales: "/sales",
   salesStatistics: "/sales/statistics",
   expensePeriod: "/expense/period",
   lossPeriod: "/loss/period",
@@ -294,7 +294,7 @@ function LedgerMainHome({ ctx, businessId }) {
       };
 
       const [salesResponse, salesStatsResponse, expenseResponse, lossResponse] = await Promise.all([
-        apiClient.get(LEDGER_ENDPOINTS.salesPeriod, { params }),
+        apiClient.get(LEDGER_ENDPOINTS.sales, { params }),
         apiClient.get(LEDGER_ENDPOINTS.salesStatistics, { params }),
         apiClient.get(LEDGER_ENDPOINTS.expensePeriod, { params }),
         apiClient.get(LEDGER_ENDPOINTS.lossPeriod, { params }),
@@ -448,7 +448,7 @@ function LedgerMainHome({ ctx, businessId }) {
         <MiniStat label="기간 총 매출" value={formatLedgerWon(dynamicTotals.sales)} />
         <MiniStat label="기간 총 지출" value={formatLedgerWon(dynamicTotals.expense)} />
         <MiniStat label="기간 총 손실" value={formatLedgerWon(dynamicTotals.loss)} />
-        <MiniStat label="관리 손익" value={formatLedgerWon(dynamicTotals.managementProfit)} />
+        <MiniStat label="기간 총 손익" value={formatLedgerWon(dynamicTotals.managementProfit)} />
       </section>
 
       <div className="grid dynamic-layered-summary-container">

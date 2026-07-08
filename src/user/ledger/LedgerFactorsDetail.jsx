@@ -1,144 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-
-const CATEGORIES = ["전체 카테고리", "커피", "디저트", "상품"];
-const PRODUCTS = [
-  { id: 1, name: "아메리카노", category: "커피" },
-  { id: 2, name: "카페라떼", category: "커피" },
-  { id: 3, name: "조각케이크", category: "디저트" },
-  { id: 4, name: "원두 500g", category: "상품" },
-];
-
-const INITIAL_SALES = [
-  {
-    id: "s1",
-    channel: "오프라인",
-    name: "아메리카노",
-    category: "커피",
-    method: "카드",
-    price: 4500,
-    date: "2026-06-12 10:00",
-    qty: 1,
-    option: "시럽 추가, 얼음 적게",
-    status: "정상",
-    memo: "단골손님",
-  },
-  {
-    id: "s2",
-    channel: "배달앱",
-    name: "카페라떼",
-    category: "커피",
-    method: "플랫폼 정산",
-    price: 5000,
-    date: "2026-06-12 11:30",
-    qty: 2,
-    option: "디카페인",
-    status: "취소",
-    cancelDate: "2026-06-12 12:00",
-    cancelPrice: "10,000원",
-    memo: "오배송",
-  },
-  {
-    id: "s3",
-    channel: "스마트스토어",
-    name: "원두 500g",
-    category: "상품",
-    method: "카드",
-    price: 25000,
-    date: "2026-06-12 15:45",
-    qty: 1,
-    option: "분쇄 안함",
-    status: "정상",
-    memo: "대량 구매 선입금",
-  },
-  {
-    id: "s4",
-    channel: "오프라인",
-    name: "조각케이크",
-    category: "디저트",
-    method: "현금",
-    price: 6500,
-    date: "2026-06-12 13:20",
-    qty: 1,
-    option: "포장",
-    status: "정상",
-    memo: "영수증 미발행",
-  },
-  {
-    id: "s5",
-    channel: "배달앱",
-    name: "아메리카노",
-    category: "커피",
-    method: "플랫폼 정산",
-    price: 4500,
-    date: "2026-06-12 18:10",
-    qty: 3,
-    option: "기본",
-    status: "정상",
-    memo: "",
-  },
-];
-
-const INITIAL_EXPENSES = [
-  {
-    id: "e1",
-    category: "재료비",
-    type: "변동비",
-    memo: "원두 및 우유 입고",
-    price: "486,000원",
-  },
-  {
-    id: "e2",
-    category: "광고비",
-    type: "변동비",
-    memo: "배달앱 프로모션",
-    price: "150,000원",
-  },
-  {
-    id: "e3",
-    category: "인건비",
-    type: "고정비",
-    memo: "일일 인건비",
-    price: "150,000원",
-  },
-];
-
-const INITIAL_LOSSES = [
-  {
-    id: "l1",
-    reasonCategory: "재고 폐기",
-    productCategory: "커피",
-    name: "카페라떼",
-    memo: "매일우유 12팩 폐기 (유통기한 만료)",
-    price: "42,000원",
-  },
-  {
-    id: "l2",
-    reasonCategory: "주문 취소",
-    productCategory: "디저트",
-    name: "조각케이크",
-    memo: "고객 단순 변심으로 인한 배달앱 오배송 취소",
-    price: "24,500원",
-  },
-  {
-    id: "l3",
-    reasonCategory: "재고 폐기",
-    productCategory: "상품",
-    name: "원두 500g",
-    memo: "포장 봉투 파손으로 인한 원두 폐기",
-    price: "35,000원",
-  },
-];
-
-const HOURLY_CHART_DATA = [
-  { name: "00-04", amount: 0 },
-  { name: "04-08", amount: 4500 },
-  { name: "08-12", amount: 14500 },
-  { name: "12-16", amount: 31500 }, // 최댓값 (오늘의 피크 타임)
-  { name: "16-20", amount: 13500 },
-  { name: "20-24", amount: 0 },
-];
-const MAX_HOURLY_CHART_AMOUNT =
-  Math.max(...HOURLY_CHART_DATA.map((item) => item.amount)) || 1;
+import { apiClient } from "../../common/apiClient.js";
 
 const DEFAULT_SALES_FILTERS = {
   channel: "전체 판매채널",
@@ -146,15 +7,18 @@ const DEFAULT_SALES_FILTERS = {
   category: "전체 카테고리",
   product: "전체 상품",
 };
+
 const DEFAULT_EXPENSE_FILTERS = {
   category: "전체 카테고리",
   type: "전체 유형",
 };
+
 const DEFAULT_LOSS_FILTERS = {
   reasonCategory: "전체 사유",
   productCategory: "전체 카테고리",
   product: "전체 상품",
 };
+
 const DEFAULT_ORDER_FILTERS = {
   date: "",
   channel: "전체 판매채널",
@@ -166,10 +30,8 @@ const DEFAULT_ORDER_FILTERS = {
 export default function LedgerFactorsDetailPage({ ctx }) {
   const {
     Screen,
-    go,
     goFactor,
     goLedger,
-    goSalesInput,
     page,
     requestConfirm,
     showMessage,
@@ -178,41 +40,32 @@ export default function LedgerFactorsDetailPage({ ctx }) {
     selectedLedgerId,
     FooterActions,
     pageParams,
-    expenseCategories = ["재료비", "광고비", "인건비"],
+    expenseCategories = [],
     setExpenseCategories,
   } = ctx;
 
-  const targetTab = pageParams?.type || pageParams?.ledgerTab || ledgerTab;
-  const currentFactor =
-    targetTab === "매출" ? "sales" : targetTab === "지출" ? "expense" : "loss";
+const targetTab = pageParams?.type || pageParams?.ledgerTab || ledgerTab;
+
+const normalizeFactor = (value) => {
+  if (value === "매출" || value === "sales") return "sales";
+  if (value === "지출" || value === "expense") return "expense";
+  if (value === "손실" || value === "loss") return "loss";
+  return "sales";
+};
+
+const currentFactor = normalizeFactor(targetTab);
 
   const entry =
     (ledgerEntries || []).find((item) => item.id === selectedLedgerId) ||
     (ledgerEntries || [])[0];
 
-  const [salesList, setSalesList] = useState(INITIAL_SALES);
+const [salesRows, setSalesRows] = useState([]);
+const [expenseRows, setExpenseRows] = useState([]);
+const [lossRows, setLossRows] = useState([]);
 
-  const [selectedChannel, setSelectedChannel] = useState("전체 채널");
-  const [selectedCategory, setSelectedCategory] = useState("전체 카테고리");
-  const [selectedProduct, setSelectedProduct] = useState("전체 상품");
-  const [searchKeyword, setSearchKeyword] = useState("");
-
-  const [selectedIds, setSelectedIds] = useState([]);
+const [statistics, setStatistics] = useState(null);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [currentMemoId, setCurrentMemoId] = useState(null);
-  const [memoInputValue, setMemoInputValue] = useState("");
-
-  const hourlyChartData = HOURLY_CHART_DATA;
-  const maxAmount = MAX_HOURLY_CHART_AMOUNT;
-
-  const [salesFilters, setSalesFilters] = useState(DEFAULT_SALES_FILTERS);
-  const [displayedSales, setDisplayedSales] = useState(INITIAL_SALES);
-  const [orderFilters, setOrderFilters] = useState(DEFAULT_ORDER_FILTERS);
-  const [expenseFilters, setExpenseFilters] = useState(DEFAULT_EXPENSE_FILTERS);
-  const [displayedExpenses, setDisplayedExpenses] = useState(INITIAL_EXPENSES);
-  const [lossFilters, setLossFilters] = useState(DEFAULT_LOSS_FILTERS);
-  const [displayedLosses, setDisplayedLosses] = useState(INITIAL_LOSSES);
 
   const [isSalesSelectMode, setIsSalesSelectMode] = useState(false);
   const [selectedSalesIds, setSelectedSalesIds] = useState([]);
@@ -225,27 +78,484 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   const [expenseLimit, setExpenseLimit] = useState(20);
   const [lossLimit, setLossLimit] = useState(20);
 
+  const businessId = pageParams?.businessId || entry?.businessId || 1;
+  const selectedDate =
+    pageParams?.date ||
+    pageParams?.startDate ||
+    entry?.date ||
+    new Date().toISOString().slice(0, 10);
+
+  const startDate = pageParams?.startDate || selectedDate;
+  const endDate = pageParams?.endDate || selectedDate;
+
+  const topChannel = statistics?.channelSales?.[0];
+  const topCategory = statistics?.categorySales?.[0];
+  const topPayment = statistics?.paymentSales?.[0];
+
+const moveFactorDetail = (nextFactor) => {
+  const detailParams = {
+    type: nextFactor,
+    ledgerTab: nextFactor,
+    businessId,
+    date: selectedDate,
+    startDate: selectedDate,
+    endDate: selectedDate,
+  };
+
+  ctx.setLedgerTab?.(nextFactor);
+  ctx.setPageParams?.(detailParams);
+  goFactor("ledger-factor-detail", nextFactor, detailParams);
+};
+
+const getArrayData = (res) => {
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res?.data)) return res.data;
+  if (Array.isArray(res?.content)) return res.content;
+  if (Array.isArray(res?.items)) return res.items;
+  return [];
+};
+
+const normalizeSalesRows = (orders) => {
+  return orders.flatMap((order) => {
+    const orderDate = order.orderPeriod || order.date || order.createdAt || order.createdDate;
+
+    if (Array.isArray(order.items) && order.items.length > 0) {
+      return order.items.map((item) => ({
+        id: item.id,
+        orderId: order.id,
+        date: formatDateTime(orderDate),
+        channel: order.salesChannel || order.channel || "-",
+        method: order.paymentMethod || order.method || "-",
+        category: item.category || item.categoryName || "-",
+        name: item.productName || item.name || "-",
+        option: Array.isArray(item.menuOptions)
+          ? item.menuOptions.join(", ")
+          : item.menuOptions || "-",
+        qty: item.orderCount || item.quantity || 0,
+        price: item.unitPrice || 0,
+        amount: item.amount || 0,
+        status: order.canceledAt ? "취소" : "정상",
+        cancelReason: order.canceledReason || "",
+        memo: item.memo || order.memo || "",
+      }));
+    }
+
+    return [{
+      id: order.id,
+      orderId: order.saleOrdersId || order.orderId || order.id,
+      date: formatDateTime(orderDate || order.orderPeriod),
+      channel: order.salesChannel || order.channel || "-",
+      method: order.paymentMethod || order.method || "-",
+      category: order.category || order.categoryName || "-",
+      name: order.productName || order.name || "-",
+      option: Array.isArray(order.menuOptions)
+        ? order.menuOptions.join(", ")
+        : order.menuOptions || "-",
+      qty: order.orderCount || order.quantity || 0,
+      price: order.unitPrice || 0,
+      amount: order.amount || order.paidAmount || 0,
+      status: order.canceledAt ? "취소" : "정상",
+      cancelReason: order.canceledReason || "",
+      memo: order.memo || "",
+    }];
+  });
+};
+
+const fetchLedgerFactorData = useCallback(async () => {
+  try {
+    setSalesRows([]);
+    setExpenseRows([]);
+    setLossRows([]);
+    setStatistics(null);
+
+    if (currentFactor === "sales") {
+      const [salesRes, statisticsRes] = await Promise.all([
+        apiClient.get("sales", {
+          searchParams: { businessId, startDate, endDate },
+        }),
+        apiClient.get("sales/statistics", {
+          searchParams: { businessId, startDate, endDate },
+        }),
+      ]);
+
+      const orders = getArrayData(salesRes);
+      setSalesRows(normalizeSalesRows(orders));
+      setStatistics(statisticsRes?.data || statisticsRes || null);
+      return;
+    }
+
+    if (currentFactor === "expense") {
+      const [expenseRes, statisticsRes] = await Promise.all([
+        apiClient.get("expense/period", {
+          searchParams: { businessId, startDate, endDate },
+        }),
+        apiClient.get("expense/statistics", {
+          searchParams: { businessId, startDate, endDate },
+        }),
+      ]);
+
+      const expenseData = getArrayData(expenseRes);
+
+      setExpenseRows(
+        expenseData.map((item) => ({
+          id: item.id,
+          date: formatDate(item.expenseDate || item.date || item.createdDate || item.createdAt),
+          category: item.categoryName || item.category || item.expenseCategory || "-",
+          type: item.expenseType || item.type || "-",
+          memo: item.memo || item.description || "-",
+          price: item.amount || item.expenseAmount || 0,
+          amount: item.amount || item.expenseAmount || 0,
+        })),
+      );
+
+      setStatistics(statisticsRes?.data || statisticsRes || null);
+      return;
+    }
+
+if (currentFactor === "loss") {
+  const [lossRes, statisticsRes] = await Promise.all([
+    apiClient.get("loss/period", {
+      searchParams: { businessId, startDate, endDate },
+    }),
+    apiClient.get("loss/statistics", {
+      searchParams: { businessId, startDate, endDate },
+    }),
+  ]);
+
+  const lossData = getArrayData(lossRes);
+
+  setLossRows(
+    lossData.map((item) => ({
+      id: item.id,
+      date: formatDate(item.lossDate || item.date || item.createdDate || item.createdAt),
+      reasonCategory:
+        item.categoryName ||
+        item.category ||
+        item.lossCategory ||
+        item.reasonCategory ||
+        "-",
+      productCategory:
+        item.productCategory ||
+        item.productCategoryName ||
+        "-",
+      name:
+        item.productName ||
+        item.name ||
+        "-",
+      qty:
+        item.quantity ||
+        item.lossCount ||
+        item.count ||
+        0,
+      memo:
+        item.memo ||
+        item.reason ||
+        item.description ||
+        "-",
+      price:
+        item.amount ||
+        item.lossAmount ||
+        0,
+      amount:
+        item.amount ||
+        item.lossAmount ||
+        0,
+    })),
+  );
+
+  setStatistics(statisticsRes?.data || statisticsRes || null);
+  return;
+}
+  } catch (error) {
+    console.error(error);
+    showMessage?.("상세 장부 데이터를 불러오지 못했습니다.");
+  }
+}, [currentFactor, businessId, startDate, endDate, showMessage]);
+
+useEffect(() => {
+  if (page !== "ledger-factor-detail") return;
+  if (!businessId || !startDate || !endDate) return;
+
+  fetchLedgerFactorData();
+}, [page, businessId, startDate, endDate, fetchLedgerFactorData]);
+
+const formatWon = (value) => `${Number(value || 0).toLocaleString()}원`;
+
+const formatDate = (value) => {
+  if (!value) return "-";
+
+  const text = String(value);
+
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
+    return text.slice(0, 10);
+  }
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "-";
+
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const formatDateTime = (value) => {
+  if (!value) return "-";
+  const date = new Date(value);
+  return date.toLocaleString("ko-KR", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
+const [salesFilters, setSalesFilters] = useState(DEFAULT_SALES_FILTERS);
+const [expenseFilters, setExpenseFilters] = useState(DEFAULT_EXPENSE_FILTERS);
+const [lossFilters, setLossFilters] = useState(DEFAULT_LOSS_FILTERS);
+const [orderFilters, setOrderFilters] = useState(DEFAULT_ORDER_FILTERS);
+
+const displayedSales = useMemo(() => {
+  return salesRows.filter((row) => {
+    const matchChannel =
+      salesFilters.channel === "전체 판매채널" ||
+      row.channel ===  salesFilters.channel;
+
+    const matchMethod =
+      salesFilters.method === "전체 결제수단" ||
+      row.method === salesFilters.method;
+
+    const matchCategory =
+      salesFilters.category === "전체 카테고리" ||
+      row.category === salesFilters.category;
+
+    const matchProduct =
+      salesFilters.product === "전체 상품" ||
+      row.name === salesFilters.product;
+
+    return matchChannel && matchMethod && matchCategory && matchProduct;
+  });
+}, [salesRows, salesFilters]);
+
+const displayedOrderSales = useMemo(() => {
+  return salesRows.filter((row) => {
+    const matchDate =
+      !orderFilters.date || row.date.includes(orderFilters.date);
+
+    const matchChannel =
+      orderFilters.channel === "전체 판매채널" ||
+      row.channel === orderFilters.channel;
+
+    const matchMethod =
+      orderFilters.method === "전체 결제수단" ||
+      row.method === orderFilters.method;
+
+    const matchCategory =
+      orderFilters.category === "전체 카테고리" ||
+      row.category === orderFilters.category;
+
+    const matchProduct =
+      orderFilters.product === "전체 상품" ||
+      row.name === orderFilters.product;
+
+    return matchDate && matchChannel && matchMethod && matchCategory && matchProduct;
+  });
+}, [salesRows, orderFilters]);
+
+const displayedExpenses = useMemo(() => {
+  return expenseRows.filter((row) => {
+    const matchCategory =
+      expenseFilters.category === "전체 카테고리" ||
+      row.category === expenseFilters.category;
+
+    const matchType =
+      expenseFilters.type === "전체 유형" ||
+      row.type === expenseFilters.type;
+
+    return matchCategory && matchType;
+  });
+}, [expenseRows, expenseFilters]);
+
+const displayedLosses = useMemo(() => {
+  return lossRows.filter((row) => {
+    const matchReason =
+      lossFilters.reasonCategory === "전체 사유" ||
+      row.reasonCategory === lossFilters.reasonCategory;
+
+    const matchCategory =
+      lossFilters.productCategory === "전체 카테고리" ||
+      row.productCategory === lossFilters.productCategory;
+
+    const matchProduct =
+      lossFilters.product === "전체 상품" ||
+      row.name === lossFilters.product;
+
+    return matchReason && matchCategory && matchProduct;
+  });
+}, [lossRows, lossFilters]);
+
+const detailTotalAmount = useMemo(() => {
+  if (currentFactor === "sales") {
+    return salesRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  }
+
+  if (currentFactor === "expense") {
+    return expenseRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  }
+
+  if (currentFactor === "loss") {
+    return lossRows.reduce((sum, row) => sum + Number(row.amount || 0), 0);
+  }
+
+  return 0;
+}, [currentFactor, salesRows, expenseRows, lossRows]);
+
+// peak시간대 계산
+const hourlyChartData = useMemo(() => {
+  return statistics?.hourlySales || [];
+}, [statistics]);
+
+const maxAmount = useMemo(() => {
+  return Math.max(...hourlyChartData.map((item) => item.amount || 0), 1);
+}, [hourlyChartData]);
+
+const peakHour = useMemo(() => {
+  if (!hourlyChartData.length) return null;
+  return [...hourlyChartData].sort((a, b) => (b.amount || 0) - (a.amount || 0))[0];
+}, [hourlyChartData]);
+
+const salesCategories = useMemo(() => {
+  return [
+    "전체 카테고리",
+    ...new Set(salesRows.map((row) => row.category).filter(Boolean)),
+  ];
+}, [salesRows]);
+
+const salesProducts = useMemo(() => {
+  return [
+    "전체 상품",
+    ...new Set(
+      salesRows
+        .filter((row) =>
+          salesFilters.category === "전체 카테고리"
+            ? true
+            : row.category === salesFilters.category,
+        )
+        .map((row) => row.name)
+        .filter(Boolean),
+    ),
+  ];
+}, [salesRows, salesFilters.category]);
+
+const lossCategories = useMemo(() => {
+  return [
+    "전체 카테고리",
+    ...new Set(lossRows.map((row) => row.productCategory).filter(Boolean)),
+  ];
+}, [lossRows]);
+
+const lossProducts = useMemo(() => {
+  return [
+    "전체 상품",
+    ...new Set(
+      lossRows
+        .filter((row) =>
+          lossFilters.productCategory === "전체 카테고리"
+            ? true
+            : row.productCategory === lossFilters.productCategory,
+        )
+        .map((row) => row.name)
+        .filter((value) => value && value !== "-"),
+    ),
+  ];
+}, [lossRows, lossFilters.productCategory]);
+
+const expenseCategoryOptions = useMemo(() => {
+  return [
+    "전체 카테고리",
+    ...new Set([
+      ...(expenseCategories || []),
+      ...expenseRows.map((row) => row.category),
+    ].filter((value) => value && value !== "-")),
+  ];
+}, [expenseCategories, expenseRows]);
+
+const expenseTypeOptions = useMemo(() => {
+  return [
+    "전체 유형",
+    ...new Set(expenseRows.map((row) => row.type).filter((value) => value && value !== "-")),
+  ];
+}, [expenseRows]);
+
+const lossReasonCategories = useMemo(() => {
+  return [
+    "전체 사유",
+    ...new Set(lossRows.map((row) => row.reasonCategory).filter((value) => value && value !== "-")),
+  ];
+}, [lossRows]);
+
+const orderProducts = useMemo(() => {
+  return [
+    "전체 상품",
+    ...new Set(
+      salesRows
+        .filter((row) =>
+          orderFilters.category === "전체 카테고리"
+            ? true
+            : row.category === orderFilters.category,
+        )
+        .map((row) => row.name)
+        .filter((value) => value && value !== "-"),
+    ),
+  ];
+}, [salesRows, orderFilters.category]);
+
+const getLossProductsByCategory = useCallback(
+  (category) => [
+    ...new Set(
+      lossRows
+        .filter((row) => !category || row.productCategory === category)
+        .map((row) => row.name)
+        .filter((value) => value && value !== "-"),
+    ),
+  ],
+  [lossRows],
+);
+
+const paymentSummaryText = useMemo(() => {
+  if (!statistics?.paymentSales?.length) return "-";
+  return statistics.paymentSales
+    .slice(0, 2)
+    .map((item) => `${item.name} (${formatWon(item.amount)})`)
+    .join(" / ");
+}, [statistics]);
+
   const handleResetAllFilters = useCallback(
     (notify = true) => {
       if (currentFactor === "sales") {
-        setSalesFilters(DEFAULT_SALES_FILTERS);
-        setDisplayedSales(INITIAL_SALES);
-        setSalesLimit(20);
+      setSalesFilters(DEFAULT_SALES_FILTERS);
+      setSalesLimit(20);
+      setIsSalesSelectMode(false);
+      setSelectedSalesIds([]);
       } else if (currentFactor === "expense") {
-        setExpenseFilters(DEFAULT_EXPENSE_FILTERS);
-        setDisplayedExpenses(INITIAL_EXPENSES);
-        setExpenseLimit(20);
+      setExpenseFilters(DEFAULT_EXPENSE_FILTERS);
+      setExpenseLimit(20);
+      setIsExpenseSelectMode(false);
+      setSelectedExpenseIds([]);
       } else if (currentFactor === "loss") {
-        setLossFilters(DEFAULT_LOSS_FILTERS);
-        setDisplayedLosses(INITIAL_LOSSES);
-        setLossLimit(20);
+      setLossFilters(DEFAULT_LOSS_FILTERS);
+      setLossLimit(20);
+      setIsLossSelectMode(false);
+      setSelectedLossIds([]);
       }
       if (notify) showMessage("검색 필터가 초기화되었습니다.");
     },
     [currentFactor, showMessage],
   );
 
-  const [displayedOrderSales, setDisplayedOrderSales] = useState(INITIAL_SALES);
   const [isOrderSelectMode, setIsOrderSelectMode] = useState(false);
   const [selectedOrderIds, setSelectedOrderIds] = useState([]);
 
@@ -255,17 +565,10 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   const [newExpenseCategory, setNewExpenseCategory] = useState("");
 
   const handleResetOrderFilters = () => {
-    setDisplayedOrderSales(INITIAL_SALES); // 데이터 복구
-    setOrderFilters({
-      date: "",
-      channel: "전체 판매채널",
-      method: "전체 결제수단",
-      category: "전체 카테고리",
-      product: "전체 상품",
-    }); // 필터 입력값 초기화
-    setIsOrderSelectMode(false); // 선택 모드 해제
-    setSelectedOrderIds([]); // 선택된 ID 초기화
-    showMessage("상세 주문 내역 필터가 초기화되었습니다.");
+  setOrderFilters(DEFAULT_ORDER_FILTERS); // 필터 입력값 초기화
+  setIsOrderSelectMode(false); // 선택 모드 해제
+  setSelectedOrderIds([]); // 선택된 ID 초기화
+  showMessage("상세 주문 내역 필터가 초기화되었습니다."); 
   };
 
   const handleEditItem = (item) => {
@@ -307,123 +610,20 @@ export default function LedgerFactorsDetailPage({ ctx }) {
     return () => window.clearTimeout(timerId);
   }, [handleResetAllFilters]);
 
-  // ----------------------------------------------------------------------------------
-
-  const filteredSales = useMemo(() => {
-    return salesList.filter((item) => {
-      if (selectedChannel !== "전체 채널" && item.channel !== selectedChannel)
-        return false;
-      if (
-        selectedCategory !== "전체 카테고리" &&
-        item.category !== selectedCategory
-      )
-        return false;
-      if (selectedProduct !== "전체 상품" && item.name !== selectedProduct)
-        return false;
-
-      if (searchKeyword.trim() !== "") {
-        const keyword = searchKeyword.toLowerCase();
-        const matchName = item.name.toLowerCase().includes(keyword);
-        const matchMemo =
-          item.memo && item.memo.toLowerCase().includes(keyword);
-        const matchOption =
-          item.option && item.option.toLowerCase().includes(keyword);
-        if (!matchName && !matchMemo && !matchOption) return false;
-      }
-      return true;
-    });
-  }, [
-    salesList,
-    selectedChannel,
-    selectedCategory,
-    selectedProduct,
-    searchKeyword,
-  ]);
-
-  if (page !== "ledger-factor-detail") return null;
-
-  const handleSelectAll = (e) => {
-    if (e.target.checked) {
-      const allIds = filteredSales.map((item) => item.id);
-      setSelectedIds(allIds);
-    } else {
-      setSelectedIds([]);
-    }
-  };
-
-  const handleSelectOne = (id, checked) => {
-    if (checked) {
-      setSelectedIds((prev) => [...prev, id]);
-    } else {
-      setSelectedIds((prev) => prev.filter((item) => item !== id));
-    }
-  };
-
-  //-----------------------------------------------------------------------
-
   const handleApplySalesFilter = () => {
-    const filtered = INITIAL_SALES.filter((row) => {
-      const matchChannel =
-        salesFilters.channel === "전체 판매채널" ||
-        row.channel === salesFilters.channel;
-      const matchMethod =
-        salesFilters.method === "전체 결제수단" ||
-        row.method === salesFilters.method;
-      const matchCategory =
-        salesFilters.category === "전체 카테고리" ||
-        row.category === salesFilters.category;
-      const matchProduct =
-        salesFilters.product === "전체 상품" ||
-        row.name === salesFilters.product;
-      return matchChannel && matchMethod && matchCategory && matchProduct;
-    });
-    setDisplayedSales(filtered);
     setIsSalesSelectMode(false);
     setSelectedSalesIds([]);
     setSalesLimit(20);
     showMessage("매출 필터가 적용되었습니다.");
   };
 
-  const handleApplyOrderFilter = () => {
-    const filtered = INITIAL_SALES.filter((row) => {
-      // 날짜 매칭 (단순 문자열 비교 예시, 실제 데이터 포맷에 따라 수정 가능)
-      const matchDate =
-        orderFilters.date === "" || row.date.startsWith(orderFilters.date);
-      const matchChannel =
-        orderFilters.channel === "전체 판매채널" ||
-        row.channel === orderFilters.channel;
-      const matchMethod =
-        orderFilters.method === "전체 결제수단" ||
-        row.method === orderFilters.method;
-      const matchCategory =
-        orderFilters.category === "전체 카테고리" ||
-        row.category === orderFilters.category;
-      const matchProduct =
-        orderFilters.product === "전체 상품" ||
-        row.name === orderFilters.product;
-
-      return (
-        matchDate &&
-        matchChannel &&
-        matchMethod &&
-        matchCategory &&
-        matchProduct
-      );
-    });
-    setDisplayedOrderSales(filtered);
-    showMessage("상세 주문 필터가 적용되었습니다.");
-  };
+const handleApplyOrderFilter = () => {
+  setIsOrderSelectMode(false);
+  setSelectedOrderIds([]);
+  showMessage("상세 주문 필터가 적용되었습니다.");
+};
 
   const handleApplyExpenseFilter = () => {
-    const filtered = INITIAL_EXPENSES.filter((row) => {
-      const matchCat =
-        expenseFilters.category === "전체 카테고리" ||
-        row.category === expenseFilters.category;
-      const matchType =
-        expenseFilters.type === "전체 유형" || row.type === expenseFilters.type;
-      return matchCat && matchType;
-    });
-    setDisplayedExpenses(filtered);
     setIsExpenseSelectMode(false);
     setSelectedExpenseIds([]);
     setExpenseLimit(20);
@@ -431,18 +631,6 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   };
 
   const handleApplyLossFilter = () => {
-    const filtered = INITIAL_LOSSES.filter((row) => {
-      const matchReason =
-        lossFilters.reasonCategory === "전체 사유" ||
-        row.reasonCategory === lossFilters.reasonCategory;
-      const matchProdCat =
-        lossFilters.productCategory === "전체 카테고리" ||
-        row.productCategory === lossFilters.productCategory;
-      const matchProd =
-        lossFilters.product === "전체 상품" || row.name === lossFilters.product;
-      return matchReason && matchProdCat && matchProd;
-    });
-    setDisplayedLosses(filtered);
     setIsLossSelectMode(false);
     setSelectedLossIds([]);
     setLossLimit(20);
@@ -450,35 +638,53 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   };
 
   const handleSalesDeleteClick = () => {
-    if (!isSalesSelectMode) {
-      setIsSalesSelectMode(true);
-      setSelectedSalesIds([]);
-    } else {
-      if (selectedSalesIds.length === 0) {
-        showMessage("삭제할 매출 항목을 선택해주세요.");
-        return;
+      if (!isSalesSelectMode) {
+    setIsSalesSelectMode(true);
+    setSelectedSalesIds([]);
+    return;
+  }
+
+  if (selectedSalesIds.length === 0) {
+    showMessage("삭제할 매출 항목을 선택해주세요.");
+    return;
+  }
+
+  requestConfirm({
+    title: "선택 항목 삭제",
+    message: `선택하신 ${selectedSalesIds.length}개의 매출 내역을 정말 삭제하시겠습니까?`,
+    confirmLabel: "삭제하기",
+    onConfirm: async () => {
+      try {
+        await Promise.all(
+          selectedSalesIds.map((id) =>
+            apiClient.delete(`/sales/${id}`, {
+              params: { deletedReason: "사용자 선택 삭제" },
+            }),
+          ),
+        );
+
+        await fetchLedgerFactorData();
+
+        setIsSalesSelectMode(false);
+        setSelectedSalesIds([]);
+
+        showMessage("선택한 매출 내역이 삭제되었습니다.");
+      } catch (e) {
+        console.error(e);
+        showMessage("삭제에 실패하였습니다.");
       }
-      requestConfirm({
-        title: "선택 항목 삭제",
-        message: `선택하신 ${selectedSalesIds.length}개의 매출 내역을 정말 삭제하시겠습니까?`,
-        confirmLabel: "삭제하기",
-        onConfirm: () => {
-          setDisplayedSales((prev) =>
-            prev.filter((item) => !selectedSalesIds.includes(item.id)),
-          );
-          setIsSalesSelectMode(false);
-          setSelectedSalesIds([]);
-          showMessage("선택한 매출이 삭제되었습니다.");
-        },
-      });
-    }
-  };
+    },
+  });
+};
+
 
   const handleExpenseDeleteClick = () => {
     if (!isExpenseSelectMode) {
       setIsExpenseSelectMode(true);
       setSelectedExpenseIds([]);
-    } else {
+      return;
+    } 
+
       if (selectedExpenseIds.length === 0) {
         showMessage("삭제할 지출 항목을 선택해주세요.");
         return;
@@ -487,48 +693,90 @@ export default function LedgerFactorsDetailPage({ ctx }) {
         title: "선택 항목 삭제",
         message: `선택하신 ${selectedExpenseIds.length}개의 지출 내역을 정말 삭제하시겠습니까?`,
         confirmLabel: "삭제하기",
-        onConfirm: () => {
-          setDisplayedExpenses((prev) =>
-            prev.filter((item) => !selectedExpenseIds.includes(item.id)),
+        onConfirm: async () => {
+          try{
+          await Promise.all(
+            selectedExpenseIds.map((id) =>
+              apiClient.delete(`/expense/${id}`, {
+                params: { deletedReason: "사용자 선택 삭제" },
+              }),
+            ),
           );
+
+          await fetchLedgerFactorData();
+
           setIsExpenseSelectMode(false);
           setSelectedExpenseIds([]);
-          showMessage("선택한 지출이 삭제되었습니다.");
-        },
-      });
-    }
-  };
 
-  const handleOrderDeleteClick = () => {
-    if (!isOrderSelectMode) {
-      setIsOrderSelectMode(true);
-      setSelectedOrderIds([]);
-    } else {
-      if (selectedOrderIds.length === 0) {
-        showMessage("삭제할 주문 항목을 선택해주세요.");
-        return;
+          showMessage("선택한 지출 내역이 삭제되었습니다.")
+        } catch (e) {
+          console.error(e);
+          showMessage("삭제에 실패하였습니다.")
+        }
       }
-      requestConfirm({
-        title: "선택 항목 삭제",
-        message: `선택하신 ${selectedOrderIds.length}개의 주문 내역을 삭제하시겠습니까?`,
-        confirmLabel: "삭제하기",
-        onConfirm: () => {
-          setDisplayedOrderSales((prev) =>
-            prev.filter((item) => !selectedOrderIds.includes(item.id)),
-          );
-          setIsOrderSelectMode(false);
-          setSelectedOrderIds([]);
-          showMessage("선택한 주문 내역이 삭제되었습니다.");
-        },
       });
     }
-  };
+
+const handleOrderDeleteClick = () => {
+  if (!isOrderSelectMode) {
+    setIsOrderSelectMode(true);
+    setSelectedOrderIds([]);
+    return;
+  }
+
+  if (selectedOrderIds.length === 0) {
+    showMessage("삭제할 주문 항목을 선택해주세요.");
+    return;
+  }
+
+  requestConfirm({
+    title: "선택 항목 삭제",
+    message: `선택하신 ${selectedOrderIds.length}개의 주문 내역을 삭제하시겠습니까?`,
+    confirmLabel: "삭제하기",
+    onConfirm: async () => {
+      try {
+        await Promise.all(
+          selectedOrderIds.map((id) =>
+            apiClient.delete(`/sales/${id}`, {
+              params: { deletedReason: "사용자 선택 삭제" },
+            }),
+          ),
+        );
+
+        await fetchLedgerFactorData();
+
+        setIsOrderSelectMode(false);
+        setSelectedOrderIds([]);
+
+        showMessage("선택한 주문 내역이 삭제되었습니다.");
+      } catch (e) {
+        console.error(e);
+        showMessage("삭제에 실패하였습니다.");
+      }
+    },
+  });
+};
+
+const salesChannels = useMemo(() => {
+  return [
+    "전체 판매채널",
+    ...new Set(salesRows.map((row) => row.channel).filter((v) => v && v !== "-")),
+  ];
+}, [salesRows]);
+
+const salesMethods = useMemo(() => {
+  return [
+    "전체 결제수단",
+    ...new Set(salesRows.map((row) => row.method).filter((v) => v && v !== "-")),
+  ];
+}, [salesRows]);
 
   const handleLossDeleteClick = () => {
     if (!isLossSelectMode) {
       setIsLossSelectMode(true);
       setSelectedLossIds([]);
-    } else {
+      return;
+    } 
       if (selectedLossIds.length === 0) {
         showMessage("삭제할 손실 항목을 선택해주세요.");
         return;
@@ -537,17 +785,29 @@ export default function LedgerFactorsDetailPage({ ctx }) {
         title: "선택 항목 삭제",
         message: `선택하신 ${selectedLossIds.length}개의 손실 내역을 정말 삭제하시겠습니까?`,
         confirmLabel: "삭제하기",
-        onConfirm: () => {
-          setDisplayedLosses((prev) =>
-            prev.filter((item) => !selectedLossIds.includes(item.id)),
-          );
-          setIsLossSelectMode(false);
-          setSelectedLossIds([]);
-          showMessage("선택한 손실 내역이 삭제되었습니다.");
+       onConfirm: async () => {
+          try{
+            await Promise.all(
+              selectedLossIds.map((id) =>
+                apiClient.delete(`/loss/${id}`, {
+                   params: { deletedReason: "사용자 선택 삭제" },
+                  }),
+                  ),
+                );
+
+                await fetchLedgerFactorData();
+
+                setIsLossSelectMode(false);
+                setSelectedLossIds([]);
+
+                showMessage("선택한 손실 내역이 삭제되었습니다.")
+          } catch(e) {
+            console.error(e);
+            showMessage("삭제에 실패하였습니다.");
+          }
         },
       });
     }
-  };
 
   const toggleSalesSelection = (id) => {
     setSelectedSalesIds((prev) =>
@@ -581,70 +841,64 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   };
 
   // 수정 완료 처리
-  const handleUpdateOrder = () => {
-    setDisplayedOrderSales((prev) =>
-      prev.map((item) => {
-        if (item.id === editingItem.id) {
-          return {
-            ...editingItem,
-            memo: editingItem.memo,
-            cancelReason:
-              editingItem.status === "취소" ? editingItem.cancelReason : null,
-          };
-        }
-        return item;
-      }),
-    );
+const handleUpdateOrder = async () => {
+  try {
+    await apiClient.put(`/sales/${editingItem.id}`, {
+      orderCount: Number(editingItem.qty) || 1,
+      unitPrice: Number(editingItem.price) || 0,
+      amount: (Number(editingItem.qty) || 1) * (Number(editingItem.price) || 0),
+      menuOptions: editingItem.option || "",
+      memo: editingItem.memo || "",
+    });
 
+    await fetchLedgerFactorData();
     setIsEditModalOpen(false);
     showMessage("주문 내역이 수정되었습니다.");
-  };
+  } catch (e) {
+    console.error(e);
+    showMessage("주문 내역 수정에 실패했습니다.");
+  }
+};
 
-  const handleUpdateExpense = () => {
-    if (!editingItem.price || editingItem.price <= 0) {
-      return showMessage("올바른 지출 금액을 입력해주세요.");
-    }
-    setDisplayedExpenses((prev) =>
-      prev.map((item) =>
-        item.id === editingItem.id
-          ? {
-              ...editingItem,
-              price: `${Number(editingItem.price).toLocaleString()}원`,
-            }
-          : item,
-      ),
-    );
+const handleUpdateExpense = async () => {
+  try {
+    await apiClient.put(`/expense/${editingItem.id}`, {
+      categoryName: editingItem.category,
+      expenseType: editingItem.type,
+      amount: Number(editingItem.price) || 0,
+      memo: editingItem.memo || "",
+      createdDate: editingItem.date,
+    });
+
+    await fetchLedgerFactorData();
     setIsEditModalOpen(false);
-    showMessage("지출 내역이 성공적으로 수정되었습니다.");
-  };
+    showMessage("지출 내역이 수정되었습니다.");
+  } catch (e) {
+    console.error(e);
+    showMessage("지출 내역 수정에 실패했습니다.");
+  }
+};
 
-  const handleUpdateLoss = () => {
-    if (!editingItem.price || editingItem.price <= 0) {
-      return showMessage("올바른 품목 단가를 입력해주세요.");
-    }
-    if (!editingItem.qty || editingItem.qty <= 0) {
-      return showMessage("올바른 수량을 입력해주세요.");
-    }
+const handleUpdateLoss = async () => {
+  try {
+    await apiClient.put(`/loss/${editingItem.id}`, {
+      categoryName: editingItem.reasonCategory,
+      productCategory: editingItem.productCategory,
+      productName: editingItem.name,
+      quantity: Number(editingItem.qty) || 1,
+      amount: Number(editingItem.price) || 0,
+      memo: editingItem.memo || "",
+      createdDate: editingItem.date,
+    });
 
-    setDisplayedLosses((prev) =>
-      prev.map((item) =>
-        item.id === editingItem.id
-          ? {
-              ...editingItem,
-              // 재료 직접 입력 선택 시 입력란의 값을 적용
-              ingredient:
-                editingItem.ingredient === "직접 입력"
-                  ? editingItem.directIngredient
-                  : editingItem.ingredient,
-              // 최종 표시 금액 포맷팅 (단가 * 수량 혹은 단순 단가 표현 방식에 맞춰 적용)
-              price: `${Number(editingItem.price).toLocaleString()}원`,
-            }
-          : item,
-      ),
-    );
+    await fetchLedgerFactorData();
     setIsEditModalOpen(false);
-    showMessage("손실 내역이 성공적으로 수정되었습니다.");
-  };
+    showMessage("손실 내역이 수정되었습니다.");
+  } catch (e) {
+    console.error(e);
+    showMessage("손실 내역 수정에 실패했습니다.");
+  }
+};
 
   const addExpenseCategoryInline = () => {
     const value = newExpenseCategory.trim();
@@ -686,7 +940,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
         <div className="summary-cards-centered-wrapper">
           <div className="card split-summary-box left-box">
             <span className="summary-mini-label">선택한 장부 날짜</span>
-            <strong className="summary-main-value">{entry?.date || "-"}</strong>
+            <strong className="summary-main-value">{selectedDate}</strong>
           </div>
 
           <div
@@ -702,17 +956,17 @@ export default function LedgerFactorsDetailPage({ ctx }) {
 
             {currentFactor === "sales" && (
               <strong className="summary-main-value sales-color">
-                {(entry?.sales || 0).toLocaleString()}원
+                {detailTotalAmount.toLocaleString()}원
               </strong>
             )}
             {currentFactor === "expense" && (
               <strong className="summary-main-value expense-color">
-                {(entry?.expense || 0).toLocaleString()}원
+                {detailTotalAmount.toLocaleString()}원
               </strong>
             )}
             {currentFactor === "loss" && (
               <strong className="summary-main-value loss-color">
-                {(entry?.loss || 101500).toLocaleString()}원
+                {detailTotalAmount.toLocaleString()}원
               </strong>
             )}
           </div>
@@ -768,20 +1022,26 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                     })
                   }
                 >
-                  <option>전체 판매채널</option>
-                  <option>오프라인</option>
-                  <option>배달앱</option>
+                  {salesChannels.map((channel) => (
+                  <option key={channel} value={channel}>
+                         {channel}
+                    </option>
+                      ))}
                 </select>
+
                 <select
                   value={salesFilters.method}
                   onChange={(e) =>
                     setSalesFilters({ ...salesFilters, method: e.target.value })
                   }
                 >
-                  <option>전체 결제수단</option>
-                  <option>카드</option>
-                  <option>현금</option>
+                  {salesMethods.map((method) => (
+                      <option key={method} value={method}>
+                          {method}
+                        </option>
+                       ))}
                 </select>
+
                 <select
                   value={salesFilters.category}
                   onChange={(e) =>
@@ -791,7 +1051,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                     })
                   }
                 >
-                  {CATEGORIES.map((c) => (
+                  {salesCategories.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -806,14 +1066,9 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                     })
                   }
                 >
-                  <option value="전체 상품">전체 상품</option>
-                  {PRODUCTS.filter(
-                    (p) =>
-                      salesFilters.category === "전체 카테고리" ||
-                      p.category === salesFilters.category,
-                  ).map((p) => (
-                    <option key={p.id} value={p.name}>
-                      {p.name}
+                  {salesProducts.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
                     </option>
                   ))}
                 </select>
@@ -981,7 +1236,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                           marginTop: "4px",
                         }}
                       >
-                        53,500원
+                        {formatWon(statistics?.totalSales)}
                       </div>
                     </div>
                     <div
@@ -1003,7 +1258,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                           marginTop: "4px",
                         }}
                       >
-                        4건 (품목 수: 6개)
+                        {statistics?.totalOrderCount || 0}건
                       </div>
                     </div>
                     <div
@@ -1025,7 +1280,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                           marginTop: "4px",
                         }}
                       >
-                        13,375원
+                        {formatWon(statistics?.averageOrderPrice)}
                       </div>
                     </div>
                     <div
@@ -1047,7 +1302,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                           marginTop: "4px",
                         }}
                       >
-                        1건 (-10,000원)
+                        {statistics?.cancelCount ?? 0}건 ({formatWon(statistics?.cancelAmount)})
                       </div>
                     </div>
                   </div>
@@ -1100,7 +1355,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                           fontWeight: "bold",
                         }}
                       >
-                        스마트스토어 (25,000원)
+                        {topChannel ? `${topChannel.name} (${formatWon(topChannel.amount)})` : "-"}
                       </span>
                     </div>
                     <div
@@ -1116,8 +1371,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                         효자 카테고리
                       </span>
                       <strong style={{ fontSize: "13px", color: "#2b2524" }}>
-                        커피 부문{" "}
-                        <span style={{ color: "#2e7d32" }}>(22,000원)</span>
+                        {topCategory ? `${topCategory.name} (${formatWon(topCategory.amount)})` : "-"}
                       </strong>
                     </div>
                     <div
@@ -1133,7 +1387,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                         주요 결제 수단
                       </span>
                       <span style={{ fontSize: "13px", color: "#8c827e" }}>
-                        신용카드 (29,500원) / 플랫폼 정산 (24,000원)
+                          {paymentSummaryText}
                       </span>
                     </div>
                   </div>
@@ -1168,7 +1422,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                         fontWeight: "bold",
                       }}
                     >
-                      📊 시간대별 매출 흐름
+                      시간대별 매출 흐름
                     </h3>
                     <p
                       style={{
@@ -1191,7 +1445,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       borderRadius: "20px",
                     }}
                   >
-                    🔥 오늘 가장 바빴던 시간: 12시 - 16시
+                    오늘 가장 바빴던 시간: {peakHour?.name || "-"}
                   </div>
                 </div>
                 {/* 그래프 축 및 기둥 정렬 컨테이너 */}
@@ -1275,7 +1529,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
 
             <section className="card new-design-section">
               <div className="section-heading-row">
-                <h3>📋 상세 주문 내역</h3>
+                <h3>상세 주문 내역</h3>
                 <div className="custom-button-group">
                   {isOrderSelectMode && (
                     <button
@@ -1324,15 +1578,16 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   value={orderFilters.channel}
                   onChange={(e) =>
                     setOrderFilters({
-                      ...orderFilters,
+                    ...orderFilters,
                       channel: e.target.value,
                     })
                   }
                 >
-                  <option>전체 판매채널</option>
-                  <option>오프라인</option>
-                  <option>배달앱</option>
-                  <option>스마트스토어</option>
+                  {salesChannels.map((channel) => (
+                    <option key={channel} value={channel}>
+                      {channel}
+                    </option>
+                  ))}
                 </select>
                 <select
                   value={orderFilters.method}
@@ -1340,10 +1595,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                     setOrderFilters({ ...orderFilters, method: e.target.value })
                   }
                 >
-                  <option>전체 결제수단</option>
-                  <option>카드</option>
-                  <option>현금</option>
-                  <option>플랫폼 정산</option>
+                  {salesMethods.map((method) => (
+                    <option key={method} value={method}>
+                      {method}
+                    </option>
+                  ))}
                 </select>
                 <select
                   value={orderFilters.category}
@@ -1356,7 +1612,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   }
                 >
                   <option value="전체 카테고리">전체 카테고리</option>
-                  {CATEGORIES.map((c) => (
+                  {salesCategories.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
@@ -1371,14 +1627,9 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                     })
                   }
                 >
-                  <option value="전체 상품">전체 상품</option>
-                  {PRODUCTS.filter(
-                    (p) =>
-                      orderFilters.category === "전체 카테고리" ||
-                      p.category === orderFilters.category,
-                  ).map((p) => (
-                    <option key={p.id} value={p.name}>
-                      {p.name}
+                  {orderProducts.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
                     </option>
                   ))}
                 </select>
@@ -1555,10 +1806,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   })
                 }
               >
-                <option>전체 카테고리</option>
-                <option>재료비</option>
-                <option>광고비</option>
-                <option>인건비</option>
+                {expenseCategoryOptions.map((category) => (
+                  <option key={category} value={category}>
+                    {category}
+                  </option>
+                ))}
               </select>
               <select
                 value={expenseFilters.type}
@@ -1566,9 +1818,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   setExpenseFilters({ ...expenseFilters, type: e.target.value })
                 }
               >
-                <option>전체 유형</option>
-                <option>고정비</option>
-                <option>변동비</option>
+                {expenseTypeOptions.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
               </select>
               <button onClick={handleApplyExpenseFilter} style={btnStyle}>
                 조회
@@ -1705,9 +1959,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   })
                 }
               >
-                <option value="전체 사유">전체 사유</option>
-                <option value="재고 폐기">재고 폐기</option>
-                <option value="주문 취소">주문 취소</option>
+                {lossReasonCategories.map((reason) => (
+                  <option key={reason} value={reason}>
+                    {reason}
+                  </option>
+                ))}
               </select>
               <select
                 value={lossFilters.productCategory}
@@ -1719,7 +1975,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   })
                 }
               >
-                {CATEGORIES.map((c) => (
+                {lossCategories.map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -1732,13 +1988,9 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 }
               >
                 <option value="전체 상품">전체 상품</option>
-                {PRODUCTS.filter(
-                  (p) =>
-                    lossFilters.productCategory === "전체 카테고리" ||
-                    p.category === lossFilters.productCategory,
-                ).map((p) => (
-                  <option key={p.id} value={p.name}>
-                    {p.name}
+                {lossProducts.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
                   </option>
                 ))}
               </select>
@@ -1829,13 +2081,13 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 <>
                   <button
                     className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => goFactor("ledger-factor-detail", "지출")}
+                    onClick={() => moveFactorDetail("지출")}
                   >
                     지출 상세 보기
                   </button>
                   <button
                     className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => goFactor("ledger-factor-detail", "손실")}
+                    onClick={() => moveFactorDetail("손실")}
                   >
                     손실 상세 보기
                   </button>
@@ -1845,13 +2097,13 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 <>
                   <button
                     className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => goFactor("ledger-factor-detail", "매출")}
+                    onClick={() => moveFactorDetail("매출")}
                   >
                     매출 상세 보기
                   </button>
                   <button
                     className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => goFactor("ledger-factor-detail", "손실")}
+                    onClick={() => moveFactorDetail("손실")}
                   >
                     손실 상세 보기
                   </button>
@@ -1861,13 +2113,13 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 <>
                   <button
                     className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => goFactor("ledger-factor-detail", "매출")}
+                    onClick={() => moveFactorDetail("매출")}
                   >
                     매출 상세 보기
                   </button>
                   <button
                     className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => goFactor("ledger-factor-detail", "지출")}
+                    onClick={() => moveFactorDetail("지출")}
                   >
                     지출 상세 보기
                   </button>
@@ -1912,11 +2164,13 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       })
                     }
                   >
-                    {expenseCategories.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
+                    {expenseCategoryOptions
+                      .filter((cat) => cat !== "전체 카테고리")
+                      .map((cat) => (
+                        <option key={cat} value={cat}>
+                          {cat}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 <div>
@@ -1927,8 +2181,13 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       setEditingItem({ ...editingItem, type: e.target.value })
                     }
                   >
-                    <option value="변동비">변동 지출</option>
-                    <option value="고정비">고정 지출</option>
+                    {expenseTypeOptions
+                      .filter((type) => type !== "전체 유형")
+                      .map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 <div>
@@ -1976,18 +2235,18 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   현존 카테고리 목록
                 </span>
                 <div className="chip-row" style={{ margin: "8px 0" }}>
-                  {expenseCategories.map((cat) => (
-                    <span
-                      className={`chip ${editingItem.category === cat ? "active" : ""}`}
-                      key={cat}
-                      style={{ cursor: "pointer" }}
-                      onClick={() =>
-                        setEditingItem({ ...editingItem, category: cat })
-                      }
-                    >
-                      {cat}
-                    </span>
-                  ))}
+                  {expenseCategoryOptions
+                    .filter((cat) => cat !== "전체 카테고리")
+                    .map((cat) => (
+                      <span
+                        className={`chip ${editingItem.category === cat ? "active" : ""}`}
+                        key={cat}
+                        style={{ cursor: "pointer" }}
+                        onClick={() => setEditingItem({ ...editingItem, category: cat })}
+                      >
+                        {cat}
+                      </span>
+                    ))}
                 </div>
                 <div
                   className="inline-form"
@@ -2059,9 +2318,13 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       })
                     }
                   >
-                    <option value="재고 폐기">재고 폐기</option>
-                    <option value="주문 취소">주문 취소</option>
-                    <option value="기타 손실">기타 손실</option>
+                    {lossReasonCategories
+                      .filter((reason) => reason !== "전체 사유")
+                      .map((reason) => (
+                        <option key={reason} value={reason}>
+                          {reason}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 <div>
@@ -2070,8 +2333,8 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                     value={editingItem.productCategory}
                     onChange={(e) => {
                       const cat = e.target.value;
-                      const filteredProds = PRODUCTS.filter(
-                        (p) => p.category === cat,
+                      const filteredProds = lossRows.filter(
+                        (row) => row.productCategory === cat,
                       );
                       const firstProdName =
                         filteredProds.length > 0 ? filteredProds[0].name : "";
@@ -2082,9 +2345,13 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       });
                     }}
                   >
-                    <option value="커피">커피</option>
-                    <option value="디저트">디저트</option>
-                    <option value="상품">상품</option>
+                    {lossCategories
+                      .filter((category) => category !== "전체 카테고리")
+                      .map((category) => (
+                        <option key={category} value={category}>
+                          {category}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 <div>
@@ -2093,78 +2360,34 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                     value={editingItem.name}
                     onChange={(e) => {
                       const prodName = e.target.value;
-                      let autoPrice = 0;
-                      if (prodName === "아메리카노") autoPrice = 4500;
-                      else if (prodName === "카페라떼") autoPrice = 5000;
-                      else if (prodName === "조각케이크") autoPrice = 6500;
-                      else if (prodName === "원두 500g") autoPrice = 15000;
+                      const product = lossRows.find(
+                        (row) => 
+                        row.productCategory === editingItem.productCategory &&
+                        row.name === prodName,
+                      );
                       setEditingItem({
                         ...editingItem,
                         name: prodName,
-                        price: autoPrice,
+                        price: product?.price ?? 0
                       });
                     }}
                   >
-                    {PRODUCTS.filter(
-                      (p) => p.category === editingItem.productCategory,
-                    ).map((p) => (
-                      <option key={p.id} value={p.name}>
-                        {p.name}
+                    {getLossProductsByCategory(editingItem.productCategory).map((name) => (
+                      <option key={name} value={name}>
+                        {name}
                       </option>
                     ))}
                   </select>
                 </div>
-                <div>
+                <div style={{ gridColumn: "span 2" }}>
                   <label>품목 재료</label>
-                  <select
-                    value={editingItem.ingredient}
-                    onChange={(e) => {
-                      const ing = e.target.value;
-                      setEditingItem({ ...editingItem, ingredient: ing });
-                    }}
-                  >
-                    {editingItem.name === "아메리카노" && (
-                      <option value="에스프레소 원액">에스프레소 원액</option>
-                    )}
-                    {editingItem.name === "카페라떼" && (
-                      <>
-                        <option value="우유">우유</option>
-                        <option value="에스프레소 원액">에스프레소 원액</option>
-                      </>
-                    )}
-                    {editingItem.productCategory === "디저트" && (
-                      <option value="냉동 생지">냉동 생지</option>
-                    )}
-                    {editingItem.productCategory === "상품" && (
-                      <option value="포장 용기">포장 용기</option>
-                    )}
-                    <option value="원두 (공통)">원두 (공통)</option>
-                    <option value="직접 입력">직접 입력</option>
-                  </select>
-                </div>
-                <div>
-                  <label>품목 재료 직접 입력란</label>
                   <input
                     type="text"
-                    disabled={editingItem.ingredient !== "직접 입력"}
-                    value={editingItem.directIngredient || ""}
+                    value={editingItem.ingredient || ""}
                     onChange={(e) =>
-                      setEditingItem({
-                        ...editingItem,
-                        directIngredient: e.target.value,
-                      })
+                      setEditingItem({ ...editingItem, ingredient: e.target.value })
                     }
-                    placeholder={
-                      editingItem.ingredient === "직접 입력"
-                        ? "재료명을 입력하세요"
-                        : "직접 입력 선택 시 활성화"
-                    }
-                    style={{
-                      backgroundColor:
-                        editingItem.ingredient === "직접 입력"
-                          ? "#fff"
-                          : "#f3f4f6",
-                    }}
+                    placeholder="재료명을 입력하세요"
                   />
                 </div>
                 <div>
@@ -2255,7 +2478,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       })
                     }
                   >
-                    {CATEGORIES.map((c) => (
+                    {salesCategories.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
@@ -2270,13 +2493,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       setEditingItem({ ...editingItem, name: e.target.value })
                     }
                   >
-                    {PRODUCTS.filter(
-                      (p) => p.category === editingItem.category,
-                    ).map((p) => (
-                      <option key={p.id} value={p.name}>
-                        {p.name}
-                      </option>
-                    ))}
+                    {salesProducts.map((name) => (
+                         <option key={name} value={name}>
+                            {name}
+                         </option>
+                          ))}
                   </select>
                 </div>
                 <div>
@@ -2287,9 +2508,13 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       setEditingItem({ ...editingItem, method: e.target.value })
                     }
                   >
-                    <option value="카드">카드</option>
-                    <option value="현금">현금</option>
-                    <option value="플랫폼 정산">플랫폼 정산</option>
+                    {salesMethods
+                      .filter((method) => method !== "전체 결제수단")
+                      .map((method) => (
+                        <option key={method} value={method}>
+                          {method}
+                        </option>
+                      ))}
                   </select>
                 </div>
                 <div>
@@ -2329,7 +2554,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       setEditingItem({ ...editingItem, status: e.target.value })
                     }
                   >
-                    <option value="완료">완료</option>
+                    <option value="정상">정상</option>
                     <option value="취소">취소</option>
                   </select>
                 </div>

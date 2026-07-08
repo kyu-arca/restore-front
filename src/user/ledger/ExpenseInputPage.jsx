@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { getTodayDateInput } from "../../common/dateRangeUtils.js";
+import { apiClient } from "../../common/apiClient.js";
 
 export default function ExpenseInputScreen({ ctx }) {
   const {
@@ -8,8 +9,6 @@ export default function ExpenseInputScreen({ ctx }) {
     page,
     expenseCategories,
     setExpenseCategories,
-    selectedLedgerId,
-    setLedgerEntries,
     showMessage,
   } = ctx;
 
@@ -21,6 +20,7 @@ export default function ExpenseInputScreen({ ctx }) {
   const [memo, setMemo] = useState("");
   const [newExpenseCategory, setNewExpenseCategory] = useState("");
   
+
   // 지출 카테고리 추가 핸들러
   const addExpenseCategory = () => {
     const value = newExpenseCategory.trim();
@@ -32,29 +32,36 @@ export default function ExpenseInputScreen({ ctx }) {
   };
 
   // 지출 내역 저장 핸들러
-  const handleSaveExpenseInput = () => {
-    if (!expenseAmount || expenseAmount <= 0) {
-      return showMessage("올바른 지출 금액을 입력해주세요.");
-    }
+const handleSaveExpenseInput = async () => {
+  if (!expenseAmount || expenseAmount <= 0) {
+    return showMessage("올바른 지출 금액을 입력해주세요.");
+  }
 
-    setLedgerEntries((prev) =>
-      prev.map((item) =>
-        item.id === selectedLedgerId
-          ? { 
-              ...item, 
-              expense: Number(expenseAmount),
-              date: expenseDate,
-              category: selectedCategory,
-              // 메모나 데이터 구조에 고정/변동 유형 반영
-              memo: memo ? `[${selectedCategory}/${expenseType}] ${memo}` : `[${selectedCategory}/${expenseType}] 지출 항목`
-            }
-          : item
-      )
-    );
+  const categoryId = Number(selectedCategory);
 
-    showMessage("지출 입력 내역이 성공적으로 반영되었습니다.");
-    goLedger("ledger-expense", "지출");
+  if (!categoryId) {
+  return showMessage("지출 카테고리를 선택해주세요.");
+}
+
+  const payload = {
+    businessId: ctx.businessId || 1,
+    categoryId,
+    type: expenseType,
+    amount: Number(expenseAmount),
+    memo: memo || "",
+    expenseDate: `${expenseDate}T00:00:00+09:00`,
   };
+
+  try {
+    await apiClient.post("expense", payload);
+
+    showMessage("지출 입력 내역이 DB에 저장되었습니다.");
+    goLedger("ledger-expense", "지출");
+  } catch (error) {
+    console.error("지출 저장 실패", error);
+    showMessage("지출 저장에 실패했습니다.");
+  }
+};
 
   if (page !== "expense-input") return null;
 
@@ -78,10 +85,17 @@ export default function ExpenseInputScreen({ ctx }) {
               <div className="form-control-group">
                 <label>지출 카테고리</label>
                 <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
-                  {expenseCategories.map(cat => (
-                    <option key={cat} value={cat}>{cat}</option>
-                  ))}
-                </select>
+                      {expenseCategories.map((cat) => {
+                          const id = typeof cat === "object" ? cat.id || cat.categoryId : cat;
+                          const name = typeof cat === "object" ? cat.categoryName || cat.name : cat;
+
+                          return (
+                            <option key={id} value={id}>
+                              {name}
+                            </option>
+                          );
+                        })}
+                      </select>
               </div>
             </div>
 
