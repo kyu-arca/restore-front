@@ -86,7 +86,7 @@ const selectedProduct = useMemo(() => {
   const currentIngredients = selectedProduct?.ingredients ?? [];
 
   // 상품 조회
-  const businessId = ctx.businessId || 1;
+  const businessId = ctx.selectedBusinessId || ctx.business?.id || 1;
 
 useEffect(() => {
   if (page !== "loss-input") return;
