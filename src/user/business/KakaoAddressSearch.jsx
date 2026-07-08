@@ -67,7 +67,6 @@ export default function KakaoAddressSearch({
   showMessage,
 }) {
   const [open, setOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const [results, setResults] = useState([]);
   const [selectedPlace, setSelectedPlace] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -89,19 +88,13 @@ export default function KakaoAddressSearch({
     setOpen(false);
   };
 
-  const openSearch = () => {
-    const nextQuery = value || searchHint || "";
+  const openSearch = async () => {
+    const keyword = String(value || searchHint || "").trim();
     resetMapInstance();
-    setQuery(nextQuery);
     setResults([]);
     setSelectedPlace(null);
     setStatusMessage("");
     setOpen(true);
-  };
-
-  const handleSearch = async (event) => {
-    event?.preventDefault();
-    const keyword = query.trim();
     if (!keyword) {
       setStatusMessage(SEARCH_STATUS_MESSAGE.missingKeyword);
       return;
@@ -123,6 +116,12 @@ export default function KakaoAddressSearch({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleAddressKeyDown = (event) => {
+    if (event.key !== "Enter") return;
+    event.preventDefault();
+    void openSearch();
   };
 
   const applySelectedPlace = async (place) => {
@@ -198,29 +197,30 @@ export default function KakaoAddressSearch({
         <input
           value={value || ""}
           onChange={(event) => onChange(event.target.value)}
+          onKeyDown={handleAddressKeyDown}
           placeholder="카카오맵에서 주소를 검색하세요"
         />
-        <button className="account-stationery-button" type="button" onClick={openSearch}>
-          주소 찾기
+        <button
+          className="account-stationery-button"
+          type="button"
+          onClick={() => void openSearch()}
+          disabled={loading}
+        >
+          {loading ? "검색 중" : "주소 찾기"}
         </button>
       </div>
 
       {open && (
         <div className="kakao-address-panel">
-          <form className="kakao-address-searchbar" onSubmit={handleSearch}>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="사업장명, 도로명, 지번 검색"
-              autoFocus
-            />
-            <button className="account-dark-button" type="submit" disabled={loading}>
-              {loading ? "검색 중" : "검색"}
-            </button>
+          <div className="kakao-address-searchbar kakao-address-resultbar">
+            <div>
+              <b>검색 결과</b>
+              <small>{value || searchHint || "입력한 주소"}</small>
+            </div>
             <button className="account-stationery-button" type="button" onClick={closeSearch}>
               닫기
             </button>
-          </form>
+          </div>
 
           {statusMessage && <p className="kakao-address-status" aria-live="polite">{statusMessage}</p>}
 

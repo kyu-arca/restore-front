@@ -5,6 +5,7 @@ export default function BusinessTimeSelect({
   defaultValue = BUSINESS_TIME_OPTIONS[0],
   label,
   onChange,
+  required = false,
   value,
 }) {
   const baseId = useId();
@@ -86,7 +87,17 @@ export default function BusinessTimeSelect({
 
   return (
     <div className={`account-field-block business-time-picker ${open ? "open" : ""}`} ref={rootRef}>
-      <label className="account-field-label" id={labelId}>{label}</label>
+      <label className="account-field-label" id={labelId}>
+        {label}
+        {required && (
+          <>
+            {" "}
+            <span className="required-mark" aria-label="필수">
+              *
+            </span>
+          </>
+        )}
+      </label>
       <button
         aria-controls={listboxId}
         aria-expanded={open}

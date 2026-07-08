@@ -3057,6 +3057,35 @@ label, .field {
   overflow: visible !important;
 }
 
+.business-account-screen .business-account-form-grid {
+  align-items: stretch !important;
+}
+
+.business-account-screen .business-account-form-grid > .business-account-card {
+  height: 100% !important;
+}
+
+.business-account-screen .business-account-list-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) !important;
+  gap: 16px !important;
+}
+
+.business-account-screen .business-account-item {
+  min-height: 0 !important;
+  padding: 16px !important;
+  gap: 12px !important;
+}
+
+.business-account-screen .business-account-main-copy h3 {
+  font-size: 18px !important;
+}
+
+.business-account-screen .business-account-actions {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+
 .business-time-picker {
   position: relative !important;
   min-width: 0 !important;
@@ -3140,6 +3169,30 @@ label, .field {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto auto !important;
   gap: 10px !important;
+}
+
+.kakao-address-resultbar {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+}
+
+.kakao-address-resultbar > div {
+  display: grid !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+
+.kakao-address-resultbar b {
+  color: #26352c !important;
+  font-size: 14px !important;
+  font-weight: 950 !important;
+}
+
+.kakao-address-resultbar small {
+  color: #667085 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
 }
 
 .kakao-address-content {

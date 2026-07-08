@@ -16,6 +16,7 @@ import businessApi, {
   canUseBusinessApi,
   normalizeRegistrationNumber,
 } from "../business/businessApi";
+import { createEmptyBusinessForm } from "../business/businessFormDefaults";
 import {
   adminBusinessesSeed,
   adminMembersSeed,
@@ -428,39 +429,7 @@ export default function UserLayout() {
     result: null,
   });
   const [newBusinessForm, setNewBusinessForm] = useState(() =>
-    shouldUseMockDataset
-      ? {
-          name: "새 사업장",
-          registrationNumber: "345-67-89012",
-          representativeName: "김사장",
-          openingDate: "2025-01-01",
-          industryMajor: "음식/외식",
-          industryMinor: "카페",
-          category: "카페",
-          address: "서울특별시 마포구",
-          operationType: "오프라인 매장",
-          operatingDays: ["월", "화", "수", "목", "금", "토", "일"],
-          openTime: "09:00",
-          closeTime: "22:00",
-          employeeCount: "3",
-          snsUrl: "",
-        }
-      : {
-          name: "",
-          registrationNumber: "",
-          representativeName: "",
-          openingDate: "",
-          industryMajor: "",
-          industryMinor: "",
-          category: "",
-          address: "",
-          operationType: "",
-          operatingDays: [],
-          openTime: "",
-          closeTime: "",
-          employeeCount: "",
-          snsUrl: "",
-        },
+    createEmptyBusinessForm(),
   );
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
   const [selectedAdminMember, setSelectedAdminMember] = useState(
