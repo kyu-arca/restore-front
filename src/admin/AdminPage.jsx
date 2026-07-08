@@ -125,6 +125,7 @@ function toAdminMemberViewModel(item) {
       ? item.businessItems.map((business) => ({
           id: business.id || String(business.businessId),
           name: business.name,
+          address: business.address || "",
           category: business.category || "-",
           status: business.status || "운영 중",
           representative: Boolean(business.representative),
@@ -430,15 +431,16 @@ export default function AdminPage() {
     member.businessItems?.length
       ? member.businessItems
       : adminBusinesses.filter((business) => business.owner === member.name);
-  const getBusinessDiagnosisCount = (businessId) =>
-    diagnosisSeed.filter((diagnosis) => diagnosis.business === businessId)
-      .length;
-  const getBusinessLastDiagnosis = (businessId) =>
-    diagnosisSeed.find((diagnosis) => diagnosis.business === businessId);
   const getMemberPointRows = (member) =>
     pointRows.filter(
       (row) => row.member === member.nickname || row.member === member.name,
     );
+  const getMemberPointBalance = (member) => {
+    if (member.pointBalance !== undefined && member.pointBalance !== null) {
+      return `${Number(member.pointBalance || 0).toLocaleString()}P`;
+    }
+    return getMemberPointRows(member)[0]?.balance || "0P";
+  };
 
   const updateReportAction = (id, status, action) => {
     setBoardItems((items) =>
@@ -577,7 +579,6 @@ export default function AdminPage() {
               {filteredMembers.map((member) => {
                 const opened = selectedMember?.id === member.id;
                 const memberBusinesses = getMemberBusinesses(member);
-                const memberPointRows = getMemberPointRows(member);
                 return (
                   <article
                     className={`admin-member-card ${opened ? "open" : ""}`}
@@ -591,6 +592,7 @@ export default function AdminPage() {
                         </small>
                       </div>
                       <span>사업장 {member.businesses}개</span>
+                      <span>계정 포인트 {getMemberPointBalance(member)}</span>
                       <span>{member.status}</span>
                       <span>{member.joinedAt}</span>
                       <button
@@ -606,19 +608,13 @@ export default function AdminPage() {
                       <div className="admin-member-expand">
                         <div className="admin-privacy-note">
                           개인 연락처, 주소, 민감 정보는 표시하지 않고 서비스
-                          운영에 필요한 사업장·포인트·진단 사용 정보만
+                          운영에 필요한 계정 포인트와 사업장 기본 정보만
                           표시합니다.
                         </div>
                         <div className="admin-member-business-list">
                           {memberBusinesses.map((business) => {
                             const detailOpen =
                               selectedMemberBusinessId === business.id;
-                            const diagnosisCount = getBusinessDiagnosisCount(
-                              business.id,
-                            );
-                            const lastDiagnosis = getBusinessLastDiagnosis(
-                              business.id,
-                            );
                             return (
                               <section
                                 className="admin-member-business"
@@ -626,10 +622,7 @@ export default function AdminPage() {
                               >
                                 <div>
                                   <b>{business.name}</b>
-                                  <small>
-                                    {business.id} · {business.category} ·{" "}
-                                    {business.status}
-                                  </small>
+                                  <small>{business.address || "주소 미입력"}</small>
                                 </div>
                                 <button
                                   onClick={() =>
@@ -644,38 +637,11 @@ export default function AdminPage() {
                                   <div className="admin-business-safe-detail">
                                     <p>
                                       <span>사업장 정보</span>
-                                      <b>
-                                        {business.name} / {business.category} /{" "}
-                                        {business.status}
-                                      </b>
+                                      <b>{business.name}</b>
                                     </p>
                                     <p>
-                                      <span>포인트 정보</span>
-                                      <b>
-                                        최근 잔여{" "}
-                                        {memberPointRows[0]?.balance ||
-                                          "내역 없음"}
-                                      </b>
-                                    </p>
-                                    <p>
-                                      <span>AI 진단 횟수</span>
-                                      <b>{diagnosisCount}회</b>
-                                    </p>
-                                    <p>
-                                      <span>최근 진단</span>
-                                      <b>
-                                        {lastDiagnosis
-                                          ? `${lastDiagnosis.createdAt} · ${lastDiagnosis.purpose} · ${lastDiagnosis.score}점`
-                                          : "진단 이력 없음"}
-                                      </b>
-                                    </p>
-                                    <p>
-                                      <span>최근 포인트 내역</span>
-                                      <b>
-                                        {memberPointRows[0]
-                                          ? `${memberPointRows[0].at} · ${memberPointRows[0].type} ${memberPointRows[0].point}`
-                                          : "포인트 내역 없음"}
-                                      </b>
+                                      <span>사업장 주소</span>
+                                      <b>{business.address || "주소 미입력"}</b>
                                     </p>
                                   </div>
                                 )}
