@@ -1,5 +1,16 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
+import notificationApi, { canUseNotificationApi } from "./notificationApi";
+
+const NOTIFICATION_PAGE_SIZE = 10;
+const EMPTY_PAGE_INFO = {
+  page: 1,
+  size: NOTIFICATION_PAGE_SIZE,
+  totalPages: 1,
+  totalElements: 0,
+  first: true,
+  last: true,
+};
 
 export default function NotificationListScreen({ ctx }) {
   const {
@@ -13,19 +24,67 @@ export default function NotificationListScreen({ ctx }) {
   } = ctx;
 
   const [filterTab, setFilterTab] = useState("all");
+  const [notificationPage, setNotificationPage] = useState(1);
+  const [serverNotifications, setServerNotifications] = useState(null);
+  const [notificationPageInfo, setNotificationPageInfo] =
+    useState(EMPTY_PAGE_INFO);
+  const serverBacked = page === "notifications" && canUseNotificationApi();
+  const notificationSource =
+    serverBacked && serverNotifications ? serverNotifications : notifications;
 
   const filteredNotifications = useMemo(() => {
-    if (filterTab === "unread") return notifications.filter((item) => !item.read);
-    if (filterTab === "read") return notifications.filter((item) => item.read);
-    return notifications;
-  }, [filterTab, notifications]);
+    if (filterTab === "unread")
+      return notificationSource.filter((item) => !item.read);
+    if (filterTab === "read")
+      return notificationSource.filter((item) => item.read);
+    return notificationSource;
+  }, [filterTab, notificationSource]);
 
-  const readCount = notifications.length - unreadNotificationCount;
+  const sourceUnreadCount = notificationSource.filter(
+    (item) => !item.read,
+  ).length;
+  const readCount = notificationSource.length - sourceUnreadCount;
+
+  useEffect(() => {
+    if (!serverBacked) return undefined;
+    let ignore = false;
+    notificationApi
+      .listPage({ page: notificationPage, size: NOTIFICATION_PAGE_SIZE })
+      .then((result) => {
+        if (ignore) return;
+        setServerNotifications(result.items);
+        setNotificationPageInfo(result.pageInfo || EMPTY_PAGE_INFO);
+      })
+      .catch(() => {
+        if (ignore) return;
+        setServerNotifications(null);
+        setNotificationPageInfo(EMPTY_PAGE_INFO);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [notificationPage, serverBacked]);
 
   if (page !== "notifications") return null;
 
   const markAllRead = () => {
     markAllNotificationsRead();
+    setServerNotifications((items) =>
+      items ? items.map((item) => ({ ...item, read: true })) : items,
+    );
+  };
+
+  const handleOpenNotification = (item) => {
+    openNotification(item);
+    setServerNotifications((items) =>
+      items
+        ? items.map((notification) =>
+            notification.id === item.id
+              ? { ...notification, read: true }
+              : notification,
+          )
+        : items,
+    );
   };
 
   return (
@@ -47,8 +106,15 @@ export default function NotificationListScreen({ ctx }) {
         </article>
         <article className="card notification-summary-card">
           <span className="eyebrow">전체 알림</span>
-          <b>{notifications.length}건</b>
-          <small>읽음 {readCount}건 · 읽지 않음 {unreadNotificationCount}건</small>
+          <b>
+            {serverBacked
+              ? notificationPageInfo.totalElements
+              : notifications.length}
+            건
+          </b>
+          <small>
+            읽음 {readCount}건 · 읽지 않음 {unreadNotificationCount}건
+          </small>
         </article>
       </section>
 
@@ -56,7 +122,9 @@ export default function NotificationListScreen({ ctx }) {
         <div className="section-heading-row">
           <div>
             <h3>알림 내역</h3>
-            <p className="muted">알림을 선택하면 읽음 처리되고 연결된 화면으로 이동합니다.</p>
+            <p className="muted">
+              알림을 선택하면 읽음 처리되고 연결된 화면으로 이동합니다.
+            </p>
           </div>
           {unreadNotificationCount > 0 && (
             <button className="ghost" type="button" onClick={markAllRead}>
@@ -71,14 +139,18 @@ export default function NotificationListScreen({ ctx }) {
             className={filterTab === "all" ? "active" : ""}
             onClick={() => setFilterTab("all")}
           >
-            전체 ({notifications.length})
+            전체 (
+            {serverBacked
+              ? notificationPageInfo.totalElements
+              : notifications.length}
+            )
           </button>
           <button
             type="button"
             className={filterTab === "unread" ? "active" : ""}
             onClick={() => setFilterTab("unread")}
           >
-            읽지 않음 ({unreadNotificationCount})
+            읽지 않음 ({sourceUnreadCount})
           </button>
           <button
             type="button"
@@ -106,16 +178,23 @@ export default function NotificationListScreen({ ctx }) {
               <button
                 key={item.id}
                 type="button"
-                className={clsx("notification-list-item", !item.read && "unread")}
-                onClick={() => openNotification(item)}
+                className={clsx(
+                  "notification-list-item",
+                  !item.read && "unread",
+                )}
+                onClick={() => handleOpenNotification(item)}
               >
                 <span className="notification-dot" aria-hidden="true" />
                 <span className="notification-list-item-body">
                   <span className="notification-list-item-top">
                     {item.category && (
-                      <span className="notification-category-badge">{item.category}</span>
+                      <span className="notification-category-badge">
+                        {item.category}
+                      </span>
                     )}
-                    {!item.read && <span className="notification-unread-label">새 알림</span>}
+                    {!item.read && (
+                      <span className="notification-unread-label">새 알림</span>
+                    )}
                   </span>
                   <b>{item.title}</b>
                   <small>{item.description}</small>
@@ -125,6 +204,39 @@ export default function NotificationListScreen({ ctx }) {
             ))
           )}
         </div>
+
+        {serverBacked && (
+          <div className="pagination-row point-history-pagination">
+            <button
+              className="ghost"
+              disabled={notificationPageInfo.first}
+              onClick={() =>
+                setNotificationPage((prev) => Math.max(prev - 1, 1))
+              }
+              type="button"
+            >
+              이전
+            </button>
+            <span>
+              {notificationPageInfo.page} / {notificationPageInfo.totalPages}
+            </span>
+            <button
+              className="ghost"
+              disabled={
+                notificationPageInfo.last ||
+                notificationPageInfo.totalElements === 0
+              }
+              onClick={() =>
+                setNotificationPage((prev) =>
+                  Math.min(prev + 1, notificationPageInfo.totalPages),
+                )
+              }
+              type="button"
+            >
+              다음
+            </button>
+          </div>
+        )}
       </section>
     </Screen>
   );
