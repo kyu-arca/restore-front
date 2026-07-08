@@ -39,10 +39,24 @@ import AdminBenefitsPage from "./benefit/AdminBenefitsPage";
 import AdminLayoutShell from "./common/AdminLayoutShell";
 import AdminPageModals from "./common/AdminPageModals";
 import { supportFaqs } from "../landing/support/supportMockData";
+import {
+  buildInquirySearchParams,
+  buildMemberSearchParams,
+} from "../common/serverSearchParams";
 import adminApi, { canUseAdminApi } from "./common/adminApi";
 import adminInquiryApi, {
   canUseAdminInquiryApi,
 } from "./inquiry/adminInquiryApi";
+
+const ADMIN_PAGE_SIZE = 10;
+const EMPTY_PAGE_INFO = {
+  page: 1,
+  size: ADMIN_PAGE_SIZE,
+  totalPages: 1,
+  totalElements: 0,
+  first: true,
+  last: true,
+};
 
 const INQUIRY_TYPE_LABELS = {
   PRE_SIGNUP: "가입 전 문의",
@@ -213,6 +227,14 @@ export default function AdminPage() {
   const [contentModal, setContentModal] = useState(null);
   const [selectedInquiry, setSelectedInquiry] = useState(null);
   const [boardItems, setBoardItems] = useState(adminBoardReportItems);
+  const [memberPage, setMemberPage] = useState(1);
+  const [memberStatus, setMemberStatus] = useState("all");
+  const [memberPageInfo, setMemberPageInfo] = useState(EMPTY_PAGE_INFO);
+  const [inquiryPage, setInquiryPage] = useState(1);
+  const [inquiryQuery, setInquiryQuery] = useState("");
+  const [inquiryStatus, setInquiryStatus] = useState("all");
+  const [inquiryType, setInquiryType] = useState("all");
+  const [inquiryPageInfo, setInquiryPageInfo] = useState(EMPTY_PAGE_INFO);
 
   const filteredMembers = useMemo(
     () =>
@@ -225,6 +247,24 @@ export default function AdminPage() {
       ),
     [adminMembers, query],
   );
+  const displayedMembers =
+    adminApiEnabled && page === "members" ? adminMembers : filteredMembers;
+
+  const filteredInquiries = useMemo(
+    () =>
+      inquiries.filter((item) => {
+        const text = `${item.title} ${item.content} ${item.writer} ${item.email}`;
+        const matchesQuery =
+          !inquiryQuery.trim() || text.includes(inquiryQuery.trim());
+        const matchesStatus =
+          inquiryStatus === "all" || item.status === inquiryStatus;
+        const matchesType = inquiryType === "all" || item.type === inquiryType;
+        return matchesQuery && matchesStatus && matchesType;
+      }),
+    [inquiries, inquiryQuery, inquiryStatus, inquiryType],
+  );
+  const displayedInquiries =
+    inquiryApiEnabled && page === "inquiries" ? inquiries : filteredInquiries;
 
   const filteredBusinesses = useMemo(
     () =>
@@ -249,19 +289,10 @@ export default function AdminPage() {
     }
 
     let active = true;
-    Promise.all([
-      adminApi.getDashboard(),
-      adminApi.getMembers(),
-      adminApi.getBusinesses(),
-    ])
-      .then(([dashboard, members, businesses]) => {
+    Promise.all([adminApi.getDashboard(), adminApi.getBusinesses()])
+      .then(([dashboard, businesses]) => {
         if (!active) return;
         setAdminDashboard(dashboard || null);
-        setAdminMembers(
-          Array.isArray(members)
-            ? members.map(toAdminMemberViewModel)
-            : memberSeed,
-        );
         setAdminBusinesses(
           Array.isArray(businesses)
             ? businesses.map(toAdminBusinessViewModel)
@@ -272,7 +303,6 @@ export default function AdminPage() {
         if (!active) return;
         console.warn("[re:store] failed to load admin data", error);
         setAdminDashboard(null);
-        setAdminMembers(memberSeed);
         setAdminBusinesses(businessSeed);
       });
 
@@ -282,26 +312,78 @@ export default function AdminPage() {
   }, [adminApiEnabled]);
 
   useEffect(() => {
-    if (!inquiryApiEnabled) return undefined;
+    if (!adminApiEnabled || page !== "members") return undefined;
     let ignore = false;
-    adminInquiryApi
-      .list()
-      .then((items) => {
+    adminApi
+      .getMembersPage(
+        buildMemberSearchParams({
+          page: memberPage,
+          size: ADMIN_PAGE_SIZE,
+          keyword: query,
+          status: memberStatus,
+        }),
+      )
+      .then((result) => {
         if (!ignore) {
-          setInquiries(
-            Array.isArray(items) ? items.map(toAdminInquiryViewModel) : [],
+          setAdminMembers(
+            Array.isArray(result.items)
+              ? result.items.map(toAdminMemberViewModel)
+              : [],
           );
+          setMemberPageInfo(result.pageInfo || EMPTY_PAGE_INFO);
         }
       })
       .catch(() => {
         if (!ignore) {
-          setInquiries([]);
+          setAdminMembers(memberSeed);
+          setMemberPageInfo(EMPTY_PAGE_INFO);
         }
       });
     return () => {
       ignore = true;
     };
-  }, [inquiryApiEnabled]);
+  }, [adminApiEnabled, memberPage, memberStatus, page, query]);
+
+  useEffect(() => {
+    if (!inquiryApiEnabled || page !== "inquiries") return undefined;
+    let ignore = false;
+    adminInquiryApi
+      .listPage(
+        buildInquirySearchParams({
+          page: inquiryPage,
+          size: ADMIN_PAGE_SIZE,
+          keyword: inquiryQuery,
+          status: inquiryStatus,
+          type: inquiryType,
+        }),
+      )
+      .then((result) => {
+        if (!ignore) {
+          setInquiries(
+            Array.isArray(result.items)
+              ? result.items.map(toAdminInquiryViewModel)
+              : [],
+          );
+          setInquiryPageInfo(result.pageInfo || EMPTY_PAGE_INFO);
+        }
+      })
+      .catch(() => {
+        if (!ignore) {
+          setInquiries([]);
+          setInquiryPageInfo(EMPTY_PAGE_INFO);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [
+    inquiryApiEnabled,
+    inquiryPage,
+    inquiryQuery,
+    inquiryStatus,
+    inquiryType,
+    page,
+  ]);
 
   const goAdmin = (next, options = {}) => {
     setQuery("");
@@ -569,14 +651,40 @@ export default function AdminPage() {
             title="회원 관리"
             subtitle="회원 정보는 최소 항목만 확인하고, 등록 사업장 운영 정보 중심으로 조회합니다."
           />
-          <Toolbar
-            value={query}
-            onChange={setQuery}
-            placeholder="이름, 닉네임 또는 이메일 검색"
-          />
-          <Panel title={`회원 목록 ${filteredMembers.length}건`}>
+          <section className="admin-toolbar">
+            <input
+              value={query}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setMemberPage(1);
+              }}
+              placeholder="이름, 닉네임 또는 이메일 검색"
+            />
+            <select
+              value={memberStatus}
+              onChange={(event) => {
+                setMemberStatus(event.target.value);
+                setMemberPage(1);
+              }}
+            >
+              <option value="all">전체 상태</option>
+              <option value="정상">정상</option>
+              <option value="정지">정지</option>
+              <option value="탈퇴">탈퇴</option>
+            </select>
+            <button type="button" onClick={() => setQuery(query.trim())}>
+              검색
+            </button>
+          </section>
+          <Panel
+            title={`회원 목록 ${
+              adminApiEnabled && page === "members"
+                ? memberPageInfo.totalElements
+                : displayedMembers.length
+            }건`}
+          >
             <div className="admin-list member-list">
-              {filteredMembers.map((member) => {
+              {displayedMembers.map((member) => {
                 const opened = selectedMember?.id === member.id;
                 const memberBusinesses = getMemberBusinesses(member);
                 return (
@@ -622,7 +730,9 @@ export default function AdminPage() {
                               >
                                 <div>
                                   <b>{business.name}</b>
-                                  <small>{business.address || "주소 미입력"}</small>
+                                  <small>
+                                    {business.address || "주소 미입력"}
+                                  </small>
                                 </div>
                                 <button
                                   onClick={() =>
@@ -655,6 +765,33 @@ export default function AdminPage() {
                 );
               })}
             </div>
+            {adminApiEnabled && page === "members" && (
+              <div className="admin-pagination">
+                <button
+                  type="button"
+                  disabled={memberPageInfo.first}
+                  onClick={() => setMemberPage((prev) => Math.max(prev - 1, 1))}
+                >
+                  이전
+                </button>
+                <span>
+                  {memberPageInfo.page} / {memberPageInfo.totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={
+                    memberPageInfo.last || memberPageInfo.totalElements === 0
+                  }
+                  onClick={() =>
+                    setMemberPage((prev) =>
+                      Math.min(prev + 1, memberPageInfo.totalPages),
+                    )
+                  }
+                >
+                  다음
+                </button>
+              </div>
+            )}
           </Panel>
         </>
       )}
@@ -750,6 +887,7 @@ export default function AdminPage() {
         Kpi={Kpi}
         Panel={Panel}
         DataTable={DataTable}
+        apiEnabled={adminApiEnabled}
       />
 
       {page === "notices" && (
@@ -782,7 +920,11 @@ export default function AdminPage() {
           <section className="admin-kpis">
             <Kpi
               label="전체 문의"
-              value={`${inquiries.length}건`}
+              value={`${
+                inquiryApiEnabled && page === "inquiries"
+                  ? inquiryPageInfo.totalElements
+                  : displayedInquiries.length
+              }건`}
               note="저장된 문의"
             />
             <Kpi
@@ -801,9 +943,59 @@ export default function AdminPage() {
               note="사용자 확인 가능"
             />
           </section>
-          <Panel title="문의 목록">
+          <section className="admin-toolbar">
+            <input
+              value={inquiryQuery}
+              onChange={(event) => {
+                setInquiryQuery(event.target.value);
+                setInquiryPage(1);
+              }}
+              placeholder="제목, 내용, 작성자, 이메일 검색"
+            />
+            <select
+              value={inquiryStatus}
+              onChange={(event) => {
+                setInquiryStatus(event.target.value);
+                setInquiryPage(1);
+              }}
+            >
+              <option value="all">전체 상태</option>
+              <option value="접수">접수</option>
+              <option value="처리 중">처리 중</option>
+              <option value="답변 완료">답변 완료</option>
+            </select>
+            <select
+              value={inquiryType}
+              onChange={(event) => {
+                setInquiryType(event.target.value);
+                setInquiryPage(1);
+              }}
+            >
+              <option value="all">전체 유형</option>
+              <option value="가입 전 문의">가입 전 문의</option>
+              <option value="서비스 이용">서비스 이용</option>
+              <option value="포인트·결제">포인트·결제</option>
+              <option value="장부·데이터 연동">장부·데이터 연동</option>
+              <option value="AI 진단">AI 진단</option>
+              <option value="커뮤니티 신고">커뮤니티 신고</option>
+              <option value="기타">기타</option>
+            </select>
+            <button
+              type="button"
+              onClick={() => setInquiryQuery(inquiryQuery.trim())}
+            >
+              검색
+            </button>
+          </section>
+          <Panel
+            title={`문의 목록 ${
+              inquiryApiEnabled && page === "inquiries"
+                ? inquiryPageInfo.totalElements
+                : displayedInquiries.length
+            }건`}
+          >
             <div className="admin-inquiry-list">
-              {inquiries.map((item) => (
+              {displayedInquiries.map((item) => (
                 <article key={item.id}>
                   <div>
                     <span>{item.member ? "회원" : "비회원"}</span>
@@ -822,6 +1014,35 @@ export default function AdminPage() {
                 </article>
               ))}
             </div>
+            {inquiryApiEnabled && page === "inquiries" && (
+              <div className="admin-pagination">
+                <button
+                  type="button"
+                  disabled={inquiryPageInfo.first}
+                  onClick={() =>
+                    setInquiryPage((prev) => Math.max(prev - 1, 1))
+                  }
+                >
+                  이전
+                </button>
+                <span>
+                  {inquiryPageInfo.page} / {inquiryPageInfo.totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={
+                    inquiryPageInfo.last || inquiryPageInfo.totalElements === 0
+                  }
+                  onClick={() =>
+                    setInquiryPage((prev) =>
+                      Math.min(prev + 1, inquiryPageInfo.totalPages),
+                    )
+                  }
+                >
+                  다음
+                </button>
+              </div>
+            )}
           </Panel>
         </>
       )}
