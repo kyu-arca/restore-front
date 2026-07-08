@@ -45,7 +45,7 @@ export default function FreeBoardPage({ posts, showBoardLabel, currentLike, onOp
       <div className="board-write-wrap">
         <button className="board-write-btn" onClick={onWrite} type="button">
           <span className="material-symbols-outlined" style={{ fontSize: "16px", verticalAlign: "middle" }}>border_color</span>
-          글 쓰기
+          글쓰기
         </button>
       </div>
     </div>

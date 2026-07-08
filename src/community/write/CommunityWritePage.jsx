@@ -15,19 +15,18 @@ export default function CommunityWritePage({
 
   const [form, setForm] = useState({
     // 공통
-    category: "자유",
-    tag: "일상",
+    category: "free",
+    type: "일상",
     title: "",
     content: "",
 
     // 협업
-    recruitContent: "",
     recruitRole: "",
+    recruitCount: 1,
     deadline: "",
     period: "",
     businessType: "",
     region: currentDistrict,
-    status: "모집중",
 
     // 재고거래
     product: "",
@@ -37,22 +36,22 @@ export default function CommunityWritePage({
   });
 
   const tagOptions = {
-    자유: [
+    free: [
       "일상",
       "질문",
       "정보공유",
       "후기",
     ],
 
-    협업: [
-      "공동 마케팅",
-      "공동 상품",
-      "공동 행사",
+    collab: [
+      "공동마케팅",
+      "공동상품",
+      "공동행사",
     ],
 
-    재고거래: [
-      "재고 요청",
-      "재고 등록",
+    trade: [
+      "요청",
+      "제공",
     ],
   };
 
@@ -67,7 +66,7 @@ export default function CommunityWritePage({
     setForm((prev) => ({
       ...prev,
       category,
-      tag: tagOptions[category][0],
+      type: tagOptions[category][0],
     }));
   };
 
@@ -129,14 +128,14 @@ export default function CommunityWritePage({
                   changeCategory(e.target.value)
                 }
               >
-                <option value="자유">
+                <option value="free">
                   자유게시판
                 </option>
-                <option value="협업">
-                  협업
+                <option value="collab">
+                  협업게시판
                 </option>
-                <option value="재고거래">
-                  재고거래
+                <option value="trade">
+                  재고거래게시판
                 </option>
               </select>
             </div>
@@ -144,9 +143,9 @@ export default function CommunityWritePage({
             <div className="form-group">
               <label>태그</label>
               <select
-                value={form.tag}
+                value={form.type}
                 onChange={(e) =>
-                  update("tag", e.target.value)
+                  update("type", e.target.value)
                 }
               >
                 {tagOptions[form.category].map((tag) => (
@@ -162,7 +161,7 @@ export default function CommunityWritePage({
           </div>
 
           {/* 게시판별 입력폼 */}
-          {form.category === "자유" && (
+          {form.category === "free" && (
             <FreeWriteForm
               form={form}
               update={update}
@@ -170,7 +169,7 @@ export default function CommunityWritePage({
             />
           )}
 
-          {form.category === "협업" && (
+          {form.category === "collab" && (
             <CollaborationWriteForm
               form={form}
               update={update}
@@ -178,7 +177,7 @@ export default function CommunityWritePage({
             />
           )}
 
-          {form.category === "재고거래" && (
+          {form.category === "trade" && (
             <TradeWriteForm
               form={form}
               update={update}

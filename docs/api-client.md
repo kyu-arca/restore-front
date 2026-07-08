@@ -132,7 +132,7 @@ const updated = await apiClient.put("/product/PROD-001", {
 
 ```js
 const patched = await apiClient.patch("/product/PROD-001", {
-  status: "판매중",
+  status: "모집중",
 });
 ```
 
@@ -258,7 +258,7 @@ setProducts((prev) => [created, ...prev]);
 
 ```js
 const updated = await apiClient.patch("/product/PROD-001", {
-  status: "판매중",
+  status: "모집중",
 });
 
 setProducts((prev) =>

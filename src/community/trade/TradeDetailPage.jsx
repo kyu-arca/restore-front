@@ -1,7 +1,7 @@
 import { ReportButton } from "../common";
 import { getTradeStatusClassName, getTradeStatusLabel } from "./tradeStatus";
 
-export default function TradeDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike, onEdit }) {
+export default function TradeDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike, onEdit, onDelete }) {
   if (!post) return null;
   const isMine = post.owner === nickname;
 
@@ -14,13 +14,18 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
           <button type="button" onClick={onBack}>← 목록으로</button>
           <div className="detail-page-head-right">
             {onEdit ? (
-              <button type="button" className="outline" onClick={onEdit}>수정</button>
+              <>
+                <button type="button" className="outline" onClick={onEdit}>수정</button>
+                <button type="button" className="outline" onClick={onDelete}>삭제</button>
+              </>
             ) : (
-              <ReportButton label="신고" />
+              <>
+                <ReportButton label="신고" />
+                <span className={`trade-status-badge trade-status-${getTradeStatusClassName(post)}`}>
+                  {getTradeStatusLabel(post)}
+                </span>
+              </>
             )}
-            <span className={`trade-status-badge trade-status-${getTradeStatusClassName(post)}`}>
-              {getTradeStatusLabel(post)}
-            </span>
           </div>
         </div>
 
@@ -72,11 +77,20 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
             <div><dt>희망 가격</dt><dd>{post.price}</dd></div>
             <div><dt>거래 지역</dt><dd>{post.place}</dd></div>
             <div><dt>거래 상태</dt><dd>{post.status}</dd></div>
+            {post.type === "제공" && post.expirationDate && (
+              <div><dt>유통기한</dt><dd>{post.expirationDate}</dd></div>
+            )}
+            {post.type === "요청" && post.requiredDate && (
+              <div><dt>필요일자</dt><dd>{post.requiredDate}</dd></div>
+            )}
           </dl>
 
-          {post.image && (
+          {post.image && post.image.trim() !== "" && (
             <div className="trade-detail-image-wrap">
-              <img src={post.image} alt={post.title} className="trade-detail-image" />
+              <img src={post.image} alt={post.title} className="trade-detail-image"
+                onError={(e) => {
+                  e.currentTarget.closest(".trade-detail-image-wrap").style.display = "none";
+                }} />
             </div>
           )}
         </div>

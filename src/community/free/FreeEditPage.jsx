@@ -1,10 +1,12 @@
 import { useState } from "react";
 import TiptapEditor from "../write/TiptapEditor";
 
-export default function FreeEditPage({ post, onSave, onCancel }) {
+export default function FreeEditPage({ post, onSave, onCancel, memberId }) {
   const [form, setForm] = useState({
     title: post.title || "",
     content: post.content || "",
+    type: post.type || "일상",
+    fileIds: (post.files || []).map((f) => f.fileId), // ← 추가
   });
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
@@ -52,6 +54,9 @@ export default function FreeEditPage({ post, onSave, onCancel }) {
               <TiptapEditor
                 value={form.content}
                 onChange={(value) => update("content", value)}
+                onFileIdsChange={(fileIds) => update("fileIds", fileIds)}
+                memberId={memberId}
+                initialFiles={post.files || []} 
               />
             </div>
           </div>

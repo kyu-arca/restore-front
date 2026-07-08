@@ -18,8 +18,8 @@ export default function CollaborationWriteForm({ form, update }) {
         <label>모집 내용</label>
         <textarea
           className="recruit-content"
-          value={form.recruitContent}
-          onChange={(e) => update("recruitContent", e.target.value)}
+          value={form.content}
+          onChange={(e) => update("content", e.target.value)}
           placeholder={`예) \n\n참여 매장의 대표 메뉴 지도를 제작하여 SNS를 통해 공동 홍보를 진행하려고 합니다.\n\n- 진행 방식\n- 참여 조건\n- 기대 효과 등을 자유롭게 작성해주세요.`}
         />
       </div>

@@ -10,9 +10,17 @@ export default function TiptapEditor({
   onFileIdsChange,
   memberId,
   showAttachment = true,
+  initialFiles = [], // ← 추가: [{ fileId, fileUrl }] — 수정 시 기존 이미지 매핑
 }) {
-  // src(URL) → fileId 매핑을 기억해둠 (본문에서 지워진 이미지를 걸러내기 위해)
   const uploadedFilesRef = useRef(new Map());
+
+  // 최초 마운트 시, 기존 이미지들의 (fileUrl → fileId) 매핑을 미리 심어둠
+  useEffect(() => {
+    initialFiles.forEach(({ fileId, fileUrl }) => {
+      uploadedFilesRef.current.set(fileUrl, fileId);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const editor = useEditor({
     extensions: [StarterKit, Image],
@@ -58,12 +66,6 @@ export default function TiptapEditor({
       event.target.value = "";
     }
   };
-
-  useEffect(() => {
-    return () => {
-      // 언마운트 시 정리할 게 있다면 여기에 (지금은 없음)
-    };
-  }, []);
 
   if (!editor) return null;
 
