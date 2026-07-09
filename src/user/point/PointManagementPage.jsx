@@ -19,6 +19,15 @@ import {
 } from "./pointMockData";
 import { toPaymentRow } from "./paymentRowMapper";
 import { requestPortOnePayment } from "./portoneBrowserSdk";
+import {
+  EMPTY_POINT_PAGE_INFO,
+  filterUnifiedPointRows,
+  getUnifiedFetchSize,
+  getUnifiedTotalElements,
+  getUnifiedTotalPages,
+  shouldFetchPaymentRows,
+  shouldFetchPointRows,
+} from "./pointHistoryState";
 
 function formatDateValue(date) {
   const year = date.getFullYear();
@@ -124,6 +133,16 @@ export default function PointManagementScreen({ ctx }) {
   const [period, setPeriod] = useState(() => createDefaultPointPeriod());
   const [paymentRows, setPaymentRows] = useState(paymentHistoryRows);
   const [pointRows, setPointRows] = useState(pointHistoryRows);
+  const [pointPageInfo, setPointPageInfo] = useState({
+    history: {
+      ...EMPTY_POINT_PAGE_INFO,
+      totalElements: pointHistoryRows.length,
+    },
+    payment: {
+      ...EMPTY_POINT_PAGE_INFO,
+      totalElements: paymentHistoryRows.length,
+    },
+  });
   const [currentBalance, setCurrentBalance] = useState(() =>
     parsePointValue(pointHistoryRows[0]?.balance || "0P"),
   );
@@ -151,9 +170,18 @@ export default function PointManagementScreen({ ctx }) {
       await Promise.resolve();
       setPointApiLoading(true);
       try {
+        const fetchSize = getUnifiedFetchSize(currentPage, itemsPerPage);
+        const fetchPointRows = shouldFetchPointRows({
+          historyType,
+          paymentStatus,
+        });
+        const fetchPaymentRows = shouldFetchPaymentRows({
+          historyType,
+          paymentStatus,
+        });
         const historyParams = buildPointHistorySearchParams({
           page: 1,
-          size: 100,
+          size: fetchSize,
           keyword: historyQuery,
           historyType,
           startDate: period.start,
@@ -161,26 +189,39 @@ export default function PointManagementScreen({ ctx }) {
         });
         const paymentParams = buildPaymentSearchParams({
           page: 1,
-          size: 100,
+          size: fetchSize,
           keyword: historyQuery,
           status: paymentStatus,
           startDate: period.start,
           endDate: period.end,
         });
+        const emptyPage = { items: [], pageInfo: EMPTY_POINT_PAGE_INFO };
         const [balanceResponse, historyResponses, paymentResponses] =
           await Promise.all([
             pointApi.getBalance(),
-            pointApi.getHistoriesPage(historyParams),
-            pointApi.getPaymentsPage(paymentParams),
+            fetchPointRows
+              ? pointApi.getHistoriesPage(historyParams)
+              : Promise.resolve(emptyPage),
+            fetchPaymentRows
+              ? pointApi.getPaymentsPage(paymentParams)
+              : Promise.resolve(emptyPage),
           ]);
 
         setCurrentBalance(Number(balanceResponse?.balance || 0));
-        if (Array.isArray(historyResponses?.items)) {
-          setPointRows(historyResponses.items.map(toPointHistoryRow));
-        }
-        if (Array.isArray(paymentResponses?.items)) {
-          setPaymentRows(paymentResponses.items.map(toPaymentRow));
-        }
+        setPointRows(
+          Array.isArray(historyResponses?.items)
+            ? historyResponses.items.map(toPointHistoryRow)
+            : [],
+        );
+        setPaymentRows(
+          Array.isArray(paymentResponses?.items)
+            ? paymentResponses.items.map(toPaymentRow)
+            : [],
+        );
+        setPointPageInfo({
+          history: historyResponses?.pageInfo || EMPTY_POINT_PAGE_INFO,
+          payment: paymentResponses?.pageInfo || EMPTY_POINT_PAGE_INFO,
+        });
       } catch (error) {
         if (!quiet) {
           showMessageRef.current(
@@ -191,7 +232,15 @@ export default function PointManagementScreen({ ctx }) {
         setPointApiLoading(false);
       }
     },
-    [historyQuery, historyType, paymentStatus, period.end, period.start],
+    [
+      currentPage,
+      historyQuery,
+      historyType,
+      itemsPerPage,
+      paymentStatus,
+      period.end,
+      period.start,
+    ],
   );
 
   useEffect(() => {
@@ -219,46 +268,24 @@ export default function PointManagementScreen({ ctx }) {
     [paymentRows, pointRows],
   );
 
-  const filteredRows = useMemo(() => {
-    const query = historyQuery.trim();
-    return unifiedRows.filter((row) => {
-      const matchesType =
-        historyType === "all" ||
-        (historyType === "point" && row.source === "point") ||
-        (historyType === "payment" && row.source === "payment") ||
-        (historyType === "usage" && row.type === "사용") ||
-        (historyType === "charge" &&
-          (row.type === "충전" || row.source === "payment")) ||
-        (historyType === "refund" &&
-          (row.type === "환불" || row.type === "환불완료"));
+  const filteredRows = useMemo(
+    () =>
+      filterUnifiedPointRows(unifiedRows, {
+        historyType,
+        paymentStatus,
+        period,
+        query: historyQuery,
+      }),
+    [historyQuery, historyType, paymentStatus, period, unifiedRows],
+  );
 
-      const matchesPaymentStatus =
-        paymentStatus === "all" ||
-        row.source !== "payment" ||
-        row.balanceOrStatus
-          ?.replace(/\s+/g, "")
-          .includes(paymentStatus.replace(/\s+/g, ""));
-
-      const matchesPeriod =
-        (!period.start || !row.rowDate || row.rowDate >= period.start) &&
-        (!period.end || !row.rowDate || row.rowDate <= period.end);
-
-      const matchesQuery = !query || row.searchText.includes(query);
-
-      return (
-        matchesType && matchesPaymentStatus && matchesPeriod && matchesQuery
-      );
-    });
-  }, [
-    historyQuery,
-    historyType,
-    paymentStatus,
-    period.end,
-    period.start,
-    unifiedRows,
-  ]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / itemsPerPage));
+  const apiTotalElements = getUnifiedTotalElements(
+    pointPageInfo.history,
+    pointPageInfo.payment,
+  );
+  const totalPages = canUsePointApi()
+    ? getUnifiedTotalPages(apiTotalElements, itemsPerPage)
+    : Math.max(1, Math.ceil(filteredRows.length / itemsPerPage));
   const safePage = Math.min(currentPage, totalPages);
   const currentRows = filteredRows.slice(
     (safePage - 1) * itemsPerPage,

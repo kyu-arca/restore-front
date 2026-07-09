@@ -115,6 +115,7 @@ export const notificationApi = {
   },
   markRead: (notificationId) =>
     apiClient.patch(`${BASE_PATH}/${notificationId}/read`),
+  markAllRead: () => apiClient.patch(`${BASE_PATH}/read-all`),
 };
 
 export default notificationApi;
