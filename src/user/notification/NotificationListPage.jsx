@@ -3,14 +3,6 @@ import clsx from "clsx";
 import notificationApi, { canUseNotificationApi } from "./notificationApi";
 
 const NOTIFICATION_PAGE_SIZE = 10;
-const EMPTY_PAGE_INFO = {
-  page: 1,
-  size: NOTIFICATION_PAGE_SIZE,
-  totalPages: 1,
-  totalElements: 0,
-  first: true,
-  last: true,
-};
 
 export default function NotificationListScreen({ ctx }) {
   const {
@@ -24,10 +16,11 @@ export default function NotificationListScreen({ ctx }) {
   } = ctx;
 
   const [filterTab, setFilterTab] = useState("all");
-  const [notificationPage, setNotificationPage] = useState(1);
   const [serverNotifications, setServerNotifications] = useState(null);
-  const [notificationPageInfo, setNotificationPageInfo] =
-    useState(EMPTY_PAGE_INFO);
+  const [nextNotificationCursorId, setNextNotificationCursorId] =
+    useState(null);
+  const [hasMoreNotifications, setHasMoreNotifications] = useState(false);
+  const [notificationLoading, setNotificationLoading] = useState(false);
   const serverBacked = page === "notifications" && canUseNotificationApi();
   const notificationSource =
     serverBacked && serverNotifications ? serverNotifications : notifications;
@@ -44,26 +37,32 @@ export default function NotificationListScreen({ ctx }) {
     (item) => !item.read,
   ).length;
   const readCount = notificationSource.length - sourceUnreadCount;
+  const loadedNotificationCount = notificationSource.length;
 
   useEffect(() => {
     if (!serverBacked) return undefined;
     let ignore = false;
     notificationApi
-      .listPage({ page: notificationPage, size: NOTIFICATION_PAGE_SIZE })
+      .listPage({ size: NOTIFICATION_PAGE_SIZE })
       .then((result) => {
         if (ignore) return;
         setServerNotifications(result.items);
-        setNotificationPageInfo(result.pageInfo || EMPTY_PAGE_INFO);
+        setNextNotificationCursorId(result.nextCursorId);
+        setHasMoreNotifications(result.hasNext);
       })
       .catch(() => {
         if (ignore) return;
         setServerNotifications(null);
-        setNotificationPageInfo(EMPTY_PAGE_INFO);
+        setNextNotificationCursorId(null);
+        setHasMoreNotifications(false);
+      })
+      .finally(() => {
+        if (!ignore) setNotificationLoading(false);
       });
     return () => {
       ignore = true;
     };
-  }, [notificationPage, serverBacked]);
+  }, [serverBacked]);
 
   if (page !== "notifications") return null;
 
@@ -87,6 +86,32 @@ export default function NotificationListScreen({ ctx }) {
     );
   };
 
+  const loadMoreNotifications = () => {
+    if (!serverBacked || !hasMoreNotifications || notificationLoading) return;
+
+    setNotificationLoading(true);
+    notificationApi
+      .listPage({
+        cursorId: nextNotificationCursorId,
+        size: NOTIFICATION_PAGE_SIZE,
+      })
+      .then((result) => {
+        setServerNotifications((items) => [
+          ...(items || []),
+          ...result.items.filter(
+            (nextItem) =>
+              !(items || []).some((item) => item.id === nextItem.id),
+          ),
+        ]);
+        setNextNotificationCursorId(result.nextCursorId);
+        setHasMoreNotifications(result.hasNext);
+      })
+      .catch(() => {
+        setHasMoreNotifications(false);
+      })
+      .finally(() => setNotificationLoading(false));
+  };
+
   return (
     <Screen
       title="알림 목록"
@@ -107,10 +132,7 @@ export default function NotificationListScreen({ ctx }) {
         <article className="card notification-summary-card">
           <span className="eyebrow">전체 알림</span>
           <b>
-            {serverBacked
-              ? notificationPageInfo.totalElements
-              : notifications.length}
-            건
+            {serverBacked ? loadedNotificationCount : notifications.length}건
           </b>
           <small>
             읽음 {readCount}건 · 읽지 않음 {unreadNotificationCount}건
@@ -140,10 +162,7 @@ export default function NotificationListScreen({ ctx }) {
             onClick={() => setFilterTab("all")}
           >
             전체 (
-            {serverBacked
-              ? notificationPageInfo.totalElements
-              : notifications.length}
-            )
+            {serverBacked ? loadedNotificationCount : notifications.length})
           </button>
           <button
             type="button"
@@ -162,7 +181,12 @@ export default function NotificationListScreen({ ctx }) {
         </div>
 
         <div className="notification-list notification-list-page">
-          {filteredNotifications.length === 0 ? (
+          {notificationLoading && loadedNotificationCount === 0 ? (
+            <div className="notification-empty-state">
+              <b>알림을 불러오는 중입니다.</b>
+              <small>잠시만 기다려 주세요.</small>
+            </div>
+          ) : filteredNotifications.length === 0 ? (
             <div className="notification-empty-state">
               <b>
                 {filterTab === "unread"
@@ -209,32 +233,17 @@ export default function NotificationListScreen({ ctx }) {
           <div className="pagination-row point-history-pagination">
             <button
               className="ghost"
-              disabled={notificationPageInfo.first}
-              onClick={() =>
-                setNotificationPage((prev) => Math.max(prev - 1, 1))
-              }
+              disabled={!hasMoreNotifications || notificationLoading}
+              onClick={loadMoreNotifications}
               type="button"
             >
-              이전
+              {notificationLoading
+                ? "불러오는 중"
+                : hasMoreNotifications
+                  ? "더보기"
+                  : "마지막 알림"}
             </button>
-            <span>
-              {notificationPageInfo.page} / {notificationPageInfo.totalPages}
-            </span>
-            <button
-              className="ghost"
-              disabled={
-                notificationPageInfo.last ||
-                notificationPageInfo.totalElements === 0
-              }
-              onClick={() =>
-                setNotificationPage((prev) =>
-                  Math.min(prev + 1, notificationPageInfo.totalPages),
-                )
-              }
-              type="button"
-            >
-              다음
-            </button>
+            <span>최근 {loadedNotificationCount}건 표시</span>
           </div>
         )}
       </section>

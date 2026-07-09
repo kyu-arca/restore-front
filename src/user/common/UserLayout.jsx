@@ -109,6 +109,7 @@ import { useAuth } from "@/auth/auth-context";
 import { FOREGROUND_PUSH_MESSAGE_EVENT } from "@/notifications/firebase-config";
 import notificationApi, {
   canUseNotificationApi,
+  getNotificationDestination,
 } from "../notification/notificationApi";
 import { getApiUrl } from "../../common/apiClient";
 import {
@@ -1066,7 +1067,13 @@ export default function UserLayout() {
   const openNotification = (notification) => {
     markNotificationRead(notification);
     setNotificationOpen(false);
-    go(notification.page);
+    const destination = getNotificationDestination(notification);
+    if (destination.type === "path") {
+      navigate(destination.path);
+      closeTransientUi();
+      return;
+    }
+    go(destination.page);
   };
 
   const setLedgerMode = (mode) => {
