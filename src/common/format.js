@@ -32,6 +32,50 @@ export function normalizePhoneNumber(value) {
   return String(value || "").replace(/\D/g, "");
 }
 
+export function formatPhoneNumberInput(value) {
+  const normalized = normalizePhoneNumber(value);
+  return normalized.slice(0, normalized.startsWith("02") ? 10 : 11);
+}
+
+function resolveTwoDigitBirthYear(twoDigitYear) {
+  const currentYear = new Date().getFullYear();
+  const currentTwoDigitYear = currentYear % 100;
+  const numericYear = Number(twoDigitYear);
+  return numericYear > currentTwoDigitYear
+    ? 1900 + numericYear
+    : 2000 + numericYear;
+}
+
+export function toIsoBirthDateFromSixDigits(value) {
+  const source = String(value || "").trim();
+  if (!/^\d{6}$/.test(source)) {
+    return null;
+  }
+
+  const year = resolveTwoDigitBirthYear(source.slice(0, 2));
+  const month = Number(source.slice(2, 4));
+  const day = Number(source.slice(4, 6));
+  const date = new Date(Date.UTC(year, month - 1, day));
+
+  if (
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== month - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    return null;
+  }
+
+  const today = new Date();
+  const todayUtc = new Date(
+    Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()),
+  );
+  if (date >= todayUtc) {
+    return null;
+  }
+
+  return `${year}-${source.slice(2, 4)}-${source.slice(4, 6)}`;
+}
+
 function padDatePart(value, size = 2) {
   return String(value).padStart(size, "0");
 }
