@@ -220,7 +220,7 @@ export default function UserLayoutModals({
             </div>
             <div className="crud-modal-body">
               <p>{confirmDialog.message}</p>
-              <div className="modal-actions">
+              <div className="modal-actions confirm-dialog-actions">
                 <button type="button" className="ghost" onClick={() => setConfirmDialog(null)}>{confirmDialog.cancelLabel}</button>
                 <button
                   type="button"
