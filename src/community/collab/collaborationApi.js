@@ -147,3 +147,6 @@ export const cancelCollaborationPost = (postId) =>
 
 export const toggleCollaborationPostLike = (postId) =>
   api.post(`/cpost-likes/${postId}`);
+
+export const getMyCollaborationPosts = (params) =>
+  api.get("/collaboration-posts/my", { params });

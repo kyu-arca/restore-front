@@ -29,6 +29,7 @@ function toCollabDetailItem(res) {
     description: res.content,
     isOwner: res.isOwner,
     isLiked: res.isLiked ?? false,
+    isApplied: res.isApplied ?? false,
     likeCount: res.likeCount ?? 0,
     recruitCount: res.recruitCount,
     deadline: res.recruitDeadline,

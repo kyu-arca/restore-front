@@ -1,27 +1,44 @@
 import { useState } from "react";
+import { useChatRooms } from "../hooks/useChatRooms";
+import { useChatSocket } from "../hooks/useChatSocket";
 
-export default function FloatingChat({
-  rooms,
-  visibleRooms,
-  selectedRoom,
-  selectedRoomId,
-  setSelectedRoomId,
-  chatFilter,
-  setChatFilter,
-  leaveRoom,
-  nickname,
-  draft,
-  setDraft,
-  sendMessage,
-}) {
+export default function FloatingChat({ accessToken, nickname }) {
   const [open, setOpen] = useState(false);
+  const [chatFilter, setChatFilter] = useState("전체");
+  const [draft, setDraft] = useState("");
+
+  const { rooms, selectedRoomId, setSelectedRoomId, messages, appendMessage, refetchRooms } =
+    useChatRooms();
+
+  const { sendMessage } = useChatSocket({
+    accessToken,
+    activeRoomId: selectedRoomId,
+    onMessage: appendMessage,
+  });
+
+  const visibleRooms = rooms.filter((r) => chatFilter === "전체" || r.kind === chatFilter);
+  const selectedRoom = rooms.find((r) => r.id === selectedRoomId);
+
+  const handleSend = (e) => {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text || !selectedRoomId) return;
+    sendMessage(selectedRoomId, text);
+    setDraft("");
+  };
+
+  const handleOpen = () => {
+    setOpen((prev) => {
+      if (!prev) refetchRooms(); // 열 때마다 최신 목록 반영
+      return !prev;
+    });
+  };
 
   return (
     <div className="floating-chat-wrap">
       {open && (
         <div className="floating-chat-panel">
 
-          {/* 헤더 — 한 줄로 */}
           <div className="floating-chat-header">
             <div className="floating-chat-header-left">
               <small>다이렉트 채팅방</small>
@@ -33,9 +50,7 @@ export default function FloatingChat({
 
           <div className="floating-chat-body">
 
-            {/* 좌측 목록 */}
             <aside className="messenger-room-list floating-room-aside">
-              {/* 탭 — 목록 상단에 */}
               <div className="structure-tabs compact-tabs">
                 {["전체", "재고거래", "협업"].map((item) => (
                   <button
@@ -58,10 +73,10 @@ export default function FloatingChat({
                 <button
                   key={room.id}
                   type="button"
-                  className={`messenger-room-item ${selectedRoom?.id === room.id ? "active" : ""}`}
+                  className={`messenger-room-item ${selectedRoomId === room.id ? "active" : ""}`}
                   onClick={() => setSelectedRoomId(room.id)}
                 >
-                  <span className="messenger-avatar">{room.partner.slice(0, 1)}</span>
+                  <span className="messenger-avatar">{room.partner?.slice(0, 1) ?? "U"}</span>
                   <span>
                     <b>{room.partner}</b>
                     <small>{room.kind}</small>
@@ -72,24 +87,20 @@ export default function FloatingChat({
               ))}
             </aside>
 
-            {/* 우측 대화 */}
             <div className="messenger-conversation">
               {selectedRoom ? (
                 <>
                   <div className="messenger-conversation-head">
                     <div>
-                      <span className="messenger-avatar">{selectedRoom.partner.slice(0, 1)}</span>
+                      <span className="messenger-avatar">{selectedRoom.partner?.slice(0, 1) ?? "U"}</span>
                       <div>
                         <h3>{selectedRoom.title}</h3>
                         <p>{selectedRoom.kind} 문의 대화방입니다.</p>
                       </div>
                     </div>
-                    <button type="button" className="danger-soft" onClick={() => leaveRoom(selectedRoom.id)}>
-                      채팅방 나가기
-                    </button>
                   </div>
                   <div className="messenger-messages">
-                    {selectedRoom.messages.map((message) =>
+                    {messages.map((message) =>
                       message.sender === "system" ? (
                         <div className="messenger-system" key={message.id}>{message.text}</div>
                       ) : (
@@ -103,7 +114,7 @@ export default function FloatingChat({
                       )
                     )}
                   </div>
-                  <form className="messenger-composer" onSubmit={sendMessage}>
+                  <form className="messenger-composer" onSubmit={handleSend}>
                     <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="메시지를 입력하세요." />
                     <button type="submit" className="primary">전송</button>
                   </form>
@@ -117,9 +128,11 @@ export default function FloatingChat({
         </div>
       )}
 
-      <button className="floating-chat-btn" onClick={() => setOpen((prev) => !prev)} type="button">
+      <button className="floating-chat-btn" onClick={handleOpen} type="button">
         <span className="material-symbols-outlined">chat</span>
-        {rooms.length > 0 && <b className="floating-chat-badge">{rooms.length}</b>}
+        {rooms.filter((r) => r.hasUnread).length > 0 && (
+          <b className="floating-chat-badge">{rooms.filter((r) => r.hasUnread).length}</b>
+        )}
       </button>
     </div>
   );
