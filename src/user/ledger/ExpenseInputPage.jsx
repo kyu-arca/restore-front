@@ -1,4 +1,4 @@
-import { useState } from "react";
+import {  useEffect, useState } from "react";
 import { getTodayDateInput } from "../../common/dateRangeUtils.js";
 import { apiClient } from "../../common/apiClient.js";
 
@@ -14,22 +14,92 @@ export default function ExpenseInputScreen({ ctx }) {
 
   // --- 상태 관리 정의 ---
   const [expenseDate, setExpenseDate] = useState(() => getTodayDateInput());
-  const [selectedCategory, setSelectedCategory] = useState(expenseCategories[0] || "");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [expenseType, setExpenseType] = useState("변동"); // 신규 추가: 지출 유형 (고정/변동)
   const [expenseAmount, setExpenseAmount] = useState(0);
   const [memo, setMemo] = useState("");
   const [newExpenseCategory, setNewExpenseCategory] = useState("");
   
+  
+  const getCategoryId = (category) =>
+  category && typeof category === "object"
+    ? category.id || category.categoryId
+    : category;
+
+const getCategoryName = (category) =>
+  category && typeof category === "object"
+    ? category.categoryName || category.name
+    : category;
+
+
+const businessId = Number(ctx.businessId || 1);
+
+// 카테고리 조회해오기
+useEffect(() => {
+  if (page !== "expense-input") return;
+
+  const fetchExpenseCategories = async () => {
+    try {
+      const data = await apiClient.get("item-categories", {
+        searchParams: {
+          businessId,
+          categoryType: "EXPENSE",
+        },
+      });
+
+      const list = Array.isArray(data) ? data : [];
+      setExpenseCategories(list);
+
+      if (list.length > 0) {
+        const first = list[0];
+        setSelectedCategory(String(getCategoryId(list[0])));
+      }
+    } catch (error) {
+      console.error("지출 카테고리 조회 실패", error);
+      showMessage("지출 카테고리를 불러오지 못했습니다.");
+    }
+  };
+
+  fetchExpenseCategories();
+}, [page, businessId, setExpenseCategories, showMessage]);
 
   // 지출 카테고리 추가 핸들러
-  const addExpenseCategory = () => {
+  const addExpenseCategory = async () => {
     const value = newExpenseCategory.trim();
+
     if (!value) return showMessage("추가할 지출 카테고리를 입력하세요.");
-    if (expenseCategories.includes(value)) return showMessage("이미 등록된 지출 카테고리입니다.");
-    setExpenseCategories((prev) => [...prev, value]);
-    setNewExpenseCategory("");
-    showMessage("지출 카테고리가 추가되었습니다.");
+    const duplicated = expenseCategories.some((category) => {
+    const name = typeof category === "object"
+            ? category.categoryName || category.name
+            : category;
+
+          return name === value;
+        });
+
+        if (duplicated) {
+          return showMessage("이미 등록된 지출 카테고리입니다.");
+        }
+   
+            try {
+              const savedCategory = await apiClient.post("item-categories", {
+                json: {
+                  businessId: businessId,
+                  categoryType: "EXPENSE",
+                  categoryName: value,
+                },
+              });
+
+              setExpenseCategories((prev) => [...prev, savedCategory]);
+              setSelectedCategory(String(savedCategory.id || savedCategory.categoryId));
+              setNewExpenseCategory("");
+
+              showMessage("지출 카테고리가 추가되었습니다.");
+            } catch (error) {
+              console.error("지출 카테고리 추가 실패", error);
+              showMessage("지출 카테고리 추가 실패했습니다.");
+            }
   };
+
 
   // 지출 내역 저장 핸들러
 const handleSaveExpenseInput = async () => {
@@ -44,16 +114,20 @@ const handleSaveExpenseInput = async () => {
 }
 
   const payload = {
-    businessId: ctx.businessId || 1,
+    businessId,
     categoryId,
     type: expenseType,
     amount: Number(expenseAmount),
     memo: memo || "",
-    expenseDate: `${expenseDate}T00:00:00+09:00`,
+    expenseDate: `${expenseDate}T00:00:00Z`,
   };
 
+  console.log("[지출 저장 payload]", payload);
+
   try {
-    await apiClient.post("expense", payload);
+    await apiClient.post("expense", {
+  json: payload,
+});
 
     showMessage("지출 입력 내역이 DB에 저장되었습니다.");
     goLedger("ledger-expense", "지출");
@@ -85,17 +159,17 @@ const handleSaveExpenseInput = async () => {
               <div className="form-control-group">
                 <label>지출 카테고리</label>
                 <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)}>
-                      {expenseCategories.map((cat) => {
-                          const id = typeof cat === "object" ? cat.id || cat.categoryId : cat;
-                          const name = typeof cat === "object" ? cat.categoryName || cat.name : cat;
+                    {expenseCategories.map((cat) => {
+                      const id = typeof cat === "object" ? cat.id || cat.categoryId : cat;
+                      const name = typeof cat === "object" ? cat.categoryName || cat.name : cat;
 
-                          return (
-                            <option key={id} value={id}>
-                              {name}
-                            </option>
-                          );
-                        })}
-                      </select>
+                      return (
+                        <option key={id || name} value={String(id)}>
+                          {name}
+                        </option>
+                      );
+                    })}
+                  </select>
               </div>
             </div>
 
@@ -154,9 +228,16 @@ const handleSaveExpenseInput = async () => {
             </div>
             
             <div className="chip-row">
-              {expenseCategories.map((category) => (
-                <span className="chip active" key={category}>{category}</span>
-              ))}
+              {expenseCategories.map((category) => {
+                  const id = typeof category === "object" ? category.id || category.categoryId : category;
+                  const name = typeof category === "object" ? category.categoryName || category.name : category;
+
+                  return (
+                    <span className="chip active" key={id || name}>
+                      {name}
+                    </span>
+                  );
+                })}
             </div>
 
             <div className="inline-form">

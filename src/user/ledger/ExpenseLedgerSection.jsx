@@ -17,7 +17,7 @@ const getFormattedDate = (date) => {
 function buildBreakdown(rows) {
   const total = rows.reduce((sum, item) => sum + Number(item.amount || item.expenseAmount || 0), 0);
   const grouped = rows.reduce((map, item) => {
-    const key = item.category || item.expenseCategory || "기타";
+    const key = item.categoryName || item.expenseCategory || item.category || "기타";
     map[key] = (map[key] || 0) + Number(item.amount || item.expenseAmount || 0);
     return map;
   }, {});
@@ -48,7 +48,46 @@ export default function ExpenseLedgerSection({ ctx, businessId }) {
   const [statistics, setStatistics] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const breakdown = statistics?.categoryExpense || statistics?.categoryExpenses || buildBreakdown(expenseList);
+  const rawBreakdown =
+  statistics?.categoryExpense ||
+  statistics?.categoryExpenses ||
+  buildBreakdown(expenseList);
+
+const breakdown = useMemo(() => {
+  const normalized = (rawBreakdown || []).map((item) => ({
+    name: item.name || item.categoryName || item.category || "기타",
+    value: Number(item.value ?? item.amount ?? item.totalAmount ?? 0),
+  }));
+
+  const total = normalized.reduce((sum, item) => sum + item.value, 0);
+
+  return normalized
+    .map((item) => ({
+      ...item,
+      percent: total ? Math.round((item.value / total) * 100) : 0,
+    }))
+    .sort((a, b) => b.value - a.value);
+}, [rawBreakdown]);
+
+// 최소, 최대 지출  카테고리 이름 불러오기
+const maxExpenseItem = useMemo(() => {
+  if (!expenseList.length) return null;
+
+  return expenseList.reduce((max, item) => {
+    return Number(item.amount || 0) > Number(max.amount || 0) ? item : max;
+  }, expenseList[0]);
+}, [expenseList]);
+
+const minExpenseItem = useMemo(() => {
+  if (!expenseList.length) return null;
+
+  return expenseList.reduce((min, item) => {
+    return Number(item.amount || 0) < Number(min.amount || 0) ? item : min;
+  }, expenseList[0]);
+}, [expenseList]);
+
+const getExpenseCategoryName = (item) =>
+  item?.categoryName || item?.expenseCategory || item?.category || "-";
 
   // 넘기기
   const openExpenseFactorDetailByDate = useCallback(
@@ -215,7 +254,7 @@ const pagedExpenseEntries = groupedExpenseEntries.slice(
         <div className="sales-kpi-card high">
           <span className="kpi-title">
             최대 지출
-            <small className="high-green">{statistics?.maxExpenseDate || "-"}</small>
+            <small className="high-green">{statistics?.maxExpenseDate || "-"} · {getExpenseCategoryName(maxExpenseItem)}</small>
           </span>
           <strong>{formatLedgerWon(statistics?.maxExpense)}</strong>
         </div>
@@ -223,7 +262,7 @@ const pagedExpenseEntries = groupedExpenseEntries.slice(
         <div className="sales-kpi-card low">
           <span className="kpi-title">
             최소 지출
-            <small className="low-red">{statistics?.minExpenseDate || "-"}</small>
+            <small className="low-red">{statistics?.minExpenseDate || "-"} · {getExpenseCategoryName(minExpenseItem)}</small>
           </span>
           <strong>{formatLedgerWon(statistics?.minExpense)}</strong>
         </div>
@@ -237,7 +276,7 @@ const pagedExpenseEntries = groupedExpenseEntries.slice(
           {(breakdown.length ? breakdown : [{ name: "조회 내역 없음", value: 0, percent: 0 }]).slice(0, 6).map((item) => (
             <div key={item.name}>
               <span>{item.name}</span>
-              <div><i style={{ width: `${Math.max(item.percent, item.value > 0 ? 8 : 0)}%` }} /></div>
+              <div><i style={{ width: `${item.value > 0 ? Math.max(item.percent, 4) : 0}%` }} /></div>
               <b>{formatLedgerWon(item.value)}</b>
             </div>
           ))}
@@ -274,7 +313,7 @@ const pagedExpenseEntries = groupedExpenseEntries.slice(
             );
 
             const categories = [
-              ...new Set(rows.map((item) => item.category || item.expenseCategory || "기타")),
+              ...new Set(rows.map((item) => item.categoryName || item.expenseCategory || item.category || "기타")),
             ].join(", ");
 
             return (

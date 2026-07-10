@@ -56,9 +56,10 @@ const addLossCategory = async () => {
   if (duplicated) return showMessage("이미 등록된 손실 사유입니다.");
 
   try {
-    const savedCategory = await apiClient.post("loss/categories", {
-      businessId,
-      categoryName: value,
+    const savedCategory = await apiClient.post("item-categories", {
+    businessId: Number(businessId),
+    categoryType: "LOSS",
+    categoryName: value,
     });
 
     updateLossCategories((prev) => [...prev, savedCategory]);
@@ -174,18 +175,20 @@ const handleSaveLossInput = async () => {
   }
 
   const payload = {
-    businessId,
-    categoryId,
-    productId: Number(selectedProductId),
-    quantity: Number(quantity),
-    amount: Number(totalLossAmount),
-    memo: memo || "",
-    lossDate: `${lossDate}T00:00:00+09:00`,
-  };
+  businessId: Number(businessId),
+  categoryId: Number(selectedReasonValue),
+  productId: selectedProductId ? Number(selectedProductId) : null,
+  quantity: Number(quantity || 1),
+  amount: Number(amount || 0),
+  memo,
+  lossDate: `${lossDate}T00:00:00Z`,
+};
+
 
   try {
-    await apiClient.post("loss", payload);
-
+            await apiClient.post("loss", {
+          json: payload,
+        });
     showMessage("손실 입력 내역이 DB에 저장되었습니다.");
     goLedger("ledger-loss", "손실");
   } catch (error) {

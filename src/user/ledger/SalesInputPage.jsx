@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiClient } from "../../common/apiClient.js";
 import { getTodayDateInput } from "../../common/dateRangeUtils.js";
 import {
@@ -7,39 +7,39 @@ import {
   saveManualSales,
 } from "./salesInputApi.js";
 
-// 30분 단위 시간대 생성 (00:00 ~ 23:30)
-const TIME_OPTIONS = Array.from({ length: 48 }, (_, i) => {
-  const h = String(Math.floor(i / 2)).padStart(2, "0");
-  const m = i % 2 === 0 ? "00" : "30";
-  return `${h}:${m}`;
+const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
+  const hour = String(Math.floor(index / 2)).padStart(2, "0");
+  const minute = index % 2 === 0 ? "00" : "30";
+  return `${hour}:${minute}`;
 });
 
-// DB의 product 테이블 Mock Data 구조 정의
-const DB_PRODUCTS = {
-  커피: [
-    { id: 1, name: "아메리카노", price: 4500 },
-    { id: 2, name: "카페라떼", price: 5000 },
-    { id: 3, name: "바닐라라떼", price: 5500 },
-  ],
-  디저트: [
-    { id: 4, name: "치즈케이크", price: 6800 },
-    { id: 5, name: "크로플", price: 4200 },
-    { id: 6, name: "초코쿠키", price: 2500 },
-  ],
-  음료: [
-    { id: 7, name: "자몽에이드", price: 6000 },
-    { id: 8, name: "딸기스무디", price: 6500 },
-    { id: 9, name: "녹차라떼", price: 5500 },
-  ],
-};
-
-// 판매 채널 옵션 정의
 const CHANNEL_OPTIONS = [
   "오프라인",
   "어플리케이션",
   "POS",
   "기타(스마트스토어, 네이버예약 등)",
 ];
+
+const getResponseData = (response) => {
+  if (Array.isArray(response)) {
+    return response;
+  }
+
+  if (Array.isArray(response?.data)) {
+    return response.data;
+  }
+
+  return [];
+};
+
+const getProductPrice = (product) =>
+  Math.max(0, Number(product?.price ?? product?.productPrice ?? 0) || 0);
+
+const getProductName = (product) =>
+  product?.productName ?? product?.name ?? "";
+
+const getCategoryName = (product) =>
+  product?.categoryName ?? product?.productCategoryName ?? "";
 
 export default function SalesInputScreen({ ctx }) {
   const {
@@ -53,217 +53,382 @@ export default function SalesInputScreen({ ctx }) {
     setUploadedFile,
   } = ctx;
 
-  // --- 직접 입력 상태 관리 정의 ---
   const [salesDate, setSalesDate] = useState(() => getTodayDateInput());
-  const [selectedTime, setSelectedTime] = useState("12:00");
-  const [salesChannel, setSalesChannel] = useState("오프라인");
-  const [paymentMethod, setPaymentMethod] = useState("카드");
-  const [selectedCategory, setSelectedCategory] = useState("커피");
-  const [selectedProductName, setSelectedProductName] = useState("아메리카노");
-  const [productPrice, setProductPrice] = useState(4500);
-  const [quantity, setQuantity] = useState(1);
+  const [selectedTime, setSelectedTime] = useState("00:00");
+  const [salesChannel, setSalesChannel] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("");
   const [memo, setMemo] = useState("");
-  const [menuOptionsText, setMenuOptionsText] = useState("");
-  const [addonCategory, setAddonCategory] = useState("디저트");
-  const [addonProductName, setAddonProductName] = useState("치즈케이크");
-  const [addonPrice, setAddonPrice] = useState(6800);
+
+  const [optionName, setOptionName] = useState("");
+  const [optionPrice, setOptionPrice] = useState(0);
+  const [optionItems, setOptionItems] = useState([]);
+
+  const [products, setProducts] = useState([]);
+  const [selectedProductId, setSelectedProductId] = useState("");
+  const [quantity, setQuantity] = useState(1);
+
+  const [addonProductId, setAddonProductId] = useState("");
   const [addonQuantity, setAddonQuantity] = useState(1);
   const [addonItems, setAddonItems] = useState([]);
+
   const fileEntrySeq = useRef(0);
   const directEntrySeq = useRef(0);
 
-  const handleCategoryChange = (category) => {
-    setSelectedCategory(category);
-    const products = DB_PRODUCTS[category] || [];
-    if (products.length > 0) {
-      setSelectedProductName(products[0].name);
-      setProductPrice(products[0].price);
+  const selectedProduct = useMemo(
+    () =>
+      products.find(
+        (product) => String(product.id) === String(selectedProductId),
+      ) ?? null,
+    [products, selectedProductId],
+  );
+
+  const selectedAddonProduct = useMemo(
+    () =>
+      products.find(
+        (product) => String(product.id) === String(addonProductId),
+      ) ?? null,
+    [products, addonProductId],
+  );
+
+  const mainUnitPrice = getProductPrice(selectedProduct);
+  const normalizedQuantity = Math.max(1, Number(quantity) || 1);
+
+  const optionUnitTotal = useMemo(
+    () =>
+      optionItems.reduce(
+        (sum, item) =>
+          sum + Math.max(0, Number(item.unitPrice) || 0) * item.quantity,
+        0,
+      ),
+    [optionItems],
+  );
+
+  const optionTotalAmount = optionUnitTotal * normalizedQuantity;
+  const baseProductAmount = mainUnitPrice * normalizedQuantity;
+  const mainSalesAmount = baseProductAmount + optionTotalAmount;
+
+  const addonTotalAmount = useMemo(
+    () =>
+      addonItems.reduce(
+        (sum, item) => sum + Math.max(0, Number(item.amount) || 0),
+        0,
+      ),
+    [addonItems],
+  );
+
+  const totalSalesAmount = mainSalesAmount + addonTotalAmount;
+
+  useEffect(() => {
+    const businessId = resolveSalesBusinessId(ctx);
+
+    if (!businessId) {
+      setProducts([]);
+      setSelectedProductId("");
+      setAddonProductId("");
+      return;
     }
+
+    const fetchProducts = async () => {
+      try {
+        const response = await apiClient.get(
+          `/product?businessId=${encodeURIComponent(businessId)}`,
+        );
+        const productList = getResponseData(response);
+
+        setProducts(productList);
+
+        if (productList.length === 0) {
+          setSelectedProductId("");
+          setAddonProductId("");
+          return;
+        }
+
+        setSelectedProductId((currentId) => {
+          const stillExists = productList.some(
+            (product) => String(product.id) === String(currentId),
+          );
+          return stillExists ? currentId : String(productList[0].id);
+        });
+
+        setAddonProductId((currentId) => {
+          const stillExists = productList.some(
+            (product) => String(product.id) === String(currentId),
+          );
+          return stillExists ? currentId : String(productList[0].id);
+        });
+      } catch (error) {
+        console.error("상품 목록 조회 실패:", error);
+        setProducts([]);
+        setSelectedProductId("");
+        setAddonProductId("");
+        showMessage("상품 목록을 불러오지 못했습니다.");
+      }
+    };
+
+    fetchProducts();
+  }, [ctx, showMessage]);
+
+  const handleProductChange = (event) => {
+    setSelectedProductId(event.target.value);
   };
 
-  const handleProductChange = (e) => {
-    const prodName = e.target.value;
-    setSelectedProductName(prodName);
-    const matched = DB_PRODUCTS[selectedCategory]?.find(
-      (p) => p.name === prodName,
-    );
-    if (matched) {
-      setProductPrice(matched.price);
+  const handleAddonProductChange = (event) => {
+    setAddonProductId(event.target.value);
+  };
+
+  const handleAddOptionItem = () => {
+    const trimmedName = optionName.trim();
+
+    if (!trimmedName) {
+      showMessage("옵션명을 입력해주세요.");
+      return;
     }
+
+    const nextUnitPrice = Math.max(0, Number(optionPrice) || 0);
+
+    setOptionItems((previousItems) => {
+      const existingItem = previousItems.find(
+        (item) =>
+          item.name.toLowerCase() === trimmedName.toLowerCase() &&
+          item.unitPrice === nextUnitPrice,
+      );
+
+      if (existingItem) {
+        return previousItems.map((item) =>
+          item.id === existingItem.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item,
+        );
+      }
+
+      return [
+        ...previousItems,
+        {
+          id: `OPTION-${Date.now()}`,
+          name: trimmedName,
+          unitPrice: nextUnitPrice,
+          quantity: 1,
+        },
+      ];
+    });
+
+    setOptionName("");
+    setOptionPrice(0);
+  };
+
+  const handleRemoveOptionItem = (optionId) => {
+    setOptionItems((previousItems) =>
+      previousItems.filter((item) => item.id !== optionId),
+    );
   };
 
   const handleAddAddonItem = () => {
-    const product = DB_PRODUCTS[addonCategory]?.find(
-      (p) => p.name === addonProductName,
-    );
-
-    if (!product) {
-      showMessage("추가메뉴 상품 정보가 정확하지 않습니다.");
+    if (!selectedAddonProduct) {
+      showMessage("추가메뉴 상품을 선택해주세요.");
       return;
     }
 
     const nextQuantity = Math.max(1, Number(addonQuantity) || 1);
-    const nextUnitPrice = Math.max(0, Number(addonPrice) || 0);
+    const unitPrice = getProductPrice(selectedAddonProduct);
+    const productId = selectedAddonProduct.id;
 
-    setAddonItems((prev) => {
-      const exists = prev.find(
-        (item) =>
-          item.productId === product.id && item.unitPrice === nextUnitPrice,
+    setAddonItems((previousItems) => {
+      const existingItem = previousItems.find(
+        (item) => String(item.productId) === String(productId),
       );
 
-      if (exists) {
-        return prev.map((item) => {
-          if (
-            item.productId === product.id &&
-            item.unitPrice === nextUnitPrice
-          ) {
-            const mergedQuantity = item.quantity + nextQuantity;
-
-            return {
-              ...item,
-              quantity: mergedQuantity,
-              amount: item.unitPrice * mergedQuantity,
-            };
+      if (existingItem) {
+        return previousItems.map((item) => {
+          if (String(item.productId) !== String(productId)) {
+            return item;
           }
 
-          return item;
+          const mergedQuantity = item.quantity + nextQuantity;
+
+          return {
+            ...item,
+            quantity: mergedQuantity,
+            amount: item.unitPrice * mergedQuantity,
+          };
         });
       }
 
       return [
-        ...prev,
+        ...previousItems,
         {
-          id: Date.now(),
-          category: addonCategory,
-          productId: product.id,
-          productName: product.name,
-          unitPrice: nextUnitPrice,
+          id: `ADDON-${productId}-${Date.now()}`,
+          productId,
+          category: getCategoryName(selectedAddonProduct),
+          productName: getProductName(selectedAddonProduct),
+          unitPrice,
           quantity: nextQuantity,
-          amount: nextUnitPrice * nextQuantity,
+          amount: unitPrice * nextQuantity,
         },
       ];
     });
+
+    setAddonQuantity(1);
   };
 
-  const handleAddonCategoryChange = (category) => {
-    setAddonCategory(category);
-    const products = DB_PRODUCTS[category] || [];
-    if (products.length > 0) {
-      setAddonProductName(products[0].name);
-      setAddonPrice(products[0].price);
-    }
-  };
-
-  const handleAddonProductChange = (e) => {
-    const prodName = e.target.value;
-    setAddonProductName(prodName);
-
-    const matched = DB_PRODUCTS[addonCategory]?.find(
-      (p) => p.name === prodName,
+  const handleRemoveAddonItem = (itemId) => {
+    setAddonItems((previousItems) =>
+      previousItems.filter((item) => item.id !== itemId),
     );
-    if (matched) {
-      setAddonPrice(matched.price);
-    }
   };
 
-  const handleRemoveAddonItem = (id) => {
-    setAddonItems((prev) => prev.filter((item) => item.id !== id));
+  const validateDirectInput = () => {
+    if (!resolveSalesBusinessId(ctx)) {
+      showMessage(MISSING_SALES_BUSINESS_ID_MESSAGE);
+      return false;
+    }
+
+    if (!selectedProduct) {
+      showMessage("판매 상품을 선택해주세요.");
+      return false;
+    }
+
+    if (!salesChannel) {
+      showMessage("판매 채널을 선택해주세요.");
+      return false;
+    }
+
+    if (!paymentMethod) {
+      showMessage("결제 방식을 선택해주세요.");
+      return false;
+    }
+
+    return true;
   };
 
   const handleSaveDirectInput = async () => {
-    const combinedDateTime = new Date(
-      `${salesDate}T${selectedTime}:00`,
-    ).toISOString();
-    const currentProduct = DB_PRODUCTS[selectedCategory]?.find(
-      (p) => p.name === selectedProductName,
-    );
-    if (!currentProduct) {
-      showMessage("상품 정보가 정확하지 않습니다.");
+    if (!validateDirectInput()) {
       return;
     }
 
-    const menuOptions = menuOptionsText
-      .split(",")
-      .map((v) => v.trim())
-      .filter(Boolean);
+     const manualTransactionId = `MANUAL-${salesDate.replaceAll(
+        "-",
+        "",
+      )}-${Date.now()}`;
+
+    const orderPeriod = new Date(
+      `${salesDate}T${selectedTime}:00+09:00`,
+    ).toISOString();
+
+    const menuOptions = optionItems
+      .map((item) => {
+        const quantityLabel = item.quantity > 1 ? ` x${item.quantity}` : "";
+        return `${item.name}(+${item.unitPrice.toLocaleString()}원${quantityLabel})`;
+      })
+      .join("|");
 
     const mainItem = {
-      productId: currentProduct.id,
-      category: selectedCategory,
-      productName: selectedProductName,
+      productId: selectedProduct.id,
+      category: getCategoryName(selectedProduct),
+      productName: getProductName(selectedProduct),
       sort: "PRODUCT",
-      orderCount: quantity,
-      menuOptions: menuOptions.join("|"),
-      memo: memo || "",
-      unitPrice: productPrice,
+      orderCount: normalizedQuantity,
+      menuOptions,
+      memo: memo.trim(),
+      unitPrice: mainUnitPrice,
       amount: mainSalesAmount,
     };
 
-    const addonSalesItems = addonItems.map((addon) => ({
-      productId: addon.productId,
-      category: addon.category,
-      productName: addon.productName,
+    const addonSalesItems = addonItems.map((item) => ({
+      productId: item.productId,
+      category: item.category,
+      productName: item.productName,
       sort: "ADDON_PRODUCT",
-      orderCount: addon.quantity,
+      orderCount: item.quantity,
       menuOptions: "",
       memo: "",
-      unitPrice: addon.unitPrice,
-      amount: addon.amount,
+      unitPrice: item.unitPrice,
+      amount: item.amount,
     }));
 
-    const salesPayload = {
+    const payload = {
       sourceType: "MANUAL",
-      sourceTransactionId: null,
-      orderPeriod: combinedDateTime,
+      sourceTransactionId: manualTransactionId,
+      orderPeriod,
       salesChannel,
       paymentMethod,
       paidAmount: totalSalesAmount,
       canceledAt: null,
       canceledReason: null,
-      memo: memo || "",
+      memo: memo.trim(),
       items: [mainItem, ...addonSalesItems],
       adjustments: [],
     };
 
-    try {
-      await saveManualSales({
-        apiClient,
-        businessId: resolveSalesBusinessId(ctx),
-        payload: salesPayload,
-      });
+     try {
+        console.log(
+          "[매출 저장 payload]",
+          JSON.stringify(payload, null, 2),
+        );
 
-      directEntrySeq.current += 1;
-      const entryId = `LED-MANUAL-${directEntrySeq.current}`;
-      const ledgerItem = {
-        id: entryId,
-        date: salesDate,
-        type: "매출",
-        category: selectedCategory,
-        amount: totalSalesAmount,
-        memo: `[${selectedTime} | ${salesChannel} | ${paymentMethod}] ${selectedProductName} ${quantity}개 ${memo ? "- " + memo : ""}`,
-        source: "직접 입력",
+        await saveManualSales({
+          apiClient,
+          businessId: resolveSalesBusinessId(ctx),
+          payload,
+        });
+
+        directEntrySeq.current += 1;
+        const entryId = `LED-MANUAL-${directEntrySeq.current}`;
+
+        if (typeof setLedgerEntries === "function") {
+          setLedgerEntries((previousEntries) => [
+            {
+              id: entryId,
+              date: salesDate,
+              type: "매출",
+              category: getCategoryName(selectedProduct),
+              amount: totalSalesAmount,
+              memo: `[${selectedTime} | ${salesChannel} | ${paymentMethod}] ${getProductName(
+                selectedProduct,
+              )} ${quantity}개${memo.trim() ? ` - ${memo.trim()}` : ""}`,
+              source: "직접 입력",
+            },
+            ...previousEntries,
+          ]);
+        }
+
+        if (typeof setSelectedLedgerId === "function") {
+          setSelectedLedgerId(entryId);
+        }
+
+        showMessage("매출 직접 입력 내역이 성공적으로 반영되었습니다.");
+        goLedger("ledger-sales", "매출");
+      } catch (error) {
+        const serverMessage =
+          error?.response?.data?.message ||
+          error?.response?.data ||
+          error?.data?.message ||
+          error?.data ||
+          "";
+
+        console.error("매출 저장 실패 전체 오류:", error);
+        console.error("HTTP 상태:", error?.response?.status);
+        console.error("HTTP 상태문구:", error?.response?.statusText);
+        console.error("오류 메시지:", error?.message);
+        console.error("오류 이름:", error?.name);
+        console.error("서버 응답 메시지:", serverMessage);
+        console.error("전송 payload:", payload);
+
+        showMessage(
+          typeof serverMessage === "string" && serverMessage.trim()
+            ? serverMessage
+            : error?.message || "매출 저장 중 오류가 발생하였습니다.",
+        );
+      }
       };
-
-      setLedgerEntries((prev) => [ledgerItem, ...prev]);
-      setSelectedLedgerId(entryId);
-      showMessage("매출 직접 입력 내역이 성공적으로 반영되었습니다.");
-      goLedger("ledger-sales", "매출");
-    } catch (error) {
-      console.error(error);
-      showMessage(
-        error?.message === MISSING_SALES_BUSINESS_ID_MESSAGE
-          ? MISSING_SALES_BUSINESS_ID_MESSAGE
-          : "DB 저장 중 오류가 발생하였습니다.",
-      );
-    }
-  };
 
   const uploadedFileName = uploadedFile
     ? typeof uploadedFile === "string"
       ? uploadedFile
       : uploadedFile.name || ""
     : "";
+
   const isDeliveryFile = uploadedFileName.includes("배달");
+
   const parsedData = uploadedFile
     ? {
         fileName: uploadedFileName,
@@ -275,87 +440,63 @@ export default function SalesInputScreen({ ctx }) {
         netAmount: isDeliveryFile ? 1295000 : 2315000,
         items: isDeliveryFile
           ? [
-              {
-                category: "커피",
-                name: "아메리카노",
-                totalAmount: 675000,
-                count: 150,
-              },
-              {
-                category: "커피",
-                name: "바닐라라떼",
-                totalAmount: 440000,
-                count: 80,
-              },
-              {
-                category: "디저트",
-                name: "치즈케이크",
-                totalAmount: 365000,
-                count: 54,
-              },
+              { category: "커피", name: "아메리카노", totalAmount: 675000, count: 150 },
+              { category: "커피", name: "바닐라라떼", totalAmount: 440000, count: 80 },
+              { category: "디저트", name: "치즈케이크", totalAmount: 365000, count: 54 },
             ]
           : [
-              {
-                category: "커피",
-                name: "아메리카노",
-                totalAmount: 1215000,
-                count: 270,
-              },
-              {
-                category: "커피",
-                name: "카페라떼",
-                totalAmount: 650000,
-                count: 130,
-              },
-              {
-                category: "음료",
-                name: "자몽에이드",
-                totalAmount: 485000,
-                count: 81,
-              },
+              { category: "커피", name: "아메리카노", totalAmount: 1215000, count: 270 },
+              { category: "커피", name: "카페라떼", totalAmount: 650000, count: 130 },
+              { category: "음료", name: "자몽에이드", totalAmount: 485000, count: 81 },
             ],
       }
     : null;
 
   const handleSaveFileData = () => {
-    if (!parsedData) return;
+    if (!parsedData) {
+      return;
+    }
+
     fileEntrySeq.current += 1;
     const entryId = `LED-FILE-${fileEntrySeq.current}`;
-    const ledgerItem = {
-      id: entryId,
-      date: getTodayDateInput(),
-      type: "매출",
-      category: parsedData.channelType,
-      amount: parsedData.netAmount,
-      memo: `[${parsedData.channelType} 파일 반영] 총매출: ${parsedData.totalSales.toLocaleString()}원 / 수수료: ${parsedData.commission.toLocaleString()}원`,
-      source: "파일 업로드",
-    };
 
-    setLedgerEntries((prev) => [ledgerItem, ...prev]);
-    setSelectedLedgerId(entryId);
-    if (setUploadedFile) setUploadedFile(null);
-    showMessage(
-      `${parsedData.channelType} 정산 데이터가 장부에 반영되었습니다.`,
-    );
+    if (typeof setLedgerEntries === "function") {
+      setLedgerEntries((previousEntries) => [
+        {
+          id: entryId,
+          date: getTodayDateInput(),
+          type: "매출",
+          category: parsedData.channelType,
+          amount: parsedData.netAmount,
+          memo: `[${parsedData.channelType} 파일 반영] 총매출: ${parsedData.totalSales.toLocaleString()}원 / 수수료: ${parsedData.commission.toLocaleString()}원`,
+          source: "파일 업로드",
+        },
+        ...previousEntries,
+      ]);
+    }
+
+    if (typeof setSelectedLedgerId === "function") {
+      setSelectedLedgerId(entryId);
+    }
+
+    if (typeof setUploadedFile === "function") {
+      setUploadedFile(null);
+    }
+
+    showMessage(`${parsedData.channelType} 정산 데이터가 장부에 반영되었습니다.`);
     goLedger("ledger-sales", "매출");
   };
 
-  if (!page.includes("sales-input")) return null;
-
-  // 금액 연산 logic
-  const mainSalesAmount = productPrice * quantity;
-  const addonTotalAmount = addonItems.reduce(
-    (sum, item) => sum + Number(item.amount || 0),
-    0,
-  );
-  const totalSalesAmount = mainSalesAmount + addonTotalAmount;
+  if (!page.includes("sales-input")) {
+    return null;
+  }
 
   return (
     <>
       {!uploadedFile ? (
         <Screen
           title="매출 직접 입력"
-          subtitle="상품별 판매 시간대와 결제 방식을 선택하고 세부 품목 판매 수량을 입력합니다."
+          subtitle="DB에 등록된 상품을 선택하여 매출 내역을 저장합니다."
         >
           <div className="expense-style-form-container">
             <section className="card form-block-card">
@@ -369,15 +510,15 @@ export default function SalesInputScreen({ ctx }) {
                   <input
                     type="date"
                     value={salesDate}
-                    onChange={(e) => setSalesDate(e.target.value)}
+                    onChange={(event) => setSalesDate(event.target.value)}
                   />
                 </div>
 
                 <div className="form-control-group">
-                  <label>상품 판매 시간대 (30분 단위)</label>
+                  <label>상품 판매 시간대</label>
                   <select
                     value={selectedTime}
-                    onChange={(e) => setSelectedTime(e.target.value)}
+                    onChange={(event) => setSelectedTime(event.target.value)}
                   >
                     {TIME_OPTIONS.map((time) => (
                       <option key={time} value={time}>
@@ -393,8 +534,9 @@ export default function SalesInputScreen({ ctx }) {
                   <label>판매 채널</label>
                   <select
                     value={salesChannel}
-                    onChange={(e) => setSalesChannel(e.target.value)}
+                    onChange={(event) => setSalesChannel(event.target.value)}
                   >
+                    <option value="">판매 채널 선택</option>
                     {CHANNEL_OPTIONS.map((channel) => (
                       <option key={channel} value={channel}>
                         {channel}
@@ -409,7 +551,9 @@ export default function SalesInputScreen({ ctx }) {
                     {["현금", "카드", "기타"].map((method) => (
                       <label
                         key={method}
-                        className={`radio-chip-label ${paymentMethod === method ? "active" : ""}`}
+                        className={`radio-chip-label ${
+                          paymentMethod === method ? "active" : ""
+                        }`}
                       >
                         <input
                           type="radio"
@@ -427,49 +571,22 @@ export default function SalesInputScreen({ ctx }) {
 
               <div className="input-grid-two-column">
                 <div className="form-control-group">
-                  <label>상품 카테고리</label>
+                  <label>판매 상품</label>
                   <select
-                    value={selectedCategory}
-                    onChange={(e) => handleCategoryChange(e.target.value)}
-                  >
-                    {Object.keys(DB_PRODUCTS).map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="form-control-group">
-                  <label>상품 이름</label>
-                  <select
-                    value={selectedProductName}
+                    value={selectedProductId}
                     onChange={handleProductChange}
+                    disabled={products.length === 0}
                   >
-                    {(DB_PRODUCTS[selectedCategory] || []).map((p) => (
-                      <option key={p.name} value={p.name}>
-                        {p.name}
-                      </option>
-                    ))}
+                    {products.length === 0 ? (
+                      <option value="">등록된 상품이 없습니다.</option>
+                    ) : (
+                      products.map((product) => (
+                        <option key={product.id} value={product.id}>
+                          [{getCategoryName(product)}] {getProductName(product)}
+                        </option>
+                      ))
+                    )}
                   </select>
-                </div>
-              </div>
-
-              <div className="input-grid-two-column">
-                <div className="form-control-group">
-                  <label>상품 단가 (원)</label>
-                  <div className="disabled-input-wrapper">
-                    <input
-                      type="number"
-                      min="0"
-                      value={productPrice}
-                      onChange={(e) =>
-                        setProductPrice(
-                          Math.max(0, Number(e.target.value) || 0),
-                        )
-                      }
-                    />
-                  </div>
                 </div>
 
                 <div className="form-control-group">
@@ -478,10 +595,26 @@ export default function SalesInputScreen({ ctx }) {
                     type="number"
                     min="1"
                     value={quantity}
-                    onChange={(e) =>
-                      setQuantity(Math.max(1, parseInt(e.target.value) || 0))
+                    onChange={(event) =>
+                      setQuantity(Math.max(1, Number(event.target.value) || 1))
                     }
                   />
+                </div>
+              </div>
+
+              <div className="input-grid-two-column">
+                <div className="form-control-group">
+                  <label>상품 단가</label>
+                  <div className="highlight-amount-box">
+                    {mainUnitPrice.toLocaleString()}원
+                  </div>
+                </div>
+
+                <div className="form-control-group">
+                  <label>메인 상품 합계</label>
+                  <div className="highlight-amount-box">
+                    {mainSalesAmount.toLocaleString()}원
+                  </div>
                 </div>
               </div>
 
@@ -490,207 +623,262 @@ export default function SalesInputScreen({ ctx }) {
                   <label>옵션명</label>
                   <input
                     type="text"
-                    placeholder="예: 샷추가, 시럽추가, 얼음적게"
-                    value={menuOptionsText}
-                    onChange={(e) => setMenuOptionsText(e.target.value)}
+                    placeholder="예: 샷추가"
+                    value={optionName}
+                    onChange={(event) => setOptionName(event.target.value)}
                   />
                 </div>
 
                 <div className="form-control-group">
-                  <label>메모 (선택사항)</label>
+                  <label>옵션 단가</label>
                   <input
-                    type="text"
-                    placeholder="예: 단체 주문 혹은 특이사항 입력"
-                    value={memo}
-                    onChange={(e) => setMemo(e.target.value)}
+                    type="number"
+                    min="0"
+                    value={optionPrice}
+                    onChange={(event) =>
+                      setOptionPrice(
+                        Math.max(0, Number(event.target.value) || 0),
+                      )
+                    }
                   />
                 </div>
               </div>
 
-              <div className="single-column-box" style={{ marginTop: "8px" }}>
-                <div className="form-control-group">
-                  <label>메인 상품 합계</label>
-                  <div className="highlight-amount-box">
-                    {mainSalesAmount.toLocaleString()}원
+              <div className="form-action-button-row center-aligned">
+                <button
+                  type="button"
+                  className="btn-unified btn-green-action"
+                  onClick={handleAddOptionItem}
+                >
+                  옵션 목록에 추가
+                </button>
+              </div>
+
+              {optionItems.length > 0 && (
+                <div className="responsive-data-table" style={{ marginTop: 20 }}>
+                  <div
+                    className="data-row table-head-row"
+                    style={{
+                      gridTemplateColumns: "2fr 1fr 1fr 1fr",
+                    }}
+                  >
+                    <span>옵션명</span>
+                    <span>단가</span>
+                    <span>적용 수량</span>
+                    <span style={{ textAlign: "center" }}>작업</span>
                   </div>
+
+                  {optionItems.map((item) => (
+                    <div
+                      className="data-row table-item-row"
+                      key={item.id}
+                      style={{
+                        gridTemplateColumns: "2fr 1fr 1fr 1fr",
+                      }}
+                    >
+                      <span className="product-name-txt">{item.name}</span>
+                      <span>{item.unitPrice.toLocaleString()}원</span>
+                      <span>{item.quantity}회</span>
+                      <span style={{ display: "flex", justifyContent: "center" }}>
+                        <button
+                          type="button"
+                          className="btn-table-delete"
+                          onClick={() => handleRemoveOptionItem(item.id)}
+                        >
+                          삭제
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="input-grid-two-column" style={{ marginTop: 20 }}>
+                <div className="form-control-group">
+                  <label>옵션 합계</label>
+                  <div className="highlight-amount-box">
+                    {optionTotalAmount.toLocaleString()}원
+                  </div>
+                </div>
+
+                <div className="form-control-group">
+                  <label>메모</label>
+                  <input
+                    type="text"
+                    placeholder="예: 단체 주문 혹은 특이사항"
+                    value={memo}
+                    onChange={(event) => setMemo(event.target.value)}
+                  />
                 </div>
               </div>
             </section>
-          </div>
 
-          <section
-            className="card form-block-card"
-            style={{ marginTop: "16px" }}
-          >
-            <div className="section-heading-row simple">
-              <h3>추가메뉴 입력</h3>
-            </div>
-
-            <div className="input-grid-two-column">
-              <div className="form-control-group">
-                <label>추가메뉴 카테고리</label>
-                <select
-                  value={addonCategory}
-                  onChange={(e) => handleAddonCategoryChange(e.target.value)}
-                >
-                  {Object.keys(DB_PRODUCTS).map((cat) => (
-                    <option key={cat} value={cat}>
-                      {cat}
-                    </option>
-                  ))}
-                </select>
+            <section className="card form-block-card">
+              <div className="section-heading-row simple">
+                <h3>추가메뉴 입력</h3>
               </div>
 
-              <div className="form-control-group">
-                <label>추가메뉴 상품</label>
-                <select
-                  value={addonProductName}
-                  onChange={handleAddonProductChange}
-                >
-                  {(DB_PRODUCTS[addonCategory] || []).map((p) => (
-                    <option key={p.name} value={p.name}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            <div className="input-grid-two-column">
-              <div className="form-control-group">
-                <label>추가메뉴 수량</label>
-                <input
-                  type="number"
-                  min="1"
-                  value={addonQuantity}
-                  onChange={(e) =>
-                    setAddonQuantity(Math.max(1, parseInt(e.target.value) || 1))
-                  }
-                />
-              </div>
-
-              <div className="form-control-group">
-                <label>추가메뉴 단가</label>
-                <input
-                  type="number"
-                  min="0"
-                  value={addonPrice}
-                  onChange={(e) =>
-                    setAddonPrice(Math.max(0, Number(e.target.value) || 0))
-                  }
-                />
-              </div>
-            </div>
-
-            <div className="single-column-box">
-              <div className="form-control-group">
-                <label>추가메뉴 총 합산 금액</label>
-                <div className="highlight-amount-box">
-                  {addonTotalAmount.toLocaleString()}원
-                </div>
-              </div>
-            </div>
-
-            <div className="form-action-button-row center-aligned">
-              <button
-                type="button"
-                className="btn-unified btn-green-action"
-                onClick={handleAddAddonItem}
-              >
-                추가메뉴 목록에 추가
-              </button>
-            </div>
-
-            {addonItems.length > 0 && (
-              <div
-                className="responsive-data-table"
-                style={{ marginTop: "24px" }}
-              >
-                <div className="data-row table-head-row">
-                  <span>카테고리</span>
-                  <span>상품</span>
-                  <span>단가</span>
-                  <span>수량</span>
-                  <span>금액</span>
-                  <span style={{ textAlign: "center" }}>작업</span>
+              <div className="input-grid-two-column">
+                <div className="form-control-group">
+                  <label>추가메뉴 상품</label>
+                  <select
+                    value={addonProductId}
+                    onChange={handleAddonProductChange}
+                    disabled={products.length === 0}
+                  >
+                    {products.length === 0 ? (
+                      <option value="">등록된 상품이 없습니다.</option>
+                    ) : (
+                      products.map((product) => (
+                        <option key={product.id} value={product.id}>
+                          [{getCategoryName(product)}] {getProductName(product)}
+                        </option>
+                      ))
+                    )}
+                  </select>
                 </div>
 
-                {addonItems.map((item) => (
-                  <div className="data-row table-item-row" key={item.id}>
-                    <span>{item.category}</span>
-                    <span className="product-name-txt">{item.productName}</span>
-                    <span>{item.unitPrice.toLocaleString()}원</span>
-                    <span>{item.quantity}개</span>
-                    <span className="positive-text">
-                      {item.amount.toLocaleString()}원
-                    </span>
-                    <span style={{ display: "flex", justifyContent: "center" }}>
-                      <button
-                        type="button"
-                        className="btn-table-delete"
-                        onClick={() => handleRemoveAddonItem(item.id)}
-                      >
-                        삭제
-                      </button>
-                    </span>
+                <div className="form-control-group">
+                  <label>추가메뉴 수량</label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={addonQuantity}
+                    onChange={(event) =>
+                      setAddonQuantity(
+                        Math.max(1, Number(event.target.value) || 1),
+                      )
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="input-grid-two-column">
+                <div className="form-control-group">
+                  <label>추가메뉴 단가</label>
+                  <div className="highlight-amount-box">
+                    {getProductPrice(selectedAddonProduct).toLocaleString()}원
                   </div>
-                ))}
+                </div>
+
+                <div className="form-control-group">
+                  <label>추가메뉴 누적 합계</label>
+                  <div className="highlight-amount-box">
+                    {addonTotalAmount.toLocaleString()}원
+                  </div>
+                </div>
               </div>
-            )}
-          </section>
 
-          <section className="card form-block-card order-final-summary-card">
-            <div className="section-heading-row simple">
-              <h3>주문 최종 금액 명세</h3>
-            </div>
+              <div className="form-action-button-row center-aligned">
+                <button
+                  type="button"
+                  className="btn-unified btn-green-action"
+                  onClick={handleAddAddonItem}
+                  disabled={!selectedAddonProduct}
+                >
+                  추가메뉴 목록에 추가
+                </button>
+              </div>
 
-            <div className="order-summary-grid">
-              <div className="order-summary-sub-row-group">
-                <div className="order-summary-row">
-                  <span>메인상품 합계</span>
-                  <strong>{mainSalesAmount.toLocaleString()}원</strong>
+              {addonItems.length > 0 && (
+                <div className="responsive-data-table" style={{ marginTop: 24 }}>
+                  <div className="data-row table-head-row">
+                    <span>카테고리</span>
+                    <span>상품</span>
+                    <span>단가</span>
+                    <span>수량</span>
+                    <span>금액</span>
+                    <span style={{ textAlign: "center" }}>작업</span>
+                  </div>
+
+                  {addonItems.map((item) => (
+                    <div className="data-row table-item-row" key={item.id}>
+                      <span>{item.category}</span>
+                      <span className="product-name-txt">{item.productName}</span>
+                      <span>{item.unitPrice.toLocaleString()}원</span>
+                      <span>{item.quantity}개</span>
+                      <span className="positive-text">
+                        {item.amount.toLocaleString()}원
+                      </span>
+                      <span style={{ display: "flex", justifyContent: "center" }}>
+                        <button
+                          type="button"
+                          className="btn-table-delete"
+                          onClick={() => handleRemoveAddonItem(item.id)}
+                        >
+                          삭제
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className="card form-block-card order-final-summary-card">
+              <div className="section-heading-row simple">
+                <h3>주문 최종 금액 명세</h3>
+              </div>
+
+              <div className="order-summary-grid">
+                <div className="order-summary-sub-row-group">
+                  <div className="order-summary-row">
+                    <span>기본 상품 합계</span>
+                    <strong>{baseProductAmount.toLocaleString()}원</strong>
+                  </div>
+                  <div className="order-summary-row">
+                    <span>옵션 합계</span>
+                    <strong>{optionTotalAmount.toLocaleString()}원</strong>
+                  </div>
                 </div>
 
                 <div className="order-summary-row">
                   <span>추가메뉴 합계</span>
                   <strong>{addonTotalAmount.toLocaleString()}원</strong>
                 </div>
+
+                <div className="order-summary-row total">
+                  <span>최종 장부 반영 금액</span>
+                  <strong>{totalSalesAmount.toLocaleString()}원</strong>
+                </div>
               </div>
 
-              <div className="order-summary-row total">
-                <span>최종 장부 반영 금액</span>
-                <strong>{totalSalesAmount.toLocaleString()}원</strong>
+              <div className="form-action-button-row">
+                <button
+                  type="button"
+                  className="btn-unified btn-brown-secondary"
+                  onClick={() => goLedger("ledger-sales", "매출")}
+                >
+                  취소
+                </button>
+                <button
+                  type="button"
+                  className="btn-unified btn-brown-primary"
+                  onClick={handleSaveDirectInput}
+                  disabled={!selectedProduct || products.length === 0}
+                >
+                  장부 저장 및 반영
+                </button>
               </div>
-            </div>
-
-            <div className="form-action-button-row">
-              <button
-                className="btn-unified btn-brown-secondary"
-                onClick={() => goLedger("ledger-sales", "매출")}
-              >
-                취소
-              </button>
-              <button
-                className="btn-unified btn-brown-primary"
-                onClick={handleSaveDirectInput}
-              >
-                장부 저장 및 반영
-              </button>
-            </div>
-          </section>
+            </section>
+          </div>
         </Screen>
       ) : (
         <Screen
           title="매출 파일 파싱 분석 결과"
-          subtitle="업로드된 명세서 텍스트 데이터를 분석하여 항목별 매출액과 수수료를 추출했습니다."
+          subtitle="업로드된 정산 명세서 분석 결과입니다."
         >
           <div className="file-analysis-container">
-            {parsedData ? (
+            {parsedData && (
               <>
                 <section className="card file-summary-card">
                   <div className="file-meta-header">
                     <span
-                      className={`file-type-badge ${parsedData.channelType.includes("배달") ? "delivery" : "pos"}`}
+                      className={`file-type-badge ${
+                        parsedData.channelType.includes("배달")
+                          ? "delivery"
+                          : "pos"
+                      }`}
                     >
                       {parsedData.channelType}
                     </span>
@@ -711,7 +899,7 @@ export default function SalesInputScreen({ ctx }) {
                       </b>
                     </div>
                     <div className="metric-box total-highlight">
-                      <span>정산 확정 금액 (장부 반영액)</span>
+                      <span>정산 확정 금액</span>
                       <b>{parsedData.netAmount.toLocaleString()}원</b>
                     </div>
                   </div>
@@ -719,13 +907,7 @@ export default function SalesInputScreen({ ctx }) {
 
                 <section className="card itemized-grid-card">
                   <div className="section-heading-row">
-                    <div>
-                      <h3>상품/카테고리별 상세 판매 실적</h3>
-                      <p className="muted">
-                        명세서 내부에서 감지된 단일 상품 라인별 누적 정산
-                        리스트입니다.
-                      </p>
-                    </div>
+                    <h3>상품/카테고리별 상세 판매 실적</h3>
                   </div>
 
                   <div className="responsive-data-table">
@@ -735,13 +917,15 @@ export default function SalesInputScreen({ ctx }) {
                       <span>총 판매 수량</span>
                       <span>총 판매 금액</span>
                     </div>
+
                     {parsedData.items.map((item, index) => (
-                      <div className="data-row table-item-row" key={index}>
-                        <span>
-                          <b className="source-tag manual">{item.category}</b>
-                        </span>
+                      <div
+                        className="data-row table-item-row"
+                        key={`${item.name}-${index}`}
+                      >
+                        <span>{item.category}</span>
                         <span className="product-name-txt">{item.name}</span>
-                        <span>{item.count} 건</span>
+                        <span>{item.count}건</span>
                         <span className="positive-text">
                           {item.totalAmount.toLocaleString()}원
                         </span>
@@ -749,20 +933,21 @@ export default function SalesInputScreen({ ctx }) {
                     ))}
                   </div>
 
-                  <div
-                    className="form-action-button-row"
-                    style={{ marginTop: "24px" }}
-                  >
+                  <div className="form-action-button-row">
                     <button
+                      type="button"
                       className="btn-unified btn-brown-secondary"
                       onClick={() => {
-                        if (setUploadedFile) setUploadedFile(null);
+                        if (typeof setUploadedFile === "function") {
+                          setUploadedFile(null);
+                        }
                         goLedger("ledger-sales", "매출");
                       }}
                     >
                       다시 업로드
                     </button>
                     <button
+                      type="button"
                       className="btn-unified btn-brown-primary"
                       onClick={handleSaveFileData}
                     >
@@ -771,16 +956,11 @@ export default function SalesInputScreen({ ctx }) {
                   </div>
                 </section>
               </>
-            ) : (
-              <div className="card loading-card">
-                파일 데이터를 해독하고 있습니다...
-              </div>
             )}
           </div>
         </Screen>
       )}
 
-      {/* 내부 부드러운 스킨 스타일 시트 스코프 정의 */}
       <style>{`
         .expense-style-form-container, .file-analysis-container {
           display: flex;
