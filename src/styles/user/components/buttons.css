@@ -1038,3 +1038,45 @@ button:disabled{opacity:.48;cursor:not-allowed}
   justify-content: center !important;
   line-height: 1 !important;
 }
+
+/* market data availability */
+.market-quarter-buttons button {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+
+.market-quarter-buttons button b {
+  font-size: 14px;
+}
+
+.market-quarter-buttons button small {
+  color: #7f756d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.market-quarter-buttons button.unavailable {
+  opacity: .62;
+  background: #f7f4ef;
+  border-color: #e2ddd5;
+  box-shadow: none;
+}
+
+.market-quarter-buttons button.unavailable:hover {
+  opacity: .8;
+  background: #f3eee7;
+  border-color: #d8cec2;
+}
+
+.market-quarter-buttons button.unavailable.active {
+  opacity: 1;
+  border-color: #b9814c;
+  background: #fff8ef;
+}
+
+.market-quarter-buttons button:disabled {
+  cursor: wait;
+  opacity: .52;
+  box-shadow: none;
+}

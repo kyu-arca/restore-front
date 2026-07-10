@@ -23,3 +23,23 @@
   margin-top: 2px;
 }
 
+
+
+/* 2026-07-10 compact repeated checklist text */
+.clean-week-task-list .week-daily-plan-list .api-plan-checklist-item.executable {
+  padding: 12px 14px;
+  min-height: auto;
+}
+
+.clean-week-task-list .week-daily-plan-list .api-plan-checklist-item.executable > div {
+  gap: 3px;
+}
+
+.clean-week-task-list .week-daily-plan-list .api-plan-checklist-item.executable b {
+  font-size: 13px;
+}
+
+.clean-week-task-list .week-daily-plan-list .api-plan-checklist-item.executable small {
+  font-size: 12px;
+  line-height: 1.45;
+}

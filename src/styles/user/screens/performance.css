@@ -2177,3 +2177,1108 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* 성과 그래프 조회 단위 */
+.performance-graph-control-row {
+  padding: 18px 20px;
+  border: 1px solid var(--restore-perf-border, #e6ebe5);
+  border-radius: 18px;
+  background: var(--restore-perf-card, #fffdf8);
+  box-shadow: 0 10px 26px rgba(53, 43, 34, 0.04);
+}
+
+.performance-graph-control-row .section-heading-row {
+  align-items: center;
+  gap: 24px;
+}
+
+.performance-granularity-control {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 10px;
+}
+
+.performance-granularity-label {
+  color: #6f675f;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.performance-granularity-toggle {
+  display: inline-grid;
+  grid-template-columns: repeat(2, minmax(82px, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid #ded7cb;
+  border-radius: 14px;
+  background: #f4f1eb;
+}
+
+.performance-granularity-toggle button {
+  min-height: 38px;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #75695f;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  transition: background .18s ease, color .18s ease, box-shadow .18s ease;
+}
+
+.performance-granularity-toggle button:hover:not(:disabled) {
+  background: rgba(255, 253, 248, .72);
+  color: #3f5f45;
+}
+
+.performance-granularity-toggle button.active {
+  background: #fffdf8;
+  color: #2f6b4f;
+  box-shadow: 0 3px 10px rgba(48, 73, 55, .12);
+}
+
+.performance-granularity-toggle button:disabled {
+  color: #aaa39b;
+  cursor: not-allowed;
+  opacity: .62;
+}
+
+@media (max-width: 760px) {
+  .performance-granularity-control {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .performance-granularity-toggle {
+    width: min(100%, 240px);
+  }
+}
+
+/* 계획 연결 지표의 기간 비교와 시계열 흐름 */
+.performance-single-metric-chart-card {
+  display: grid;
+  gap: 12px;
+}
+
+.performance-metric-change-explanation {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.performance-metric-change-explanation article {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--restore-perf-border, #e6ebe5);
+  border-radius: 14px;
+  background: #fbfaf6;
+}
+
+.performance-metric-change-explanation small {
+  color: #7a7168;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.performance-metric-change-explanation b {
+  overflow: hidden;
+  color: #2b211b;
+  font-size: 14px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.performance-metric-change-explanation span {
+  color: #655e56;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.performance-metric-change-explanation article.positive {
+  border-color: rgba(47, 125, 75, .22);
+  background: #f4faf3;
+}
+
+.performance-metric-change-explanation article.warning {
+  border-color: rgba(161, 75, 56, .22);
+  background: #fff7f2;
+}
+
+.performance-metric-change-explanation article.positive b {
+  color: #247045;
+}
+
+.performance-metric-change-explanation article.warning b {
+  color: #a14b38;
+}
+
+@media (max-width: 760px) {
+  .performance-metric-change-explanation {
+    grid-template-columns: 1fr;
+  }
+
+  .performance-metric-change-explanation b {
+    white-space: normal;
+  }
+}
+
+/* 계획 연결 지표 선택형 상세 그래프 */
+.performance-metric-explorer {
+  display: grid;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.performance-metric-explorer-heading {
+  align-items: center;
+  gap: 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--restore-perf-border, #e6ebe5);
+  border-radius: 18px;
+  background: var(--restore-perf-card, #fffdf8);
+  box-shadow: 0 10px 26px rgba(53, 43, 34, .04);
+}
+
+.performance-selectable-metric-grid {
+  margin-top: 0;
+}
+
+.performance-target-metric-grid .performance-selectable-metric-card {
+  display: flex;
+  width: 100%;
+  min-height: 220px;
+  padding: 17px;
+  flex-direction: column;
+  align-items: stretch;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  appearance: none;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background .18s ease;
+}
+
+.performance-target-metric-grid .performance-selectable-metric-card:hover:not(:disabled) {
+  border-color: rgba(47, 125, 75, .34);
+  box-shadow: 0 12px 24px rgba(54, 68, 57, .09);
+  transform: translateY(-2px);
+}
+
+.performance-target-metric-grid .performance-selectable-metric-card.selected {
+  border-color: #4e7658;
+  background: linear-gradient(180deg, #fffefa 0%, #f4faf3 100%);
+  box-shadow: 0 0 0 2px rgba(78, 118, 88, .13), 0 14px 28px rgba(54, 68, 57, .09);
+}
+
+.performance-target-metric-grid .performance-selectable-metric-card:focus-visible {
+  outline: 3px solid rgba(47, 125, 75, .22);
+  outline-offset: 2px;
+}
+
+.performance-target-metric-grid .performance-selectable-metric-card.no-trend {
+  cursor: default;
+}
+
+.performance-target-metric-grid .performance-selectable-metric-card:disabled {
+  opacity: 1;
+}
+
+.performance-metric-card-comparison {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.performance-metric-card-comparison span {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 0;
+  color: #655e56;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.performance-metric-card-comparison span small {
+  min-width: 30px;
+  color: #8a8178;
+  font-size: 10px;
+}
+
+.performance-selectable-metric-card > p {
+  display: -webkit-box;
+  min-height: 34px;
+  margin-top: 10px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.performance-metric-card-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 13px;
+  border-top: 1px solid rgba(227, 221, 210, .8);
+}
+
+.performance-metric-card-action span {
+  margin: 0;
+  color: #315e3f;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.performance-metric-card-action i {
+  color: #315e3f;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.performance-metric-card-action.unavailable span {
+  color: #8c847b;
+}
+
+.performance-selectable-metric-card .sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.performance-selected-metric-chart-card {
+  display: grid;
+  gap: 14px;
+  width: 100%;
+  margin-top: 0;
+  padding: 22px;
+}
+
+.performance-selected-metric-chart-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.performance-selected-metric-chart-heading h3 {
+  margin: 5px 0 5px;
+  font-size: 20px;
+  line-height: 1.35;
+}
+
+.performance-selected-metric-label,
+.performance-selected-metric-period-badge {
+  display: inline-flex;
+  width: fit-content;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.performance-selected-metric-label {
+  background: #f4f1eb;
+  color: #6f675f;
+}
+
+.performance-selected-metric-period-badge {
+  flex: 0 0 auto;
+  border: 1px solid rgba(47, 125, 75, .22);
+  background: #f4faf3;
+  color: #315e3f;
+}
+
+.performance-selected-metric-purpose {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f8f5ef;
+  color: #5f574f;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.performance-selected-metric-purpose b {
+  color: #3a312b;
+  white-space: nowrap;
+}
+
+.performance-selected-metric-chart-box {
+  height: 360px !important;
+  min-height: 360px !important;
+}
+
+.performance-metric-trend-empty {
+  display: grid;
+  gap: 8px;
+  margin-top: 0;
+  padding: 22px;
+  border-style: dashed;
+  background: #fffaf0;
+}
+
+.performance-metric-trend-empty h3,
+.performance-metric-trend-empty p {
+  margin: 0;
+}
+
+.performance-metric-trend-empty p {
+  color: #6f5e3b;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+@media (max-width: 980px) {
+  .performance-selected-metric-chart-box {
+    height: 310px !important;
+    min-height: 310px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .performance-metric-explorer-heading,
+  .performance-selected-metric-chart-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .performance-selected-metric-period-badge {
+    align-self: flex-start;
+  }
+
+  .performance-target-metric-grid .performance-selectable-metric-card {
+    min-height: 0;
+  }
+
+  .performance-selected-metric-chart-card {
+    padding: 17px;
+  }
+
+  .performance-selected-metric-purpose {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .performance-selected-metric-chart-box {
+    height: 280px !important;
+    min-height: 280px !important;
+  }
+}
+
+/* performance tracking period selection */
+.performance-status.재추적-가능 {
+  background: #edf5ee;
+  color: #2f6f43;
+}
+
+.performance-status.최근-결과-있음 {
+  background: #f0edff;
+  color: #6746b5;
+}
+
+.performance-selected-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.performance-period-selector-card {
+  display: grid;
+  grid-template-columns: minmax(220px, .8fr) minmax(360px, 1.2fr);
+  gap: 16px 20px;
+  align-items: center;
+  padding: 18px;
+  border: 1px solid #ded7ca;
+  border-radius: 18px;
+  background: #fffaf1;
+}
+
+.performance-period-selector-card small,
+.performance-period-selector-card b,
+.performance-period-selector-card p,
+.performance-period-comparison-note span {
+  display: block;
+}
+
+.performance-period-selector-card small {
+  color: #766e64;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.performance-period-selector-card b {
+  margin-top: 7px;
+  color: #241c17;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.performance-period-selector-card p {
+  margin: 7px 0 0;
+  color: #706b64;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.performance-period-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+
+.performance-period-fields label {
+  display: grid;
+  gap: 7px;
+}
+
+.performance-period-fields label span {
+  color: #5d554d;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.performance-period-fields input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #d7d0c5;
+  border-radius: 12px;
+  background: #fff;
+  color: #241c17;
+  font: inherit;
+}
+
+.performance-period-fields i {
+  padding-bottom: 12px;
+  color: #81786e;
+  font-style: normal;
+  font-weight: 900;
+}
+
+.performance-period-comparison-note {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-radius: 13px;
+  background: #f4eee4;
+}
+
+.performance-period-comparison-note b {
+  margin: 0;
+  font-size: 14px;
+}
+
+.performance-period-comparison-note span {
+  color: #6e685f;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.performance-period-selector-card > .form-error-message {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .performance-period-selector-card {
+    grid-template-columns: 1fr;
+  }
+
+  .performance-period-comparison-note,
+  .performance-period-selector-card > .form-error-message {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .performance-selected-plan-actions {
+    width: 100%;
+    justify-content: stretch;
+  }
+
+  .performance-selected-plan-actions button {
+    flex: 1 1 100%;
+  }
+
+  .performance-period-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .performance-period-fields i {
+    display: none;
+  }
+}
+
+/* v131: metric detail modal and execution evidence layout hardening */
+.performance-metric-modal-backdrop {
+  z-index: 1300;
+  padding: 24px;
+}
+
+.performance-metric-trend-modal {
+  width: min(1120px, calc(100vw - 48px));
+  max-height: calc(100vh - 48px);
+  background: #fffdf8;
+}
+
+.performance-metric-modal-header {
+  gap: 20px;
+}
+
+.performance-metric-modal-header > div {
+  min-width: 0;
+}
+
+.performance-metric-modal-header h2,
+.performance-metric-modal-header p {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.performance-metric-modal-header p {
+  margin: 7px 0 0;
+  color: #6f756e;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.performance-metric-modal-body {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px 22px 22px;
+}
+
+.performance-metric-modal-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.performance-metric-trend-modal .performance-selected-metric-chart-card {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.performance-metric-trend-modal .performance-selected-metric-label {
+  display: none;
+}
+
+.performance-metric-trend-modal .performance-selected-metric-chart-heading h3 {
+  margin-top: 0;
+}
+
+.performance-metric-trend-modal .performance-selected-metric-chart-box {
+  height: min(420px, 48vh) !important;
+  min-height: 320px !important;
+  background: #fff;
+}
+
+.performance-execution-link-list {
+  align-items: stretch;
+}
+
+.performance-execution-link-list article {
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: start;
+  min-width: 0;
+}
+
+.performance-execution-link-status {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  justify-self: start !important;
+  align-self: start !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 28px !important;
+  margin: 0 !important;
+  padding: 6px 10px !important;
+  white-space: nowrap !important;
+  word-break: keep-all !important;
+  overflow-wrap: normal !important;
+  writing-mode: horizontal-tb !important;
+  border-radius: 999px !important;
+  line-height: 1.2 !important;
+}
+
+.performance-execution-link-status.empty {
+  border: 1px solid #e3ddd2;
+  background: #f7f4ee;
+  color: #6f675f;
+}
+
+.performance-execution-link-list ul {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .performance-metric-modal-backdrop {
+    padding: 12px;
+  }
+
+  .performance-metric-trend-modal {
+    width: min(100%, calc(100vw - 24px));
+    max-height: calc(100vh - 24px);
+  }
+
+  .performance-metric-modal-header,
+  .performance-metric-modal-body {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .performance-metric-modal-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .performance-metric-modal-toolbar .performance-granularity-toggle {
+    align-self: flex-start;
+  }
+
+  .performance-metric-trend-modal .performance-selected-metric-chart-box {
+    height: 300px !important;
+    min-height: 280px !important;
+  }
+}
+
+/* v132: finance summary cards open detail charts in modals */
+.performance-finance-summary-heading {
+  align-items: center;
+}
+
+.performance-finance-compare-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.performance-finance-metric-grid {
+  align-items: stretch;
+}
+
+button.performance-finance-mini-card {
+  display: grid;
+  grid-template-rows: auto auto auto auto 1fr;
+  align-content: start;
+  width: 100%;
+  min-width: 0;
+  min-height: 176px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid #e3ddd2;
+  border-radius: 16px;
+  background: var(--restore-perf-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  appearance: none;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease, background .18s ease;
+}
+
+button.performance-finance-mini-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(47, 125, 75, .36);
+  background: linear-gradient(180deg, #fffefa 0%, #f5faf4 100%);
+  box-shadow: 0 12px 24px rgba(54, 68, 57, .08);
+}
+
+button.performance-finance-mini-card:focus-visible {
+  outline: 3px solid rgba(47, 125, 75, .22);
+  outline-offset: 2px;
+}
+
+button.performance-finance-mini-card.no-trend,
+button.performance-finance-mini-card:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+button.performance-finance-mini-card.neutral b {
+  color: #6f675f;
+}
+
+.performance-finance-card-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  align-self: end;
+  gap: 8px;
+  width: 100%;
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(227, 221, 210, .82);
+}
+
+.performance-finance-mini-card .performance-finance-card-action span {
+  display: block;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #315e3f;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.performance-finance-card-action i {
+  color: #315e3f;
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.performance-finance-card-action.unavailable span {
+  color: #8c847b;
+}
+
+.performance-finance-comparison-modal {
+  width: min(1280px, calc(100vw - 48px));
+}
+
+.performance-finance-comparison-modal-body {
+  overflow-x: hidden;
+}
+
+.performance-finance-comparison-modal .performance-plan-related-section {
+  gap: 14px;
+  margin: 0;
+}
+
+.performance-finance-comparison-modal .performance-plan-chart-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.performance-finance-comparison-modal .performance-plan-chart-card {
+  min-width: 0;
+  margin: 0;
+}
+
+.performance-finance-comparison-modal .performance-fixed-chart-box {
+  height: min(360px, 42vh) !important;
+  min-height: 300px !important;
+}
+
+@media (max-width: 980px) {
+  .performance-finance-comparison-modal .performance-plan-chart-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .performance-finance-summary-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .performance-finance-compare-button {
+    align-self: flex-start;
+  }
+
+  button.performance-finance-mini-card {
+    min-height: 0;
+  }
+
+  .performance-finance-comparison-modal {
+    width: min(100%, calc(100vw - 24px));
+  }
+
+  .performance-finance-comparison-modal .performance-fixed-chart-box {
+    height: 290px !important;
+    min-height: 270px !important;
+  }
+}
+
+/* v133: performance modals render through document.body and stay inside the viewport */
+body:has(.performance-metric-modal-backdrop) {
+  overflow: hidden;
+}
+
+.performance-metric-modal-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 20000 !important;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  padding: clamp(14px, 3vh, 28px) clamp(14px, 3vw, 32px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: rgba(43, 34, 28, .42) !important;
+  backdrop-filter: blur(5px) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+}
+
+.performance-metric-trend-modal {
+  position: relative !important;
+  z-index: 20001 !important;
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  overflow: hidden !important;
+  border: 1px solid rgba(121, 84, 46, .18);
+  box-shadow: 0 28px 90px rgba(43, 22, 19, .28);
+}
+
+.performance-finance-comparison-modal {
+  width: min(1280px, 100%);
+}
+
+.performance-metric-modal-header {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  padding: 20px 24px;
+  background: #fffdf8;
+}
+
+.performance-metric-modal-header > button {
+  flex: 0 0 38px;
+  align-self: flex-start;
+}
+
+.performance-metric-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  background: #fffdf8;
+}
+
+.performance-finance-comparison-modal-body {
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+@media (max-width: 760px) {
+  .performance-metric-modal-backdrop {
+    padding: 10px;
+  }
+
+  .performance-metric-trend-modal,
+  .performance-finance-comparison-modal {
+    width: 100%;
+    max-height: 100%;
+    border-radius: 16px;
+  }
+
+  .performance-metric-modal-header {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .performance-metric-modal-header h2 {
+    font-size: 20px;
+    line-height: 1.35;
+  }
+
+  .performance-metric-modal-body {
+    padding: 14px 16px 18px;
+  }
+}
+
+/* v134: keep performance detail charts fully visible inside viewport modals */
+.performance-metric-modal-backdrop {
+  padding: 12px 18px !important;
+}
+
+.performance-metric-trend-modal {
+  max-height: calc(100dvh - 24px) !important;
+}
+
+.performance-metric-modal-body {
+  padding: 16px 26px 24px !important;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(121, 84, 46, .28) transparent;
+}
+
+.performance-metric-modal-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.performance-metric-modal-body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(121, 84, 46, .28);
+  background-clip: padding-box;
+}
+
+.performance-metric-trend-modal .performance-selected-metric-chart-card {
+  min-height: 0;
+  gap: 12px;
+  overflow: visible;
+}
+
+/* The modal header already contains the metric title and description. */
+.performance-metric-trend-modal .performance-selected-metric-chart-heading {
+  display: none;
+}
+
+.performance-metric-trend-modal .performance-selected-metric-chart-box {
+  height: clamp(260px, 38dvh, 340px) !important;
+  min-height: 260px !important;
+  margin-bottom: 2px;
+}
+
+@media (max-height: 760px) and (min-width: 761px) {
+  .performance-metric-modal-header {
+    padding: 14px 20px !important;
+  }
+
+  .performance-metric-modal-header p {
+    display: none;
+  }
+
+  .performance-metric-modal-body {
+    padding: 12px 20px 18px !important;
+  }
+
+  .performance-metric-trend-modal .performance-selected-metric-chart-box {
+    height: 250px !important;
+    min-height: 230px !important;
+  }
+}
+
+@media (max-width: 760px) {
+  .performance-metric-modal-backdrop {
+    padding: 8px !important;
+  }
+
+  .performance-metric-trend-modal {
+    max-height: calc(100dvh - 16px) !important;
+  }
+
+  .performance-metric-modal-body {
+    padding: 12px 14px 18px !important;
+  }
+
+  .performance-metric-trend-modal .performance-selected-metric-chart-box {
+    height: 280px !important;
+    min-height: 260px !important;
+  }
+}
+
+/* v135: keep graph controls beside the modal title instead of on a separate row */
+.performance-metric-modal-header {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: 24px;
+  row-gap: 0;
+}
+
+.performance-metric-modal-heading {
+  min-width: 0;
+}
+
+.performance-metric-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  align-self: center;
+  white-space: nowrap;
+}
+
+.performance-metric-modal-granularity {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.performance-metric-modal-granularity .performance-granularity-label {
+  flex: 0 0 auto;
+}
+
+.performance-metric-modal-close {
+  flex: 0 0 38px !important;
+  align-self: center !important;
+}
+
+.performance-metric-modal-body {
+  padding-top: 18px !important;
+}
+
+@media (max-width: 820px) {
+  .performance-metric-modal-header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 12px;
+    row-gap: 12px;
+  }
+
+  .performance-metric-modal-actions {
+    display: contents;
+  }
+
+  .performance-metric-modal-close {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: start !important;
+  }
+
+  .performance-metric-modal-granularity {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-self: end;
+  }
+}
+
+@media (max-width: 520px) {
+  .performance-metric-modal-granularity {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .performance-metric-modal-granularity .performance-granularity-toggle {
+    flex: 0 0 auto;
+  }
+}

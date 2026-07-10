@@ -10,6 +10,7 @@ import PlanResultScreen from "../actionPlan/ActionPlanResultPage";
 import PlanHistoryScreen from "../actionPlan/ActionPlanHistoryPage";
 import PlanHistoryDetailScreen from "../actionPlan/ActionPlanHistoryDetailPage";
 import PerformancePage from "../performance/PerformancePage";
+import PerformanceLoadingPage from "../performance/PerformanceLoadingPage";
 import PerformanceHistoryPage from "../performance/PerformanceHistoryPage";
 import PerformanceDetailPage from "../performance/PerformanceDetailPage";
 import PerformanceResultPage from "../performance/PerformanceResultPage";
@@ -145,14 +146,17 @@ case "ledger-loss":
     case "plan-history-detail":
       return <PlanHistoryDetailScreen ctx={screenContext} />;
 
-    // 성과추적
+    // 성과 확인
     case "performance":
       return <PerformancePage ctx={screenContext} />;
+    case "performance-loading":
+      return <PerformanceLoadingPage ctx={screenContext} />;
     case "performance-result":
       return <PerformanceResultPage ctx={screenContext} />;
     case "performance-history":
       return <PerformanceHistoryPage ctx={screenContext} />;
     case "performance-detail":
+    case "performance-history-detail":
       return <PerformanceDetailPage ctx={screenContext} />;
 
     // 마켓 및 마이페이지 / 사업장관리

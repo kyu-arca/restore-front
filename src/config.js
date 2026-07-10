@@ -29,7 +29,14 @@ export const ownerMenuConfig = [
       { key: "plan-history", label: "계획 이력 조회" },
     ],
   },
-  { key: "plan-result", label: "성과추적" },
+  {
+    key: "performanceGroup",
+    label: "성과 확인",
+    children: [
+      { key: "performance", label: "성과 확인하기" },
+      { key: "performance-history", label: "성과 확인 이력" },
+    ],
+  },
   {
     key: "business",
     label: "사업장 관리",

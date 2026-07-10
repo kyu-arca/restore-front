@@ -246,7 +246,7 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
               note="사용자 충전 합계"
             />
             <Kpi
-              label="AI 사용(진단+성과추적)"
+              label="AI 사용(진단+성과 확인)"
               value={`${pointSummaryData.diagnosisCount.toLocaleString()}회`}
               note="포인트 이력 건수"
             />

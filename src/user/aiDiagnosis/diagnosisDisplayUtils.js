@@ -32,6 +32,9 @@ const PURPOSE_LABELS = {
 };
 
 const PERIOD_LABELS = {
+  RECENT_1M: "최근 1개월",
+  RECENT_1_MONTH: "최근 1개월",
+  RECENT_1_MONTHS: "최근 1개월",
   RECENT_3M: "최근 3개월",
   RECENT_3_MONTHS: "최근 3개월",
   RECENT_6M: "최근 6개월",
@@ -41,9 +44,11 @@ const PERIOD_LABELS = {
   RECENT_12M: "최근 12개월",
   RECENT_12_MONTHS: "최근 12개월",
   CUSTOM: "직접 설정",
+  CUSTOM_RANGE: "직접 설정",
 };
 
 export const DIAGNOSIS_PERIOD_TYPE_BY_LABEL = {
+  "최근 1개월": "RECENT_1_MONTHS",
   "최근 3개월": "RECENT_3_MONTHS",
   "최근 6개월": "RECENT_6_MONTHS",
   "최근 12개월": "RECENT_12_MONTHS",
@@ -98,6 +103,7 @@ export function getDiagnosisAnalysisRange(periodLabel, customPeriod) {
     };
   }
 
+  if (periodLabel === "최근 1개월") return getRecentFullMonthRange(1);
   if (periodLabel === "최근 6개월") return getRecentFullMonthRange(6);
   if (periodLabel === "최근 12개월") return getRecentFullMonthRange(12);
   return getRecentFullMonthRange(3);
@@ -131,8 +137,9 @@ export function formatDiagnosisPurpose(value, fallback = "전체 진단") {
 
   const normalized = raw.toUpperCase().replace(/[\s-]+/g, "_");
   if (PURPOSE_LABELS[normalized]) return PURPOSE_LABELS[normalized];
+  if (/[가-힣]/.test(raw)) return raw;
 
-  return raw;
+  return fallback;
 }
 
 export function formatDiagnosisPeriodType(value, fallback = "기간 미확인") {
@@ -142,5 +149,5 @@ export function formatDiagnosisPeriodType(value, fallback = "기간 미확인") 
   const normalized = raw.toUpperCase().replace(/[\s-]+/g, "_");
   if (PERIOD_LABELS[normalized]) return PERIOD_LABELS[normalized];
 
-  return raw;
+  return fallback;
 }

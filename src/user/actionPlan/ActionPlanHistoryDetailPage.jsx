@@ -15,6 +15,7 @@ import {
   formatActionPlanPeriod,
   getCurrentPlanWeekNo,
   getExecutionOrderLabel,
+  getChecklistItemDisplay,
   getActionPlanSummary,
   getPlanWeekLockMessage,
   getRecommendedTaskGroups,
@@ -94,9 +95,16 @@ function PlanWeekDetails({ payload, onChecklistToggle, updatingKey, currentWeekN
                             />
                             <span className="history-task-status">{item.dayOfWeek || `DAY ${dayNo}`}</span>
                             <div>
-                              <b>{item.taskTitle || item.content || task.taskTitle}</b>
-                              <small>{item.content || item.taskDescription || task.taskContent || "확인할 내용을 기록합니다."}</small>
-                              {item.expectedOutput && <em>확인할 내용: {item.expectedOutput}</em>}
+                              {(() => {
+                                const displayItem = getChecklistItemDisplay(task, item);
+                                return (
+                                  <>
+                                    <b>{displayItem.title}</b>
+                                    {displayItem.content && <small>{displayItem.content}</small>}
+                                    {displayItem.expectedOutput && <em>확인할 내용: {displayItem.expectedOutput}</em>}
+                                  </>
+                                );
+                              })()}
                               {lockMessage && <em className="plan-week-lock-message">{lockMessage}</em>}
                             </div>
                           </label>
@@ -311,7 +319,7 @@ export default function PlanHistoryDetailScreen({ ctx }) {
                 diagnosisName: payload.diagnosisName,
                 status: "COMPLETED",
               });
-              go("diagnosis-result");
+              go("diagnosis-history-detail");
             }}
           >
             연결된 진단 보기

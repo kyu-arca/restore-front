@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import marketApi, { canUseMarketApi } from "./marketApi";
+import marketApi, { canUseMarketApi, toMarketStatusLabel } from "./marketApi";
+import { toContentArray } from "../../common/apiResponseMapper";
 
 const PAGE_SIZE = 5;
 const EMPTY_PAGE_INFO = {
@@ -15,15 +16,6 @@ function getBusinessId(activeBusiness) {
   const value = activeBusiness?.businessId ?? activeBusiness?.id;
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-}
-
-function formatStatus(status) {
-  if (status === "DONE") return "완료";
-  if (status === "READY") return "준비 완료";
-  if (status === "FAIL") return "실패";
-  if (status === "NO_INTERNAL_DATA") return "내부 데이터 없음";
-  if (status === "NO_AREA_DATA") return "상권 데이터 없음";
-  return status || "-";
 }
 
 export default function MarketHistoryScreen({ ctx }) {
@@ -75,17 +67,27 @@ export default function MarketHistoryScreen({ ctx }) {
       .then((response) => {
         if (cancelled) return;
 
+        const histories = toContentArray(response);
+        const arrayResponse = Array.isArray(response);
         setHistoryState({
           businessId,
           page: requestedPage,
-          histories: Array.isArray(response?.content) ? response.content : [],
-          pageInfo: {
-            number: response?.number ?? 0,
-            totalPages: response?.totalPages ?? 0,
-            totalElements: response?.totalElements ?? 0,
-            first: Boolean(response?.first),
-            last: Boolean(response?.last),
-          },
+          histories,
+          pageInfo: arrayResponse
+            ? {
+                number: 0,
+                totalPages: histories.length ? 1 : 0,
+                totalElements: histories.length,
+                first: true,
+                last: true,
+              }
+            : {
+                number: response?.number ?? 0,
+                totalPages: response?.totalPages ?? 0,
+                totalElements: response?.totalElements ?? 0,
+                first: Boolean(response?.first),
+                last: Boolean(response?.last),
+              },
           errorMessage: "",
         });
       })
@@ -101,7 +103,7 @@ export default function MarketHistoryScreen({ ctx }) {
             number: requestedPage,
           },
           errorMessage: "상권분석 이력을 불러오지 못했습니다.",
-      });
+        });
         showMessage?.("상권분석 이력 조회에 실패했습니다.");
       });
 
@@ -204,7 +206,6 @@ export default function MarketHistoryScreen({ ctx }) {
             <div className="market-history-row" key={row.marketAnalysisId}>
               <span>
                 <b>{row.createdAt?.replace("T", " ").slice(0, 16) || "-"}</b>
-                <small>분석 ID {row.marketAnalysisId}</small>
               </span>
               <span>{row.periodLabel}</span>
               <span>{row.startDate} ~ {row.endDate}</span>
@@ -212,7 +213,7 @@ export default function MarketHistoryScreen({ ctx }) {
               <span>상세에서 확인</span>
               <span>상세에서 확인</span>
               <span>상세에서 확인</span>
-              <span><em>{formatStatus(row.status)}</em></span>
+              <span><em>{toMarketStatusLabel(row.status)}</em></span>
               <span>
                 <button
                   className="btn ghost tiny"

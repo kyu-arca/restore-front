@@ -1690,3 +1690,42 @@
 .grouped-week-task-card.compact-task-detail > .api-plan-checklist-list {
   margin: 0 14px 14px;
 }
+
+
+/* 2026-07-10 diagnosis result hero one-line summary */
+.diagnosis-result-screen .result-hero {
+  align-items: stretch;
+}
+
+.diagnosis-result-screen .result-hero .score-card,
+.diagnosis-result-screen .result-hero .card.grow {
+  height: 206px !important;
+  min-height: 206px !important;
+  max-height: 206px !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.diagnosis-result-screen .result-hero .diagnosis-one-line-card {
+  gap: 18px;
+}
+
+.diagnosis-result-screen .result-hero .diagnosis-one-line-card h2 {
+  margin-bottom: 0 !important;
+  line-height: 1.45 !important;
+  padding-bottom: 2px;
+  -webkit-line-clamp: 3;
+}
+
+.diagnosis-result-screen .result-hero .diagnosis-one-line-card p {
+  display: none !important;
+}
+
+@media (max-width: 980px) {
+  .diagnosis-result-screen .result-hero .score-card,
+  .diagnosis-result-screen .result-hero .card.grow {
+    height: auto !important;
+    min-height: 190px !important;
+    max-height: none !important;
+  }
+}

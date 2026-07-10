@@ -12,10 +12,11 @@ function isCompletedDiagnosis(item = {}) {
 }
 
 function statusText(status = "") {
-  if (status === "COMPLETED" || status === "DONE") return "저장 완료";
-  if (status === "PROCESSING") return "진행 중";
-  if (status === "FAILED") return "실패";
-  return status || "저장 완료";
+  const normalized = String(status || "").toUpperCase();
+  if (normalized === "COMPLETED" || normalized === "DONE") return "저장 완료";
+  if (normalized === "PROCESSING" || normalized === "RUNNING") return "진행 중";
+  if (normalized === "FAILED" || normalized === "FAIL") return "실패";
+  return "확인 필요";
 }
 
 function formatPeriod(item = {}) {

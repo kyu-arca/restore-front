@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Bar,
   CartesianGrid,
@@ -19,6 +20,13 @@ import {
   metricLabels,
   unitByMetricKey,
 } from "./performanceConstants";
+
+const GRAPH_GRANULARITY_OPTIONS = ["monthly", "weekly"];
+
+function ModalPortal({ children }) {
+  if (typeof document === "undefined") return null;
+  return createPortal(children, document.body);
+}
 
 function parseJsonLike(value, fallback) {
   if (value === null || value === undefined || value === "") return fallback;
@@ -148,6 +156,10 @@ function getMetricName(metric) {
 function getMetricUnit(metric) {
   const key = getMetricKey(metric);
   return metric?.unit || metric?.baselineUnit || metric?.baseline_unit || unitByMetricKey[key] || "";
+}
+
+function getMetricIdentity(metric) {
+  return String(getMetricKey(metric) || getMetricName(metric));
 }
 
 function normalizeMetricResults(metricResultJson) {
@@ -429,16 +441,20 @@ function mergeRowsByPeriod(groups, granularity, chartJson) {
 }
 
 function getAvailableGranularities(chartJson) {
-  if (asArray(chartJson?.availableGranularities || chartJson?.available_granularities).length) return asArray(chartJson.availableGranularities || chartJson.available_granularities);
-  const groups = getChartGroups(chartJson);
-  const keys = new Set();
-  groups.forEach((group) => Object.keys(group.granularities || {}).forEach((key) => keys.add(key)));
-  return keys.size ? Array.from(keys) : ["monthly"];
+  const declared = asArray(chartJson?.availableGranularities || chartJson?.available_granularities);
+  const keys = new Set(declared);
+  getChartGroups(chartJson).forEach((group) => {
+    Object.keys(group.granularities || {}).forEach((key) => keys.add(key));
+  });
+
+  const available = GRAPH_GRANULARITY_OPTIONS.filter((item) => keys.has(item));
+  return available.length ? available : ["monthly"];
 }
 
 function getChartDefaultGranularity(chartJson) {
-  if (chartJson?.defaultGranularity || chartJson?.default_granularity) return chartJson.defaultGranularity || chartJson.default_granularity;
   const available = getAvailableGranularities(chartJson);
+  const requested = chartJson?.defaultGranularity || chartJson?.default_granularity;
+  if (requested && available.includes(requested)) return requested;
   if (available.includes("monthly")) return "monthly";
   return available[0] || "monthly";
 }
@@ -571,76 +587,201 @@ function TrackingJudgement({ result }) {
   );
 }
 
-function FocusedMetricCards({ metrics }) {
+function FocusedMetricCards({
+  metrics,
+  result,
+  selectedMetricKey,
+  trendableMetricKeys,
+  onOpenMetric,
+  granularity,
+}) {
   if (!metrics.length) return null;
+  const periods = getInputPeriods(result);
 
   return (
-    <section className="performance-result-block">
-      <div className="section-heading-row performance-section-title-row">
-        <div>
-          <h3>계획과 연결된 주요 지표</h3>
-          <p className="muted">이번 실행계획이 집중한 지표의 전후 변화를 먼저 보여줍니다.</p>
-        </div>
-      </div>
-      <div className="performance-metric-grid performance-target-metric-grid">
-        {metrics.map((metric) => {
-          const judgement = metric.judgement || metric.result || metric.tone;
-          const unit = getMetricUnit(metric);
-          return (
-            <article className={`card performance-metric-card ${metric.tone || "neutral"}`} key={`${metric.metricKey}-${metric.label}`}>
-              <div className="performance-metric-card-head">
-                <small>{getMetricName(metric)}</small>
-                <span>{getMetricJudgementLabel(judgement, metric.tone === "positive" ? "개선" : metric.tone === "warning" ? "주의" : "확인")}</span>
-              </div>
-              <b>{metric.displayChangeRate || formatRate(metric.changeRate)}</b>
-              <span>기준 {formatDisplayValue(metric.beforeValue ?? metric.baselineValue, unit, metric.displayBeforeValue)}</span>
-              <span>이후 {formatDisplayValue(metric.afterValue, unit, metric.displayAfterValue)}</span>
-              <p>{metric.reason || metric.description || "이 실행계획의 목표와 연결된 지표입니다."}</p>
-            </article>
-          );
-        })}
-      </div>
-    </section>
+    <div className="performance-metric-grid performance-target-metric-grid performance-selectable-metric-grid">
+      {metrics.map((metric) => {
+        const judgement = metric.judgement || metric.result || metric.tone;
+        const unit = getMetricUnit(metric);
+        const metricIdentity = getMetricIdentity(metric);
+        const canShowTrend = trendableMetricKeys.has(metricIdentity);
+        const isSelected = canShowTrend && selectedMetricKey === metricIdentity;
+
+        return (
+          <button
+            type="button"
+            className={`card performance-metric-card performance-selectable-metric-card ${metric.tone || "neutral"} ${isSelected ? "selected" : ""} ${canShowTrend ? "" : "no-trend"}`}
+            key={metricIdentity}
+            onClick={() => canShowTrend && onOpenMetric(metricIdentity)}
+            disabled={!canShowTrend}
+            aria-pressed={isSelected}
+            aria-label={canShowTrend ? `${getMetricName(metric)} 기간별 흐름 보기` : `${getMetricName(metric)} 기간별 상세 데이터 없음`}
+          >
+            <div className="performance-metric-card-head">
+              <small>{getMetricName(metric)}</small>
+              <span>{getMetricJudgementLabel(judgement, metric.tone === "positive" ? "개선" : metric.tone === "warning" ? "주의" : "확인")}</span>
+            </div>
+            <b>{metric.displayChangeRate || formatRate(metric.changeRate)}</b>
+            <div className="performance-metric-card-comparison">
+              <span><small>기준</small>{formatDisplayValue(metric.beforeValue ?? metric.baselineValue, unit, metric.displayBeforeValue)}</span>
+              <span><small>이후</small>{formatDisplayValue(metric.afterValue, unit, metric.displayAfterValue)}</span>
+            </div>
+            <p>{metric.reason || metric.description || "이 실행계획의 목표와 연결된 지표입니다."}</p>
+            <div className={`performance-metric-card-action ${canShowTrend ? "" : "unavailable"}`}>
+              <span>
+                {canShowTrend
+                  ? isSelected
+                    ? "상세 그래프 열림"
+                    : "기간별 그래프 보기"
+                  : `${granularityLabels[granularity] || "선택 단위"} 상세 데이터 없음`}
+              </span>
+              {canShowTrend && <i aria-hidden="true">→</i>}
+            </div>
+            <span className="sr-only">기준 기간 {periods.beforePeriod}, 성과 확인 기간 {periods.afterPeriod}</span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
-function FinanceSummaryCards({ result }) {
+function FinanceSummaryCards({
+  result,
+  groups,
+  rows,
+  financeGroups,
+  granularity,
+  setGranularity,
+}) {
   const { before, after } = getBeforeAfterSummary(result);
+  const periods = getInputPeriods(result);
+  const [selectedMetricKey, setSelectedMetricKey] = useState("");
+  const [isComparisonModalOpen, setIsComparisonModalOpen] = useState(false);
   const specs = [
-    ["salesTotal", "총 매출", "원", result.sales_change_rate, false],
-    ["expenseTotal", "총 지출", "원", null, true],
-    ["lossTotal", "총 손실", "원", result.loss_change_rate, true],
-    ["profitEstimate", "추정 이익", "원", null, false],
+    ["sales_amount", "salesTotal", "총 매출", "원", result.sales_change_rate, false, "전체 매출이 기간별로 어떻게 변했는지 확인합니다."],
+    ["expense_amount", "expenseTotal", "총 지출", "원", null, true, "전체 지출이 기간별로 늘거나 줄었는지 확인합니다."],
+    ["loss_amount", "lossTotal", "총 손실", "원", result.loss_change_rate, true, "장부에 기록된 전체 손실 금액의 흐름을 확인합니다."],
+    ["profit_amount", "profitEstimate", "추정 이익", "원", null, false, "매출에서 지출과 손실을 제외한 추정 이익 흐름을 확인합니다."],
   ];
 
-  const cards = specs.map(([key, label, unit, givenRate, inverse]) => {
-    const beforeValue = before[key];
-    const afterValue = after[key];
+  const cards = specs.map(([metricKey, valueKey, label, unit, givenRate, inverse, reason]) => {
+    const beforeValue = before[valueKey];
+    const afterValue = after[valueKey];
     const rate = givenRate ?? (Number(beforeValue) ? ((Number(afterValue || 0) - Number(beforeValue || 0)) / Number(beforeValue)) * 100 : null);
-    const good = inverse ? Number(rate) < 0 : Number(rate) > 0;
-    return { key, label, unit, beforeValue, afterValue, rate, good };
+    const hasRate = rate !== null && rate !== undefined && Number.isFinite(Number(rate));
+    const good = hasRate && (inverse ? Number(rate) < 0 : Number(rate) > 0);
+    return {
+      metricKey,
+      label,
+      unit,
+      beforeValue,
+      afterValue,
+      changeRate: rate,
+      displayBeforeValue: formatMetricValue(beforeValue, unit),
+      displayAfterValue: formatMetricValue(afterValue, unit),
+      displayChangeRate: formatRate(rate),
+      tone: hasRate ? (good ? "positive" : "warning") : "neutral",
+      reason,
+    };
   });
 
-  if (!cards.some((item) => item.beforeValue !== undefined || item.afterValue !== undefined)) return null;
+  const visibleCards = cards.filter((item) => item.beforeValue !== undefined || item.afterValue !== undefined);
+  const selectedMetric = visibleCards.find((item) => item.metricKey === selectedMetricKey) || null;
+  const hasComparisonCharts = financeGroups.some((group) =>
+    GRAPH_GRANULARITY_OPTIONS.some((item) => {
+      const groupRows = getGroupRows(group, item);
+      return buildPairsFromGroup(group).some(({ bar, line }) =>
+        hasSeries(groupRows, getSeriesKey(bar)) && hasSeries(groupRows, getSeriesKey(line))
+      );
+    })
+  ) || [
+    ["sales_amount", "profit_amount"],
+    ["expense_amount", "loss_amount"],
+  ].some(([barKey, lineKey]) => hasSeries(rows, barKey) && hasSeries(rows, lineKey));
+
+  const closeMetricModal = useCallback(() => {
+    setSelectedMetricKey("");
+  }, []);
+
+  const closeComparisonModal = useCallback(() => {
+    setIsComparisonModalOpen(false);
+  }, []);
+
+  if (!visibleCards.length) return null;
+
+  const openMetricModal = (metric) => {
+    const supportedGranularities = getMetricTrendGranularities(groups, metric);
+    if (!supportedGranularities.length) return;
+    if (!supportedGranularities.includes(granularity)) {
+      setGranularity(supportedGranularities[0]);
+    }
+    setSelectedMetricKey(metric.metricKey);
+  };
 
   return (
     <section className="card performance-finance-summary-card performance-result-block">
-      <div className="section-heading-row performance-section-title-row">
+      <div className="section-heading-row performance-section-title-row performance-finance-summary-heading">
         <div>
-          <h3>전체 재무 흐름 참고</h3>
-          <p className="muted">계획 연결 지표와 별도로, 전체 매출·지출·손실·추정 이익도 함께 확인합니다.</p>
+          <h3>종합 재무 흐름</h3>
+          <p className="muted">요약 카드를 누르면 해당 재무 지표의 월별·주차별 흐름을 팝업에서 확인할 수 있습니다.</p>
         </div>
+        <button
+          type="button"
+          className="ghost small performance-finance-compare-button"
+          onClick={() => setIsComparisonModalOpen(true)}
+          disabled={!hasComparisonCharts}
+          title={hasComparisonCharts ? "전체 재무 지표를 함께 비교합니다." : "함께 비교할 기간별 데이터가 없습니다."}
+        >
+          전체 비교 보기
+        </button>
       </div>
-      <div className="performance-metric-grid">
-        {cards.map((item) => (
-          <article className={`performance-finance-mini-card ${item.good ? "" : "warning"}`} key={item.key}>
-            <small>{item.label}</small>
-            <b>{formatMetricValue(item.afterValue, item.unit)}</b>
-            <span>{formatRate(item.rate)}</span>
-            <p>기준 {formatMetricValue(item.beforeValue, item.unit)} → 이후 {formatMetricValue(item.afterValue, item.unit)}</p>
-          </article>
-        ))}
+      <div className="performance-metric-grid performance-finance-metric-grid">
+        {visibleCards.map((item) => {
+          const canShowTrend = getMetricTrendGranularities(groups, item).length > 0;
+          return (
+            <button
+              type="button"
+              className={`performance-finance-mini-card ${item.tone} ${canShowTrend ? "" : "no-trend"}`}
+              key={item.metricKey}
+              onClick={() => openMetricModal(item)}
+              disabled={!canShowTrend}
+              aria-label={canShowTrend ? `${item.label} 기간별 흐름 보기` : `${item.label} 기간별 상세 데이터 없음`}
+            >
+              <small>{item.label}</small>
+              <b>{formatMetricValue(item.afterValue, item.unit)}</b>
+              <span>{formatRate(item.changeRate)}</span>
+              <p>기준 {formatMetricValue(item.beforeValue, item.unit)} → 이후 {formatMetricValue(item.afterValue, item.unit)}</p>
+              <div className={`performance-finance-card-action ${canShowTrend ? "" : "unavailable"}`}>
+                <span>{canShowTrend ? "기간별 그래프 보기" : "상세 데이터 없음"}</span>
+                {canShowTrend && <i aria-hidden="true">→</i>}
+              </div>
+            </button>
+          );
+        })}
       </div>
+
+      {selectedMetric && (
+        <MetricTrendModal
+          metric={selectedMetric}
+          groups={groups}
+          granularity={granularity}
+          setGranularity={setGranularity}
+          periods={periods}
+          eyebrow="종합 재무 지표 상세"
+          description="기준 기간과 성과 확인 기간의 실제 재무 값을 월별 또는 주차별로 비교합니다."
+          onClose={closeMetricModal}
+        />
+      )}
+
+      {isComparisonModalOpen && (
+        <FinanceComparisonModal
+          rows={rows}
+          financeGroups={financeGroups}
+          granularity={granularity}
+          setGranularity={setGranularity}
+          onClose={closeComparisonModal}
+        />
+      )}
     </section>
   );
 }
@@ -695,29 +836,282 @@ function PairChart({ title, description, rows, barKey, barLabel, barUnit = "원"
   );
 }
 
-function MetricChangeChart({ group, granularity }) {
-  const rows = getGroupRows(group, granularity).filter((row) => row.metric && hasValue(row, "changeRate"));
+function normalizeTrendMetricKey(metricKey) {
+  const aliases = {
+    sales_total: "sales_amount",
+    expense_total: "expense_amount",
+    loss_total: "loss_amount",
+    profit_total: "profit_amount",
+    estimated_profit_amount: "profit_amount",
+    average_order_value: "avg_order_value",
+  };
+  return aliases[metricKey] || metricKey;
+}
+
+function findTrendSource(groups, metricKey) {
+  const normalizedKey = normalizeTrendMetricKey(metricKey);
+  for (const group of groups) {
+    if (group.xKey === "metric") continue;
+    const series = asArray(group.series).find((item) => normalizeTrendMetricKey(getSeriesKey(item)) === normalizedKey);
+    if (series) return { group, series, dataKey: getSeriesKey(series) };
+  }
+  return null;
+}
+
+function MetricTrendChart({ metric, groups, granularity, periods }) {
+  const source = findTrendSource(groups, getMetricKey(metric));
+  if (!source) return null;
+
+  const rows = getGroupRows(source.group, granularity).filter((row) => row.period && hasValue(row, source.dataKey));
   if (!rows.length) return null;
 
+  const unit = getMetricUnit(metric) || getSeriesUnit(source.series);
+  const metricName = getMetricName(metric);
+  const isWeekly = granularity === "weekly";
+
   return (
-    <section className="card performance-chart-card performance-plan-chart-card performance-pair-chart-card performance-change-rate-chart-card">
-      <div>
-        <h3>{group.title || "계획 지표 변화율"}</h3>
-        <p className="muted">{group.description || "이번 계획과 연결된 지표들이 얼마나 달라졌는지 보여줍니다."}</p>
+    <section className="card performance-chart-card performance-plan-chart-card performance-pair-chart-card performance-single-metric-chart-card performance-selected-metric-chart-card">
+      <div className="performance-selected-metric-chart-heading">
+        <div>
+          <span className="performance-selected-metric-label">선택한 지표</span>
+          <h3>{metricName} 변화 흐름</h3>
+          <p className="muted">
+            {isWeekly
+              ? "성과 확인 기간 안에서 주차별 실제 값이 어떻게 움직였는지 보여줍니다."
+              : "기준 기간부터 성과 확인 기간까지 월별 실제 값이 어떻게 움직였는지 보여줍니다."}
+          </p>
+        </div>
+        <span className="performance-selected-metric-period-badge">{granularityLabels[granularity] || granularity}</span>
       </div>
-      <p className="performance-axis-note">막대: 변화율</p>
-      <div className="performance-chart-box performance-fixed-chart-box performance-clean-chart-box">
+      <div className="performance-metric-change-explanation">
+        <article>
+          <small>기준 기간</small>
+          <b>{periods.beforePeriod}</b>
+          <span>{formatDisplayValue(metric.beforeValue ?? metric.baselineValue, unit, metric.displayBeforeValue)}</span>
+        </article>
+        <article>
+          <small>성과 확인 기간</small>
+          <b>{periods.afterPeriod}</b>
+          <span>{formatDisplayValue(metric.afterValue, unit, metric.displayAfterValue)}</span>
+        </article>
+        <article className={metric.tone === "warning" ? "warning" : "positive"}>
+          <small>전체 기간 비교</small>
+          <b>{metric.displayChangeRate || formatRate(metric.changeRate)}</b>
+          <span>기준 기간 대비 변화율</span>
+        </article>
+      </div>
+      {(metric.reason || metric.description) && (
+        <p className="performance-selected-metric-purpose">
+          <b>이 지표를 보는 이유</b>
+          <span>{metric.reason || metric.description}</span>
+        </p>
+      )}
+      <p className="performance-axis-note">선: {metricName} 실제 값</p>
+      <div className="performance-chart-box performance-fixed-chart-box performance-clean-chart-box performance-selected-metric-chart-box">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={rows} margin={{ top: 16, right: 18, bottom: 8, left: 2 }}>
+          <ComposedChart data={rows} margin={{ top: 16, right: 20, bottom: 8, left: 6 }}>
             <CartesianGrid stroke={chartColors.grid} strokeDasharray="3 3" vertical={false} />
-            <XAxis dataKey="metric" tick={{ fill: chartColors.axis, fontSize: 12 }} tickLine={false} axisLine={false} interval={0} />
-            <YAxis width={58} tick={{ fill: chartColors.axis, fontSize: 12 }} tickLine={false} axisLine={false} tickFormatter={tickFormatterByUnit("%")} />
-            <Tooltip formatter={(value, name) => [`${Number(value || 0).toFixed(1)}%`, name]} labelFormatter={(label) => `지표: ${label}`} />
-            <Legend />
-            <Bar dataKey="changeRate" name="변화율" fill={chartColors.barPrimary} fillOpacity={0.88} radius={[8, 8, 0, 0]} maxBarSize={48} />
+            <XAxis dataKey="period" tick={{ fill: chartColors.axis, fontSize: 12 }} tickLine={false} axisLine={false} />
+            <YAxis
+              width={78}
+              tick={{ fill: chartColors.axis, fontSize: 12 }}
+              tickLine={false}
+              axisLine={false}
+              tickFormatter={tickFormatterByUnit(unit)}
+            />
+            <Tooltip formatter={tooltipFormatterByUnit(unit)} labelFormatter={(label) => `${isWeekly ? "주차" : "월"}: ${label}`} />
+            <Line
+              type="monotone"
+              dataKey={source.dataKey}
+              name={metricName}
+              stroke={chartColors.linePrimary}
+              strokeWidth={3}
+              dot={{ r: 5, strokeWidth: 2, fill: "#fffefa" }}
+              activeDot={{ r: 7 }}
+              connectNulls
+            />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
+    </section>
+  );
+}
+
+function getMetricTrendGranularities(groups, metric) {
+  const source = findTrendSource(groups, getMetricKey(metric));
+  if (!source) return [];
+  return GRAPH_GRANULARITY_OPTIONS.filter((item) =>
+    getGroupRows(source.group, item).some((row) => row.period && hasValue(row, source.dataKey))
+  );
+}
+
+function MetricTrendModal({
+  metric,
+  groups,
+  granularity,
+  setGranularity,
+  periods,
+  eyebrow = "계획 연결 지표 상세",
+  description = "기준 기간과 성과 확인 기간의 실제 값을 월별 또는 주차별로 비교합니다.",
+  onClose,
+}) {
+  const supportedGranularities = getMetricTrendGranularities(groups, metric);
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
+
+  return (
+    <ModalPortal>
+      <div className="modal-backdrop performance-metric-modal-backdrop" onMouseDown={onClose}>
+        <section
+          className="crud-modal wide-modal performance-metric-trend-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="performance-metric-trend-modal-title"
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <div className="crud-modal-header performance-metric-modal-header">
+            <div className="performance-metric-modal-heading">
+              <small>{eyebrow}</small>
+              <h2 id="performance-metric-trend-modal-title">{getMetricName(metric)} 변화 흐름</h2>
+              <p>{description}</p>
+            </div>
+            <div className="performance-metric-modal-actions">
+              <div className="performance-metric-modal-granularity">
+                <span className="performance-granularity-label">조회 단위</span>
+                <div className="performance-granularity-toggle" role="group" aria-label="지표 상세 그래프 조회 단위">
+                  {GRAPH_GRANULARITY_OPTIONS.map((item) => {
+                    const isAvailable = supportedGranularities.includes(item);
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        className={granularity === item ? "active" : ""}
+                        onClick={() => setGranularity(item)}
+                        disabled={!isAvailable}
+                        aria-pressed={granularity === item}
+                        title={isAvailable ? `${granularityLabels[item]} 그래프로 보기` : `${granularityLabels[item]} 데이터가 없습니다.`}
+                      >
+                        {granularityLabels[item] || item}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <button className="performance-metric-modal-close" type="button" onClick={onClose} aria-label="지표 상세 닫기">×</button>
+            </div>
+          </div>
+          <div className="crud-modal-body performance-metric-modal-body">
+            <MetricTrendChart
+              metric={metric}
+              groups={groups}
+              granularity={granularity}
+              periods={periods}
+            />
+          </div>
+        </section>
+      </div>
+    </ModalPortal>
+  );
+}
+
+function MetricTrendExplorer({
+  metrics,
+  groups,
+  granularity,
+  setGranularity,
+  availableGranularities,
+  result,
+}) {
+  const trendableMetrics = metrics.filter((metric) => getMetricTrendGranularities(groups, metric).length > 0);
+  const trendableMetricKeys = new Set(trendableMetrics.map(getMetricIdentity));
+  const [requestedMetricKey, setRequestedMetricKey] = useState("");
+  const [isMetricModalOpen, setIsMetricModalOpen] = useState(false);
+  const selectedMetric = metrics.find((metric) => getMetricIdentity(metric) === requestedMetricKey) || null;
+  const selectedMetricKey = selectedMetric ? getMetricIdentity(selectedMetric) : "";
+  const periods = getInputPeriods(result);
+
+  if (!metrics.length) return null;
+
+  const openMetricModal = (metricIdentity) => {
+    const metric = metrics.find((item) => getMetricIdentity(item) === metricIdentity);
+    if (!metric) return;
+
+    const supportedGranularities = getMetricTrendGranularities(groups, metric);
+    if (!supportedGranularities.length) return;
+
+    if (!supportedGranularities.includes(granularity)) {
+      setGranularity(supportedGranularities[0]);
+    }
+    setRequestedMetricKey(metricIdentity);
+    setIsMetricModalOpen(true);
+  };
+
+  const closeMetricModal = useCallback(() => {
+    setIsMetricModalOpen(false);
+  }, []);
+
+  return (
+    <section className="performance-metric-explorer performance-result-block">
+      <div className="section-heading-row performance-section-title-row performance-metric-explorer-heading">
+        <div>
+          <h3>계획 연결 지표 변화</h3>
+          <p className="muted">지표 카드를 누르면 월별·주차별 상세 흐름을 팝업에서 확인할 수 있습니다.</p>
+        </div>
+        <div className="performance-granularity-control">
+          <span className="performance-granularity-label">기본 조회 단위</span>
+          <div className="performance-granularity-toggle" role="group" aria-label="성과 확인 그래프 기본 조회 단위">
+            {GRAPH_GRANULARITY_OPTIONS.map((item) => {
+              const isAvailable = availableGranularities.includes(item);
+              return (
+                <button
+                  key={item}
+                  type="button"
+                  className={granularity === item ? "active" : ""}
+                  onClick={() => setGranularity(item)}
+                  disabled={!isAvailable}
+                  aria-pressed={granularity === item}
+                  title={isAvailable ? `${granularityLabels[item]} 그래프로 보기` : `${granularityLabels[item]} 데이터가 없습니다.`}
+                >
+                  {granularityLabels[item] || item}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <FocusedMetricCards
+        metrics={metrics}
+        result={result}
+        selectedMetricKey={isMetricModalOpen ? selectedMetricKey : ""}
+        trendableMetricKeys={trendableMetricKeys}
+        onOpenMetric={openMetricModal}
+        granularity={granularity}
+      />
+
+      {isMetricModalOpen && selectedMetric && (
+        <MetricTrendModal
+          metric={selectedMetric}
+          groups={groups}
+          granularity={granularity}
+          setGranularity={setGranularity}
+          periods={periods}
+          onClose={closeMetricModal}
+        />
+      )}
     </section>
   );
 }
@@ -752,7 +1146,7 @@ function buildPairsFromGroup(group) {
   return [];
 }
 
-function ChartGroupPairs({ title, description, groups, granularity }) {
+function ChartGroupPairs({ title, description, groups, granularity, embedded = false }) {
   const charts = [];
 
   groups.forEach((group) => {
@@ -770,13 +1164,15 @@ function ChartGroupPairs({ title, description, groups, granularity }) {
   if (!charts.length) return null;
 
   return (
-    <section className="performance-plan-related-section performance-result-block">
-      <div className="section-heading-row performance-section-title-row">
-        <div>
-          <h3>{title}</h3>
-          <p className="muted">{description}</p>
+    <section className={`performance-plan-related-section performance-result-block ${embedded ? "embedded" : ""}`}>
+      {!embedded && (
+        <div className="section-heading-row performance-section-title-row">
+          <div>
+            <h3>{title}</h3>
+            <p className="muted">{description}</p>
+          </div>
         </div>
-      </div>
+      )}
       <div className="performance-plan-chart-grid">
         {charts.map(({ group, rows, pair, index }) => {
           const barKey = getSeriesKey(pair.bar);
@@ -802,44 +1198,8 @@ function ChartGroupPairs({ title, description, groups, granularity }) {
   );
 }
 
-function FallbackPlanFocusedCharts({ rows }) {
-  if (!rows.length) return null;
-  const fallbackPairs = [
-    ["sales_amount", "매출", "원", "order_count", "주문 수", "건", "매출과 주문 수", "매출은 막대, 주문 수는 선으로 보며 실행 후 유입·판매량 흐름을 같이 확인합니다."],
-    ["loss_amount", "손실", "원", "avg_order_value", "객단가", "원", "손실과 객단가", "손실은 막대, 객단가는 선으로 보며 계획이 손실·단가 지표에 어떻게 연결됐는지 확인합니다."],
-  ];
-  const validPairs = fallbackPairs.filter(([barKey, , , lineKey]) => hasSeries(rows, barKey) && hasSeries(rows, lineKey));
-  if (!validPairs.length) return null;
 
-  return (
-    <section className="performance-plan-related-section performance-result-block">
-      <div className="section-heading-row performance-section-title-row">
-        <div>
-          <h3>계획 연결 지표 흐름</h3>
-          <p className="muted">한 그래프에는 막대 1개와 선 1개만 넣어 축이 과하게 섞이지 않도록 분리했습니다.</p>
-        </div>
-      </div>
-      <div className="performance-plan-chart-grid">
-        {validPairs.map(([barKey, barLabel, barUnit, lineKey, lineLabel, lineUnit, title, description]) => (
-          <PairChart
-            key={`${barKey}-${lineKey}`}
-            title={title}
-            description={description}
-            rows={rows}
-            barKey={barKey}
-            barLabel={barLabel}
-            barUnit={barUnit}
-            lineKey={lineKey}
-            lineLabel={lineLabel}
-            lineUnit={lineUnit}
-          />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-function OverallFinanceCharts({ rows, financeGroups, granularity }) {
+function OverallFinanceCharts({ rows, financeGroups, granularity, embedded = false }) {
   const hasFinanceGroupCharts = financeGroups.some((group) => buildPairsFromGroup(group).length > 0);
   if (hasFinanceGroupCharts) {
     return (
@@ -848,6 +1208,7 @@ function OverallFinanceCharts({ rows, financeGroups, granularity }) {
         description="사장님이 함께 봐야 할 전체 매출·지출·손실·추정 이익은 참고 지표로 따로 보여줍니다. 그래프 하나에는 2개 지표만 표시합니다."
         groups={financeGroups}
         granularity={granularity}
+        embedded={embedded}
       />
     );
   }
@@ -861,13 +1222,15 @@ function OverallFinanceCharts({ rows, financeGroups, granularity }) {
   if (!validPairs.length) return null;
 
   return (
-    <section className="performance-plan-related-section performance-result-block">
-      <div className="section-heading-row performance-section-title-row">
-        <div>
-          <h3>종합 재무 흐름</h3>
-          <p className="muted">사장님이 함께 봐야 할 전체 매출·지출·손실·추정 이익은 참고 지표로 따로 보여줍니다.</p>
+    <section className={`performance-plan-related-section performance-result-block ${embedded ? "embedded" : ""}`}>
+      {!embedded && (
+        <div className="section-heading-row performance-section-title-row">
+          <div>
+            <h3>종합 재무 흐름</h3>
+            <p className="muted">사장님이 함께 봐야 할 전체 매출·지출·손실·추정 이익은 참고 지표로 따로 보여줍니다.</p>
+          </div>
         </div>
-      </div>
+      )}
       <div className="performance-plan-chart-grid">
         {validPairs.map(([barKey, barLabel, barUnit, lineKey, lineLabel, lineUnit, title, description]) => (
           <PairChart
@@ -889,61 +1252,82 @@ function OverallFinanceCharts({ rows, financeGroups, granularity }) {
   );
 }
 
-function MetricChangeCharts({ groups, granularity }) {
-  const changeGroups = groups.filter((group) => group.xKey === "metric" || getGroupRows(group, granularity).some((row) => row.metric && hasValue(row, "changeRate")));
-  if (!changeGroups.length) return null;
+
+
+function FinanceComparisonModal({
+  rows,
+  financeGroups,
+  granularity,
+  setGranularity,
+  onClose,
+}) {
+  const availableGranularities = GRAPH_GRANULARITY_OPTIONS.filter((item) => {
+    const hasGroupRows = financeGroups.some((group) => getGroupRows(group, item).length > 0);
+    return hasGroupRows || (item === granularity && rows.length > 0);
+  });
+
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") onClose();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [onClose]);
 
   return (
-    <section className="performance-plan-related-section performance-result-block">
-      <div className="section-heading-row performance-section-title-row">
-        <div>
-          <h3>지표별 변화율</h3>
-          <p className="muted">계획이 집중한 지표별 전후 변화율을 한눈에 확인합니다.</p>
-        </div>
-      </div>
-      <div className="performance-plan-chart-grid one-column">
-        {changeGroups.map((group) => <MetricChangeChart key={group.chartId || group.title} group={group} granularity={granularity} />)}
-      </div>
-    </section>
-  );
-}
-
-function WeeklyExecutionChart({ groups, granularity }) {
-  const group = groups.find((item) => item.groupKey === "weekly_execution_rate" || item.group_key === "weekly_execution_rate" || String(item.title || "").includes("주차별 실행"));
-  if (!group) return null;
-
-  const rows = getGroupRows(group, granularity).filter((row) => row.period && hasValue(row, "completionRate"));
-  if (!rows.length) return null;
-
-  return (
-    <section className="performance-plan-related-section performance-result-block">
-      <div className="section-heading-row performance-section-title-row">
-        <div>
-          <h3>주차별 실행률</h3>
-          <p className="muted">각 주차 실행률을 같이 보면 성과가 왜 그렇게 나왔는지 더 쉽게 볼 수 있습니다.</p>
-        </div>
-      </div>
-      <div className="performance-plan-chart-grid one-column">
-        <section className="card performance-chart-card performance-plan-chart-card performance-pair-chart-card performance-weekly-execution-chart-card">
-          <div>
-            <h3>주차별 계획 실행률</h3>
-            <p className="muted">완료율이 낮은 주차는 성과 해석에서 주의해서 봅니다.</p>
+    <ModalPortal>
+      <div className="modal-backdrop performance-metric-modal-backdrop" onMouseDown={onClose}>
+        <section
+          className="crud-modal wide-modal performance-metric-trend-modal performance-finance-comparison-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="performance-finance-comparison-modal-title"
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <div className="crud-modal-header performance-metric-modal-header">
+            <div className="performance-metric-modal-heading">
+              <small>종합 재무 참고</small>
+              <h2 id="performance-finance-comparison-modal-title">전체 재무 흐름 비교</h2>
+              <p>매출·지출·손실·추정 이익의 기간별 흐름을 함께 비교합니다. 계획의 직접 효과로 단정하지 않습니다.</p>
+            </div>
+            <div className="performance-metric-modal-actions">
+              <div className="performance-metric-modal-granularity">
+                <span className="performance-granularity-label">조회 단위</span>
+                <div className="performance-granularity-toggle" role="group" aria-label="전체 재무 비교 조회 단위">
+                  {GRAPH_GRANULARITY_OPTIONS.map((item) => {
+                    const isAvailable = availableGranularities.includes(item);
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        className={granularity === item ? "active" : ""}
+                        onClick={() => setGranularity(item)}
+                        disabled={!isAvailable}
+                        aria-pressed={granularity === item}
+                        title={isAvailable ? `${granularityLabels[item]} 그래프로 보기` : `${granularityLabels[item]} 데이터가 없습니다.`}
+                      >
+                        {granularityLabels[item] || item}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <button className="performance-metric-modal-close" type="button" onClick={onClose} aria-label="전체 재무 흐름 비교 닫기">×</button>
+            </div>
           </div>
-          <div className="performance-chart-box performance-fixed-chart-box performance-clean-chart-box">
-            <ResponsiveContainer width="100%" height="100%">
-              <ComposedChart data={rows} margin={{ top: 16, right: 18, bottom: 8, left: 2 }}>
-                <CartesianGrid stroke={chartColors.grid} strokeDasharray="3 3" vertical={false} />
-                <XAxis dataKey="period" tick={{ fill: chartColors.axis, fontSize: 12 }} tickLine={false} axisLine={false} />
-                <YAxis width={58} tick={{ fill: chartColors.axis, fontSize: 12 }} tickLine={false} axisLine={false} tickFormatter={(value) => `${Number(value || 0).toFixed(0)}%`} />
-                <Tooltip formatter={(value) => [`${Number(value || 0).toFixed(0)}%`, "실행률"]} labelFormatter={(label) => `주차: ${label}`} />
-                <Legend />
-                <Bar dataKey="completionRate" name="실행률" fill={chartColors.barPrimary} fillOpacity={0.88} radius={[8, 8, 0, 0]} maxBarSize={48} />
-              </ComposedChart>
-            </ResponsiveContainer>
+          <div className="crud-modal-body performance-metric-modal-body performance-finance-comparison-modal-body">
+            <OverallFinanceCharts rows={rows} financeGroups={financeGroups} granularity={granularity} embedded />
           </div>
         </section>
       </div>
-    </section>
+    </ModalPortal>
   );
 }
 
@@ -982,7 +1366,7 @@ function ExecutionEvidence({ result }) {
           <ul>{task.completedTasks.length ? task.completedTasks.map((item) => <li key={item}>{item}</li>) : <li>완료 기록 없음</li>}</ul>
         </article>
         <article>
-          <span className={`performance-execution-link-status ${task.incompleteTasks.length ? "incomplete" : ""}`}>보완할 실행</span>
+          <span className={`performance-execution-link-status ${task.incompleteTasks.length ? "incomplete" : "empty"}`}>보완할 실행</span>
           <ul>{task.incompleteTasks.length ? task.incompleteTasks.map((item) => <li key={item}>{item}</li>) : <li>추가 보완 항목 없음</li>}</ul>
         </article>
       </div>
@@ -1023,52 +1407,36 @@ export default function PerformanceResultView({ result: rawResult, footerActions
     granularity,
     chartJson
   ), [chartJson, granularity, groups]);
-  const planGroups = groups.filter((group) => group.groupType !== "FINANCE_REFERENCE" && group.xKey !== "metric" && group.groupKey !== "focused_metric_change" && group.group_key !== "focused_metric_change" && group.groupKey !== "weekly_execution_rate" && group.group_key !== "weekly_execution_rate");
   const financeGroups = groups.filter((group) => group.groupType === "FINANCE_REFERENCE");
-  const hasAnyGraph = groups.some((group) => getGroupRows(group, granularity).length > 0) || mergedRows.length > 0;
+  const hasAnyGraph = groups.some((group) =>
+    group.xKey !== "metric"
+      && group.groupKey !== "weekly_execution_rate"
+      && group.group_key !== "weekly_execution_rate"
+      && getGroupRows(group, granularity).length > 0
+  ) || mergedRows.length > 0;
 
   return (
     <>
       <TrackingPlanSummary result={result} />
       <AnalysisBasis result={result} />
       <TrackingJudgement result={result} />
-      <FocusedMetricCards metrics={focusedMetrics} />
-      {hasAnyGraph && (
-        <section className="performance-result-block performance-graph-control-row">
-          <div className="section-heading-row performance-section-title-row">
-            <div>
-              <h3>그래프 보기</h3>
-              <p className="muted">계획 지표 변화, 주차별 실행률, 전체 재무 흐름을 나눠서 확인합니다.</p>
-            </div>
-            {availableGranularities.length > 1 ? (
-              <div className="market-quarter-buttons" role="group" aria-label="성과 확인 그래프 단위 선택">
-                {availableGranularities.map((item) => (
-                  <button key={item} type="button" className={granularity === item ? "active" : ""} onClick={() => setGranularity(item)}>
-                    {granularityLabels[item] || item}
-                  </button>
-                ))}
-              </div>
-            ) : (
-              <span className="tag green">월별·주차별 그래프</span>
-            )}
-          </div>
-        </section>
-      )}
-      {planGroups.length > 0 ? (
-        <ChartGroupPairs
-          title="계획 지표 흐름"
-          description="선택한 실행계획과 직접 연결된 지표 흐름입니다. 전체 재무 흐름보다 먼저 확인합니다."
-          groups={planGroups}
-          granularity={granularity}
-        />
-      ) : (
-        <FallbackPlanFocusedCharts rows={mergedRows} />
-      )}
-      <MetricChangeCharts groups={groups} granularity={granularity} />
-      <WeeklyExecutionChart groups={groups} granularity={granularity} />
-      <FinanceSummaryCards result={result} />
-      <OverallFinanceCharts rows={mergedRows} financeGroups={financeGroups} granularity={granularity} />
-      {!hasAnyGraph && <NoChartData chartJson={chartJson} />}
+      <MetricTrendExplorer
+        metrics={focusedMetrics}
+        groups={groups}
+        granularity={granularity}
+        setGranularity={setGranularity}
+        availableGranularities={availableGranularities}
+        result={result}
+      />
+      <FinanceSummaryCards
+        result={result}
+        groups={groups}
+        rows={mergedRows}
+        financeGroups={financeGroups}
+        granularity={granularity}
+        setGranularity={setGranularity}
+      />
+      {!hasAnyGraph && !focusedMetrics.length && <NoChartData chartJson={chartJson} />}
       <ExecutionEvidence result={result} />
       <TrackingResultMeta result={result} />
       {footerActions}
