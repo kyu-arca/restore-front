@@ -4,6 +4,7 @@ export default function CommunityApplicationPage({
   sentList,
   onAccept, // (item) => void — 승인 시 채팅방 생성
   onReject, // (itemId) => void
+  onCancel, 
 }) {
   const list = mode === "received" ? receivedList : sentList;
 
@@ -84,7 +85,7 @@ export default function CommunityApplicationPage({
                 <div className="application-card-head">
                   <div className="application-card-info" style={{ marginLeft: 0 }}>
                     <strong>{item.title}</strong>
-                    <span>{item.targetBusiness}</span>
+                    <span>{item.business}</span>
                   </div>
                   <StatusChip status={item.status} />
                 </div>
@@ -95,11 +96,25 @@ export default function CommunityApplicationPage({
 
                 <div className="application-card-foot">
                   <span className="application-card-date">{item.createdAt}</span>
+                  {item.status === "대기" && (
+                    <div className="application-card-actions">
+                      <button
+                        type="button"
+                        className="app-btn-reject"
+                        onClick={() => onCancel?.(item.id)}
+                      >
+                        신청 취소
+                      </button>
+                    </div>
+                  )}
                   {item.status === "승인" && (
                     <span className="app-status-note accepted">수락되었습니다. 채팅을 확인하세요.</span>
                   )}
                   {item.status === "거절" && (
                     <span className="app-status-note rejected">거절된 신청입니다.</span>
+                  )}
+                  {item.status === "취소됨" && (
+                    <span className="app-status-note rejected">취소된 신청입니다.</span>
                   )}
                 </div>
 

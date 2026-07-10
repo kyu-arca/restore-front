@@ -82,3 +82,6 @@ export const deleteTradePost = (postId, memberId) =>
 
 export const toggleTradePostLike = (postId) =>
   communityApi.post(`/cpost-likes/${postId}`);
+
+export const getMyTradePosts = (params) =>
+  communityApi.get("/trade-posts/my", { params });

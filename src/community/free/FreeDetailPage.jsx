@@ -1,48 +1,29 @@
 import { useState } from "react";
 import { ReportButton } from "../common";
+import { useComments } from "../hooks/useComments";
 
-export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack, onEdit, onDelete }) {
+export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack, onEdit, onDelete, businessId }) {
   const [commentText, setCommentText] = useState("");
-  const [comments, setComments] = useState(post?.comments ?? []);
-  const [likedComments, setLikedComments] = useState([]);
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyText, setReplyText] = useState("");
 
+  const { comments, addComment, addReply, removeComment, toggleLike } = useComments(post?.id, businessId);
+
   if (!post) return null;
 
-  const toggleCommentLike = (id) =>
-    setLikedComments((prev) => prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id]);
-
-  const submitComment = (event) => {
+  const submitComment = async (event) => {
     event.preventDefault();
     const text = commentText.trim();
     if (!text) return;
-    setComments((prev) => [...prev, {
-      id: `CMT-${Date.now()}`,
-      author: post.author,
-      business: post.business,
-      time: "방금",
-      text,
-      likes: 0,
-      replies: [],
-    }]);
+    await addComment(text);
     setCommentText("");
   };
 
-  const submitReply = (event, commentId) => {
+  const submitReply = async (event, commentId) => {
     event.preventDefault();
     const text = replyText.trim();
     if (!text) return;
-    setComments((prev) => prev.map((c) => c.id === commentId ? {
-      ...c,
-      replies: [...(c.replies ?? []), {
-        id: `REPLY-${Date.now()}`,
-        author: post.author,
-        business: post.business,
-        time: "방금",
-        text,
-      }],
-    } : c));
+    await addReply(commentId, text);
     setReplyText("");
     setReplyingTo(null);
   };
@@ -54,7 +35,6 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
         {/* 상단 네비 */}
         <div className="detail-page-head free-detail-actions-v87">
           <button type="button" onClick={onBack}>← 목록으로</button>
-
           <div className="detail-page-head-right">
             {onEdit ? (
               <>
@@ -87,7 +67,7 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
             <div className="free-detail-author-meta">
               <span>{post.business}</span>
               <span>·</span>
-              <span>{post.district}</span>
+              <span>{post.place}</span>
             </div>
           </div>
         </div>
@@ -140,43 +120,60 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
           {comments.map((comment) => (
             <div className="comment-item" key={comment.id}>
 
-              <div className="comment-row">
-                <div className="comment-author-avatar">
-                  {comment.author?.[0] ?? "U"}
-                </div>
-                <div className="comment-row-body">
-                  <div className="comment-author-row">
-                    <b>{comment.author}</b>
-                    <small>{comment.business}</small>
+              {comment.isDeleted ? (
+                <div className="comment-row">
+                  <div className="comment-row-body">
+                    <p className="comment-deleted-text">삭제된 댓글입니다.</p>
                   </div>
-                  <p>{comment.text}</p>
-                  <div className="comment-footer">
-                    <span className="comment-time">{comment.time}</span>
+                </div>
+              ) : (
+                <div className="comment-row">
+                  <div className="comment-author-avatar">
+                    {comment.author?.[0] ?? "U"}
+                  </div>
+                  <div className="comment-row-body">
+                    <div className="comment-author-row">
+                      <b>{comment.author}</b>
+                      <small>{comment.business}</small>
+                    </div>
+                    <p>{comment.text}</p>
+                    <div className="comment-footer">
+                      <span className="comment-time">{comment.createdAt}</span>
+                      <button
+                        type="button"
+                        className="comment-action-btn"
+                        onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
+                      >
+                        답글쓰기
+                      </button>
+                      {comment.isOwner && (
+                        <button
+                          type="button"
+                          className="comment-action-btn"
+                          onClick={() => removeComment(comment.id)}
+                        >
+                          삭제
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="comment-right-actions">
+                    {!comment.isOwner && <ReportButton label="신고" />}
                     <button
                       type="button"
-                      className="comment-action-btn"
-                      onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
+                      className={`comment-like-btn ${comment.isLiked ? "liked" : ""}`}
+                      onClick={() => toggleLike(comment.id)}
                     >
-                      답글쓰기
+                      <span className="material-symbols-outlined">
+                        {comment.isLiked ? "favorite" : "favorite_border"}
+                      </span>
+                      <span>{comment.likes}</span>
                     </button>
                   </div>
                 </div>
-                <div className="comment-right-actions">
-                  <ReportButton label="신고" />
-                  <button
-                    type="button"
-                    className={`comment-like-btn ${likedComments.includes(comment.id) ? "liked" : ""}`}
-                    onClick={() => toggleCommentLike(comment.id)}
-                  >
-                    <span className="material-symbols-outlined">
-                      {likedComments.includes(comment.id) ? "favorite" : "favorite_border"}
-                    </span>
-                    <span>{(comment.likes ?? 0) + (likedComments.includes(comment.id) ? 1 : 0)}</span>
-                  </button>
-                </div>
-              </div>
+              )}
 
-              {/* 대댓글 목록 */}
+              {/* 대댓글 목록 — isDeleted 여부와 무관하게 그대로 유지 */}
               {comment.replies?.length > 0 && (
                 <div className="reply-list">
                   {comment.replies.map((reply) => (
@@ -193,14 +190,29 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                           </div>
                           <p>{reply.text}</p>
                           <div className="comment-footer">
-                            <span className="comment-time">{reply.time}</span>
+                            <span className="comment-time">{reply.createdAt}</span>
+                            {reply.isOwner && (
+                              <button
+                                type="button"
+                                className="comment-action-btn"
+                                onClick={() => removeComment(reply.id)}
+                              >
+                                삭제
+                              </button>
+                            )}
                           </div>
                         </div>
                         <div className="comment-right-actions">
-                          <ReportButton label="신고" />
-                          <button type="button" className="comment-like-btn">
-                            <span className="material-symbols-outlined">favorite_border</span>
-                            <span>0</span>
+                          {!reply.isOwner && <ReportButton label="신고" />}
+                          <button
+                            type="button"
+                            className={`comment-like-btn ${reply.isLiked ? "liked" : ""}`}
+                            onClick={() => toggleLike(reply.id)}
+                          >
+                            <span className="material-symbols-outlined">
+                              {reply.isLiked ? "favorite" : "favorite_border"}
+                            </span>
+                            <span>{reply.likes}</span>
                           </button>
                         </div>
                       </div>
@@ -209,8 +221,8 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                 </div>
               )}
 
-              {/* 대댓글 입력창 */}
-              {replyingTo === comment.id && (
+              {/* 대댓글 입력창 — 삭제된 댓글엔 답글 작성 불가 */}
+              {!comment.isDeleted && replyingTo === comment.id && (
                 <div className="reply-compose">
                   <input
                     value={replyText}

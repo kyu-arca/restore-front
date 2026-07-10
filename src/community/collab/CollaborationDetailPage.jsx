@@ -94,7 +94,7 @@ export default function CollaborationDetailPage({ post, nickname, onBack, onInqu
         <hr className="free-detail-divider" />
 
         {/* 신청 폼 */}
-        {!isMine && (
+        {!isMine && !post.isApplied && (
           <div className="collab-apply-section">
             {submitted ? (
               <div className="collab-apply-done">
@@ -150,6 +150,8 @@ export default function CollaborationDetailPage({ post, nickname, onBack, onInqu
           <div className="free-detail-footer-right">
             {isMine ? (
               <span className="collab-detail-mine-note">내가 작성한 글입니다.</span>
+            ) : post.isApplied ? (
+              <span className="collab-detail-mine-note">신청 완료</span>
             ) : submitted ? (
               <span className="collab-detail-mine-note">신청 완료</span>
             ) : (
@@ -163,7 +165,6 @@ export default function CollaborationDetailPage({ post, nickname, onBack, onInqu
             )}
           </div>
         </div>
-
       </article>
     </main>
   );

@@ -73,3 +73,6 @@ export const deleteFreePost = (postId, memberId) =>
 
 export const toggleFreePostLike = (postId) =>
   communityApi.post(`/cpost-likes/${postId}`)
+
+export const getMyFreePosts = (params) =>
+  communityApi.get("/free-posts/my", { params });
