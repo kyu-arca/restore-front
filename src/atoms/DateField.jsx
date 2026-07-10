@@ -13,10 +13,22 @@ function toDateValue(date) {
   return format(date, "yyyy-MM-dd");
 }
 
-export default function DateField({ label, value, onChange, min, max, placeholder = "날짜 선택", className = "", labelClassName = "", disabled = false, isClearable = false }) {
+export default function DateField({ label, value, onChange, min, max, placeholder = "날짜 선택", className = "", labelClassName = "", disabled = false, isClearable = false, required = false }) {
   return (
     <label className={`restore-date-field ${className}`.trim()}>
-      {label && <span className={labelClassName}>{label}</span>}
+      {label && (
+        <span className={labelClassName}>
+          {label}
+          {required && (
+            <>
+              {" "}
+              <span className="required-mark" aria-label="필수">
+                *
+              </span>
+            </>
+          )}
+        </span>
+      )}
       <DatePicker
         selected={toDate(value)}
         onChange={(date) => onChange?.(toDateValue(date))}

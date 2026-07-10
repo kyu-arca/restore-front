@@ -11,6 +11,7 @@ import "../styles/community/Community-Search.css";
 import { readStorage, removeStorage } from "../common/storage";
 import { getAppPathForPage } from "../common/internalRoutes";
 import useCurrentBusiness from "../user/business/useCurrentBusiness";
+import { canUseNotificationApi } from "../user/notification/notificationApi";
 
 import { tabItems } from "./communityMockData";
 import { useBoardList, PAGE_SIZE } from "./hooks/useBoardList";
@@ -712,6 +713,8 @@ export default function CommunityHomePage() {
     currentBusinessName,
     navigate,
     nickname,
+    notificationApiEnabled:
+      loggedIn && isRealUser && canUseNotificationApi(),
     onLogout: logout,
     selectBusiness,
     selectedBusinessId: effectiveSelectedBusinessId,

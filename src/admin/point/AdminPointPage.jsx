@@ -46,22 +46,18 @@ function toPointSummary(summary) {
   return {
     totalCharged: summary.totalChargedPoints || 0,
     usedForDiagnosis: summary.totalUsedPoints || 0,
-    diagnosisCount: summary.pointHistoryCount || 0,
+    historyCount: summary.pointHistoryCount || 0,
     refundAmount: summary.totalRefundedPoints || 0,
   };
 }
 
-function toPaymentSummary(summary, payments) {
-  const rows = Array.isArray(payments) ? payments : [];
+function toPaymentSummary(summary) {
   return {
-    totalPaymentAmount: summary.paymentAmount || 0,
-    totalChargedPoints: summary.totalChargedPoints || 0,
-    completedCount: summary.paidPaymentCount || 0,
-    refundCount: summary.refundedPaymentCount || 0,
-    cancelledCount: rows.filter((item) => item.status === "CANCELLED").length,
-    averagePaymentAmount: rows.length
-      ? Math.round((summary.paymentAmount || 0) / rows.length)
-      : 0,
+    totalPaymentAmount:
+      summary.paymentAmount ?? summary.totalPaymentAmount ?? 0,
+    totalChargedPoints: summary.totalChargedPoints ?? 0,
+    completedCount: summary.paidPaymentCount ?? summary.completedCount ?? 0,
+    refundCount: summary.refundedPaymentCount ?? summary.refundCount ?? 0,
   };
 }
 
@@ -78,62 +74,139 @@ function formatMemberLabel(item) {
     : item.member;
 }
 
-export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
+export default function AdminPointPage({
+  page,
+  Kpi,
+  Panel,
+  DataTable,
+  apiEnabled = canUseAdminPointApi(),
+}) {
   const [mainTab, setMainTab] = useState("point");
   const [pointQuery, setPointQuery] = useState("");
   const [historyTab, setHistoryTab] = useState("all");
   const [paymentQuery, setPaymentQuery] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState("all");
+  const [paymentStatus, setPaymentStatus] = useState("all");
   const [period, setPeriod] = useState({ start: "", end: "" });
   const [currentPage, setCurrentPage] = useState(1);
   const [paymentPage, setPaymentPage] = useState(1);
-  const [pointSummaryData, setPointSummaryData] = useState(pointSummary);
-  const [paymentSummaryData, setPaymentSummaryData] = useState(paymentSummary);
-  const [pointRowsData, setPointRowsData] = useState(pointRows);
-  const [paymentRowsData, setPaymentRowsData] = useState(adminPaymentRows);
+  const [pointSummaryData, setPointSummaryData] = useState(EMPTY_POINT_SUMMARY);
+  const [paymentSummaryData, setPaymentSummaryData] = useState(
+    EMPTY_PAYMENT_SUMMARY,
+  );
+  const [pointRowsData, setPointRowsData] = useState([]);
+  const [paymentRowsData, setPaymentRowsData] = useState([]);
+  const [pointPageInfo, setPointPageInfo] = useState(EMPTY_PAGE_INFO);
+  const [paymentPageInfo, setPaymentPageInfo] = useState(EMPTY_PAGE_INFO);
+  const serverBacked = page === "points" && apiEnabled && canUseAdminPointApi();
 
   useEffect(() => {
-    if (page !== "points" || !canUseAdminPointApi()) return undefined;
+    if (!serverBacked) return undefined;
 
     let active = true;
-    Promise.all([
-      getAdminPointSummary(),
-      getAdminPointHistory(),
-      getAdminPaymentHistory(),
-    ])
-      .then(([summary, histories, payments]) => {
+    getAdminPointSummary()
+      .then((summary) => {
         if (!active) return;
         setPointSummaryData(toPointSummary(summary || {}));
-        setPaymentSummaryData(toPaymentSummary(summary || {}, payments));
-        setPointRowsData(
-          Array.isArray(histories) ? histories.map(toPointRow) : pointRows,
-        );
-        setPaymentRowsData(
-          Array.isArray(payments)
-            ? payments.map(toPaymentRow)
-            : adminPaymentRows,
-        );
+        setPaymentSummaryData(toPaymentSummary(summary || {}));
       })
       .catch((error) => {
         if (!active) return;
-        console.warn("[re:store] failed to load admin point data", error);
-        setPointSummaryData(pointSummary);
-        setPaymentSummaryData(paymentSummary);
-        setPointRowsData(pointRows);
-        setPaymentRowsData(adminPaymentRows);
+        console.warn("[re:store] failed to load admin point summary", error);
+        setPointSummaryData(EMPTY_POINT_SUMMARY);
+        setPaymentSummaryData(EMPTY_PAYMENT_SUMMARY);
       });
 
     return () => {
       active = false;
     };
-  }, [page]);
+  }, [serverBacked]);
+
+  useEffect(() => {
+    if (!serverBacked) return undefined;
+
+    let active = true;
+    getAdminPointHistoryPage(
+      buildPointHistorySearchParams({
+        page: currentPage,
+        size: ITEMS_PER_PAGE,
+        keyword: pointQuery,
+        historyType: historyTab,
+        startDate: period.start,
+        endDate: period.end,
+      }),
+    )
+      .then((result) => {
+        if (!active) return;
+        setPointRowsData(
+          Array.isArray(result.items) ? result.items.map(toPointRow) : [],
+        );
+        setPointPageInfo(result.pageInfo || EMPTY_PAGE_INFO);
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.warn("[re:store] failed to load admin point histories", error);
+        setPointRowsData([]);
+        setPointPageInfo(EMPTY_PAGE_INFO);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    currentPage,
+    historyTab,
+    period.end,
+    period.start,
+    pointQuery,
+    serverBacked,
+  ]);
+
+  useEffect(() => {
+    if (!serverBacked) return undefined;
+
+    let active = true;
+    getAdminPaymentHistoryPage(
+      buildPaymentSearchParams({
+        page: paymentPage,
+        size: ITEMS_PER_PAGE,
+        keyword: paymentQuery,
+        status: paymentStatus,
+        startDate: period.start,
+        endDate: period.end,
+      }),
+    )
+      .then((result) => {
+        if (!active) return;
+        const nextRows = Array.isArray(result.items)
+          ? result.items.map(toPaymentRow)
+          : [];
+        setPaymentRowsData(nextRows);
+        setPaymentPageInfo(result.pageInfo || EMPTY_PAGE_INFO);
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.warn(
+          "[re:store] failed to load admin payment histories",
+          error,
+        );
+        setPaymentRowsData([]);
+        setPaymentPageInfo(EMPTY_PAGE_INFO);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    paymentPage,
+    paymentQuery,
+    paymentStatus,
+    period.end,
+    period.start,
+    serverBacked,
+  ]);
 
   const openReceipt = (item) => {
-    if (!item) return;
-
-    const url =
-      item.receiptUrl ||
-      `https://iniweb.inicis.com/DefaultBrandMain.do?mid=MOIiniasis&tid=${item.orderId || "mock_tid"}`;
+    if (!item?.receiptUrl) return;
 
     const popupWidth = 450;
     const popupHeight = 700;
@@ -142,71 +215,87 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
     const top = window.screenY + (window.outerHeight - popupHeight) / 2;
 
     window.open(
-      url,
+      item.receiptUrl,
       "_blank",
       `width=${popupWidth},height=${popupHeight},left=${left},top=${top},scrollbars=yes`,
     );
   };
 
-  const filteredPointRows = useMemo(
-    () =>
-      pointRowsData.filter((item) => {
-        const matchesTab =
-          historyTab === "all" ||
-          (historyTab === "usage" && item.type === "사용") ||
-          (historyTab === "charge" && item.type === "충전");
-        const rowDate = parseRowDate(item.at);
-        const matchesPeriod =
-          (!period.start || !rowDate || rowDate >= period.start) &&
-          (!period.end || !rowDate || rowDate <= period.end);
-        const text = `${item.member} ${item.business || ""} ${item.type} ${item.feature} ${item.reason}`;
-        const matchesQuery =
-          !pointQuery.trim() || text.includes(pointQuery.trim());
-        return matchesTab && matchesPeriod && matchesQuery;
-      }),
-    [historyTab, period.end, period.start, pointQuery, pointRowsData],
-  );
+  const filteredPointRows = useMemo(() => {
+    if (serverBacked) return pointRowsData;
+    return pointRowsData.filter((item) => {
+      const matchesTab =
+        historyTab === "all" ||
+        (historyTab === "usage" && item.type === "사용") ||
+        (historyTab === "charge" && item.type === "충전");
+      const rowDate = parseRowDate(item.at);
+      const matchesPeriod =
+        (!period.start || !rowDate || rowDate >= period.start) &&
+        (!period.end || !rowDate || rowDate <= period.end);
+      const text = `${item.member} ${item.business || ""} ${item.type} ${item.feature} ${item.reason}`;
+      const matchesQuery =
+        !pointQuery.trim() || text.includes(pointQuery.trim());
+      return matchesTab && matchesPeriod && matchesQuery;
+    });
+  }, [
+    historyTab,
+    period.end,
+    period.start,
+    pointQuery,
+    pointRowsData,
+    serverBacked,
+  ]);
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredPointRows.length / ITEMS_PER_PAGE),
-  );
-  const safePage = Math.min(currentPage, totalPages);
+  const totalPages = serverBacked
+    ? pointPageInfo.totalPages
+    : Math.max(1, Math.ceil(filteredPointRows.length / ITEMS_PER_PAGE));
+  const safePage = serverBacked
+    ? pointPageInfo.page
+    : Math.min(currentPage, totalPages);
   const indexOfLastItem = safePage * ITEMS_PER_PAGE;
   const indexOfFirstItem = indexOfLastItem - ITEMS_PER_PAGE;
-  const pagedPointRows = filteredPointRows.slice(
-    indexOfFirstItem,
-    indexOfLastItem,
-  );
+  const pagedPointRows = serverBacked
+    ? filteredPointRows
+    : filteredPointRows.slice(indexOfFirstItem, indexOfLastItem);
 
-  const filteredPaymentRows = useMemo(
-    () =>
-      paymentRowsData.filter((item) => {
-        const rowDate = parseRowDate(item.at);
-        const matchesPeriod =
-          (!period.start || !rowDate || rowDate >= period.start) &&
-          (!period.end || !rowDate || rowDate <= period.end);
-        const matchesMethod =
-          paymentMethod === "all" || item.method === paymentMethod;
-        const text = `${item.member} ${item.business || ""} ${item.method} ${item.amount} ${item.points} ${item.status} ${item.orderId}`;
-        const matchesQuery =
-          !paymentQuery.trim() || text.includes(paymentQuery.trim());
-        return matchesPeriod && matchesMethod && matchesQuery;
-      }),
-    [paymentMethod, paymentQuery, paymentRowsData, period.end, period.start],
-  );
+  const filteredPaymentRows = useMemo(() => {
+    if (serverBacked) return paymentRowsData;
+    return paymentRowsData.filter((item) => {
+      const rowDate = parseRowDate(item.at);
+      const matchesPeriod =
+        (!period.start || !rowDate || rowDate >= period.start) &&
+        (!period.end || !rowDate || rowDate <= period.end);
+      const matchesMethod =
+        paymentStatus === "all" ||
+        item.status.replace(/\s+/g, "") === paymentStatus.replace(/\s+/g, "");
+      const text = `${item.member} ${item.business || ""} ${item.method} ${item.amount} ${item.points} ${item.status} ${item.orderId}`;
+      const matchesQuery =
+        !paymentQuery.trim() || text.includes(paymentQuery.trim());
+      return matchesPeriod && matchesMethod && matchesQuery;
+    });
+  }, [
+    paymentStatus,
+    paymentQuery,
+    paymentRowsData,
+    period.end,
+    period.start,
+    serverBacked,
+  ]);
 
-  const paymentTotalPages = Math.max(
-    1,
-    Math.ceil(filteredPaymentRows.length / ITEMS_PER_PAGE),
-  );
-  const safePaymentPage = Math.min(paymentPage, paymentTotalPages);
+  const paymentTotalPages = serverBacked
+    ? paymentPageInfo.totalPages
+    : Math.max(1, Math.ceil(filteredPaymentRows.length / ITEMS_PER_PAGE));
+  const safePaymentPage = serverBacked
+    ? paymentPageInfo.page
+    : Math.min(paymentPage, paymentTotalPages);
   const paymentIndexOfLastItem = safePaymentPage * ITEMS_PER_PAGE;
   const paymentIndexOfFirstItem = paymentIndexOfLastItem - ITEMS_PER_PAGE;
-  const pagedPaymentRows = filteredPaymentRows.slice(
-    paymentIndexOfFirstItem,
-    paymentIndexOfLastItem,
-  );
+  const pagedPaymentRows = serverBacked
+    ? filteredPaymentRows
+    : filteredPaymentRows.slice(
+        paymentIndexOfFirstItem,
+        paymentIndexOfLastItem,
+      );
 
   if (page !== "points") return null;
 
@@ -242,68 +331,39 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
           <section className="admin-kpis">
             <Kpi
               label="누적 충전"
-              value={`${pointSummaryData.totalCharged.toLocaleString()}P`}
+              value={formatSummaryValue(pointSummaryData.totalCharged, "P")}
               note="사용자 충전 합계"
             />
             <Kpi
+<<<<<<< HEAD
               label="AI 사용(진단+성과 확인)"
               value={`${pointSummaryData.diagnosisCount.toLocaleString()}회`}
               note="포인트 이력 건수"
+=======
+              label="포인트 이력"
+              value={formatSummaryValue(pointSummaryData.historyCount, "건")}
+              note="전체 포인트 이력"
+>>>>>>> cbc0e42459e2bfd5d20a2e8b58375feb108a0691
             />
             <Kpi
               label="진단 차감"
-              value={`${pointSummaryData.usedForDiagnosis.toLocaleString()}P`}
+              value={formatSummaryValue(pointSummaryData.usedForDiagnosis, "P")}
               note="사용 포인트"
             />
             <Kpi
               label="환불"
-              value={`${pointSummaryData.refundAmount.toLocaleString()}P`}
+              value={formatSummaryValue(pointSummaryData.refundAmount, "P")}
               note="환불 처리 합계"
             />
           </section>
 
-          <div className="admin-grid revenue-grid">
-            <Panel title="최근 6개월 AI 진단 사용 횟수">
-              <div className="revenue-chart">
-                {monthlyPointUsage.map(([month, value]) => (
-                  <div key={month}>
-                    <span
-                      style={{ height: `${Math.round((value / 330) * 100)}%` }}
-                    >
-                      <em>{value}</em>
-                    </span>
-                    <small>{month}</small>
-                  </div>
-                ))}
-              </div>
-              <p className="chart-caption">
-                단위: 회 · AI 진단 포인트 차감 기준
-              </p>
-            </Panel>
-
-            <Panel title="포인트 구분">
-              <div className="plan-share">
-                <div>
-                  <span>충전</span>
-                  <b>58%</b>
-                </div>
-                <div>
-                  <span>AI 진단 사용</span>
-                  <b>32%</b>
-                </div>
-                <div>
-                  <span>환불</span>
-                  <b>6%</b>
-                </div>
-                <div>
-                  <span>관리자 조정</span>
-                  <b>4%</b>
-                </div>
-              </div>
-            </Panel>
-          </div>
-
-          <Panel title={`사용자 포인트 내역 ${filteredPointRows.length}건`}>
+          <Panel
+            title={`사용자 포인트 내역 ${
+              serverBacked
+                ? pointPageInfo.totalElements
+                : filteredPointRows.length
+            }건`}
+          >
             <div className="admin-point-period-row">
               <DateField
                 label="시작일"
@@ -438,27 +498,42 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
           <section className="admin-kpis">
             <Kpi
               label="총 결제 금액"
-              value={`${paymentSummaryData.totalPaymentAmount.toLocaleString()}원`}
+              value={formatSummaryValue(
+                paymentSummaryData.totalPaymentAmount,
+                "원",
+              )}
               note="누적 결제액"
             />
             <Kpi
               label="총 충전 포인트"
-              value={`${paymentSummaryData.totalChargedPoints.toLocaleString()}P`}
+              value={formatSummaryValue(
+                paymentSummaryData.totalChargedPoints,
+                "P",
+              )}
               note="충전된 포인트"
             />
             <Kpi
               label="결제 완료"
-              value={`${paymentSummaryData.completedCount}건`}
+              value={formatSummaryValue(
+                paymentSummaryData.completedCount,
+                "건",
+              )}
               note="성공한 결제"
             />
             <Kpi
-              label="결제 취소/환불"
-              value={`${paymentSummaryData.refundCount + paymentSummaryData.cancelledCount}건`}
-              note="취소 또는 환불"
+              label="환불 완료"
+              value={formatSummaryValue(paymentSummaryData.refundCount, "건")}
+              note="환불 처리 건수"
             />
           </section>
 
-          <Panel title={`사용자 결제 내역 ${filteredPaymentRows.length}건`}>
+          <Panel
+            title={`사용자 결제 내역 ${
+              serverBacked
+                ? paymentPageInfo.totalElements
+                : filteredPaymentRows.length
+            }건`}
+          >
             <div className="admin-point-period-row">
               <DateField
                 label="시작일"
@@ -489,9 +564,9 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
               }}
             >
               <select
-                value={paymentMethod}
+                value={paymentStatus}
                 onChange={(event) => {
-                  setPaymentMethod(event.target.value);
+                  setPaymentStatus(event.target.value);
                   setPaymentPage(1);
                 }}
                 style={{
@@ -501,10 +576,12 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
                   background: "#fff",
                 }}
               >
-                <option value="all">전체 결제 수단</option>
-                <option value="신한카드">신한카드</option>
-                <option value="카카오페이">카카오페이</option>
-                <option value="무통장입금">무통장입금</option>
+                <option value="all">전체 결제 상태</option>
+                <option value="결제완료">결제 완료</option>
+                <option value="입금확인중">입금 확인중</option>
+                <option value="결제취소">결제 취소</option>
+                <option value="환불완료">환불 완료</option>
+                <option value="결제실패">결제 실패</option>
               </select>
               <input
                 value={paymentQuery}
@@ -512,7 +589,7 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
                   setPaymentQuery(event.target.value);
                   setPaymentPage(1);
                 }}
-                placeholder="결제 수단, 상태, 주문번호 검색"
+                placeholder="결제 수단, 주문번호 검색"
                 style={{
                   width: "100%",
                   padding: "11px",
@@ -552,17 +629,18 @@ export default function AdminPointPage({ page, Kpi, Panel, DataTable }) {
                         item.points,
                         item.status,
 
-                        <span
-                          className="admin-point-ai-reason"
-                          key={`${item.orderId || index}-order`}
-                          style={{
-                            cursor: "pointer",
-                            textDecoration: "underline",
-                          }}
-                          onClick={() => openReceipt(item)}
-                        >
-                          {item.orderId}
-                        </span>,
+                        item.receiptUrl ? (
+                          <button
+                            className="admin-point-ai-reason"
+                            key={`${item.orderId || index}-order`}
+                            type="button"
+                            onClick={() => openReceipt(item)}
+                          >
+                            {item.orderId}
+                          </button>
+                        ) : (
+                          item.orderId
+                        ),
                       ],
                 );
               })()}

@@ -8,8 +8,6 @@ import businessApi, {
 } from "./businessApi";
 import {
   BUSINESS_INDUSTRY_GROUPS,
-  DEFAULT_BUSINESS_INDUSTRY_MAJOR,
-  DEFAULT_BUSINESS_INDUSTRY_MINOR,
   getBusinessIndustryMinorOptions,
   normalizeBusinessIndustry,
 } from "./businessIndustryOptions";
@@ -19,6 +17,15 @@ import {
   shouldAutoApplyKakaoPlaceName,
 } from "@/common/kakaoMapAddress";
 import { BUSINESS_WEEKDAYS } from "./businessDays";
+import { createEmptyBusinessForm } from "./businessFormDefaults";
+
+function RequiredMark() {
+  return (
+    <span className="required-mark" aria-label="필수">
+      *
+    </span>
+  );
+}
 
 export default function BusinessRegisterScreen({ ctx }) {
   const {
@@ -64,24 +71,7 @@ export default function BusinessRegisterScreen({ ctx }) {
     }));
   };
   const resetNewBusinessForm = () =>
-    setNewBusinessForm({
-      name: "새 사업장",
-      registrationNumber: "",
-      representativeName: "",
-      openingDate: "",
-      ...normalizeBusinessIndustry({
-        industryMajor: DEFAULT_BUSINESS_INDUSTRY_MAJOR,
-        industryMinor: DEFAULT_BUSINESS_INDUSTRY_MINOR,
-      }),
-      address: "",
-      operationType: "오프라인 매장",
-      operatingDays: BUSINESS_WEEKDAYS,
-      openTime: "09:00",
-      closeTime: "22:00",
-      employeeCount: "",
-      snsUrl: "",
-      ...getAddressMetadataReset(),
-    });
+    setNewBusinessForm(createEmptyBusinessForm());
   const updateAddressManually = (address) => {
     setNewBusinessForm((prev) => ({
       ...prev,
@@ -223,7 +213,9 @@ export default function BusinessRegisterScreen({ ctx }) {
             </div>
             <div className="business-verification-input-panel">
               <div className="account-field-block business-registration-number-field">
-                <label className="account-field-label">사업자등록번호</label>
+                <label className="account-field-label">
+                  사업자등록번호 <RequiredMark />
+                </label>
                 <div className="account-inline-field business-number-row">
                   <input
                     value={newBusinessForm.registrationNumber}
@@ -259,6 +251,7 @@ export default function BusinessRegisterScreen({ ctx }) {
                   label="개업일"
                   className="account-field-block"
                   labelClassName="account-field-label"
+                  required
                   value={newBusinessForm.openingDate}
                   onChange={(value) => {
                     setNewBusinessForm((prev) => ({
@@ -317,7 +310,9 @@ export default function BusinessRegisterScreen({ ctx }) {
               </div>
             </div>
             <div className="account-field-block">
-              <label className="account-field-label">사업장명</label>
+              <label className="account-field-label">
+                사업장명 <RequiredMark />
+              </label>
               <input
                 value={newBusinessForm.name}
                 onChange={(event) =>
@@ -345,7 +340,9 @@ export default function BusinessRegisterScreen({ ctx }) {
             )}
             <div className="account-form-grid">
               <div className="account-field-block">
-                <label className="account-field-label">업종 대분류</label>
+                <label className="account-field-label">
+                  업종 대분류 <RequiredMark />
+                </label>
                 <select
                   value={industry.industryMajor}
                   onChange={(event) => updateIndustryMajor(event.target.value)}
@@ -356,7 +353,9 @@ export default function BusinessRegisterScreen({ ctx }) {
                 </select>
               </div>
               <div className="account-field-block">
-                <label className="account-field-label">업종 소분류</label>
+                <label className="account-field-label">
+                  업종 소분류 <RequiredMark />
+                </label>
                 <select
                   value={industry.industryMinor}
                   onChange={(event) => updateIndustryMinor(event.target.value)}
@@ -368,7 +367,9 @@ export default function BusinessRegisterScreen({ ctx }) {
               </div>
             </div>
             <div className="account-field-block">
-              <label className="account-field-label">주소</label>
+              <label className="account-field-label">
+                주소 <RequiredMark />
+              </label>
               <KakaoAddressSearch
                 value={newBusinessForm.address}
                 onChange={updateAddressManually}
@@ -379,7 +380,9 @@ export default function BusinessRegisterScreen({ ctx }) {
             </div>
             <div className="account-form-grid">
               <div className="account-field-block">
-                <label className="account-field-label">운영 방식</label>
+                <label className="account-field-label">
+                  운영 방식 <RequiredMark />
+                </label>
                 <select
                   value={newBusinessForm.operationType || "오프라인 매장"}
                   onChange={(event) =>
@@ -413,7 +416,9 @@ export default function BusinessRegisterScreen({ ctx }) {
               </div>
             </div>
             <div className="account-field-block business-day-select-block">
-              <label className="account-field-label">영업 요일</label>
+              <label className="account-field-label">
+                영업 요일 <RequiredMark />
+              </label>
               <div className="business-day-button-row">
                 {BUSINESS_WEEKDAYS.map((day) => {
                   const selectedDays =
@@ -447,6 +452,7 @@ export default function BusinessRegisterScreen({ ctx }) {
             <div className="account-form-grid business-time-select-grid">
               <BusinessTimeSelect
                 label="영업 시작 시간"
+                required
                 value={newBusinessForm.openTime || "09:00"}
                 onChange={(openTime) =>
                   setNewBusinessForm((prev) => ({ ...prev, openTime }))
@@ -454,6 +460,7 @@ export default function BusinessRegisterScreen({ ctx }) {
               />
               <BusinessTimeSelect
                 label="영업 종료 시간"
+                required
                 value={newBusinessForm.closeTime || "22:00"}
                 onChange={(closeTime) =>
                   setNewBusinessForm((prev) => ({ ...prev, closeTime }))

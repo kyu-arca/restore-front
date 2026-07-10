@@ -3057,6 +3057,35 @@ label, .field {
   overflow: visible !important;
 }
 
+.business-account-screen .business-account-form-grid {
+  align-items: stretch !important;
+}
+
+.business-account-screen .business-account-form-grid > .business-account-card {
+  height: 100% !important;
+}
+
+.business-account-screen .business-account-list-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)) !important;
+  gap: 16px !important;
+}
+
+.business-account-screen .business-account-item {
+  min-height: 0 !important;
+  padding: 16px !important;
+  gap: 12px !important;
+}
+
+.business-account-screen .business-account-main-copy h3 {
+  font-size: 18px !important;
+}
+
+.business-account-screen .business-account-actions {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+
 .business-time-picker {
   position: relative !important;
   min-width: 0 !important;
@@ -3140,6 +3169,30 @@ label, .field {
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto auto !important;
   gap: 10px !important;
+}
+
+.kakao-address-resultbar {
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+}
+
+.kakao-address-resultbar > div {
+  display: grid !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+
+.kakao-address-resultbar b {
+  color: #26352c !important;
+  font-size: 14px !important;
+  font-weight: 950 !important;
+}
+
+.kakao-address-resultbar small {
+  color: #667085 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
 }
 
 .kakao-address-content {
@@ -3397,6 +3450,271 @@ label, .field {
   text-align: left !important;
   cursor: pointer !important;
   padding: 0 !important;
+}
+
+.point-management-screen .point-unified-hero {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, .75fr) !important;
+  gap: var(--gap-card, 24px) !important;
+  align-items: stretch !important;
+  margin-bottom: var(--gap-card, 24px) !important;
+}
+
+.point-management-screen .point-balance-card,
+.point-management-screen .point-charge-card,
+.point-management-screen .point-separated-history-card {
+  border: 1px solid #dfe6e1 !important;
+}
+
+.point-management-screen .point-management-tabs {
+  margin-bottom: var(--gap-card, 24px) !important;
+}
+
+.point-management-screen .point-charge-card {
+  display: grid !important;
+  gap: 14px !important;
+  align-content: start !important;
+}
+
+.point-management-screen .point-charge-card .primary {
+  width: 100% !important;
+  min-height: 46px !important;
+}
+
+.point-management-screen .point-charge-options {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+
+.point-management-screen .point-charge-options button {
+  min-height: 42px !important;
+  border: 1px solid #dbe5dc !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  color: #405148 !important;
+  font-weight: 900 !important;
+  cursor: pointer !important;
+}
+
+.point-management-screen .point-charge-options button.active {
+  border-color: #2f7d45 !important;
+  background: #eaf5ec !important;
+  color: #2f7d45 !important;
+}
+
+.point-management-screen .point-guide-grid {
+  margin-bottom: var(--gap-card, 24px) !important;
+}
+
+.point-management-screen .metric-list-vertical {
+  display: grid !important;
+  gap: 14px !important;
+  margin-top: 12px !important;
+}
+
+.point-management-screen .metric-item-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+
+.point-management-screen .point-guide-card p {
+  margin: 10px 0 0 !important;
+}
+
+.point-management-screen .point-guide-card strong {
+  color: var(--text-color-strong, #111) !important;
+  font-size: 1.02rem !important;
+}
+
+.point-history-filter-grid {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(220px, 1.35fr) !important;
+  gap: 12px !important;
+  align-items: end !important;
+  margin: 18px 0 !important;
+}
+
+.point-history-filter-grid label,
+.point-history-filter-grid .restore-date-field {
+  display: grid !important;
+  gap: 7px !important;
+  color: #526172 !important;
+  font-size: 13px !important;
+  font-weight: 850 !important;
+}
+
+.point-history-filter-grid input,
+.point-history-filter-grid select,
+.point-history-filter-grid .restore-date-input {
+  width: 100% !important;
+  min-height: 44px !important;
+  border: 1px solid #dce4da !important;
+  border-radius: 10px !important;
+  background: #fff !important;
+  padding: 10px 12px !important;
+  font: inherit !important;
+}
+
+.point-separated-filter-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(220px, 1.35fr) !important;
+}
+
+.point-separated-history-table {
+  border: 1px solid #dfe6e1 !important;
+  border-radius: 14px !important;
+  overflow-x: auto !important;
+}
+
+.point-separated-history-table .structure-table-head,
+.point-separated-history-table .structure-table-row {
+  display: grid !important;
+  align-items: center !important;
+  gap: 0 !important;
+  width: 100% !important;
+}
+
+.point-history-table-point .structure-table-head,
+.point-history-table-point .structure-table-row {
+  grid-template-columns: 1.05fr 1fr .75fr 1fr 1.2fr .75fr !important;
+}
+
+.point-history-table-payment .structure-table-head,
+.point-history-table-payment .structure-table-row {
+  grid-template-columns: 1.05fr 1fr .85fr .85fr .85fr 1.3fr 1fr !important;
+}
+
+.point-separated-history-table .structure-table-head {
+  text-align: center !important;
+}
+
+.point-separated-history-table .structure-table-row > span {
+  min-width: 0 !important;
+  text-align: center !important;
+}
+
+.point-history-table-point .point-history-linked-row {
+  border: 0 !important;
+  border-bottom: 1px solid #eee4da !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  cursor: pointer !important;
+  font: inherit !important;
+  padding: 12px 14px !important;
+  text-decoration: none !important;
+  transition: background .16s ease, box-shadow .16s ease !important;
+}
+
+.point-history-table-point .point-history-linked-row:last-child {
+  border-bottom: 0 !important;
+}
+
+.point-history-table-point .point-history-linked-row:hover {
+  background: #f3f8f2 !important;
+}
+
+.point-history-table-point .point-history-linked-row:focus-visible {
+  outline: 2px solid #2f7d45 !important;
+  outline-offset: -2px !important;
+}
+
+.point-separated-history-table .empty-fixed-row > span {
+  grid-column: 1 / -1 !important;
+  min-height: 58px !important;
+  display: grid !important;
+  place-items: center !important;
+}
+
+.point-history-status-cell {
+  display: grid !important;
+  gap: 6px !important;
+  justify-items: center !important;
+}
+
+.point-history-status-cell button {
+  min-height: 32px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+}
+
+.point-history-pagination {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 18px !important;
+}
+
+.point-history-pagination button {
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border: 1px solid #dce4da !important;
+  border-radius: 8px !important;
+}
+
+.point-payment-modal {
+  width: min(520px, calc(100vw - 32px)) !important;
+  border: 1px solid #dfe6e1 !important;
+  border-radius: 16px !important;
+}
+
+.point-payment-modal .crud-modal-body {
+  display: grid !important;
+  gap: 16px !important;
+}
+
+.point-payment-modal label {
+  display: grid !important;
+  gap: 8px !important;
+  color: #526172 !important;
+  font-size: 13px !important;
+  font-weight: 850 !important;
+}
+
+.point-payment-modal select {
+  min-height: 44px !important;
+  border: 1px solid #dce4da !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+  background: #fff !important;
+}
+
+.point-payment-modal .check-row {
+  grid-template-columns: auto 1fr !important;
+  align-items: center !important;
+}
+
+.point-payment-modal .check-row input {
+  width: auto !important;
+}
+
+.payment-summary-box {
+  display: grid !important;
+  gap: 6px !important;
+  padding: 16px !important;
+  border: 1px solid #dfe6e1 !important;
+  border-radius: 12px !important;
+  background: #f8faf7 !important;
+}
+
+@media (max-width: 980px) {
+  .point-management-screen .point-unified-hero,
+  .point-history-filter-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .point-history-table-point .structure-table-head,
+  .point-history-table-point .structure-table-row {
+    min-width: 760px !important;
+  }
+
+  .point-history-table-payment .structure-table-head,
+  .point-history-table-payment .structure-table-row {
+    min-width: 900px !important;
+  }
 }
 
 
