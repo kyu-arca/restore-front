@@ -41,6 +41,9 @@ const getProductName = (product) =>
 const getCategoryName = (product) =>
   product?.categoryName ?? product?.productCategoryName ?? "";
 
+const createManualTransactionId = (salesDate) =>
+  `MANUAL-${salesDate.replaceAll("-", "")}-${Date.now()}`;
+
 export default function SalesInputScreen({ ctx }) {
   const {
     Screen,
@@ -122,10 +125,13 @@ export default function SalesInputScreen({ ctx }) {
     const businessId = resolveSalesBusinessId(ctx);
 
     if (!businessId) {
-      setProducts([]);
-      setSelectedProductId("");
-      setAddonProductId("");
-      return;
+      const resetTimerId = window.setTimeout(() => {
+        setProducts([]);
+        setSelectedProductId("");
+        setAddonProductId("");
+      }, 0);
+
+      return () => window.clearTimeout(resetTimerId);
     }
 
     const fetchProducts = async () => {
@@ -305,10 +311,7 @@ export default function SalesInputScreen({ ctx }) {
       return;
     }
 
-     const manualTransactionId = `MANUAL-${salesDate.replaceAll(
-        "-",
-        "",
-      )}-${Date.now()}`;
+    const manualTransactionId = createManualTransactionId(salesDate);
 
     const orderPeriod = new Date(
       `${salesDate}T${selectedTime}:00+09:00`,

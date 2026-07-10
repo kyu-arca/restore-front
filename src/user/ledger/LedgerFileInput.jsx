@@ -126,9 +126,12 @@ const getRegisteredProductName = (product) =>
 
 useEffect(() => {
   if (!businessId) {
-    setProductCategories([]);
-    setRegisteredProducts([]);
-    return;
+    const resetTimerId = window.setTimeout(() => {
+      setProductCategories([]);
+      setRegisteredProducts([]);
+    }, 0);
+
+    return () => window.clearTimeout(resetTimerId);
   }
 
   const fetchProductReferenceData = async () => {

@@ -36,7 +36,11 @@ export function useComments(postId, businessId) {
   };
 
   useEffect(() => {
-    refetch();
+    const timerId = window.setTimeout(() => {
+      refetch();
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postId]);
 
