@@ -5,7 +5,6 @@ import { dashboardMockByBusinessId, dashboardWeeklyTasks } from "../dashboard/da
 import { ledgerMockByBusinessId } from "../ledger/ledgerMockData";
 import { productMockByBusinessId, productsSeed } from "../product/productMockData";
 import { disposalMockByBusinessId, wasteHistorySeed } from "../disposal/disposalMockData";
-import { notificationMockByBusinessId, notificationSeed } from "./notificationMockData";
 import {
   defaultExpenseCategories,
   defaultProductCategories,
@@ -25,7 +24,6 @@ export function getOwnerWorkspaceDataset(businessId = "BIZ-001") {
   const ledger = ledgerMockByBusinessId[id] || ledgerMockByBusinessId["BIZ-001"] || {};
   const product = productMockByBusinessId[id] || productMockByBusinessId["BIZ-001"] || {};
   const disposal = disposalMockByBusinessId[id] || disposalMockByBusinessId["BIZ-001"] || {};
-  const notification = notificationMockByBusinessId[id] || notificationMockByBusinessId["BIZ-001"] || {};
 
   return {
     closedDays: businessListSeed.find((business) => business.id === id)?.closedDays || [],
@@ -51,6 +49,5 @@ export function getOwnerWorkspaceDataset(businessId = "BIZ-001") {
     productIngredients: product.productIngredients || defaultProductIngredients,
     expenseCategories: defaultExpenseCategories,
     wasteReasons: disposal.wasteReasons || defaultWasteReasons,
-    notifications: notification.notifications || notificationSeed,
   };
 }

@@ -13,6 +13,7 @@ export default function NotificationListScreen({ ctx }) {
     openNotification,
     unreadNotificationCount,
     activeBusiness,
+    notificationApiEnabled,
   } = ctx;
 
   const [filterTab, setFilterTab] = useState("all");
@@ -21,7 +22,10 @@ export default function NotificationListScreen({ ctx }) {
     useState(null);
   const [hasMoreNotifications, setHasMoreNotifications] = useState(false);
   const [notificationLoading, setNotificationLoading] = useState(false);
-  const serverBacked = page === "notifications" && canUseNotificationApi();
+  const serverBacked =
+    page === "notifications" &&
+    notificationApiEnabled &&
+    canUseNotificationApi();
   const notificationSource =
     serverBacked && serverNotifications ? serverNotifications : notifications;
 

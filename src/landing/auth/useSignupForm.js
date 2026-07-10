@@ -1,20 +1,32 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 
 import {
   formatPhoneNumberInput,
   normalizePhoneNumber,
-  toIsoBirthDateFromSixDigits,
+  toLocalDate,
 } from "../../common/format";
 import { writeStorage } from "../../common/storage";
 import authApi from "./authApi";
 import {
   EMAIL_PATTERN,
   PHONE_NUMBER_PATTERN,
-  sanitizeKoreanName,
+  formatSignupNameInput,
 } from "./signupUtils";
 
 const VERIFICATION_CODE_TTL_SECONDS = 10 * 60;
+
+function getYesterdayIsoDate() {
+  const date = new Date();
+  date.setDate(date.getDate() - 1);
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+const MAX_BIRTH_DATE = getYesterdayIsoDate();
 
 function formatVerificationCodeInput(value) {
   return String(value || "")
@@ -30,6 +42,9 @@ function formatCountdown(seconds) {
 
 export function useSignupForm() {
   const navigate = useNavigate();
+  const emailSendRequestIdRef = useRef(0);
+  const verificationConfirmRequestIdRef = useRef(0);
+  const nicknameCheckRequestIdRef = useRef(0);
   const [signupAttempted, setSignupAttempted] = useState(false);
   const [emailValidationAttempted, setEmailValidationAttempted] =
     useState(false);
@@ -61,7 +76,8 @@ export function useSignupForm() {
   const [phoneNumber, setPhoneNumber] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [gender, setGender] = useState("");
-  const [termsAgreed, setTermsAgreed] = useState(false);
+  const [serviceTermsAgreed, setServiceTermsAgreed] = useState(false);
+  const [privacyAgreed, setPrivacyAgreed] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -102,7 +118,11 @@ export function useSignupForm() {
   };
 
   const handleEmailChange = (event) => {
+    emailSendRequestIdRef.current += 1;
+    verificationConfirmRequestIdRef.current += 1;
     setEmail(event.target.value);
+    setSendingCode(false);
+    setConfirmingCode(false);
     setEmailValidationAttempted(false);
     setEmailFormatTouched(false);
     setEmailFieldNoticeMessage("");
@@ -118,6 +138,8 @@ export function useSignupForm() {
   };
 
   const handleVerificationCodeChange = (event) => {
+    verificationConfirmRequestIdRef.current += 1;
+    setConfirmingCode(false);
     setVerificationCode(formatVerificationCodeInput(event.target.value));
     setVerified(false);
     setVerifiedEmail("");
@@ -128,6 +150,8 @@ export function useSignupForm() {
 
   const handleVerificationCodePaste = (event) => {
     event.preventDefault();
+    verificationConfirmRequestIdRef.current += 1;
+    setConfirmingCode(false);
 
     const pastedText =
       event.clipboardData?.getData("text") ||
@@ -147,11 +171,13 @@ export function useSignupForm() {
   };
 
   const handleNameChange = (event) => {
-    setName(sanitizeKoreanName(event.target.value));
+    setName(formatSignupNameInput(event.target.value));
   };
 
   const handleNicknameChange = (event) => {
+    nicknameCheckRequestIdRef.current += 1;
     setNickname(event.target.value);
+    setCheckingNickname(false);
     setNicknameCheck("idle");
     setCheckedNickname("");
     clearFeedback();
@@ -179,7 +205,7 @@ export function useSignupForm() {
   };
 
   const handleBirthDateChange = (event) => {
-    setBirthDate(event.target.value.replace(/\D/g, "").slice(0, 6));
+    setBirthDate(event.target.value);
     clearFeedback();
   };
 
@@ -187,8 +213,13 @@ export function useSignupForm() {
     setGender(event.target.value);
   };
 
-  const handleTermsChange = (event) => {
-    setTermsAgreed(event.target.checked);
+  const handleServiceTermsChange = (event) => {
+    setServiceTermsAgreed(event.target.checked);
+    clearFeedback();
+  };
+
+  const handlePrivacyChange = (event) => {
+    setPrivacyAgreed(event.target.checked);
     clearFeedback();
   };
 
@@ -196,7 +227,18 @@ export function useSignupForm() {
     setMarketingConsent(event.target.checked);
   };
 
+  const handleAllAgreementsChange = (event) => {
+    const checked = event.target.checked;
+    setServiceTermsAgreed(checked);
+    setPrivacyAgreed(checked);
+    setMarketingConsent(checked);
+    clearFeedback();
+  };
+
   const handleSendVerificationCode = async () => {
+    const requestId = ++emailSendRequestIdRef.current;
+    verificationConfirmRequestIdRef.current += 1;
+    setConfirmingCode(false);
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       setEmailValidationAttempted(true);
@@ -227,23 +269,39 @@ export function useSignupForm() {
 
     try {
       await authApi.sendVerificationCode(trimmedEmail);
+      if (requestId !== emailSendRequestIdRef.current) return;
+      setVerificationCode("");
       setVerificationSent(true);
       setVerificationCountdownSeconds(VERIFICATION_CODE_TTL_SECONDS);
       setEmailFieldNoticeMessage("인증번호를 발송했습니다.");
     } catch {
+      if (requestId !== emailSendRequestIdRef.current) return;
       setEmailSendFailureMessage(
         "인증번호 발송에 실패했습니다. 이메일을 확인한 뒤 다시 시도하세요.",
       );
     } finally {
-      setSendingCode(false);
+      if (requestId === emailSendRequestIdRef.current) {
+        setSendingCode(false);
+      }
     }
   };
 
   const handleConfirmVerificationCode = async () => {
+    const requestId = ++verificationConfirmRequestIdRef.current;
+    emailSendRequestIdRef.current += 1;
+    setSendingCode(false);
     const trimmedEmail = email.trim();
     const trimmedCode = verificationCode.trim();
     if (!verificationSent) {
       setVerificationCodeActionErrorMessage("먼저 인증번호를 발송하세요.");
+      setVerificationCodeFieldNoticeMessage("");
+      clearFeedback();
+      return;
+    }
+    if (verificationCountdownSeconds <= 0) {
+      setVerificationCodeActionErrorMessage(
+        "인증번호가 만료되었습니다. 다시 발송하세요.",
+      );
       setVerificationCodeFieldNoticeMessage("");
       clearFeedback();
       return;
@@ -262,23 +320,29 @@ export function useSignupForm() {
 
     try {
       await authApi.confirmVerificationCode(trimmedEmail, trimmedCode);
+      if (requestId !== verificationConfirmRequestIdRef.current) return;
       setVerified(true);
       setVerifiedEmail(trimmedEmail);
       setVerificationCountdownSeconds(0);
       setEmailFieldNoticeMessage("");
+      setEmailSendFailureMessage("");
       setVerificationCodeFieldNoticeMessage("이메일 인증이 완료되었습니다.");
     } catch {
+      if (requestId !== verificationConfirmRequestIdRef.current) return;
       setVerified(false);
       setVerifiedEmail("");
       setVerificationCodeActionErrorMessage(
         "인증번호가 일치하지 않거나 만료되었습니다.",
       );
     } finally {
-      setConfirmingCode(false);
+      if (requestId === verificationConfirmRequestIdRef.current) {
+        setConfirmingCode(false);
+      }
     }
   };
 
   const handleNicknameCheck = async () => {
+    const requestId = ++nicknameCheckRequestIdRef.current;
     const trimmedNickname = nickname.trim();
     if (!trimmedNickname) {
       setNicknameCheck("idle");
@@ -288,9 +352,9 @@ export function useSignupForm() {
       return;
     }
     if (trimmedNickname.length < 2 || trimmedNickname.length > 12) {
-      setNicknameCheck("error");
+      setNicknameCheck("invalid");
       setCheckedNickname("");
-      setError("닉네임은 2~12자로 입력하세요.");
+      clearFeedback();
       return;
     }
 
@@ -301,19 +365,20 @@ export function useSignupForm() {
 
     try {
       const exists = await authApi.checkNicknameExists(trimmedNickname);
+      if (requestId !== nicknameCheckRequestIdRef.current) return;
       if (exists) {
         setNicknameCheck("taken");
-        setError("이미 사용 중인 닉네임입니다.");
         return;
       }
       setNicknameCheck("available");
       setCheckedNickname(trimmedNickname);
-      setMessage("사용 가능한 닉네임입니다.");
     } catch {
-      setNicknameCheck("idle");
-      setError("닉네임 중복 확인에 실패했습니다. 잠시 후 다시 시도하세요.");
+      if (requestId !== nicknameCheckRequestIdRef.current) return;
+      setNicknameCheck("failed");
     } finally {
-      setCheckingNickname(false);
+      if (requestId === nicknameCheckRequestIdRef.current) {
+        setCheckingNickname(false);
+      }
     }
   };
 
@@ -326,7 +391,7 @@ export function useSignupForm() {
     const trimmedName = name.trim();
     const trimmedPhoneNumber = phoneNumber.trim();
     const normalizedPhoneNumber = normalizePhoneNumber(trimmedPhoneNumber);
-    const birthDateValue = toIsoBirthDateFromSixDigits(birthDate);
+    const birthDateValue = toLocalDate(birthDate);
 
     if (!event.currentTarget.checkValidity()) {
       setError("필수 입력값을 확인하세요.");
@@ -339,7 +404,8 @@ export function useSignupForm() {
       !verificationCode.trim() ||
       !password ||
       !passwordConfirm ||
-      !termsAgreed
+      !serviceTermsAgreed ||
+      !privacyAgreed
     ) {
       setError("필수 입력값을 확인하세요.");
       setMessage("");
@@ -468,8 +534,12 @@ export function useSignupForm() {
       focusSignupField("signup-birth-date");
       return;
     }
-    if (!termsAgreed) {
-      focusSignupField("signup-terms");
+    if (!serviceTermsAgreed) {
+      focusSignupField("signup-service-terms");
+      return;
+    }
+    if (!privacyAgreed) {
+      focusSignupField("signup-privacy");
       return;
     }
 
@@ -511,11 +581,6 @@ export function useSignupForm() {
   };
 
   const handlePasswordConfirmBlur = (event) => {
-    const passwordInputs = Array.from(
-      event.currentTarget.form?.querySelectorAll('input[type="password"]') ??
-        [],
-    );
-    setPassword(passwordInputs[0]?.value ?? password);
     setPasswordConfirm(event.currentTarget.value);
     setPasswordConfirmTouched(true);
   };
@@ -528,8 +593,14 @@ export function useSignupForm() {
     /[A-Za-z]/.test(password) && /\d/.test(password);
   const passwordMeetsRequirements =
     passwordHasMinLength && passwordHasLetterAndNumber;
+  const requiredTermsAgreed = serviceTermsAgreed && privacyAgreed;
+  const allAgreed = requiredTermsAgreed && marketingConsent;
+  const passwordConfirmationComplete =
+    Boolean(passwordConfirm) && password === passwordConfirm;
   const emailVerified =
     Boolean(trimmedEmail) && verified && verifiedEmail === trimmedEmail;
+  const verificationExpired =
+    verificationSent && !emailVerified && verificationCountdownSeconds <= 0;
   const nicknameAvailable =
     Boolean(trimmedNickname) &&
     nicknameCheck === "available" &&
@@ -551,12 +622,14 @@ export function useSignupForm() {
       (!verificationCode.trim() || emailVerificationIncomplete)) ||
     Boolean(verificationCodeActionErrorMessage);
   const nicknameInputInvalid =
-    signupAttempted &&
-    Boolean(trimmedNickname) &&
-    (trimmedNickname.length < 2 ||
-      trimmedNickname.length > 12 ||
-      nicknameCheck !== "available" ||
-      checkedNickname !== trimmedNickname);
+    nicknameCheck === "invalid" ||
+    nicknameCheck === "taken" ||
+    (signupAttempted &&
+      Boolean(trimmedNickname) &&
+      (trimmedNickname.length < 2 ||
+        trimmedNickname.length > 12 ||
+        nicknameCheck !== "available" ||
+        checkedNickname !== trimmedNickname));
   const phoneNumberInputInvalid =
     signupAttempted &&
     Boolean(phoneNumber.trim()) &&
@@ -564,13 +637,15 @@ export function useSignupForm() {
   const birthDateInputInvalid =
     signupAttempted &&
     Boolean(birthDate) &&
-    !toIsoBirthDateFromSixDigits(birthDate);
+    (!toLocalDate(birthDate) || birthDate > MAX_BIRTH_DATE);
   const passwordInputRequiredInvalid = signupAttempted && !password;
   const passwordRequirementsInvalid =
     signupAttempted && Boolean(password) && !passwordMeetsRequirements;
   const passwordConfirmInputRequiredInvalid =
     signupAttempted && !passwordConfirm;
-  const termsInputInvalid = signupAttempted && !termsAgreed;
+  const serviceTermsInputInvalid = signupAttempted && !serviceTermsAgreed;
+  const privacyInputInvalid = signupAttempted && !privacyAgreed;
+  const termsInputInvalid = serviceTermsInputInvalid || privacyInputInvalid;
 
   const passwordConfirmStatus =
     (passwordConfirmTouched || signupAttempted) && password && passwordConfirm
@@ -605,11 +680,12 @@ export function useSignupForm() {
     : nicknameAvailable
       ? "match"
       : "";
-  const nicknameActionStatus = nicknameInputInvalid
-    ? "mismatch"
-    : nicknameAvailable
-      ? "match"
-      : "";
+  const nicknameActionStatus =
+    nicknameCheck === "failed" || nicknameInputInvalid
+      ? "mismatch"
+      : nicknameAvailable
+        ? "match"
+        : "";
   const passwordConfirmMessage =
     passwordConfirmStatus === "match"
       ? "비밀번호가 일치합니다."
@@ -618,8 +694,22 @@ export function useSignupForm() {
         : "";
   const verificationCountdownMessage =
     verificationSent && !emailVerified
-      ? `인증번호 유효시간 ${formatCountdown(verificationCountdownSeconds)}`
+      ? verificationExpired
+        ? "인증번호가 만료되었습니다. 다시 발송하세요."
+        : `인증번호 유효시간 ${formatCountdown(verificationCountdownSeconds)}`
       : "";
+  const nicknameFieldNoticeMessage =
+    nicknameCheck === "checking"
+      ? "닉네임 중복 여부를 확인하고 있어요."
+      : nicknameCheck === "available"
+        ? "사용 가능한 닉네임입니다."
+        : "";
+  const completedRequiredSteps = [
+    emailVerified,
+    passwordMeetsRequirements,
+    passwordConfirmationComplete,
+    requiredTermsAgreed,
+  ].filter(Boolean).length;
   const emailFieldError = emailSendFailureMessage
     ? emailSendFailureMessage
     : emailInputInvalid
@@ -632,9 +722,11 @@ export function useSignupForm() {
   const verificationCodeFieldError = verificationCodeActionErrorMessage
     ? verificationCodeActionErrorMessage
     : verificationCodeInputInvalid
-      ? verificationCode.trim()
-        ? "인증 확인을 완료하세요."
-        : "인증번호를 입력하세요."
+      ? !verificationSent
+        ? "이메일 인증번호를 먼저 발송하세요."
+        : verificationCode.trim()
+          ? "인증 확인을 완료하세요."
+          : "인증번호를 입력하세요."
       : "";
   const passwordFieldError = passwordInputRequiredInvalid
     ? "비밀번호를 입력하세요."
@@ -644,20 +736,29 @@ export function useSignupForm() {
   const passwordConfirmFieldError = passwordConfirmInputRequiredInvalid
     ? "비밀번호 확인을 입력하세요."
     : "";
-  const nicknameFieldError = nicknameInputInvalid
-    ? trimmedNickname.length < 2 || trimmedNickname.length > 12
-      ? "닉네임은 2~12자로 입력하세요."
-      : "닉네임 중복 확인을 완료하세요."
-    : "";
+  const nicknameFieldError =
+    nicknameCheck === "failed"
+      ? "닉네임 중복 확인에 실패했습니다. 잠시 후 다시 시도하세요."
+      : nicknameInputInvalid
+        ? nicknameCheck === "taken"
+          ? "이미 사용 중인 닉네임입니다."
+          : trimmedNickname.length < 2 || trimmedNickname.length > 12
+            ? "닉네임은 2~12자로 입력하세요."
+            : "닉네임 중복 확인을 완료하세요."
+        : "";
   const phoneNumberFieldError = phoneNumberInputInvalid
     ? "연락처는 01012345678 형식으로 입력하세요."
     : "";
   const birthDateFieldError = birthDateInputInvalid
-    ? "생년월일은 YYMMDD 형식의 6자리 숫자로 입력하세요."
+    ? "생년월일은 오늘보다 이전 날짜로 입력하세요."
     : "";
-  const termsFieldError = termsInputInvalid
-    ? "서비스 이용약관 및 개인정보 처리방침 동의가 필요합니다."
-    : "";
+  const termsFieldError = serviceTermsInputInvalid
+    ? privacyInputInvalid
+      ? "서비스 이용약관 및 개인정보 처리방침 동의가 필요합니다."
+      : "서비스 이용약관 동의가 필요합니다."
+    : privacyInputInvalid
+      ? "개인정보 처리방침 동의가 필요합니다."
+      : "";
 
   return {
     feedback: {
@@ -675,12 +776,17 @@ export function useSignupForm() {
       verificationCodeFieldError,
     },
     flags: {
+      allAgreed,
       emailVerified,
+      maxBirthDate: MAX_BIRTH_DATE,
       nicknameAvailable,
       passwordHasLetterAndNumber,
       passwordHasMinLength,
+      verificationExpired,
+      verificationSent,
     },
     handlers: {
+      handleAllAgreementsChange,
       handleBirthDateChange,
       handleConfirmVerificationCode,
       handleEmailBlur,
@@ -696,12 +802,13 @@ export function useSignupForm() {
       handlePasswordConfirmChange,
       handlePhoneNumberChange,
       handlePhoneNumberPaste,
+      handlePrivacyChange,
       handleSendVerificationCode,
+      handleServiceTermsChange,
       handleSignup,
       handleSignupAttempt,
       handleSignupInvalid,
       handleSignupMethod,
-      handleTermsChange,
       handleVerificationCodeChange,
       handleVerificationCodePaste,
     },
@@ -710,6 +817,8 @@ export function useSignupForm() {
       emailInputInvalid,
       nicknameInputInvalid,
       phoneNumberInputInvalid,
+      privacyInputInvalid,
+      serviceTermsInputInvalid,
       termsInputInvalid,
       verificationCodeInputInvalid,
     },
@@ -720,10 +829,16 @@ export function useSignupForm() {
       submitting,
     },
     messages: {
+      emailSendFailureMessage,
       emailFieldNoticeMessage,
+      nicknameFieldNoticeMessage,
       passwordConfirmMessage,
       verificationCodeFieldNoticeMessage,
       verificationCountdownMessage,
+    },
+    progress: {
+      completed: completedRequiredSteps,
+      total: 4,
     },
     status: {
       emailInputStatus,
@@ -746,7 +861,8 @@ export function useSignupForm() {
       password,
       passwordConfirm,
       phoneNumber,
-      termsAgreed,
+      privacyAgreed,
+      serviceTermsAgreed,
       verificationCode,
     },
   };

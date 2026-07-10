@@ -1,6 +1,5 @@
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-export const PHONE_NUMBER_PATTERN = /^(?:02\d{7,8}|0[13-9]\d{8,9})$/;
-const NON_KOREAN_NAME_PATTERN = /[^ㄱ-ㅎㅏ-ㅣ가-힣]/g;
+export const PHONE_NUMBER_PATTERN = /^01\d{8,9}$/;
 
 export const signupMethods = [
   {
@@ -29,6 +28,6 @@ export function getInlineClassName(isInvalid) {
     : "auth-inline";
 }
 
-export function sanitizeKoreanName(value) {
-  return String(value || "").replace(NON_KOREAN_NAME_PATTERN, "");
+export function formatSignupNameInput(value) {
+  return String(value || "").slice(0, 100);
 }

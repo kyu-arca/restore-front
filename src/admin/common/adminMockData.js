@@ -4,7 +4,6 @@ export const adminMembersSeed = [
     "name": "김사장",
     "email": "kimsajang@restoreai.store",
     "businesses": 2,
-    "pointBalance": 42000,
     "status": "정상",
     "joinedAt": "2025.01.12"
   },
@@ -13,7 +12,6 @@ export const adminMembersSeed = [
     "name": "이사장",
     "email": "lee@restoreai.store",
     "businesses": 1,
-    "pointBalance": 17000,
     "status": "정상",
     "joinedAt": "2025.02.03"
   },
@@ -22,7 +20,6 @@ export const adminMembersSeed = [
     "name": "박대표",
     "email": "park@restoreai.store",
     "businesses": 1,
-    "pointBalance": 15000,
     "status": "휴면",
     "joinedAt": "2025.03.10"
   }

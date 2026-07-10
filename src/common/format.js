@@ -33,8 +33,18 @@ export function normalizePhoneNumber(value) {
 }
 
 export function formatPhoneNumberInput(value) {
-  const normalized = normalizePhoneNumber(value);
-  return normalized.slice(0, normalized.startsWith("02") ? 10 : 11);
+  const normalized = normalizePhoneNumber(value).slice(0, 11);
+  if (normalized.length <= 3) return normalized;
+  if (normalized.length <= 7) {
+    return `${normalized.slice(0, 3)}-${normalized.slice(3)}`;
+  }
+
+  const middleEnd = normalized.length === 10 ? 6 : 7;
+  return [
+    normalized.slice(0, 3),
+    normalized.slice(3, middleEnd),
+    normalized.slice(middleEnd),
+  ].join("-");
 }
 
 function resolveTwoDigitBirthYear(twoDigitYear) {

@@ -11,13 +11,6 @@ import {
   buildPointHistorySearchParams,
 } from "../../common/serverSearchParams";
 import {
-  monthlyPointUsage,
-  pointRows,
-  pointSummary,
-  adminPaymentRows,
-  paymentSummary,
-} from "./adminPointMockData";
-import {
   canUseAdminPointApi,
   getAdminPaymentHistoryPage,
   getAdminPointHistoryPage,
@@ -34,6 +27,24 @@ const EMPTY_PAGE_INFO = {
   first: true,
   last: true,
 };
+const EMPTY_POINT_SUMMARY = Object.freeze({
+  totalCharged: null,
+  usedForDiagnosis: null,
+  historyCount: null,
+  refundAmount: null,
+});
+const EMPTY_PAYMENT_SUMMARY = Object.freeze({
+  totalPaymentAmount: null,
+  totalChargedPoints: null,
+  completedCount: null,
+  refundCount: null,
+});
+
+function formatSummaryValue(value, suffix) {
+  return value === null || value === undefined
+    ? "-"
+    : `${Number(value).toLocaleString()}${suffix}`;
+}
 
 function formatPointAmount(type, amount) {
   const value = Math.abs(Number(amount) || 0);
@@ -58,26 +69,18 @@ function toPointSummary(summary) {
   return {
     totalCharged: summary.totalChargedPoints || 0,
     usedForDiagnosis: summary.totalUsedPoints || 0,
-    diagnosisCount: summary.pointHistoryCount || 0,
+    historyCount: summary.pointHistoryCount || 0,
     refundAmount: summary.totalRefundedPoints || 0,
   };
 }
 
-function toPaymentSummary(summary, payments) {
-  const rows = Array.isArray(payments) ? payments : [];
+function toPaymentSummary(summary) {
   return {
     totalPaymentAmount:
       summary.paymentAmount ?? summary.totalPaymentAmount ?? 0,
     totalChargedPoints: summary.totalChargedPoints ?? 0,
     completedCount: summary.paidPaymentCount ?? summary.completedCount ?? 0,
     refundCount: summary.refundedPaymentCount ?? summary.refundCount ?? 0,
-    cancelledCount: rows.filter((item) => item.status === "CANCELLED").length,
-    averagePaymentAmount: rows.length
-      ? Math.round(
-          (summary.paymentAmount ?? summary.totalPaymentAmount ?? 0) /
-            rows.length,
-        )
-      : (summary.averagePaymentAmount ?? 0),
   };
 }
 
@@ -109,10 +112,12 @@ export default function AdminPointPage({
   const [period, setPeriod] = useState({ start: "", end: "" });
   const [currentPage, setCurrentPage] = useState(1);
   const [paymentPage, setPaymentPage] = useState(1);
-  const [pointSummaryData, setPointSummaryData] = useState(pointSummary);
-  const [paymentSummaryData, setPaymentSummaryData] = useState(paymentSummary);
-  const [pointRowsData, setPointRowsData] = useState(pointRows);
-  const [paymentRowsData, setPaymentRowsData] = useState(adminPaymentRows);
+  const [pointSummaryData, setPointSummaryData] = useState(EMPTY_POINT_SUMMARY);
+  const [paymentSummaryData, setPaymentSummaryData] = useState(
+    EMPTY_PAYMENT_SUMMARY,
+  );
+  const [pointRowsData, setPointRowsData] = useState([]);
+  const [paymentRowsData, setPaymentRowsData] = useState([]);
   const [pointPageInfo, setPointPageInfo] = useState(EMPTY_PAGE_INFO);
   const [paymentPageInfo, setPaymentPageInfo] = useState(EMPTY_PAGE_INFO);
   const serverBacked = page === "points" && apiEnabled && canUseAdminPointApi();
@@ -125,19 +130,19 @@ export default function AdminPointPage({
       .then((summary) => {
         if (!active) return;
         setPointSummaryData(toPointSummary(summary || {}));
-        setPaymentSummaryData(toPaymentSummary(summary || {}, paymentRowsData));
+        setPaymentSummaryData(toPaymentSummary(summary || {}));
       })
       .catch((error) => {
         if (!active) return;
         console.warn("[re:store] failed to load admin point summary", error);
-        setPointSummaryData(pointSummary);
-        setPaymentSummaryData(paymentSummary);
+        setPointSummaryData(EMPTY_POINT_SUMMARY);
+        setPaymentSummaryData(EMPTY_PAYMENT_SUMMARY);
       });
 
     return () => {
       active = false;
     };
-  }, [paymentRowsData, serverBacked]);
+  }, [serverBacked]);
 
   useEffect(() => {
     if (!serverBacked) return undefined;
@@ -163,7 +168,7 @@ export default function AdminPointPage({
       .catch((error) => {
         if (!active) return;
         console.warn("[re:store] failed to load admin point histories", error);
-        setPointRowsData(pointRows);
+        setPointRowsData([]);
         setPointPageInfo(EMPTY_PAGE_INFO);
       });
 
@@ -200,7 +205,6 @@ export default function AdminPointPage({
           : [];
         setPaymentRowsData(nextRows);
         setPaymentPageInfo(result.pageInfo || EMPTY_PAGE_INFO);
-        setPaymentSummaryData((summary) => toPaymentSummary(summary, nextRows));
       })
       .catch((error) => {
         if (!active) return;
@@ -208,7 +212,7 @@ export default function AdminPointPage({
           "[re:store] failed to load admin payment histories",
           error,
         );
-        setPaymentRowsData(adminPaymentRows);
+        setPaymentRowsData([]);
         setPaymentPageInfo(EMPTY_PAGE_INFO);
       });
 
@@ -225,11 +229,7 @@ export default function AdminPointPage({
   ]);
 
   const openReceipt = (item) => {
-    if (!item) return;
-
-    const url =
-      item.receiptUrl ||
-      `https://iniweb.inicis.com/DefaultBrandMain.do?mid=MOIiniasis&tid=${item.orderId || "mock_tid"}`;
+    if (!item?.receiptUrl) return;
 
     const popupWidth = 450;
     const popupHeight = 700;
@@ -238,7 +238,7 @@ export default function AdminPointPage({
     const top = window.screenY + (window.outerHeight - popupHeight) / 2;
 
     window.open(
-      url,
+      item.receiptUrl,
       "_blank",
       `width=${popupWidth},height=${popupHeight},left=${left},top=${top},scrollbars=yes`,
     );
@@ -354,66 +354,25 @@ export default function AdminPointPage({
           <section className="admin-kpis">
             <Kpi
               label="누적 충전"
-              value={`${pointSummaryData.totalCharged.toLocaleString()}P`}
+              value={formatSummaryValue(pointSummaryData.totalCharged, "P")}
               note="사용자 충전 합계"
             />
             <Kpi
-              label="AI 사용(진단+성과추적)"
-              value={`${pointSummaryData.diagnosisCount.toLocaleString()}회`}
-              note="포인트 이력 건수"
+              label="포인트 이력"
+              value={formatSummaryValue(pointSummaryData.historyCount, "건")}
+              note="전체 포인트 이력"
             />
             <Kpi
               label="진단 차감"
-              value={`${pointSummaryData.usedForDiagnosis.toLocaleString()}P`}
+              value={formatSummaryValue(pointSummaryData.usedForDiagnosis, "P")}
               note="사용 포인트"
             />
             <Kpi
               label="환불"
-              value={`${pointSummaryData.refundAmount.toLocaleString()}P`}
+              value={formatSummaryValue(pointSummaryData.refundAmount, "P")}
               note="환불 처리 합계"
             />
           </section>
-
-          <div className="admin-grid revenue-grid">
-            <Panel title="최근 6개월 AI 진단 사용 횟수">
-              <div className="revenue-chart">
-                {monthlyPointUsage.map(([month, value]) => (
-                  <div key={month}>
-                    <span
-                      style={{ height: `${Math.round((value / 330) * 100)}%` }}
-                    >
-                      <em>{value}</em>
-                    </span>
-                    <small>{month}</small>
-                  </div>
-                ))}
-              </div>
-              <p className="chart-caption">
-                단위: 회 · AI 진단 포인트 차감 기준
-              </p>
-            </Panel>
-
-            <Panel title="포인트 구분">
-              <div className="plan-share">
-                <div>
-                  <span>충전</span>
-                  <b>58%</b>
-                </div>
-                <div>
-                  <span>AI 진단 사용</span>
-                  <b>32%</b>
-                </div>
-                <div>
-                  <span>환불</span>
-                  <b>6%</b>
-                </div>
-                <div>
-                  <span>관리자 조정</span>
-                  <b>4%</b>
-                </div>
-              </div>
-            </Panel>
-          </div>
 
           <Panel
             title={`사용자 포인트 내역 ${
@@ -556,23 +515,32 @@ export default function AdminPointPage({
           <section className="admin-kpis">
             <Kpi
               label="총 결제 금액"
-              value={`${paymentSummaryData.totalPaymentAmount.toLocaleString()}원`}
+              value={formatSummaryValue(
+                paymentSummaryData.totalPaymentAmount,
+                "원",
+              )}
               note="누적 결제액"
             />
             <Kpi
               label="총 충전 포인트"
-              value={`${paymentSummaryData.totalChargedPoints.toLocaleString()}P`}
+              value={formatSummaryValue(
+                paymentSummaryData.totalChargedPoints,
+                "P",
+              )}
               note="충전된 포인트"
             />
             <Kpi
               label="결제 완료"
-              value={`${paymentSummaryData.completedCount}건`}
+              value={formatSummaryValue(
+                paymentSummaryData.completedCount,
+                "건",
+              )}
               note="성공한 결제"
             />
             <Kpi
-              label="결제 취소/환불"
-              value={`${paymentSummaryData.refundCount + paymentSummaryData.cancelledCount}건`}
-              note="취소 또는 환불"
+              label="환불 완료"
+              value={formatSummaryValue(paymentSummaryData.refundCount, "건")}
+              note="환불 처리 건수"
             />
           </section>
 
@@ -638,7 +606,7 @@ export default function AdminPointPage({
                   setPaymentQuery(event.target.value);
                   setPaymentPage(1);
                 }}
-                placeholder="결제 수단, 상태, 주문번호 검색"
+                placeholder="결제 수단, 주문번호 검색"
                 style={{
                   width: "100%",
                   padding: "11px",
@@ -678,17 +646,18 @@ export default function AdminPointPage({
                         item.points,
                         item.status,
 
-                        <span
-                          className="admin-point-ai-reason"
-                          key={`${item.orderId || index}-order`}
-                          style={{
-                            cursor: "pointer",
-                            textDecoration: "underline",
-                          }}
-                          onClick={() => openReceipt(item)}
-                        >
-                          {item.orderId}
-                        </span>,
+                        item.receiptUrl ? (
+                          <button
+                            className="admin-point-ai-reason"
+                            key={`${item.orderId || index}-order`}
+                            type="button"
+                            onClick={() => openReceipt(item)}
+                          >
+                            {item.orderId}
+                          </button>
+                        ) : (
+                          item.orderId
+                        ),
                       ],
                 );
               })()}

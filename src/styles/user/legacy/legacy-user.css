@@ -3461,8 +3461,12 @@ label, .field {
 
 .point-management-screen .point-balance-card,
 .point-management-screen .point-charge-card,
-.point-management-screen .point-unified-history-card {
+.point-management-screen .point-separated-history-card {
   border: 1px solid #dfe6e1 !important;
+}
+
+.point-management-screen .point-management-tabs {
+  margin-bottom: var(--gap-card, 24px) !important;
 }
 
 .point-management-screen .point-charge-card {
@@ -3552,31 +3556,71 @@ label, .field {
   font: inherit !important;
 }
 
-.point-unified-history-table {
-  border: 1px solid #dfe6e1 !important;
-  border-radius: 14px !important;
-  overflow: hidden !important;
+.point-separated-filter-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(220px, 1.35fr) !important;
 }
 
-.point-unified-history-table .structure-table-head,
-.point-unified-history-table .structure-table-row {
+.point-separated-history-table {
+  border: 1px solid #dfe6e1 !important;
+  border-radius: 14px !important;
+  overflow-x: auto !important;
+}
+
+.point-separated-history-table .structure-table-head,
+.point-separated-history-table .structure-table-row {
   display: grid !important;
-  grid-template-columns: 1.05fr .55fr 1fr 1.1fr .75fr .75fr 1.15fr 1fr !important;
   align-items: center !important;
   gap: 0 !important;
   width: 100% !important;
 }
 
-.point-unified-history-table .structure-table-head {
+.point-history-table-point .structure-table-head,
+.point-history-table-point .structure-table-row {
+  grid-template-columns: 1.05fr 1fr .75fr 1fr 1.2fr .75fr !important;
+}
+
+.point-history-table-payment .structure-table-head,
+.point-history-table-payment .structure-table-row {
+  grid-template-columns: 1.05fr 1fr .85fr .85fr .85fr 1.3fr 1fr !important;
+}
+
+.point-separated-history-table .structure-table-head {
   text-align: center !important;
 }
 
-.point-unified-history-table .structure-table-row > span {
+.point-separated-history-table .structure-table-row > span {
   min-width: 0 !important;
   text-align: center !important;
 }
 
-.point-unified-history-table .empty-fixed-row > span {
+.point-history-table-point .point-history-linked-row {
+  border: 0 !important;
+  border-bottom: 1px solid #eee4da !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  cursor: pointer !important;
+  font: inherit !important;
+  padding: 12px 14px !important;
+  text-decoration: none !important;
+  transition: background .16s ease, box-shadow .16s ease !important;
+}
+
+.point-history-table-point .point-history-linked-row:last-child {
+  border-bottom: 0 !important;
+}
+
+.point-history-table-point .point-history-linked-row:hover {
+  background: #f3f8f2 !important;
+}
+
+.point-history-table-point .point-history-linked-row:focus-visible {
+  outline: 2px solid #2f7d45 !important;
+  outline-offset: -2px !important;
+}
+
+.point-separated-history-table .empty-fixed-row > span {
   grid-column: 1 / -1 !important;
   min-height: 58px !important;
   display: grid !important;
@@ -3661,13 +3705,14 @@ label, .field {
     grid-template-columns: 1fr !important;
   }
 
-  .point-unified-history-table {
-    overflow-x: auto !important;
+  .point-history-table-point .structure-table-head,
+  .point-history-table-point .structure-table-row {
+    min-width: 760px !important;
   }
 
-  .point-unified-history-table .structure-table-head,
-  .point-unified-history-table .structure-table-row {
-    min-width: 920px !important;
+  .point-history-table-payment .structure-table-head,
+  .point-history-table-payment .structure-table-row {
+    min-width: 900px !important;
   }
 }
 

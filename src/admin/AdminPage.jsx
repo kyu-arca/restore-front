@@ -33,7 +33,6 @@ import {
   menuItems,
   adminBoardReportItems,
 } from "./common/adminPageMockData";
-import { pointRows, pointSummary } from "./point/adminPointMockData";
 import AdminNoticePage from "./notice/AdminNoticesPage";
 import AdminBenefitsPage from "./benefit/AdminBenefitsPage";
 import AdminLayoutShell from "./common/AdminLayoutShell";
@@ -134,7 +133,7 @@ function toAdminMemberViewModel(item) {
     businesses: item.businesses ?? item.businessItems?.length ?? 0,
     status: memberStatusLabel(item.status),
     joinedAt: formatAdminDate(item.joinedAt),
-    pointBalance: item.pointBalance || 0,
+    pointBalance: item.pointBalance ?? null,
     businessItems: Array.isArray(item.businessItems)
       ? item.businessItems.map((business) => ({
           id: business.id || String(business.businessId),
@@ -513,15 +512,11 @@ export default function AdminPage() {
     member.businessItems?.length
       ? member.businessItems
       : adminBusinesses.filter((business) => business.owner === member.name);
-  const getMemberPointRows = (member) =>
-    pointRows.filter(
-      (row) => row.member === member.nickname || row.member === member.name,
-    );
   const getMemberPointBalance = (member) => {
     if (member.pointBalance !== undefined && member.pointBalance !== null) {
       return `${Number(member.pointBalance || 0).toLocaleString()}P`;
     }
-    return getMemberPointRows(member)[0]?.balance || "0P";
+    return "-";
   };
 
   const updateReportAction = (id, status, action) => {
@@ -586,7 +581,7 @@ export default function AdminPage() {
               value={
                 adminDashboard
                   ? formatManwon(adminDashboard.totalChargedPoints)
-                  : `${(pointSummary.totalCharged / 10000).toLocaleString()}만원`
+                  : "-"
               }
               note="포인트 충전액"
             />
@@ -595,7 +590,7 @@ export default function AdminPage() {
               value={
                 adminDashboard
                   ? `${adminDashboard.pointHistoryCount.toLocaleString()}건`
-                  : `${pointSummary.diagnosisCount.toLocaleString()}회`
+                  : "-"
               }
               note={adminDashboard ? "전체 포인트 이력" : "포인트 차감 기준"}
             />
@@ -604,7 +599,7 @@ export default function AdminPage() {
               value={
                 adminDashboard
                   ? formatManwon(adminDashboard.totalUsedPoints)
-                  : `${(pointSummary.usedForDiagnosis / 10000).toLocaleString()}만원`
+                  : "-"
               }
               note="AI 진단 사용액"
             />

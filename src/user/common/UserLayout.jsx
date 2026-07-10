@@ -28,7 +28,6 @@ import {
   dashboardSummaryOptionLabels,
 } from "../dashboard/dashboardMockData";
 import { noticesSeed } from "../../landing/notice/noticeMockData";
-import { notificationSeed } from "./notificationMockData";
 import {
   planHistory,
   recommendedTasksSeed,
@@ -103,6 +102,7 @@ import useUserRouteSync, { getInitialUserPage } from "./useUserRouteSync";
 import usePlanChecklistState from "../actionPlan/usePlanChecklistState";
 import useLedgerSummaryData from "../ledger/useLedgerSummaryData";
 import useMarketAnalysisData from "../market/useMarketAnalysisData";
+import { canUsePointApi } from "../point/pointApi";
 import { useAuth } from "@/auth/auth-context";
 import { FOREGROUND_PUSH_MESSAGE_EVENT } from "@/notifications/firebase-config";
 import notificationApi, {
@@ -110,7 +110,6 @@ import notificationApi, {
   getNotificationDestination,
 } from "../notification/notificationApi";
 import {
-  countUnreadNotifications,
   fetchNotificationSummary,
   getUnreadCountAfterMarkRead,
   markAllNotificationsReadLocally,
@@ -168,7 +167,6 @@ const EMPTY_OWNER_WORKSPACE_DATASET = {
   productIngredients: [],
   expenseCategories: [],
   wasteReasons: [],
-  notifications: [],
 };
 
 const EMPTY_PLAN_CONFIG = {
@@ -391,17 +389,10 @@ export default function UserLayout() {
   const sidebarHoverCloseTimer = useRef(null);
   const shouldUseNotificationApi =
     auth.isAuthenticated && !auth.isMock && isUser && canUseNotificationApi();
-  const [notifications, setNotifications] = useState(() => {
-    if (shouldUseNotificationApi) return [];
-    if (!shouldUseMockDataset) return [];
-    return initialDataset.notifications || notificationSeed;
-  });
-  const [unreadNotificationCount, setUnreadNotificationCount] = useState(() => {
-    if (shouldUseNotificationApi || !shouldUseMockDataset) return 0;
-    return countUnreadNotifications(
-      initialDataset.notifications || notificationSeed,
-    );
-  });
+  const shouldUsePointApi =
+    auth.isAuthenticated && !auth.isMock && isUser && canUsePointApi();
+  const [notifications, setNotifications] = useState([]);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const [dashboardCustomizeOpen, setDashboardCustomizeOpen] = useState(false);
   const [dashboardSummaryCards, setDashboardSummaryCards] = useState([
     "todaySales",
@@ -582,8 +573,6 @@ export default function UserLayout() {
     setProductIngredients([]);
     setExpenseCategories([]);
     setWasteReasons([]);
-    setNotifications([]);
-    setUnreadNotificationCount(0);
     setSelectedProductId(null);
     setSelectedLedgerId(null);
     setSelectedHistoryDiagnosis(null);
@@ -1138,10 +1127,9 @@ export default function UserLayout() {
     );
     setExpenseCategories(dataset.expenseCategories || defaultExpenseCategories);
     setWasteReasons(dataset.wasteReasons || defaultWasteReasons);
-    const nextNotifications = dataset.notifications || notificationSeed;
     if (!shouldUseNotificationApi) {
-      setNotifications(nextNotifications);
-      setUnreadNotificationCount(countUnreadNotifications(nextNotifications));
+      setNotifications([]);
+      setUnreadNotificationCount(0);
     }
     setSelectedProductId(dataset.products?.[0]?.id || null);
     setSelectedLedgerId(dataset.ledgerEntries?.[0]?.id || null);
@@ -1471,7 +1459,7 @@ export default function UserLayout() {
     notices,
     noticesSeed: shouldUseMockDataset ? noticesSeed : [],
     notificationOpen,
-    notificationSeed: shouldUseMockDataset ? notificationSeed : [],
+    notificationApiEnabled: shouldUseNotificationApi,
     notifications,
     openAccordion,
     openAssignmentModal,
@@ -1480,6 +1468,7 @@ export default function UserLayout() {
     ownerAccountsSeed: shouldUseMockDataset ? ownerAccountsSeed : [],
     page,
     pageParams,
+    pointApiEnabled: shouldUsePointApi,
     periodLedgerTransactions,
     planConfig,
     planHistory: activePlanHistory,
