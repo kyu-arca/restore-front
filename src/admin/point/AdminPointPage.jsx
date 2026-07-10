@@ -7,21 +7,44 @@ import {
   formatSignedPoint,
 } from "../../common/format.js";
 import {
-  monthlyPointUsage,
-  pointRows,
-  pointSummary,
-  adminPaymentRows,
-  paymentSummary,
-} from "./adminPointMockData";
+  buildPaymentSearchParams,
+  buildPointHistorySearchParams,
+} from "../../common/serverSearchParams";
 import {
   canUseAdminPointApi,
-  getAdminPaymentHistory,
-  getAdminPointHistory,
+  getAdminPaymentHistoryPage,
+  getAdminPointHistoryPage,
   getAdminPointSummary,
 } from "./pointApi";
 import { toPaymentRow } from "./paymentRowMapper";
 
 const ITEMS_PER_PAGE = 5;
+const EMPTY_PAGE_INFO = {
+  page: 1,
+  size: ITEMS_PER_PAGE,
+  totalPages: 1,
+  totalElements: 0,
+  first: true,
+  last: true,
+};
+const EMPTY_POINT_SUMMARY = Object.freeze({
+  totalCharged: null,
+  usedForDiagnosis: null,
+  historyCount: null,
+  refundAmount: null,
+});
+const EMPTY_PAYMENT_SUMMARY = Object.freeze({
+  totalPaymentAmount: null,
+  totalChargedPoints: null,
+  completedCount: null,
+  refundCount: null,
+});
+
+function formatSummaryValue(value, suffix) {
+  return value === null || value === undefined
+    ? "-"
+    : `${Number(value).toLocaleString()}${suffix}`;
+}
 
 function formatPointAmount(type, amount) {
   const value = Math.abs(Number(amount) || 0);
@@ -335,15 +358,9 @@ export default function AdminPointPage({
               note="사용자 충전 합계"
             />
             <Kpi
-<<<<<<< HEAD
-              label="AI 사용(진단+성과 확인)"
-              value={`${pointSummaryData.diagnosisCount.toLocaleString()}회`}
-              note="포인트 이력 건수"
-=======
               label="포인트 이력"
               value={formatSummaryValue(pointSummaryData.historyCount, "건")}
               note="전체 포인트 이력"
->>>>>>> cbc0e42459e2bfd5d20a2e8b58375feb108a0691
             />
             <Kpi
               label="진단 차감"
