@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import apiClient from "../../common/apiClient";
+import { resolveBusinessId } from "../common/resolveBusinessId";
 
 
 export default function ProductListScreen({ ctx }) {
   const {
-    Pagination,
     Screen,
     page,
     products,
@@ -23,6 +23,7 @@ export default function ProductListScreen({ ctx }) {
     setProductPage,
     targetMarginRate,
     activeBusiness,
+    selectedBusinessId,
     requestConfirm,
     showMessage,
   } = ctx;
@@ -41,14 +42,16 @@ export default function ProductListScreen({ ctx }) {
 
   const [ingredientTargetProduct, setIngredientTargetProduct] = useState(null);
   const [newIngredientPrice, setNewIngredientPrice] = useState(0);
+  const [newIngredientQuantity, setNewIngredientQuantity] = useState("");
+  const [newIngredientUnit, setNewIngredientUnit] = useState("");
 
   const emptyForm = {
-    name: "",
-    category: productCategories?.[0] || "",
-    salePrice: 0,
-    costPrice: 0,
-    status: "판매 중",
-    ingredients: [],
+  name: "",
+  category: "",
+  salePrice: 0,
+  costPrice: 0,
+  status: "판매 중",
+  ingredients: [],
   };
 
   const [productForm, setProductForm] = useState(emptyForm);
@@ -56,9 +59,11 @@ export default function ProductListScreen({ ctx }) {
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newIngredientName, setNewIngredientName] = useState("");
 
-  const businessId = activeBusiness?.businessId || activeBusiness?.id;
-  console.log("[ProductPage businessId]", businessId, activeBusiness);
-
+  const businessId = resolveBusinessId(
+    activeBusiness?.businessId,
+    activeBusiness?.id,
+    selectedBusinessId,
+  );
   const unwrapList = (response) => {
   if (Array.isArray(response)) return response;
   if (Array.isArray(response?.data)) return response.data;
@@ -200,8 +205,6 @@ const buildProductRequest = () => ({
       `/product/ingredients?businessId=${businessId}`,
     );
 
-    console.log("[ingredients response]", response);
-
     const ingredientList = unwrapList(response).map(normalizeIngredientFromServer);
     setProductIngredients(ingredientList);
 
@@ -245,6 +248,14 @@ const buildProductRequest = () => ({
     (productPage - 1) * 10,
     productPage * 10,
   );
+  const totalProductPages = Math.max(
+    1,
+    Math.ceil(finalFilteredProducts.length / 10),
+  );
+
+  useEffect(() => {
+    setProductPage((currentPage) => Math.min(currentPage, totalProductPages));
+  }, [setProductPage, totalProductPages]);
 
   const marginRate =
     Number(productForm.salePrice) > 0
@@ -262,15 +273,17 @@ const buildProductRequest = () => ({
         )
       : 0;
 
-  const openCreateEditor = () => {
-    setEditorMode("create");
-    setEditingProductId(null);
-    setProductForm({
-      ...emptyForm,
-      category: productCategories?.[0] || "",
-    });
-    setEditorOpen(true);
-  };
+const openCreateEditor = () => {
+  const firstCategory = productCategories?.[0];
+
+  setEditorMode("create");
+  setEditingProductId(null);
+  setProductForm({
+    ...emptyForm,
+    category: firstCategory ? getCategoryName(firstCategory) : "",
+  });
+  setEditorOpen(true);
+};
 
   const openEditEditor = (product) => {
     setEditorMode("edit");
@@ -345,11 +358,45 @@ const saveProduct = async () => {
   }
 };
 
-  const toggleProductSelection = (id) => {
-    setSelectedProductIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
-    );
+const toggleProductStatus = async (product) => {
+  const nextStatus =
+    product.status === "판매 중" ? "판매 중지" : "판매 중";
+
+  const categoryId =
+    product.categoryId || findCategoryIdByName(product.category);
+
+  const payload = {
+    businessId,
+    categoryId,
+    productName: product.name,
+    price: Number(product.salePrice) || 0,
+    saleStatus: toServerSaleStatus(nextStatus),
+    ingredient: (product.ingredients || []).map((ingredient) => ({
+      ingredientName: ingredient.ingredientName,
+      totalPrice: Number(ingredient.totalPrice) || 0,
+      quantity: Number(ingredient.quantity) || 0,
+      unit: ingredient.unit || "",
+    })),
   };
+
+  try {
+    const response = await apiClient.put(
+      `/product/${product.id}`,
+      payload,
+    );
+
+    const updatedProduct = normalizeProductFromServer(response);
+
+    setProducts((prev) =>
+      prev.map((item) =>
+        item.id === product.id ? updatedProduct : item,
+      ),
+    );
+  } catch (error) {
+    console.error(error);
+    showMessage?.("판매 상태 변경에 실패했습니다.");
+  }
+};
 
 const handleBulkDeleteClick = () => {
   if (!isSelectMode) {
@@ -378,51 +425,113 @@ const handleBulkDeleteClick = () => {
     setProductPage(1);
   };
 
-  const addCategory = () => {
-    const value = newCategoryName.trim();
+  const addCategory = async () => {
+  const value = newCategoryName.trim();
 
-    if (!value) return;
+  if (!value) return;
 
-    if (productCategories.includes(value)) {
-      showMessage?.("이미 존재하는 카테고리입니다.");
-      return;
-    }
+  const duplicated = productCategories.some(
+    (category) => getCategoryName(category) === value,
+  );
 
-    setProductCategories?.((prev) => [...prev, {id: null, categoryName: value}]);
+  if (duplicated) {
+    showMessage?.("이미 존재하는 카테고리입니다.");
+    return;
+  }
+
+  if (!businessId) {
+    showMessage?.("사업장을 찾을 수 없습니다.");
+    return;
+  }
+
+  try {
+    const response = await apiClient.post("/product/categories", {
+      businessId,
+      categoryName: value,
+    });
+
+    setProductCategories((prev) => [...prev, response]);
     setNewCategoryName("");
-  };
+    showMessage?.("카테고리가 추가되었습니다.");
+  } catch (error) {
+    console.error(error);
+    showMessage?.("카테고리 추가에 실패했습니다.");
+  }
+};
 
-  const deleteCategory = (category) => {
-    const usingCategory = products.some(product=>product.category===getCategoryName(category));
+ const deleteCategory = async (category) => {
+  const categoryName = getCategoryName(category);
 
-    if (usingCategory) {
-      showMessage?.("사용 중인 카테고리는 삭제할 수 없습니다.");
-      return;
-    }
+  const usingCategory = products.some(
+    (product) => product.category === categoryName,
+  );
 
-    setProductCategories?.((prev) => prev.filter((item) => item !== category));
-  };
+  if (usingCategory) {
+    showMessage?.("사용 중인 카테고리는 삭제할 수 없습니다.");
+    return;
+  }
+
+  if (!category?.id) {
+    showMessage?.("저장되지 않은 카테고리입니다.");
+    return;
+  }
+
+  try {
+    await apiClient.delete(`/product/categories/${category.id}`);
+
+    setProductCategories((prev) =>
+      prev.filter((item) => item.id !== category.id),
+    );
+
+    showMessage?.("카테고리가 삭제되었습니다.");
+  } catch (error) {
+    console.error(error);
+    showMessage?.("카테고리 삭제에 실패했습니다.");
+  }
+};
 
         const addIngredient = async () => {
-          const value = newIngredientName.trim();
+          const ingredientName = newIngredientName.trim();
+          const ingredientUnit = newIngredientUnit.trim();
+          const ingredientQuantity = Number(newIngredientQuantity);
+          const ingredientPrice = Number(newIngredientPrice);
 
-          if (!value) {
+          if (!ingredientName) {
             showMessage?.("재료명을 입력해주세요.");
             return;
           }
 
-            try {
-              const saved = await apiClient.post("/product/ingredients", {
-                businessId,
-                ingredientName: value,
-                totalPrice: Number(newIngredientPrice) || 0,
-                quantity: 1,
-                unit: "개",
-              });
+          if (!Number.isFinite(ingredientPrice) || ingredientPrice < 0) {
+            showMessage?.("재료 가격은 0 이상의 숫자로 입력해주세요.");
+            return;
+          }
 
-            setProductIngredients((prev) => [...prev, saved]);
+          if (!Number.isFinite(ingredientQuantity) || ingredientQuantity <= 0) {
+            showMessage?.("재료 수량은 0보다 큰 숫자로 입력해주세요.");
+            return;
+          }
+
+          if (!ingredientUnit) {
+            showMessage?.("재료 단위를 입력해주세요. 예: kg, g, ml, L, 개");
+            return;
+          }
+
+          try {
+            const response = await apiClient.post("/product/ingredients", {
+              businessId,
+              ingredientName,
+              totalPrice: ingredientPrice,
+              quantity: ingredientQuantity,
+              unit: ingredientUnit,
+            });
+
+            const savedIngredient = normalizeIngredientFromServer(response);
+
+            setProductIngredients((prev) => [...prev, savedIngredient]);
             setNewIngredientName("");
             setNewIngredientPrice(0);
+            setNewIngredientQuantity("");
+            setNewIngredientUnit("");
             showMessage?.("재료가 추가되었습니다.");
           } catch (error) {
             console.error(error);
@@ -475,25 +584,32 @@ const handleBulkDeleteClick = () => {
           }
         };
 
-  const toggleIngredientInForm = (ingredient) => {
-
-    const ingredientName = getIngredientName(ingredient);
+const toggleIngredientInForm = (ingredient) => {
+  const ingredientName = getIngredientName(ingredient);
 
   setProductForm((prev) => {
     const exists = prev.ingredients.some(
       (item) => getIngredientName(item) === ingredientName,
     );
 
+    const nextIngredients = exists
+      ? prev.ingredients.filter(
+          (item) => getIngredientName(item) !== ingredientName,
+        )
+      : [...prev.ingredients, ingredient];
+
+    const nextCostPrice = nextIngredients.reduce(
+      (sum, item) => sum + Number(item.totalPrice || 0),
+      0,
+    );
+
     return {
       ...prev,
-      ingredients: exists
-        ? prev.ingredients.filter(
-            (item) => getIngredientName(item) !== ingredientName,
-          )
-        : [...prev.ingredients, ingredient],
-       };
-    });
-  };
+      ingredients: nextIngredients,
+      costPrice: nextCostPrice,
+    };
+  });
+};
 
   if (
   page !== "product-list" &&
@@ -701,7 +817,7 @@ const handleBulkDeleteClick = () => {
                     className={`modern-list-item ${
                       isSelectMode ? "clickable-mode" : ""
                     } ${isChecked ? "item-selected" : ""}`}
-                    onClick={() => isSelectMode && toggleProductSelection(product.id)}
+                    onClick={() => isSelectMode && toggleProductStatus(product)}
                   >
                     {isSelectMode && (
                       <div
@@ -711,7 +827,7 @@ const handleBulkDeleteClick = () => {
                         <input
                           type="checkbox"
                           checked={isChecked}
-                          onChange={() => toggleProductSelection(product.id)}
+                          onChange={() => toggleProductStatus(product)}
                           className="real-hidden-checkbox"
                         />
                         <div
@@ -848,12 +964,20 @@ const handleBulkDeleteClick = () => {
             )}
           </div>
 
-          <Pagination
-            page={productPage}
-            totalCount={finalFilteredProducts.length}
-            pageSize={10}
-            onChange={setProductPage}
-          />
+          <div className="pagination-buttons">
+            {Array.from({ length: totalProductPages }, (_, index) => index + 1).map(
+              (pageNumber) => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  className={productPage === pageNumber ? "active" : ""}
+                  onClick={() => setProductPage(pageNumber)}
+                >
+                  {pageNumber}
+                </button>
+              ),
+            )}
+          </div>
         </section>
       </Screen>
 
@@ -924,12 +1048,7 @@ const handleBulkDeleteClick = () => {
                   type="number"
                   min="0"
                   value={productForm.costPrice}
-                  onChange={(e) =>
-                    setProductForm((prev) => ({
-                      ...prev,
-                      costPrice: Number(e.target.value) || 0,
-                    }))
-                  }
+                  readOnly
                 />
               </label>
 
@@ -1072,29 +1191,45 @@ const handleBulkDeleteClick = () => {
                       setIngredientTargetProduct(null);
                       setNewIngredientName("");
                       setNewIngredientPrice(0);
+                      setNewIngredientQuantity("");
+                      setNewIngredientUnit("");
                     }}
                   >
                     ×
                   </button>
                 </div>
 
-            <div className="inline-add-row">
+            <div className="ingredient-add-grid">
               <input
                 value={newIngredientName}
                 onChange={(e) => setNewIngredientName(e.target.value)}
-                placeholder="새 재료 추가"
+                placeholder="재료명"
               />
               <input
-                  type="number"
-                  min="0"
-                  value={newIngredientPrice}
-                  onChange={(e) => setNewIngredientPrice(Number(e.target.value) || 0)}
-                  placeholder="재료 가격"
-                />
-                <button className="custom-btn btn-primary-solid" onClick={addIngredient}>
-                  추가
-                </button>
-              </div>
+                type="number"
+                min="0"
+                step="1"
+                value={newIngredientPrice}
+                onChange={(e) => setNewIngredientPrice(e.target.value)}
+                placeholder="총 구매 가격"
+              />
+              <input
+                type="number"
+                min="0"
+                step="any"
+                value={newIngredientQuantity}
+                onChange={(e) => setNewIngredientQuantity(e.target.value)}
+                placeholder="구매 수량"
+              />
+              <input
+                value={newIngredientUnit}
+                onChange={(e) => setNewIngredientUnit(e.target.value)}
+                placeholder="단위 예: kg, g, ml, L, 개"
+              />
+              <button className="custom-btn btn-primary-solid" onClick={addIngredient}>
+                추가
+              </button>
+            </div>
 
                 <div className="manage-list">
                 {productIngredients.map((ingredient) => (
@@ -1664,6 +1799,37 @@ const handleBulkDeleteClick = () => {
           display: flex;
           gap: 8px;
           margin: 16px 0;
+        }
+
+        .ingredient-add-grid {
+          display: grid;
+          grid-template-columns: 1.4fr 1fr 0.8fr 1fr auto;
+          gap: 8px;
+          margin: 16px 0;
+          align-items: center;
+        }
+
+        .ingredient-add-grid input {
+          width: 100%;
+          min-width: 0;
+          height: 40px;
+          border: 1px solid #c8beaa;
+          border-radius: 8px;
+          padding: 0 12px;
+          box-sizing: border-box;
+          font-size: 14px;
+          background: #ffffff;
+          color: #2b2524;
+        }
+
+        @media (max-width: 760px) {
+          .ingredient-add-grid {
+            grid-template-columns: 1fr 1fr;
+          }
+
+          .ingredient-add-grid .custom-btn {
+            grid-column: 1 / -1;
+          }
         }
 
         .inline-add-row input {

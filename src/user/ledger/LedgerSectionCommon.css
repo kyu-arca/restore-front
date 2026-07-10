@@ -473,3 +473,30 @@
   .responsive-data-table { overflow-x: auto; }
   .ledger-transaction-row { min-width: 720px; }
 }
+
+.responsive-data-table.mapping-table {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  box-sizing: border-box;
+}
+
+.mapping-table .mapping-grid-layout {
+  display: grid;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mapping-table .table-header {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mapping-table .data-row {
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+}

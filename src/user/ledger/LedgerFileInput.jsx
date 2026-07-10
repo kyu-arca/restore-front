@@ -3,19 +3,17 @@ import { apiClient } from "../../common/apiClient.js";
 import "./LedgerSectionCommon.css";
 
 const MAPPING_GRID_COLUMNS =
-  "minmax(112px, 1.05fr) " + // 주문번호
-  "minmax(142px, 1.2fr) " +  // 주문일시
-  "minmax(142px, 1.2fr) " +  // 환불일시
-  "minmax(120px, 1.05fr) " + // 명세서 원본 데이터
-  "minmax(105px, 0.95fr) " + // 카테고리
-  "minmax(125px, 1.05fr) " + // 상품명
-  "64px " +                  // 수량
-  "88px " +                  // 정산금액
-  "104px";                   // 매칭 상태
+  "128px " +   // 주문일시 + 환불 버튼
+  "150px " +   // 원본상품
+  "118px " +   // 카테고리
+  "minmax(100px, 1fr) " + // 상품명
+  "55px " +    // 수량
+  "88px " +    // 금액
+  "88px";      // 상태
 
-const MAPPING_GRID_MIN_WIDTH = "1080px";
+const MAPPING_GRID_MIN_WIDTH = "820px";
 const MAPPING_GRID_GAP = "5px";
-const MAPPING_GRID_PADDING = "9px 7px";
+const MAPPING_GRID_PADDING = "7px 6px";
 
 const formatWon = (value) => `${Number(value || 0).toLocaleString()}원`;
 
@@ -68,9 +66,53 @@ const toDateTimeLocalValue = (value) => {
   return `${values.year}-${values.month}-${values.day}T${values.hour}:${values.minute}`;
 };
 
-const toSeoulInstant = (value) => {
-  if (!value) return null;
-  return new Date(`${value}:00+09:00`).toISOString();
+const formatOrderDateTime = (value) => {
+  if (!value) return "-";
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return String(value).replace("T", " ").slice(0, 16);
+  }
+
+  return new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+};
+
+const formatCompactOrderDateTime = (value) => {
+  if (!value) return { date: "-", time: "" };
+
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    const normalized = String(value).replace("T", " ");
+    return {
+      date: normalized.slice(5, 10).replace("-", "."),
+      time: normalized.slice(11, 16),
+    };
+  }
+
+  const parts = new Intl.DateTimeFormat("ko-KR", {
+    timeZone: "Asia/Seoul",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(date);
+
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+
+  return {
+    date: `${values.month}.${values.day}`,
+    time: `${values.hour}:${values.minute}`,
+  };
 };
 
 export default function SalesMappingReviewScreen({
@@ -268,16 +310,16 @@ useEffect(() => {
     );
   };
 
-  const handleDateChange = (id, field, value) => {
+  const handleRefundToggle = (id) => {
     setMappedData((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? {
-              ...item,
-              [field]: toSeoulInstant(value),
-            }
-          : item,
-      ),
+      prev.map((item) => {
+        if (item.id !== id) return item;
+
+        return {
+          ...item,
+          canceledAt: item.canceledAt ? null : new Date().toISOString(),
+        };
+      }),
     );
   };
 
@@ -503,40 +545,60 @@ const handleRegisterProduct = async () => {
   try {
     setRegistering(true);
 
-    const response = await apiClient.post("/product", payload);
+    await apiClient.post("/product", payload);
 
-    const savedProduct = response?.data ?? response;
+    // DB 저장 직후 상품 목록을 다시 조회하여 실제 저장된 데이터를 반영합니다.
+    const productResponse = await apiClient.get(
+      `/product?businessId=${businessId}`,
+    );
+    const refreshedProducts = unwrapList(productResponse);
+    const savedProduct = refreshedProducts.find(
+      (product) =>
+        getRegisteredProductName(product).trim().toLowerCase() ===
+        productName.toLowerCase(),
+    );
 
-    setRegisteredProducts((prev) => [
-      ...prev,
-      savedProduct || {
-        productName,
-        categoryName: getCategoryName(selectedCategory),
-        price: payload.price,
-      },
-    ]);
+    if (!savedProduct) {
+      throw new Error(
+        "상품 저장 요청은 완료되었지만 새 상품을 다시 조회하지 못했습니다.",
+      );
+    }
+
+    setRegisteredProducts(refreshedProducts);
+
+    const savedCategoryName =
+      getRegisteredProductCategoryName(savedProduct) ||
+      getCategoryName(selectedCategory);
+    const savedPrice = getProductPrice(savedProduct);
 
     setMappedData((prev) =>
       prev.map((item) => {
-        const sameProductName =
-          String(item.mappedProduct || item.originalText || "")
-            .trim()
-            .toLowerCase() === productName.toLowerCase();
+        const sourceProductName = String(
+          item.mappedProduct || item.originalText || "",
+        )
+          .trim()
+          .toLowerCase();
 
-        if (!sameProductName) {
+        if (sourceProductName !== productName.toLowerCase()) {
           return item;
         }
 
+        const nextQty = Math.max(1, Number(item.qty) || 1);
+
         return {
           ...item,
-          mappedProduct: productName,
-          mappedCategory: getCategoryName(selectedCategory),
+          mappedProduct: getRegisteredProductName(savedProduct),
+          mappedCategory: savedCategoryName,
+          unitPrice: savedPrice,
+          amount: savedPrice * nextQty,
           status: "success",
         };
       }),
     );
 
-    showMessage?.(`${productName} 상품이 등록되었습니다.`);
+    showMessage?.(
+      `${productName} 상품이 DB에 등록되었고 매핑 상태가 갱신되었습니다.`,
+    );
 
     setProductRegisterForm({
       sourceRowId: null,
@@ -605,6 +667,66 @@ const handleRegisterProduct = async () => {
             </span>{" "}
             상태인 항목은 알맞은 카테고리와 상품명을 확인해 주세요.
           </p>
+
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "8px 12px",
+              marginTop: "14px",
+              padding: "12px 14px",
+              borderRadius: "10px",
+              backgroundColor: "#fbfaf8",
+              border: "1px solid #eee5dc",
+              fontSize: "12px",
+              color: "#6f6255",
+            }}
+          >
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontWeight: "700",
+              }}
+            >
+              <span
+                style={{
+                  width: "9px",
+                  height: "9px",
+                  borderRadius: "50%",
+                  backgroundColor: "#22c55e",
+                }}
+              />
+              초록색: 등록된 상품
+            </span>
+
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontWeight: "700",
+              }}
+            >
+              <span
+                style={{
+                  width: "9px",
+                  height: "9px",
+                  borderRadius: "50%",
+                  backgroundColor: "#f59e0b",
+                }}
+              />
+              노란색: 미등록 상품
+            </span>
+
+            <span style={{ color: "#8a6a47" }}>
+              미등록 상품은 표의 ‘등록하기’를 누르거나 아래 상품 등록
+              섹션에서 등록해 주세요. 등록이 완료되면 표 상태가 즉시
+              초록색으로 변경됩니다.
+            </span>
+          </div>
         </div>
 
         <div
@@ -714,9 +836,11 @@ const handleRegisterProduct = async () => {
         >
           <div
             style={{
+              width: "100%",
               minWidth: MAPPING_GRID_MIN_WIDTH,
               maxHeight: "450px",
               overflowY: "auto",
+              overflowX: "hidden",
             }}
           >
             <div
@@ -733,21 +857,18 @@ const handleRegisterProduct = async () => {
                 zIndex: 2,
                 fontWeight: "700",
                 fontSize: "12px",
-                textAlign: "center",
                 backgroundColor: "#f9f6f2",
                 borderBottom: "2px solid #eaddcf",
                 color: "#5c4d3c",
               }}
             >
-              <span>주문번호</span>
-              <span>주문일시</span>
-              <span>환불일시</span>
-              <span>원본 상품</span>
-              <span>카테고리</span>
-              <span>상품명</span>
-              <span>수량</span>
-              <span>정산금액</span>
-              <span>매칭 상태</span>
+              <span style={{ textAlign: "center" }}>주문일시</span>
+              <span style={{ textAlign: "left", paddingLeft: "6px" }}>원본 상품</span>
+              <span style={{ textAlign: "center" }}>카테고리</span>
+              <span style={{ textAlign: "center" }}>상품명</span>
+              <span style={{ textAlign: "right", paddingRight: "50px" }}>수량</span>
+              <span  style={{ textAlign: "right", paddingRight: "4px" }}>정산금액</span>
+              <span style={{ textAlign: "center" }}>매칭 상태</span>
             </div>
 
             {mappedData.length === 0 ? (
@@ -782,67 +903,65 @@ const handleRegisterProduct = async () => {
                       minWidth: 0,
                     }}
                   >
-                    <span
-                      title={item.sourceTransactionId || ""}
+                    <div
+                      title={[
+                        `주문번호: ${item.sourceTransactionId || "-"}`,
+                        `주문일시: ${formatOrderDateTime(item.orderPeriod)}`,
+                        item.canceledAt
+                          ? `환불일시: ${formatOrderDateTime(item.canceledAt)}`
+                          : "환불되지 않은 주문",
+                      ].join("\n")}
                       style={{
                         minWidth: 0,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        textAlign: "center",
-                        fontSize: "11px",
-                        color: "#6b5c4c",
-                        fontWeight: "600",
+                        display: "grid",
+                        gridTemplateColumns: "1fr auto",
+                        alignItems: "center",
+                        gap: "5px",
                       }}
                     >
-                      {item.sourceTransactionId || "-"}
-                    </span>
+                      <span
+                        style={{
+                          minWidth: 0,
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          lineHeight: "1.15",
+                          color: "#6b5c4c",
+                          fontWeight: "700",
+                        }}
+                      >
+                        <span style={{ fontSize: "11px", whiteSpace: "nowrap" }}>
+                          {formatCompactOrderDateTime(item.orderPeriod).date}
+                        </span>
+                        <span style={{ fontSize: "10px", color: "#8a8073" }}>
+                          {formatCompactOrderDateTime(item.orderPeriod).time}
+                        </span>
+                      </span>
 
-                    <input
-                      type="datetime-local"
-                      value={toDateTimeLocalValue(item.orderPeriod)}
-                      onChange={(event) =>
-                        handleDateChange(
-                          item.id,
-                          "orderPeriod",
-                          event.target.value,
-                        )
-                      }
-                      style={{
-                        width: "100%",
-                        minWidth: 0,
-                        height: "32px",
-                        padding: "0 4px",
-                        boxSizing: "border-box",
-                        border: "1px solid #d8cfc4",
-                        borderRadius: "6px",
-                        backgroundColor: "#ffffff",
-                        fontSize: "10px",
-                      }}
-                    />
-
-                    <input
-                      type="datetime-local"
-                      value={toDateTimeLocalValue(item.canceledAt)}
-                      onChange={(event) =>
-                        handleDateChange(
-                          item.id,
-                          "canceledAt",
-                          event.target.value,
-                        )
-                      }
-                      style={{
-                        width: "100%",
-                        minWidth: 0,
-                        height: "32px",
-                        padding: "0 4px",
-                        boxSizing: "border-box",
-                        border: "1px solid #d8cfc4",
-                        borderRadius: "6px",
-                        backgroundColor: "#ffffff",
-                        fontSize: "10px",
-                      }}
-                    />
+                      <button
+                        type="button"
+                        onClick={() => handleRefundToggle(item.id)}
+                        style={{
+                          width: "45px",
+                          height: "27px",
+                          padding: 0,
+                          borderRadius: "6px",
+                          border: item.canceledAt
+                            ? "1px solid #fca5a5"
+                            : "1px solid #d8cfc4",
+                          backgroundColor: item.canceledAt
+                            ? "#fee2e2"
+                            : "#ffffff",
+                          color: item.canceledAt ? "#b91c1c" : "#7a6e61",
+                          fontSize: "9px",
+                          fontWeight: "700",
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {item.canceledAt ? "환불됨" : "환불"}
+                      </button>
+                    </div>
 
                     <span
                       title={item.originalText}
@@ -895,6 +1014,7 @@ const handleRegisterProduct = async () => {
                     </select>
 
                     <select
+                      title={item.mappedProduct || "상품 선택"}
                       value={
                         currentProductIsRegistered
                           ? item.mappedProduct
@@ -1004,7 +1124,7 @@ const handleRegisterProduct = async () => {
                           ? "상품 일치"
                           : "미등록 상품"}
                       </span>
-
+{/* 
                       {item.status !== "success" &&
                         !isOptionRow(item) && (
                           <button
@@ -1021,7 +1141,7 @@ const handleRegisterProduct = async () => {
                           >
                             등록하기
                           </button>
-                        )}
+                        )} */}
                     </span>
                   </div>
                 );
@@ -1072,7 +1192,8 @@ const handleRegisterProduct = async () => {
           }}
         >
           정산 명세서에서 확인된 미등록 상품을 현재 사업장의 상품으로
-          등록합니다.
+          등록합니다. 등록 버튼을 누르면 DB에 즉시 저장되며, 성공 후 위 표도
+          자동으로 등록 상태로 변경됩니다.
         </p>
       </div>
 

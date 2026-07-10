@@ -32,11 +32,17 @@ const getCategoryName = (category) =>
     : category;
 
 
-const businessId = Number(ctx.businessId || 1);
+const businessId = Number(
+  ctx.businessId || ctx.selectedBusinessId || ctx.currentBusinessId,
+);
 
 // 카테고리 조회해오기
 useEffect(() => {
   if (page !== "expense-input") return;
+  if (!businessId) {
+    showMessage("사업장을 먼저 선택해주세요.");
+    return;
+  }
 
   const fetchExpenseCategories = async () => {
     try {
@@ -103,6 +109,9 @@ useEffect(() => {
 
   // 지출 내역 저장 핸들러
 const handleSaveExpenseInput = async () => {
+  if (!businessId) {
+    return showMessage("사업장을 먼저 선택해주세요.");
+  }
   if (!expenseAmount || expenseAmount <= 0) {
     return showMessage("올바른 지출 금액을 입력해주세요.");
   }

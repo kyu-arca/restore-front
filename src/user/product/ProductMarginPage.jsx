@@ -1,12 +1,147 @@
+import { useEffect, useMemo, useState } from "react";
+import apiClient from "../../common/apiClient";
+import { resolveBusinessId } from "../common/resolveBusinessId";
+
+const DEFAULT_TARGET_MARGIN_RATE = 65;
+
+const calculateMargin = (costPrice, targetRate) => {
+  const cost = Number(costPrice) || 0;
+  const rate = Number(targetRate) || 0;
+  const price = Math.ceil(cost / (1 - rate / 100) / 100) * 100;
+  const marginAmount = price - cost;
+  const actualMarginRate = price > 0
+    ? Number(((marginAmount / price) * 100).toFixed(2))
+    : 0;
+  return { price, marginAmount, actualMarginRate };
+};
+
 export default function ProductMarginScreen({ ctx }) {
   const {
     Screen,
     page,
     products,
+    setProducts,
     setTargetMarginRate,
     showMessage,
     targetMarginRate,
+    activeBusiness,
+    selectedBusinessId,
   } = ctx;
+
+  const businessId = resolveBusinessId(
+    activeBusiness?.businessId,
+    activeBusiness?.id,
+    selectedBusinessId,
+  );
+  const [selectedCategory, setSelectedCategory] = useState("");
+  const [selectedProductId, setSelectedProductId] = useState("");
+  const [productTargetRate, setProductTargetRate] = useState(DEFAULT_TARGET_MARGIN_RATE);
+  const [adjustments, setAdjustments] = useState([]);
+
+  useEffect(() => {
+    if (!businessId) return;
+
+    const fetchProducts = async () => {
+      try {
+        const response = await apiClient.get("/product", {
+          params: { businessId },
+        });
+        const productList = Array.isArray(response) ? response : [];
+
+        setProducts(productList.map((product) => ({
+          id: product.id,
+          name: product.productName,
+          category: product.categoryName,
+          categoryId: product.categoryId,
+          costPrice: Number(product.cost) || 0,
+          salePrice: Number(product.price) || 0,
+          marginRate: Number(product.marginRate) || 0,
+          prePrice: product.prePrice == null ? null : Number(product.prePrice),
+          preMarginRate: product.preMarginRate == null
+            ? null
+            : Number(product.preMarginRate),
+          status: product.saleStatus,
+          ingredients: product.ingredients || [],
+        })));
+      } catch (error) {
+        console.error(error);
+        showMessage("상품 마진 데이터를 불러오지 못했습니다.");
+      }
+    };
+
+    fetchProducts();
+  }, [businessId, setProducts, showMessage]);
+
+  const categories = useMemo(
+    () => [...new Set(products.map((product) => product.category).filter(Boolean))],
+    [products],
+  );
+  const categoryProducts = useMemo(
+    () => products.filter((product) => product.category === selectedCategory),
+    [products, selectedCategory],
+  );
+  const selectedProduct = products.find(
+    (product) => String(product.id) === String(selectedProductId),
+  );
+  const selectedCalculation = selectedProduct
+    ? calculateMargin(selectedProduct.costPrice, productTargetRate)
+    : null;
+
+  const addAdjustment = () => {
+    if (!selectedProduct || !selectedCalculation) {
+      showMessage("조정할 상품을 선택해 주세요.");
+      return;
+    }
+    const adjustment = {
+      productId: selectedProduct.id,
+      name: selectedProduct.name,
+      category: selectedProduct.category,
+      costPrice: selectedProduct.costPrice,
+      currentPrice: selectedProduct.salePrice,
+      currentMarginRate: selectedProduct.marginRate,
+      targetMarginRate: Number(productTargetRate),
+      adjustedPrice: selectedCalculation.price,
+      adjustedMarginRate: selectedCalculation.actualMarginRate,
+    };
+    setAdjustments((previous) => [
+      ...previous.filter((item) => item.productId !== adjustment.productId),
+      adjustment,
+    ]);
+  };
+
+  const saveAdjustments = async () => {
+    if (!businessId || adjustments.length === 0) {
+      showMessage("저장할 상품 조정 내역이 없습니다.");
+      return;
+    }
+    try {
+      const response = await apiClient.patch("/product/margins", {
+        businessId,
+        products: adjustments.map(({ productId, targetMarginRate: rate }) => ({
+          productId,
+          targetMarginRate: rate,
+        })),
+      });
+      const updatedById = new Map(response.map((product) => [product.id, product]));
+      setProducts((previous) => previous.map((product) => {
+        const updated = updatedById.get(product.id);
+        return updated ? {
+          ...product,
+          salePrice: Number(updated.price) || 0,
+          marginRate: Number(updated.marginRate) || 0,
+          prePrice: updated.prePrice == null ? null : Number(updated.prePrice),
+          preMarginRate: updated.preMarginRate == null
+            ? null
+            : Number(updated.preMarginRate),
+        } : product;
+      }));
+      setAdjustments([]);
+      showMessage("선택한 상품의 판매가와 마진율이 저장되었습니다.");
+    } catch (error) {
+      console.error(error);
+      showMessage("상품 마진 저장에 실패했습니다.");
+    }
+  };
 
   if (page !== "product-margin") return null;
 
@@ -17,111 +152,124 @@ export default function ProductMarginScreen({ ctx }) {
       subtitle="현재 마진을 점검하고, 목표 마진율에 따른 권장 판매가를 시뮬레이션합니다."
     >
       
-      {/* STEP 1: 현재 상품 마진 현황 현황 */}
+      {/* STEP 1: 현재 상품 마진 현황 및 계산기 */}
       <section className="card section-card">
         <div className="card-header">
           <span className="step-badge">STEP 1</span>
-          <h3 className="card-title">현재 상품 및 마진 현황</h3>
-          <p className="card-description">현재 등록된 상품의 원가와 판매가, 마진율입니다.</p>
-        </div>
-        
-        <div className="table-responsive">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th className="text-left" style={{ width: '40%' }}>상품명</th>
-                <th>원가</th>
-                <th>현재 판매가</th>
-                <th>현재 마진율</th>
-              </tr>
-            </thead>
-            <tbody>
-              {products.map(p => (
-                <tr key={p.id}>
-                  <td className="text-left font-medium color-dark">{p.name}</td>
-                  <td>{p.costPrice.toLocaleString()}원</td>
-                  <td>{p.salePrice.toLocaleString()}원</td>
-                  <td>
-                    <span className={`badge ${p.marginRate < targetMarginRate ? 'badge-low' : 'badge-good'}`}>
-                      {p.marginRate}%
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* STEP 2: 사업장 목표 마진율 설정 */}
-      <section className="card section-card highlight-card horizontal-layout">
-        <div className="card-header-left">
-          <span className="step-badge-accent">STEP 2</span>
-          <h3 className="card-title">사업장 목표 마진율 조정</h3>
-          <p className="card-description">원하는 목표 마진율을 입력하면 아래 권장 판매가가 실시간으로 계산됩니다.</p>
-        </div>
-        
-        <div className="card-body-right">
-          <div className="input-group">
+          <h3 className="card-title">현재 상품 및 마진 현황 · 마진 계산기</h3>
+          <p className="card-description">희망 목표 마진율을 입력해 상품별 변화 결과를 미리 확인합니다. 이 단계에서는 DB가 변경되지 않습니다.</p>
+          <div className="input-group" style={{ marginTop: 16 }}>
             <div className="input-wrapper">
-              <input 
-                type="number" 
-                min="0" 
-                max="90" 
-                value={targetMarginRate} 
-                onChange={e => setTargetMarginRate(Math.min(90, Math.max(0, Number(e.target.value) || 0)))}
-                placeholder="0"
+              <input
+                type="number"
+                min="0"
+                max="90"
+                value={targetMarginRate}
+                onChange={(event) => setTargetMarginRate(
+                  Math.min(90, Math.max(0, Number(event.target.value) || 0)),
+                )}
               />
               <span className="input-suffix">%</span>
             </div>
-            <button className="btn btn-primary" onClick={() => {
-              if (targetMarginRate < 0 || targetMarginRate > 90) {
-                showMessage("목표 마진율은 0% 이상 90% 이하로 입력하세요.");
-                return;
-              }
-              showMessage("목표 마진율이 저장되었습니다.");
-            }}>
-              목표 반영하기
-            </button>
           </div>
-          <p className="help-text">
-            * 현실적인 계산을 위해 목표 마진율은 최대 90%까지만 설정할 수 있습니다.
-          </p>
+        </div>
+        
+        <div className="table-responsive">
+          <table className="data-table">
+            <thead>
+              <tr>
+                <th className="text-left">상품명</th>
+                <th>원가</th>
+                <th>현재 판매가</th>
+                <th>현재 마진율</th>
+                <th className="highlight-cell">변화된 마진율</th>
+              </tr>
+            </thead>
+            <tbody>
+              {products.map((product) => {
+                const calculation = calculateMargin(product.costPrice, targetMarginRate);
+                return <tr key={product.id}>
+                  <td className="text-left font-medium color-dark">{product.name}</td>
+                  <td>{product.costPrice.toLocaleString()}원</td>
+                  <td>{product.salePrice.toLocaleString()}원</td>
+                  <td>
+                    <span className="badge badge-low">
+                      {product.marginRate}%
+                    </span>
+                  </td>
+                  <td className="highlight-cell font-bold text-accent">
+                    {calculation.actualMarginRate}%
+                  </td>
+                </tr>;
+              })}
+            </tbody>
+          </table>
         </div>
       </section>
 
-      {/* STEP 3: 목표 마진율 기준 권장 판매가 제안 */}
-      <section className="card section-card">
+      {/* STEP 2: 상품별 마진 조정 및 DB 저장 */}
+      <section className="card section-card highlight-card">
         <div className="card-header">
-          <span className="step-badge-success">STEP 3</span>
-          <h3 className="card-title">목표 기준 권장 판매가 제안</h3>
-          <p className="card-description">설정하신 목표 마진율({targetMarginRate}%)을 달성하기 위한 추천 가격입니다.</p>
+          <span className="step-badge-accent">STEP 2</span>
+          <h3 className="card-title">상품별 목표 마진율 조정</h3>
+          <p className="card-description">카테고리와 상품을 선택하고 조정 목록에 추가한 뒤 한 번에 DB에 저장합니다.</p>
         </div>
+
+        <div className="input-group" style={{ flexWrap: "wrap", marginBottom: 20 }}>
+          <select value={selectedCategory} onChange={(event) => {
+            setSelectedCategory(event.target.value);
+            setSelectedProductId("");
+          }}>
+            <option value="">카테고리 선택</option>
+            {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+          </select>
+          <select value={selectedProductId} onChange={(event) => setSelectedProductId(event.target.value)} disabled={!selectedCategory}>
+            <option value="">상품 선택</option>
+            {categoryProducts.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
+          </select>
+          <div className="input-wrapper">
+            <input type="number" min="0" max="90" value={productTargetRate} onChange={(event) => setProductTargetRate(Math.min(90, Math.max(0, Number(event.target.value) || 0)))} />
+            <span className="input-suffix">%</span>
+          </div>
+          <button className="btn btn-primary" type="button" onClick={addAdjustment}>조정 목록에 추가</button>
+        </div>
+
+        {selectedProduct && selectedCalculation && <p className="help-text">
+          {selectedProduct.name}: 현재 {selectedProduct.salePrice.toLocaleString()}원 → 목표 적용 {selectedCalculation.price.toLocaleString()}원
+          (실제 마진율 {selectedCalculation.actualMarginRate}%)
+        </p>}
 
         <div className="table-responsive">
           <table className="data-table">
             <thead>
               <tr>
-                <th className="text-left" style={{ width: '50%' }}>상품명</th>
+                <th>카테고리</th>
+                <th className="text-left">상품명</th>
                 <th>현재 판매가</th>
-                <th className="highlight-cell text-center">목표 기준 권장 판매가</th>
+                <th>현재 마진율</th>
+                <th>목표 마진율</th>
+                <th className="highlight-cell">적용 판매가</th>
+                <th>실제 마진율</th>
+                <th>관리</th>
               </tr>
             </thead>
             <tbody>
-              {products.map(p => {
-                const recommend = Math.ceil(p.costPrice / (1 - targetMarginRate / 100) / 100) * 100;
-                return (
-                  <tr key={p.id}>
-                    <td className="text-left font-medium color-dark">{p.name}</td>
-                    <td className="color-muted">{p.salePrice.toLocaleString()}원</td>
-                    <td className="highlight-cell text-center font-bold text-accent">
-                      {recommend.toLocaleString()}원
-                    </td>
-                  </tr>
-                );
-              })}
+              {adjustments.map((item) => <tr key={item.productId}>
+                <td>{item.category}</td>
+                <td className="text-left font-medium color-dark">{item.name}</td>
+                <td>{item.currentPrice.toLocaleString()}원</td>
+                <td>{item.currentMarginRate}%</td>
+                <td>{item.targetMarginRate}%</td>
+                <td className="highlight-cell font-bold text-accent">{item.adjustedPrice.toLocaleString()}원</td>
+                <td>{item.adjustedMarginRate}%</td>
+                <td><button type="button" className="btn" onClick={() => setAdjustments((previous) => previous.filter((adjustment) => adjustment.productId !== item.productId))}>제거</button></td>
+              </tr>)}
+              {adjustments.length === 0 && <tr><td colSpan="8" className="color-muted">조정할 상품을 추가해 주세요.</td></tr>}
             </tbody>
           </table>
+        </div>
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 20 }}>
+          <button className="btn btn-primary" type="button" onClick={saveAdjustments} disabled={adjustments.length === 0}>선택 상품 DB 저장</button>
         </div>
       </section>
     </Screen>

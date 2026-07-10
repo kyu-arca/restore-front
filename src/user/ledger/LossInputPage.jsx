@@ -87,23 +87,35 @@ const selectedReasonValue = useMemo(() => {
   const currentIngredients = selectedProduct?.ingredients ?? [];
 
   // 상품 조회
-  const businessId = ctx.businessId || 1;
+  const businessId = Number(
+    ctx.businessId || ctx.selectedBusinessId || ctx.currentBusinessId,
+  );
 
 useEffect(() => {
   if (page !== "loss-input") return;
+  if (!businessId) {
+    showMessage("사업장을 먼저 선택해주세요.");
+    return;
+  }
 
-  const fetchProducts = async () => {
+  const fetchLossInputData = async () => {
     try {
-      const data = await apiClient.get("product", {
-        searchParams: { businessId },
-      });
+      const [data, categoryData] = await Promise.all([
+        apiClient.get("product", {
+          searchParams: { businessId },
+        }),
+        apiClient.get("item-categories", {
+          searchParams: { businessId, categoryType: "LOSS" },
+        }),
+      ]);
 
       const list = Array.isArray(data) ? data : data?.data || [];
       setProducts(list);
+      updateLossCategories?.(Array.isArray(categoryData) ? categoryData : []);
 
       if (list.length > 0) {
         setSelectedProductId(String(list[0].id));
-        setAmount(Number(list[0].price || 0));
+        setAmount(Number(list[0].cost ?? list[0].price ?? 0));
       }
     } catch (error) {
       console.error("상품 목록 조회 실패", error);
@@ -111,8 +123,8 @@ useEffect(() => {
     }
   };
 
-  fetchProducts();
-}, [page, businessId, showMessage]);
+  fetchLossInputData();
+}, [page, businessId, showMessage, updateLossCategories]);
 
 // 상품 변경
 const handleProductChange = (e) => {
@@ -122,7 +134,7 @@ const handleProductChange = (e) => {
   setSelectedProductId(productId);
   setSelectedIngredientId("");
   setCustomIngredientName("");
-  setAmount(Number(product?.price || 0));
+  setAmount(Number(product?.cost ?? product?.price ?? 0));
 };
 
 // 재료 변경
@@ -132,7 +144,7 @@ const handleIngredientChange = (e) => {
 
   if (ingredientId === "") {
     setCustomIngredientName("");
-    setAmount(Number(selectedProduct?.price || 0));
+    setAmount(Number(selectedProduct?.cost ?? selectedProduct?.price ?? 0));
     return;
   }
 
@@ -146,13 +158,16 @@ const handleIngredientChange = (e) => {
   );
 
   setCustomIngredientName("");
-  setAmount(Number(ingredient?.ingredientPrice || 0));
+  setAmount(Number(ingredient?.unitPrice ?? ingredient?.totalPrice ?? 0));
 };
 
 const totalLossAmount = Number(amount || 0) * Number(quantity || 0);
 
   // 손실 내역 저장 핸들러
 const handleSaveLossInput = async () => {
+  if (!businessId) {
+    return showMessage("사업장을 먼저 선택해주세요.");
+  }
   if (!selectedReasonValue) {
     return showMessage("손실 사유를 선택해주세요.");
   }
@@ -173,14 +188,29 @@ const handleSaveLossInput = async () => {
   if (!totalLossAmount || totalLossAmount <= 0) {
     return showMessage("손실 금액이 올바르지 않습니다.");
   }
+  if (selectedIngredientId === "custom" && !customIngredientName.trim()) {
+    return showMessage("직접 입력할 원재료명을 입력해주세요.");
+  }
+
+  const selectedIngredient = currentIngredients.find(
+    (item) => String(item.id) === String(selectedIngredientId),
+  );
+  const ingredientName =
+    selectedIngredientId === "custom"
+      ? customIngredientName.trim()
+      : selectedIngredient?.ingredientName || "";
+  const savedMemo = [
+    ingredientName ? `[손실 원재료: ${ingredientName}]` : "",
+    memo.trim(),
+  ].filter(Boolean).join(" ");
 
   const payload = {
   businessId: Number(businessId),
   categoryId: Number(selectedReasonValue),
   productId: selectedProductId ? Number(selectedProductId) : null,
   quantity: Number(quantity || 1),
-  amount: Number(amount || 0),
-  memo,
+  amount: Number(totalLossAmount),
+  memo: savedMemo,
   lossDate: `${lossDate}T00:00:00Z`,
 };
 
@@ -262,7 +292,7 @@ const handleSaveLossInput = async () => {
                   <option value="">선택 안 함 (완제품 전체 손실)</option>
                   {currentIngredients.map((ingredient) => (
                     <option key={ingredient.id} value={ingredient.id}>
-                      {ingredient.ingredientName} / {Number(ingredient.ingredientPrice || 0).toLocaleString()}원
+                      {ingredient.ingredientName} / {Number(ingredient.unitPrice ?? ingredient.totalPrice ?? 0).toLocaleString()}원
                     </option>
                   ))}
                   <option value="custom">직접 입력하기</option>

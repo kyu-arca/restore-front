@@ -166,7 +166,12 @@ const [statistics, setStatistics] = useState(null);
   const [expenseLimit, setExpenseLimit] = useState(20);
   const [lossLimit, setLossLimit] = useState(20);
 
-  const businessId = pageParams?.businessId || entry?.businessId || 1;
+  const businessId =
+    pageParams?.businessId ||
+    entry?.businessId ||
+    ctx.businessId ||
+    ctx.selectedBusinessId ||
+    ctx.currentBusinessId;
   const selectedDate =
     pageParams?.date ||
     pageParams?.startDate ||
@@ -232,6 +237,8 @@ const fetchLedgerFactorData = useCallback(async () => {
       setExpenseRows(
         expenseData.map((item) => ({
           id: item.id,
+          businessId: item.businessId,
+          categoryId: item.categoryId,
           date: formatDate(item.expenseDate || item.date || item.createdDate || item.createdAt),
           category: item.categoryName || item.category || item.expenseCategory || "-",
           type: item.expenseType || item.type || "-",
@@ -262,6 +269,10 @@ if (currentFactor === "loss") {
   setLossRows(
     lossData.map((item) => ({
       id: item.id,
+      businessId: item.businessId,
+      categoryId: item.categoryId,
+      productId: item.productId,
+      productIngredients: item.productIngredients || [],
       date: formatDate(item.lossDate || item.date || item.createdDate || item.createdAt),
       reasonCategory:
         item.categoryName ||
@@ -482,7 +493,11 @@ const expenseCategoryOptions = useMemo(() => {
   return [
     "전체 카테고리",
     ...new Set([
-      ...(expenseCategories || []),
+      ...(expenseCategories || []).map((category) =>
+        typeof category === "object"
+          ? category.categoryName || category.name
+          : category,
+      ),
       ...expenseRows.map((row) => row.category),
     ].filter((value) => value && value !== "-")),
   ];
@@ -867,12 +882,32 @@ const handleUpdateOrder = async () => {
 
 const handleUpdateExpense = async () => {
   try {
+    const selectedCategory = (expenseCategories || []).find((category) => {
+      const name =
+        typeof category === "object"
+          ? category.categoryName || category.name
+          : category;
+      return name === editingItem.category;
+    });
+    const categoryId = Number(
+      typeof selectedCategory === "object"
+        ? selectedCategory.id || selectedCategory.categoryId
+        : expenseRows.find((row) => row.category === editingItem.category)
+            ?.categoryId || editingItem.categoryId,
+    );
+
+    if (!businessId || !categoryId) {
+      showMessage("사업장 또는 지출 카테고리 정보가 올바르지 않습니다.");
+      return;
+    }
+
     await apiClient.put(`/expense/${editingItem.id}`, {
-      categoryName: editingItem.category,
-      expenseType: editingItem.type,
+      businessId: Number(businessId),
+      categoryId,
+      type: editingItem.type,
       amount: Number(editingItem.price) || 0,
       memo: editingItem.memo || "",
-      createdDate: editingItem.date,
+      expenseDate: `${editingItem.date}T00:00:00Z`,
     });
 
     await fetchLedgerFactorData();
@@ -886,14 +921,30 @@ const handleUpdateExpense = async () => {
 
 const handleUpdateLoss = async () => {
   try {
+    const selectedReason = lossRows.find(
+      (row) => row.reasonCategory === editingItem.reasonCategory,
+    );
+    const selectedProduct = lossRows.find(
+      (row) =>
+        row.productCategory === editingItem.productCategory &&
+        row.name === editingItem.name,
+    );
+    const categoryId = Number(selectedReason?.categoryId || editingItem.categoryId);
+    const productId = Number(selectedProduct?.productId || editingItem.productId);
+
+    if (!businessId || !categoryId || !productId) {
+      showMessage("사업장, 손실 사유 또는 상품 정보가 올바르지 않습니다.");
+      return;
+    }
+
     await apiClient.put(`/loss/${editingItem.id}`, {
-      categoryName: editingItem.reasonCategory,
-      productCategory: editingItem.productCategory,
-      productName: editingItem.name,
+      businessId: Number(businessId),
+      categoryId,
+      productId,
       quantity: Number(editingItem.qty) || 1,
       amount: Number(editingItem.price) || 0,
       memo: editingItem.memo || "",
-      createdDate: editingItem.date,
+      lossDate: `${editingItem.date}T00:00:00Z`,
     });
 
     await fetchLedgerFactorData();
@@ -905,18 +956,39 @@ const handleUpdateLoss = async () => {
   }
 };
 
-  const addExpenseCategoryInline = () => {
+  const addExpenseCategoryInline = async () => {
     const value = newExpenseCategory.trim();
     if (!value) return showMessage("추가할 지출 카테고리를 입력하세요.");
-    if (expenseCategories.includes(value))
+    if (!businessId) return showMessage("사업장을 먼저 선택해주세요.");
+    const duplicated = (expenseCategories || []).some((category) =>
+      (typeof category === "object"
+        ? category.categoryName || category.name
+        : category) === value,
+    );
+    if (duplicated)
       return showMessage("이미 등록된 지출 카테고리입니다.");
 
-    if (setExpenseCategories) {
-      setExpenseCategories((prev) => [...prev, value]);
+    try {
+      const savedCategory = await apiClient.post("item-categories", {
+        json: {
+          businessId: Number(businessId),
+          categoryType: "EXPENSE",
+          categoryName: value,
+        },
+      });
+
+      setExpenseCategories?.((prev) => [...prev, savedCategory]);
+      setEditingItem((prev) => ({
+        ...prev,
+        category: savedCategory.categoryName,
+        categoryId: savedCategory.id || savedCategory.categoryId,
+      }));
+      setNewExpenseCategory("");
+      showMessage("새로운 지출 카테고리가 추가되었습니다.");
+    } catch (error) {
+      console.error("지출 카테고리 추가 실패", error);
+      showMessage("지출 카테고리를 추가하지 못했습니다.");
     }
-    setEditingItem((prev) => ({ ...prev, category: value }));
-    setNewExpenseCategory("");
-    showMessage("새로운 지출 카테고리가 추가되었습니다.");
   };
 
   const btnStyle = {
@@ -2410,7 +2482,7 @@ const handleUpdateLoss = async () => {
                   />
                 </div>
                 <div>
-                  <label>품목 단가 (본인 수정 입력 기능)</label>
+                  <label>손실 합계 금액</label>
                   <input
                     type="number"
                     min="0"
