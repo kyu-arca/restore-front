@@ -58,91 +58,59 @@ export default function LossLedgerSection({ ctx, businessId }) {
   const PAGE_SIZE = 10;
  const [currentPage, setCurrentPage] = useState(1);
 
-  const fetchLossData = useCallback(async () => {
-      if (!businessId) {
+const fetchLossData = useCallback(async () => {
+  console.log("[손실조회 시작]", {
+    businessId,
+    startDate,
+    endDate,
+  });
+
+  if (!businessId) {
+    console.warn("[손실조회 중단] businessId 없음:", businessId);
     showMessageRef.current?.("사업장 정보가 없습니다.");
     return;
   }
 
-    if (startDate > endDate) {
-      showMessageRef.current?.("종료일은 시작일보다 빠를 수 없습니다.");
-      return;
-    }
+  if (startDate > endDate) {
+    console.warn("[손실조회 중단] 날짜 오류:", { startDate, endDate });
+    showMessageRef.current?.("종료일은 시작일보다 빠를 수 없습니다.");
+    return;
+  }
+
+  try {
+    setLoading(true);
+
+    const listData = await apiClient.get("loss/period", {
+      searchParams: { businessId, startDate, endDate },
+    });
+
+    console.log("[loss/period 응답 원본]", listData);
+    console.log("[loss/period 배열 여부]", Array.isArray(listData));
+    console.log("[loss/period 개수]", Array.isArray(listData) ? listData.length : "배열 아님");
+    console.table(Array.isArray(listData) ? listData : []);
+
+    setLossList(Array.isArray(listData) ? listData : []);
+    setCurrentPage(1);
 
     try {
-      setLoading(true);
+      const statsData = await apiClient.get("loss/statistics", {
+        searchParams: { businessId, startDate, endDate },
+      });
 
-     const [listData, statsData] = await Promise.all([
-
-    apiClient.get("loss/period", {
-        searchParams: { businessId, startDate, endDate},
-      }),
-
-      apiClient.get("loss/statistics", {
-        searchParams: { businessId, startDate, endDate},
-      }),
-    ]);
-
-      setLossList(Array.isArray(listData) ? listData : []);
+      console.log("[loss/statistics 응답]", statsData);
       setStatistics(statsData || null);
-      setCurrentPage(1);
-    } catch (error) {
-      console.error("손실 조회 실패", error);
-      showMessageRef.current?.("손실 데이터를 불러오지 못했습니다.");
-    } finally {
-      setLoading(false);
+    } catch (statsError) {
+      console.error("[loss/statistics 실패]", statsError);
+      setStatistics(null);
     }
-  }, [businessId, endDate, startDate]);
+  } catch (error) {
+    console.error("[loss/period 실패]", error);
+    showMessageRef.current?.("손실 데이터를 불러오지 못했습니다.");
+  } finally {
+    setLoading(false);
+  }
+}, [businessId, endDate, startDate]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      void fetchLossData();
-    }, 0);
-
-    return () => clearTimeout(timer);
-  }, [fetchLossData]);
-
-    const lossCategories = useMemo(() => {
-  return [
-    ...new Set(
-      lossList
-        .map(item => item.productCategory || item.category)
-        .filter(Boolean)
-    ),
-  ];
-}, [lossList]);
-
-const selectedCategoryValue = selectedCategory || lossCategories[0] || "";
-
-const lossProducts = useMemo(() => {
-  return lossList
-    .filter(item =>
-      !selectedCategoryValue ||
-      (item.productCategory || item.category) === selectedCategoryValue
-    )
-    .map(item => item.productName)
-    .filter(Boolean)
-    .filter((v, i, arr) => arr.indexOf(v) === i);
-}, [lossList, selectedCategoryValue]);
-
-const selectedProductValue = selectedProduct || lossProducts[0] || "";
-
-
-  const handleCategoryChange = (e) => {
-    const nextCategory = e.target.value;
-    setSelectedCategory(nextCategory);
-    
-    const firstProduct = lossList.find(
-    item =>
-        (item.productCategory || item.category) === nextCategory)?.productName;
-
-    setSelectedProduct(firstProduct || "");
-  };
-
-  const handleSearchLossTrend = () => {
-    showMessage(`[${selectedCategoryValue} > ${selectedProductValue}] 상품의 기간별 손실 추이를 조회했습니다.`);
-    fetchLossData();
-  };
 
 const getLossDate = (item) => {
   const rawDate =
@@ -173,6 +141,67 @@ const groupedLossEntries = useMemo(() => {
     ([dateA], [dateB]) => new Date(dateB) - new Date(dateA)
   );
 }, [lossList]);
+
+useEffect(() => {
+  console.log("[lossList 변경됨]", lossList);
+  console.log("[lossList 개수]", lossList.length);
+  console.table(lossList);
+}, [lossList]);
+
+useEffect(() => {
+  console.log("[groupedLossEntries 변경됨]", groupedLossEntries);
+}, [groupedLossEntries]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchLossData();
+    }, 0);
+
+    return () => clearTimeout(timer);
+  }, [fetchLossData]);
+
+    const lossCategories = useMemo(() => {
+  return [
+    ...new Set(
+      lossList
+        .map(item => item.productCategory || item.categoryName)
+        .filter(Boolean)
+    ),
+  ];
+}, [lossList]);
+
+const selectedCategoryValue = selectedCategory || lossCategories[0] || "";
+
+const lossProducts = useMemo(() => {
+  return lossList
+    .filter(item =>
+      !selectedCategoryValue ||
+      (item.productCategory || item.categoryName) === selectedCategoryValue
+    )
+    .map(item => item.productName)
+    .filter(Boolean)
+    .filter((v, i, arr) => arr.indexOf(v) === i);
+}, [lossList, selectedCategoryValue]);
+
+const selectedProductValue = selectedProduct || lossProducts[0] || "";
+
+
+  const handleCategoryChange = (e) => {
+    const nextCategory = e.target.value;
+    setSelectedCategory(nextCategory);
+    
+    const firstProduct = lossList.find(
+    item =>
+        (item.productCategory || item.categoryName) === nextCategory)?.productName;
+
+    setSelectedProduct(firstProduct || "");
+  };
+
+  const handleSearchLossTrend = () => {
+    showMessage(`[${selectedCategoryValue} > ${selectedProductValue}] 상품의 기간별 손실 추이를 조회했습니다.`);
+    fetchLossData();
+  };
+
 
 const totalPages = Math.ceil(groupedLossEntries.length / PAGE_SIZE);
 
@@ -294,7 +323,7 @@ const pagedLossEntries = groupedLossEntries.slice(
         rows.map(
           (item) =>
             item.productName ||
-            item.category ||
+            item.categoryName ||
             item.lossCategory ||
             "기타"
         )

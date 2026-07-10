@@ -4083,6 +4083,12 @@ label, .field {
 
 
 .confirm-dialog-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 99999 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: rgba(15, 23, 42, 0.52) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -4091,6 +4097,8 @@ label, .field {
 
 .confirm-dialog {
   width: min(480px, calc(100vw - 64px)) !important;
+  position: relative !important;
+  z-index: 100000 !important;
 }
 
 
@@ -4102,10 +4110,24 @@ label, .field {
 
 
 .confirm-dialog .modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 18px;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  margin-top: 18px !important;
+}
+
+.confirm-dialog .modal-actions > button {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 16px !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  line-height: 1 !important;
+  box-sizing: border-box !important;
+  vertical-align: middle !important;
 }
 
 

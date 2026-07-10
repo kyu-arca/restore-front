@@ -278,11 +278,13 @@
 }
 
 .sales-kpi-card small.high-green {
+  margin-top: -20px;
   background:#e9f8ef;
   color:#1f9456 !important;
 }
 
 .sales-kpi-card small.low-red{
+  margin-top: -20px;
   background:#fff0f0;
   color:#c72a2a !important;
 }
