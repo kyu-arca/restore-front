@@ -20,7 +20,7 @@ export default function PublicHeader({ activePage = "" }) {
 
   const moveToAccount = () => {
     if (!loggedIn) {
-      navigate("/login");
+      navigate("/signup");
       return;
     }
     navigate(hasRole("admin") ? "/admin" : "/app");

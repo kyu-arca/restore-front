@@ -1,13 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AppIcon } from "../../atoms";
 import { writeStorage } from "../../common/storage";
-import { notificationSeed } from "../../user/common/notificationMockData";
+import notificationApi, {
+  getNotificationDestination,
+} from "../../user/notification/notificationApi";
+import { fetchNotificationSummary } from "../../user/notification/notificationState";
 
 export default function CommunityHeader({
   businesses = [],
   currentBusinessName,
   navigate,
   nickname,
+  notificationApiEnabled = false,
   onLogout,
   selectBusiness,
   selectedBusinessId,
@@ -17,8 +21,35 @@ export default function CommunityHeader({
   const [notificationOpen, setNotificationOpen] = useState(false);
   const [businessOpen, setBusinessOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-  const [notifications, setNotifications] = useState(notificationSeed);
-  const unreadNotifications = notifications.filter((item) => !item.read);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+  const visibleNotifications = notificationApiEnabled ? notifications : [];
+  const visibleUnreadCount = notificationApiEnabled
+    ? unreadNotificationCount
+    : 0;
+  const unreadNotifications = visibleNotifications.filter((item) => !item.read);
+
+  useEffect(() => {
+    if (!notificationApiEnabled) return undefined;
+
+    let cancelled = false;
+    fetchNotificationSummary(notificationApi)
+      .then((summary) => {
+        if (cancelled) return;
+        setNotifications(summary.notifications);
+        setUnreadNotificationCount(summary.unreadCount);
+      })
+      .catch((error) => {
+        console.warn("[re:store] failed to load community notifications", error);
+        if (cancelled) return;
+        setNotifications([]);
+        setUnreadNotificationCount(0);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [notificationApiEnabled]);
 
   const closeHeaderMenus = () => {
     setNotificationOpen(false);
@@ -33,6 +64,49 @@ export default function CommunityHeader({
   const openNotificationList = () => {
     writeStorage("restore-open-page", "notifications");
     navigate("/app/notifications");
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((items) =>
+      items.map((item) => ({ ...item, read: true })),
+    );
+    setUnreadNotificationCount(0);
+    if (notificationApiEnabled) {
+      void notificationApi.markAllRead().catch((error) => {
+        console.warn(
+          "[re:store] failed to mark community notifications as read",
+          error,
+        );
+      });
+    }
+  };
+
+  const openNotification = (item) => {
+    setNotifications((items) =>
+      items.map((notification) =>
+        notification.id === item.id
+          ? { ...notification, read: true }
+          : notification,
+      ),
+    );
+    if (!item.read) {
+      setUnreadNotificationCount((count) => Math.max(0, count - 1));
+    }
+    if (notificationApiEnabled && item.id) {
+      void notificationApi.markRead(item.id).catch((error) => {
+        console.warn(
+          "[re:store] failed to mark community notification as read",
+          error,
+        );
+      });
+    }
+
+    const destination = getNotificationDestination(item);
+    if (destination.type === "path") {
+      navigate(destination.path);
+      return;
+    }
+    openAppPage(destination.page);
   };
 
   return (
@@ -79,30 +153,27 @@ export default function CommunityHeader({
                 setBusinessOpen(false);
                 setProfileOpen(false);
               }}
-              aria-label={`읽지 않은 알림 ${unreadNotifications.length}건`}
+              aria-label={`읽지 않은 알림 ${visibleUnreadCount}건`}
               aria-expanded={notificationOpen}
               type="button"
             >
               <AppIcon name="notifications" size={24} />
-              {unreadNotifications.length > 0 && <span className="header-alert-dot" aria-hidden="true" />}
+              {visibleUnreadCount > 0 && <span className="header-alert-dot" aria-hidden="true" />}
             </button>
             {notificationOpen && (
               <section className="notification-popover header-notification-popover unified-notification-popover">
                 <div className="notification-popover-head">
                   <div><b>알림</b><small>읽지 않은 알림만 표시합니다.</small></div>
-                  {unreadNotifications.length > 0 && <button onClick={() => setNotifications((prev) => prev.map((item) => ({ ...item, read: true })))}>모두 읽음</button>}
+                  {visibleUnreadCount > 0 && <button onClick={markAllNotificationsRead}>모두 읽음</button>}
                 </div>
                 <div className="notification-list unread-only-list">
                   {unreadNotifications.length === 0 ? (
-                    <div className="notification-empty-state"><b>새 알림이 없습니다.</b><small>읽은 알림은 목록에서 숨겨집니다.</small></div>
+                    <div className="notification-empty-state"><b>{visibleUnreadCount > 0 ? "확인하지 않은 알림이 더 있습니다." : "새 알림이 없습니다."}</b><small>{visibleUnreadCount > 0 ? "알림 전체 보기에서 나머지 알림을 확인해 주세요." : "읽은 알림은 목록에서 숨겨집니다."}</small></div>
                   ) : unreadNotifications.map((item) => (
                     <button
                       key={item.id}
                       className="unread"
-                      onClick={() => {
-                        setNotifications((prev) => prev.map((notice) => notice.id === item.id ? { ...notice, read: true } : notice));
-                        openAppPage(item.page);
-                      }}
+                      onClick={() => openNotification(item)}
                     >
                       <span className="notification-dot" />
                       <span>

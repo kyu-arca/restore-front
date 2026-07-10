@@ -33,6 +33,7 @@ import apiClient, { getApiUrl } from "../../common/apiClient.js";
  * @property {(email: string, code: string) => Promise<any>} confirmVerificationCode
  * @property {(nickname: string) => Promise<any>} checkNicknameExists
  * @property {(email: string) => Promise<any>} sendPasswordResetCode
+ * @property {(email: string, code: string) => Promise<any>} verifyPasswordResetCode
  * @property {(email: string, code: string, newPassword: string, newPasswordConfirm: string) => Promise<any>} resetPassword
  * @property {(payload: SignUpPayload) => Promise<any>} signUp
  */
@@ -102,6 +103,16 @@ const authApi = {
     return apiClient.post(
       "/auth/password-reset-code",
       { email },
+      {
+        context: { skipAuth: true, skipAuthRefresh: true },
+      },
+    );
+  },
+
+  verifyPasswordResetCode(email, code) {
+    return apiClient.post(
+      "/auth/password-reset-verification",
+      { email, code },
       {
         context: { skipAuth: true, skipAuthRefresh: true },
       },

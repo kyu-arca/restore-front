@@ -58,6 +58,7 @@ export default function AccountProfileScreen({ ctx }) {
   const [verifyError, setVerifyError] = useState("");
   const [verifyingPassword, setVerifyingPassword] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
+  const [profileEditing, setProfileEditing] = useState(false);
   const [consentDetailOpen, setConsentDetailOpen] = useState(false);
   const [nicknameCheck, setNicknameCheck] = useState("idle");
   const [currentNickname, setCurrentNickname] = useState(
@@ -110,7 +111,7 @@ export default function AccountProfileScreen({ ctx }) {
   );
 
   useEffect(() => {
-    if (!verified || activeTab !== "social" || !apiEnabled) return undefined;
+    if (!verified || activeTab !== "profile" || !apiEnabled) return undefined;
 
     let active = true;
     async function loadSocialAccounts() {
@@ -302,6 +303,7 @@ export default function AccountProfileScreen({ ctx }) {
       setNicknameCheck("checked");
       setPhoneCheck("verified");
       setSaveStatus("개인정보 수정 내용이 저장되었습니다.");
+      setProfileEditing(false);
       showMessage?.("개인정보가 수정되었습니다.");
     } catch {
       setSaveStatus("개인정보 저장에 실패했습니다. 입력 정보를 확인해 주세요.");
@@ -532,20 +534,11 @@ export default function AccountProfileScreen({ ctx }) {
                 </span>
                 비밀번호 변경
               </button>
-              <button
-                className={activeTab === "social" ? "active" : ""}
-                onClick={() => setActiveTab("social")}
-                type="button"
-              >
-                <span className="material-symbols-rounded" aria-hidden="true">
-                  hub
-                </span>
-                소셜 계정 관리
-              </button>
             </div>
 
             {activeTab === "profile" && (
               <div className="account-profile-stack">
+                {!profileEditing && (
                 <section className="account-sketch-card">
                   <div className="account-card-heading">
                     <span
@@ -571,7 +564,9 @@ export default function AccountProfileScreen({ ctx }) {
                       marginBottom: "18px",
                     }}
                   >
-                    <div
+                    <label
+                      className="account-profile-avatar-button"
+                      aria-label="프로필 이미지 변경"
                       style={{
                         width: "72px",
                         height: "72px",
@@ -582,6 +577,8 @@ export default function AccountProfileScreen({ ctx }) {
                         display: "grid",
                         placeItems: "center",
                         flex: "0 0 auto",
+                        cursor: uploadingProfileImage ? "default" : "pointer",
+                        opacity: uploadingProfileImage ? 0.6 : 1,
                       }}
                     >
                       {account.profileImageUrl ? (
@@ -603,27 +600,16 @@ export default function AccountProfileScreen({ ctx }) {
                           person
                         </span>
                       )}
-                    </div>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProfileImageChange}
+                        disabled={uploadingProfileImage}
+                        hidden
+                      />
+                    </label>
                     <div style={{ display: "grid", gap: "8px" }}>
                       <b>프로필 이미지</b>
-                      <label
-                        className="account-stationery-button"
-                        style={{
-                          display: "inline-flex",
-                          width: "fit-content",
-                          cursor: uploadingProfileImage ? "default" : "pointer",
-                          opacity: uploadingProfileImage ? 0.6 : 1,
-                        }}
-                      >
-                        {uploadingProfileImage ? "업로드 중" : "이미지 변경"}
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleProfileImageChange}
-                          disabled={uploadingProfileImage}
-                          hidden
-                        />
-                      </label>
                       {profileImageStatus && (
                         <p className="account-form-message save">
                           {profileImageStatus}
@@ -643,8 +629,22 @@ export default function AccountProfileScreen({ ctx }) {
                       </div>
                     ))}
                   </div>
+                  <div className="account-form-actions">
+                    <button
+                      className="account-dark-button"
+                      type="button"
+                      onClick={() => {
+                        setSaveStatus("");
+                        setProfileEditing(true);
+                      }}
+                    >
+                      수정하기
+                    </button>
+                  </div>
                 </section>
+                )}
 
+                {profileEditing && (
                 <section className="account-sketch-card">
                   <div className="account-card-heading">
                     <span
@@ -783,6 +783,16 @@ export default function AccountProfileScreen({ ctx }) {
                     )}
                     <div className="account-form-actions">
                       <button
+                        className="account-soft-button"
+                        type="button"
+                        onClick={() => {
+                          setProfileEditing(false);
+                          setSaveStatus("");
+                        }}
+                      >
+                        취소
+                      </button>
+                      <button
                         className="account-dark-button"
                         type="submit"
                         disabled={savingProfile}
@@ -791,6 +801,85 @@ export default function AccountProfileScreen({ ctx }) {
                       </button>
                     </div>
                   </form>
+                </section>
+                )}
+                <section className="account-social-stack">
+                  <div className="account-card-heading">
+                    <span
+                      className="material-symbols-rounded"
+                      aria-hidden="true"
+                    >
+                      hub
+                    </span>
+                    <div>
+                      <h3>소셜 계정 관리</h3>
+                      <p>간편 로그인 연결 상태를 개인정보와 함께 관리합니다.</p>
+                    </div>
+                  </div>
+                  {socialLoading && (
+                    <p className="account-form-message save">
+                      소셜 계정 정보를 불러오고 있습니다.
+                    </p>
+                  )}
+                  {socialMessage && (
+                    <p className="account-form-message save">{socialMessage}</p>
+                  )}
+                  {SOCIAL_PROVIDERS.map((provider) => {
+                    const socialAccount = socialAccounts.find(
+                      (item) =>
+                        normalizeSocialProvider(item.provider) ===
+                        provider.provider,
+                    );
+                    const connected = Boolean(socialAccount);
+                    const actionPending =
+                      socialActionProvider === provider.provider;
+                    return (
+                      <div
+                        className="account-sketch-card account-social-card"
+                        key={provider.provider}
+                      >
+                        <div
+                          className="account-provider-logo"
+                          data-provider={provider.cssProvider}
+                        >
+                          {provider.logo}
+                        </div>
+                        <div className="account-social-copy">
+                          <div>
+                            <h3>{provider.title}</h3>
+                            <span
+                              className={
+                                connected ? "connected" : "disconnected"
+                              }
+                            >
+                              {connected ? "연동됨" : "미연동"}
+                            </span>
+                          </div>
+                          <p>
+                            {connected
+                              ? `${socialAccount.providerEmail || account.email || provider.label} 계정으로 연동되어 있습니다.`
+                              : `${provider.label} 계정으로 간편 로그인을 연결할 수 있습니다.`}
+                          </p>
+                        </div>
+                        <button
+                          className={
+                            connected
+                              ? "account-stationery-button danger"
+                              : "account-dark-button"
+                          }
+                          type="button"
+                          onClick={() => toggleSocial(provider.provider)}
+                          disabled={socialLoading || actionPending}
+                        >
+                          {actionPending
+                            ? "처리 중"
+                            : connected
+                              ? "연동 해제"
+                              : "계정 연동"}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </section>
                 <section className="account-sketch-card account-withdraw-inline-card">
                   <div className="account-card-heading">
@@ -904,73 +993,6 @@ export default function AccountProfileScreen({ ctx }) {
                     </button>
                   </div>
                 </form>
-              </section>
-            )}
-
-            {activeTab === "social" && (
-              <section className="account-social-stack">
-                {socialLoading && (
-                  <p className="account-form-message save">
-                    소셜 계정 정보를 불러오고 있습니다.
-                  </p>
-                )}
-                {socialMessage && (
-                  <p className="account-form-message save">{socialMessage}</p>
-                )}
-                {SOCIAL_PROVIDERS.map((provider) => {
-                  const socialAccount = socialAccounts.find(
-                    (item) =>
-                      normalizeSocialProvider(item.provider) ===
-                      provider.provider,
-                  );
-                  const connected = Boolean(socialAccount);
-                  const actionPending =
-                    socialActionProvider === provider.provider;
-                  return (
-                    <div
-                      className="account-sketch-card account-social-card"
-                      key={provider.provider}
-                    >
-                      <div
-                        className="account-provider-logo"
-                        data-provider={provider.cssProvider}
-                      >
-                        {provider.logo}
-                      </div>
-                      <div className="account-social-copy">
-                        <div>
-                          <h3>{provider.title}</h3>
-                          <span
-                            className={connected ? "connected" : "disconnected"}
-                          >
-                            {connected ? "연동됨" : "미연동"}
-                          </span>
-                        </div>
-                        <p>
-                          {connected
-                            ? `${socialAccount.providerEmail || account.email || provider.label} 계정으로 연동되어 있습니다.`
-                            : `${provider.label} 계정으로 간편 로그인을 연결할 수 있습니다.`}
-                        </p>
-                      </div>
-                      <button
-                        className={
-                          connected
-                            ? "account-stationery-button danger"
-                            : "account-dark-button"
-                        }
-                        type="button"
-                        onClick={() => toggleSocial(provider.provider)}
-                        disabled={socialLoading || actionPending}
-                      >
-                        {actionPending
-                          ? "처리 중"
-                          : connected
-                            ? "연동 해제"
-                            : "계정 연동"}
-                      </button>
-                    </div>
-                  );
-                })}
               </section>
             )}
 

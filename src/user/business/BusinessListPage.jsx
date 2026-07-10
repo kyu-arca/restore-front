@@ -84,10 +84,6 @@ export default function BusinessListScreen({ ctx }) {
             </span>
             <div>
               <h3>내 사업장 목록</h3>
-              <p>
-                현재 등록된 사업장을 확인하고 대표 사업장, 수정, 삭제 흐름을 한
-                화면에서 처리합니다.
-              </p>
             </div>
           </div>
 

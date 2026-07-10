@@ -247,6 +247,23 @@ body { margin: 0; }
 
 .lookup-message.success { background: #eaf3ec; color: #246b3a; }
 
+.support-history-filters {
+  margin: 0 0 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 170px;
+  gap: 10px;
+}
+
+.support-history-filters input,
+.support-history-filters select {
+  width: 100%;
+  border: 1px solid #dce3da;
+  border-radius: 11px;
+  padding: 11px 12px;
+  background: #fff;
+  font: inherit;
+}
+
 .inquiry-detail-list { display: grid; gap: 10px; }
 
 .inquiry-detail {
@@ -284,6 +301,35 @@ body { margin: 0; }
 
 .inquiry-status.접수 { background: #fff3dc; color: #965f00; }
 .inquiry-status.답변\ 완료 { background: #eaf3ec; color: #246b3a; }
+
+.support-history-pagination {
+  margin-top: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.support-history-pagination button {
+  border: 1px solid #dce3da;
+  border-radius: 10px;
+  padding: 9px 13px;
+  background: #fff;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.support-history-pagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.support-history-pagination span {
+  min-width: 72px;
+  text-align: center;
+  color: #526172;
+  font-weight: 800;
+}
 
 .inquiry-detail-body {
   padding: 0 15px 15px;
@@ -387,6 +433,7 @@ body { margin: 0; }
   .guide-menu { grid-template-columns: repeat(2, 1fr); }
   .guest-lookup-form { grid-template-columns: minmax(0, 1fr) auto; }
   .guest-lookup-form > button { grid-column: 1 / -1; }
+  .support-history-filters { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 620px) {
