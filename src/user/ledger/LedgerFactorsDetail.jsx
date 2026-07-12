@@ -29,6 +29,22 @@ const DEFAULT_ORDER_FILTERS = {
 
 const formatWon = (value) => `${Number(value || 0).toLocaleString()}원`;
 
+const LOSS_INGREDIENT_PATTERN = /^\[손실 원재료:\s*([^\]]+)\]\s*/;
+
+const splitLossMemo = (value) => {
+  const memo = String(value || "");
+  const match = memo.match(LOSS_INGREDIENT_PATTERN);
+  return {
+    ingredient: match?.[1]?.trim() || "",
+    memo: memo.replace(LOSS_INGREDIENT_PATTERN, "").trim(),
+  };
+};
+
+const buildLossMemo = (ingredient, memo) => [
+  ingredient?.trim() ? `[손실 원재료: ${ingredient.trim()}]` : "",
+  memo?.trim() || "",
+].filter(Boolean).join(" ");
+
 const formatDate = (value) => {
   if (!value) return "-";
 
@@ -61,6 +77,14 @@ const formatDateTime = (value) => {
   });
 };
 
+const toDateTimeLocalValue = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+};
+
 const getArrayData = (res) => {
   if (Array.isArray(res)) return res;
   if (Array.isArray(res?.data)) return res.data;
@@ -77,6 +101,9 @@ const normalizeSalesRows = (orders) => {
       return order.items.map((item) => ({
         id: item.id,
         orderId: order.id,
+        productId: item.productId,
+        orderPeriod: orderDate,
+        canceledAt: order.canceledAt || null,
         date: formatDateTime(orderDate),
         channel: order.salesChannel || order.channel || "-",
         method: order.paymentMethod || order.method || "-",
@@ -150,6 +177,9 @@ const currentFactor = normalizeFactor(targetTab);
 const [salesRows, setSalesRows] = useState([]);
 const [expenseRows, setExpenseRows] = useState([]);
 const [lossRows, setLossRows] = useState([]);
+const [saleCatalogProducts, setSaleCatalogProducts] = useState([]);
+const [lossCatalogProducts, setLossCatalogProducts] = useState([]);
+const [lossCatalogReasons, setLossCatalogReasons] = useState([]);
 
 const [statistics, setStatistics] = useState(null);
 
@@ -203,12 +233,15 @@ const moveFactorDetail = (nextFactor) => {
 const fetchLedgerFactorData = useCallback(async () => {
   try {
     if (currentFactor === "sales") {
-      const [salesRes, statisticsRes] = await Promise.all([
+      const [salesRes, statisticsRes, productRes] = await Promise.all([
         apiClient.get("sales", {
           searchParams: { businessId, startDate, endDate },
         }),
         apiClient.get("sales/statistics", {
           searchParams: { businessId, startDate, endDate },
+        }),
+        apiClient.get("product", {
+          searchParams: { businessId },
         }),
       ]);
 
@@ -216,6 +249,7 @@ const fetchLedgerFactorData = useCallback(async () => {
       setExpenseRows([]);
       setLossRows([]);
       setSalesRows(normalizeSalesRows(orders));
+      setSaleCatalogProducts(getArrayData(productRes));
       setStatistics(statisticsRes?.data || statisticsRes || null);
       return;
     }
@@ -253,21 +287,31 @@ const fetchLedgerFactorData = useCallback(async () => {
     }
 
 if (currentFactor === "loss") {
-  const [lossRes, statisticsRes] = await Promise.all([
+  const [lossRes, statisticsRes, productRes, reasonRes] = await Promise.all([
     apiClient.get("loss/period", {
       searchParams: { businessId, startDate, endDate },
     }),
     apiClient.get("loss/statistics", {
       searchParams: { businessId, startDate, endDate },
     }),
+    apiClient.get("product", {
+      searchParams: { businessId },
+    }),
+    apiClient.get("item-categories", {
+      searchParams: { businessId, categoryType: "LOSS" },
+    }),
   ]);
 
   const lossData = getArrayData(lossRes);
+  setLossCatalogProducts(getArrayData(productRes));
+  setLossCatalogReasons(getArrayData(reasonRes));
 
   setSalesRows([]);
   setExpenseRows([]);
   setLossRows(
-    lossData.map((item) => ({
+    lossData.map((item) => {
+      const parsedMemo = splitLossMemo(item.memo);
+      return {
       id: item.id,
       businessId: item.businessId,
       categoryId: item.categoryId,
@@ -293,11 +337,8 @@ if (currentFactor === "loss") {
         item.lossCount ||
         item.count ||
         0,
-      memo:
-        item.memo ||
-        item.reason ||
-        item.description ||
-        "-",
+      ingredient: parsedMemo.ingredient,
+      memo: parsedMemo.memo || item.reason || item.description || "-",
       price:
         item.amount ||
         item.lossAmount ||
@@ -306,7 +347,8 @@ if (currentFactor === "loss") {
         item.amount ||
         item.lossAmount ||
         0,
-    })),
+      };
+    }),
   );
 
   setStatistics(statisticsRes?.data || statisticsRes || null);
@@ -466,6 +508,17 @@ const salesProducts = useMemo(() => {
   ];
 }, [salesRows, salesFilters.category]);
 
+const saleEditCategories = useMemo(() => [
+  ...new Set(saleCatalogProducts.map((product) => product.categoryName).filter(Boolean)),
+], [saleCatalogProducts]);
+
+const getSaleEditProducts = useCallback(
+  (categoryName) => saleCatalogProducts.filter(
+    (product) => !categoryName || product.categoryName === categoryName,
+  ),
+  [saleCatalogProducts],
+);
+
 const lossCategories = useMemo(() => {
   return [
     "전체 카테고리",
@@ -534,16 +587,15 @@ const orderProducts = useMemo(() => {
 }, [salesRows, orderFilters.category]);
 
 const getLossProductsByCategory = useCallback(
-  (category) => [
-    ...new Set(
-      lossRows
-        .filter((row) => !category || row.productCategory === category)
-        .map((row) => row.name)
-        .filter((value) => value && value !== "-"),
-    ),
-  ],
-  [lossRows],
+  (category) => lossCatalogProducts.filter(
+    (product) => !category || product.categoryName === category,
+  ),
+  [lossCatalogProducts],
 );
+
+const lossEditProductCategories = useMemo(() => [
+  ...new Set(lossCatalogProducts.map((product) => product.categoryName).filter(Boolean)),
+], [lossCatalogProducts]);
 
 const paymentSummaryText = useMemo(() => {
   if (!statistics?.paymentSales?.length) return "-";
@@ -678,7 +730,10 @@ const handleApplyOrderFilter = () => {
         await Promise.all(
           selectedSalesIds.map((id) =>
             apiClient.delete(`/sales/${id}`, {
-              params: { deletedReason: "사용자 선택 삭제" },
+              params: {
+                businessId: Number(businessId),
+                deletedReason: "사용자 선택 삭제",
+              },
             }),
           ),
         );
@@ -718,7 +773,10 @@ const handleApplyOrderFilter = () => {
           await Promise.all(
             selectedExpenseIds.map((id) =>
               apiClient.delete(`/expense/${id}`, {
-                params: { deletedReason: "사용자 선택 삭제" },
+                params: {
+                  businessId: Number(businessId),
+                  deletedReason: "사용자 선택 삭제",
+                },
               }),
             ),
           );
@@ -758,7 +816,10 @@ const handleOrderDeleteClick = () => {
         await Promise.all(
           selectedOrderIds.map((id) =>
             apiClient.delete(`/sales/${id}`, {
-              params: { deletedReason: "사용자 선택 삭제" },
+              params: {
+                businessId: Number(businessId),
+                deletedReason: "사용자 선택 삭제",
+              },
             }),
           ),
         );
@@ -810,7 +871,10 @@ const salesMethods = useMemo(() => {
             await Promise.all(
               selectedLossIds.map((id) =>
                 apiClient.delete(`/loss/${id}`, {
-                   params: { deletedReason: "사용자 선택 삭제" },
+                   params: {
+                     businessId: Number(businessId),
+                     deletedReason: "사용자 선택 삭제",
+                   },
                   }),
                   ),
                 );
@@ -863,13 +927,32 @@ const salesMethods = useMemo(() => {
   // 수정 완료 처리
 const handleUpdateOrder = async () => {
   try {
-    await apiClient.put(`/sales/${editingItem.id}`, {
-      orderCount: Number(editingItem.qty) || 1,
-      unitPrice: Number(editingItem.price) || 0,
-      amount: (Number(editingItem.qty) || 1) * (Number(editingItem.price) || 0),
-      menuOptions: editingItem.option || "",
-      memo: editingItem.memo || "",
-    });
+    if (!businessId || !editingItem.productId) {
+      showMessage("사업장 또는 상품 정보가 올바르지 않습니다.");
+      return;
+    }
+
+    const canceledAt = editingItem.status === "취소"
+      ? editingItem.canceledAt || new Date().toISOString()
+      : null;
+
+    await apiClient.put(
+      `/sales/${editingItem.id}`,
+      {
+        productId: Number(editingItem.productId),
+        orderCount: Number(editingItem.qty) || 1,
+        unitPrice: Number(editingItem.price) || 0,
+        amount: (Number(editingItem.qty) || 1) * (Number(editingItem.price) || 0),
+        menuOptions: editingItem.option || "",
+        memo: editingItem.memo || "",
+        orderPeriod: editingItem.orderPeriod,
+        salesChannel: editingItem.channel || "",
+        paymentMethod: editingItem.method || "",
+        canceledAt,
+        canceledReason: canceledAt ? editingItem.cancelReason || "사용자 취소" : null,
+      },
+      { params: { businessId: Number(businessId) } },
+    );
 
     await fetchLedgerFactorData();
     setIsEditModalOpen(false);
@@ -921,16 +1004,8 @@ const handleUpdateExpense = async () => {
 
 const handleUpdateLoss = async () => {
   try {
-    const selectedReason = lossRows.find(
-      (row) => row.reasonCategory === editingItem.reasonCategory,
-    );
-    const selectedProduct = lossRows.find(
-      (row) =>
-        row.productCategory === editingItem.productCategory &&
-        row.name === editingItem.name,
-    );
-    const categoryId = Number(selectedReason?.categoryId || editingItem.categoryId);
-    const productId = Number(selectedProduct?.productId || editingItem.productId);
+    const categoryId = Number(editingItem.categoryId);
+    const productId = Number(editingItem.productId);
 
     if (!businessId || !categoryId || !productId) {
       showMessage("사업장, 손실 사유 또는 상품 정보가 올바르지 않습니다.");
@@ -943,7 +1018,7 @@ const handleUpdateLoss = async () => {
       productId,
       quantity: Number(editingItem.qty) || 1,
       amount: Number(editingItem.price) || 0,
-      memo: editingItem.memo || "",
+      memo: buildLossMemo(editingItem.ingredient, editingItem.memo),
       lossDate: `${editingItem.date}T00:00:00Z`,
     });
 
@@ -2387,19 +2462,21 @@ const handleUpdateLoss = async () => {
                 <div>
                   <label>손실 사유 카테고리</label>
                   <select
-                    value={editingItem.reasonCategory}
-                    onChange={(e) =>
+                    value={String(editingItem.categoryId || "")}
+                    onChange={(e) => {
+                      const reason = lossCatalogReasons.find(
+                        (item) => String(item.id) === e.target.value,
+                      );
                       setEditingItem({
                         ...editingItem,
-                        reasonCategory: e.target.value,
-                      })
-                    }
+                        categoryId: reason?.id || "",
+                        reasonCategory: reason?.categoryName || "",
+                      });
+                    }}
                   >
-                    {lossReasonCategories
-                      .filter((reason) => reason !== "전체 사유")
-                      .map((reason) => (
-                        <option key={reason} value={reason}>
-                          {reason}
+                    {lossCatalogReasons.map((reason) => (
+                        <option key={reason.id} value={reason.id}>
+                          {reason.categoryName}
                         </option>
                       ))}
                   </select>
@@ -2410,21 +2487,16 @@ const handleUpdateLoss = async () => {
                     value={editingItem.productCategory}
                     onChange={(e) => {
                       const cat = e.target.value;
-                      const filteredProds = lossRows.filter(
-                        (row) => row.productCategory === cat,
-                      );
-                      const firstProdName =
-                        filteredProds.length > 0 ? filteredProds[0].name : "";
+                      const firstProduct = getLossProductsByCategory(cat)[0];
                       setEditingItem({
                         ...editingItem,
                         productCategory: cat,
-                        name: firstProdName,
+                        productId: firstProduct?.id || "",
+                        name: firstProduct?.productName || "",
                       });
                     }}
                   >
-                    {lossCategories
-                      .filter((category) => category !== "전체 카테고리")
-                      .map((category) => (
+                    {lossEditProductCategories.map((category) => (
                         <option key={category} value={category}>
                           {category}
                         </option>
@@ -2434,24 +2506,22 @@ const handleUpdateLoss = async () => {
                 <div>
                   <label>품목명 (품목 카테고리와 동적 매칭)</label>
                   <select
-                    value={editingItem.name}
+                    value={String(editingItem.productId || "")}
                     onChange={(e) => {
-                      const prodName = e.target.value;
-                      const product = lossRows.find(
-                        (row) => 
-                        row.productCategory === editingItem.productCategory &&
-                        row.name === prodName,
+                      const product = lossCatalogProducts.find(
+                        (item) => String(item.id) === e.target.value,
                       );
                       setEditingItem({
                         ...editingItem,
-                        name: prodName,
-                        price: product?.price ?? 0
+                        productId: product?.id || "",
+                        productCategory: product?.categoryName || "",
+                        name: product?.productName || "",
                       });
                     }}
                   >
-                    {getLossProductsByCategory(editingItem.productCategory).map((name) => (
-                      <option key={name} value={name}>
-                        {name}
+                    {getLossProductsByCategory(editingItem.productCategory).map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.productName}
                       </option>
                     ))}
                   </select>
@@ -2538,24 +2608,36 @@ const handleUpdateLoss = async () => {
                   <label>날짜/시간</label>
                   <input
                     type="datetime-local"
-                    value={editingItem.date}
-                    onChange={(e) =>
-                      setEditingItem({ ...editingItem, date: e.target.value })
-                    }
+                    value={toDateTimeLocalValue(editingItem.orderPeriod)}
+                    onChange={(e) => {
+                      const orderPeriod = e.target.value
+                        ? new Date(`${e.target.value}:00+09:00`).toISOString()
+                        : editingItem.orderPeriod;
+                      setEditingItem({
+                        ...editingItem,
+                        orderPeriod,
+                        date: formatDateTime(orderPeriod),
+                      });
+                    }}
                   />
                 </div>
                 <div>
                   <label>카테고리</label>
                   <select
                     value={editingItem.category}
-                    onChange={(e) =>
+                    onChange={(e) => {
+                      const category = e.target.value;
+                      const firstProduct = getSaleEditProducts(category)[0];
                       setEditingItem({
                         ...editingItem,
-                        category: e.target.value,
-                      })
-                    }
+                        category,
+                        productId: firstProduct?.id || "",
+                        name: firstProduct?.productName || "",
+                        price: Number(firstProduct?.price) || 0,
+                      });
+                    }}
                   >
-                    {salesCategories.map((c) => (
+                    {saleEditCategories.map((c) => (
                       <option key={c} value={c}>
                         {c}
                       </option>
@@ -2565,14 +2647,23 @@ const handleUpdateLoss = async () => {
                 <div>
                   <label>상품명</label>
                   <select
-                    value={editingItem.name}
-                    onChange={(e) =>
-                      setEditingItem({ ...editingItem, name: e.target.value })
-                    }
+                    value={String(editingItem.productId || "")}
+                    onChange={(e) => {
+                      const product = saleCatalogProducts.find(
+                        (item) => String(item.id) === e.target.value,
+                      );
+                      setEditingItem({
+                        ...editingItem,
+                        productId: product?.id || "",
+                        name: product?.productName || "",
+                        category: product?.categoryName || "",
+                        price: Number(product?.price) || 0,
+                      });
+                    }}
                   >
-                    {salesProducts.map((name) => (
-                         <option key={name} value={name}>
-                            {name}
+                    {getSaleEditProducts(editingItem.category).map((product) => (
+                         <option key={product.id} value={product.id}>
+                            {product.productName}
                          </option>
                           ))}
                   </select>

@@ -49,8 +49,6 @@ export default function SalesInputScreen({ ctx }) {
     setLedgerEntries,
     setSelectedLedgerId,
     showMessage,
-    uploadedFile,
-    setUploadedFile,
   } = ctx;
 
   const [salesDate, setSalesDate] = useState(() => getTodayDateInput());
@@ -71,7 +69,6 @@ export default function SalesInputScreen({ ctx }) {
   const [addonQuantity, setAddonQuantity] = useState(1);
   const [addonItems, setAddonItems] = useState([]);
 
-  const fileEntrySeq = useRef(0);
   const directEntrySeq = useRef(0);
 
   const selectedProduct = useMemo(
@@ -421,80 +418,13 @@ export default function SalesInputScreen({ ctx }) {
       }
       };
 
-  const uploadedFileName = uploadedFile
-    ? typeof uploadedFile === "string"
-      ? uploadedFile
-      : uploadedFile.name || ""
-    : "";
-
-  const isDeliveryFile = uploadedFileName.includes("배달");
-
-  const parsedData = uploadedFile
-    ? {
-        fileName: uploadedFileName,
-        channelType: isDeliveryFile
-          ? "배달앱 정산 명세서"
-          : "POS 시스템 정산 명세서",
-        totalSales: isDeliveryFile ? 1480000 : 2350000,
-        commission: isDeliveryFile ? 185000 : 35000,
-        netAmount: isDeliveryFile ? 1295000 : 2315000,
-        items: isDeliveryFile
-          ? [
-              { category: "커피", name: "아메리카노", totalAmount: 675000, count: 150 },
-              { category: "커피", name: "바닐라라떼", totalAmount: 440000, count: 80 },
-              { category: "디저트", name: "치즈케이크", totalAmount: 365000, count: 54 },
-            ]
-          : [
-              { category: "커피", name: "아메리카노", totalAmount: 1215000, count: 270 },
-              { category: "커피", name: "카페라떼", totalAmount: 650000, count: 130 },
-              { category: "음료", name: "자몽에이드", totalAmount: 485000, count: 81 },
-            ],
-      }
-    : null;
-
-  const handleSaveFileData = () => {
-    if (!parsedData) {
-      return;
-    }
-
-    fileEntrySeq.current += 1;
-    const entryId = `LED-FILE-${fileEntrySeq.current}`;
-
-    if (typeof setLedgerEntries === "function") {
-      setLedgerEntries((previousEntries) => [
-        {
-          id: entryId,
-          date: getTodayDateInput(),
-          type: "매출",
-          category: parsedData.channelType,
-          amount: parsedData.netAmount,
-          memo: `[${parsedData.channelType} 파일 반영] 총매출: ${parsedData.totalSales.toLocaleString()}원 / 수수료: ${parsedData.commission.toLocaleString()}원`,
-          source: "파일 업로드",
-        },
-        ...previousEntries,
-      ]);
-    }
-
-    if (typeof setSelectedLedgerId === "function") {
-      setSelectedLedgerId(entryId);
-    }
-
-    if (typeof setUploadedFile === "function") {
-      setUploadedFile(null);
-    }
-
-    showMessage(`${parsedData.channelType} 정산 데이터가 장부에 반영되었습니다.`);
-    goLedger("ledger-sales", "매출");
-  };
-
   if (!page.includes("sales-input")) {
     return null;
   }
 
   return (
     <>
-      {!uploadedFile ? (
-        <Screen
+      <Screen
           title="매출 직접 입력"
           subtitle="DB에 등록된 상품을 선택하여 매출 내역을 저장합니다."
         >
@@ -862,104 +792,7 @@ export default function SalesInputScreen({ ctx }) {
               </div>
             </section>
           </div>
-        </Screen>
-      ) : (
-        <Screen
-          title="매출 파일 파싱 분석 결과"
-          subtitle="업로드된 정산 명세서 분석 결과입니다."
-        >
-          <div className="file-analysis-container">
-            {parsedData && (
-              <>
-                <section className="card file-summary-card">
-                  <div className="file-meta-header">
-                    <span
-                      className={`file-type-badge ${
-                        parsedData.channelType.includes("배달")
-                          ? "delivery"
-                          : "pos"
-                      }`}
-                    >
-                      {parsedData.channelType}
-                    </span>
-                    <h3>{parsedData.fileName}</h3>
-                  </div>
-
-                  <div className="file-metrics-dashboard">
-                    <div className="metric-box">
-                      <span>추출된 총매출</span>
-                      <b className="sales-text">
-                        +{parsedData.totalSales.toLocaleString()}원
-                      </b>
-                    </div>
-                    <div className="metric-box">
-                      <span>공제 수수료액</span>
-                      <b className="commission-text">
-                        -{parsedData.commission.toLocaleString()}원
-                      </b>
-                    </div>
-                    <div className="metric-box total-highlight">
-                      <span>정산 확정 금액</span>
-                      <b>{parsedData.netAmount.toLocaleString()}원</b>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="card itemized-grid-card">
-                  <div className="section-heading-row">
-                    <h3>상품/카테고리별 상세 판매 실적</h3>
-                  </div>
-
-                  <div className="responsive-data-table">
-                    <div className="data-row table-head-row">
-                      <span>상품 카테고리</span>
-                      <span>상품 이름</span>
-                      <span>총 판매 수량</span>
-                      <span>총 판매 금액</span>
-                    </div>
-
-                    {parsedData.items.map((item, index) => (
-                      <div
-                        className="data-row table-item-row"
-                        key={`${item.name}-${index}`}
-                      >
-                        <span>{item.category}</span>
-                        <span className="product-name-txt">{item.name}</span>
-                        <span>{item.count}건</span>
-                        <span className="positive-text">
-                          {item.totalAmount.toLocaleString()}원
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="form-action-button-row">
-                    <button
-                      type="button"
-                      className="btn-unified btn-brown-secondary"
-                      onClick={() => {
-                        if (typeof setUploadedFile === "function") {
-                          setUploadedFile(null);
-                        }
-                        goLedger("ledger-sales", "매출");
-                      }}
-                    >
-                      다시 업로드
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-unified btn-brown-primary"
-                      onClick={handleSaveFileData}
-                    >
-                      이 데이터 장부에 최종 승인
-                    </button>
-                  </div>
-                </section>
-              </>
-            )}
-          </div>
-        </Screen>
-      )}
+      </Screen>
 
       <style>{`
         .expense-style-form-container, .file-analysis-container {

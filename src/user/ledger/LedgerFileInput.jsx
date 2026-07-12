@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { apiClient } from "../../common/apiClient.js";
 import "./LedgerSectionCommon.css";
+import { resolveSalesBusinessId } from "./salesInputApi.js";
 
 const MAPPING_GRID_COLUMNS =
   "128px " +   // 주문일시 + 환불 버튼
@@ -37,9 +38,6 @@ const getDisplayOriginalText = (item) => {
   }
   return originalText.replace(/^\s*↳\s*\[추가\]\s*/, "");
 };
-
-const getProductPrice = (product) =>
-  Math.max(0, Number(product?.price ?? product?.productPrice ?? 0) || 0);
 
 const toDateTimeLocalValue = (value) => {
   if (!value) return "";
@@ -128,7 +126,7 @@ export default function SalesMappingReviewScreen({
     parsedSalesData,
   } = ctx;
   const uploadedFile = uploadedFileProp || contextUploadedFile;
-  const businessId = ctx.businessId || ctx.selectedBusinessId || 1;
+  const businessId = resolveSalesBusinessId(ctx);
 
   const [isAnalyzing, setIsAnalyzing] = useState(true);
   const [mappedData, setMappedData] = useState(() =>
@@ -260,9 +258,11 @@ useEffect(() => {
         if (item.id !== id) return item;
 
         const nextQty = Math.max(1, Number(item.qty) || 1);
-        const nextUnitPrice = matchedProduct
-          ? getProductPrice(matchedProduct)
-          : Math.max(0, Number(item.unitPrice) || 0);
+        const originalAmount = Math.max(0, Number(item.amount) || 0);
+        const nextUnitPrice = Math.max(
+          0,
+          Number(item.unitPrice) || Math.round(originalAmount / nextQty),
+        );
 
         return {
           ...item,
@@ -271,9 +271,7 @@ useEffect(() => {
             ? getRegisteredProductCategoryName(matchedProduct)
             : item.mappedCategory,
           unitPrice: nextUnitPrice,
-          amount: matchedProduct
-            ? nextUnitPrice * nextQty
-            : item.amount,
+          amount: originalAmount,
           status: matchedProduct ? "success" : "warning",
         };
       }),
@@ -292,19 +290,14 @@ useEffect(() => {
             getRegisteredProductName(product) === item.mappedProduct,
         );
 
-        const unitPrice = matchedProduct
-          ? getProductPrice(matchedProduct)
-          : Math.max(
-              0,
-              Number(item.unitPrice) ||
-                Math.round(Number(item.amount || 0) / Math.max(1, Number(item.qty) || 1)),
-            );
+        const amount = Math.max(0, Number(item.amount) || 0);
+        const unitPrice = Math.max(0, Math.round(amount / nextQty));
 
         return {
           ...item,
           qty: nextQty,
           unitPrice,
-          amount: unitPrice * nextQty,
+          amount,
         };
       }),
     );
@@ -324,6 +317,10 @@ useEffect(() => {
   };
 
   const handleConfirmSave = async () => {
+    if (!businessId) {
+      showMessage?.("사업장을 먼저 선택해주세요.");
+      return;
+    }
     if (mappedData.length === 0) {
       showMessage?.("저장할 정산 데이터가 없습니다.");
       return;
@@ -569,7 +566,6 @@ const handleRegisterProduct = async () => {
     const savedCategoryName =
       getRegisteredProductCategoryName(savedProduct) ||
       getCategoryName(selectedCategory);
-    const savedPrice = getProductPrice(savedProduct);
 
     setMappedData((prev) =>
       prev.map((item) => {
@@ -584,13 +580,14 @@ const handleRegisterProduct = async () => {
         }
 
         const nextQty = Math.max(1, Number(item.qty) || 1);
+        const originalAmount = Math.max(0, Number(item.amount) || 0);
 
         return {
           ...item,
           mappedProduct: getRegisteredProductName(savedProduct),
           mappedCategory: savedCategoryName,
-          unitPrice: savedPrice,
-          amount: savedPrice * nextQty,
+          unitPrice: Math.max(0, Math.round(originalAmount / nextQty)),
+          amount: originalAmount,
           status: "success",
         };
       }),
@@ -1468,7 +1465,11 @@ const handleRegisterProduct = async () => {
         >
           <button
             className="btn-unified btn-brown-secondary"
-            onClick={() => go?.("ledger-sales")}
+            onClick={() => {
+              ctx.setParsedSalesData?.([]);
+              ctx.setUploadedFile?.(null);
+              go?.("ledger-sales");
+            }}
             style={{ padding: "10px 20px", borderRadius: "8px" }}
             disabled={saving}
           >

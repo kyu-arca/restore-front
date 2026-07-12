@@ -42,9 +42,14 @@ const pickDate = (item) =>
 
 const toDateKey = (value) => {
   if (!value) return "";
-  if (typeof value === "string") return value.substring(0, 10);
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return value;
+  }
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "" : toDateInputValue(parsed);
+  if (!Number.isNaN(parsed.getTime())) {
+    return toDateInputValue(parsed);
+  }
+  return typeof value === "string" ? value.substring(0, 10) : "";
 };
 
 const toShortDateLabel = (dateKey) => dateKey?.substring(5)?.replace("-", ".") || "-";
@@ -65,7 +70,6 @@ function getDatesStartToEnd(startDate, endDate) {
     const day = String(curDate.getDate()).padStart(2, "0");
     result.push({ key: `${year}-${month}-${day}`, label: `${month}.${day}` });
     curDate.setDate(curDate.getDate() + 1);
-    if (result.length > 90) break;
   }
 
   return result;
@@ -113,20 +117,25 @@ function sumBy(rows, amountGetter) {
 function buildSalesChart(startDate, endDate, salesRows, salesStats) {
   const labels = getDatesStartToEnd(startDate, endDate);
   const dailySales = salesStats?.dailySales || salesStats?.daily || [];
+  const hasFullDateKeys = dailySales.some((item) =>
+    /^\d{4}-\d{2}-\d{2}$/.test(String(item?.name || item?.label || "")),
+  );
+  const canUseLegacyDayLabels =
+    dailySales.length > 0 && startDate.substring(0, 7) === endDate.substring(0, 7);
 
-  if (dailySales.length > 0) {
+  if (hasFullDateKeys || canUseLegacyDayLabels) {
     const byLabel = new Map(
       dailySales.map((item) => [String(item?.name || item?.label || ""), safeNumber(item?.amount)])
     );
 
     return labels.map(({ key, label }) => {
-      const dayNumber = Number(key.substring(8, 10));
-      const amount =
-        byLabel.get(label) ??
-        byLabel.get(`${dayNumber}일`) ??
-        byLabel.get(key) ??
-        0;
-      return { label, amount };
+      const legacyDayLabel = `${Number(key.substring(8, 10))}일`;
+      return {
+        label,
+        amount: hasFullDateKeys
+          ? byLabel.get(key) ?? 0
+          : byLabel.get(legacyDayLabel) ?? byLabel.get(label) ?? 0,
+      };
     });
   }
 
@@ -272,6 +281,11 @@ function LedgerMainHome({ ctx, businessId }) {
   const [expenseRows, setExpenseRows] = useState([]);
   const [lossRows, setLossRows] = useState([]);
   const [salesStats, setSalesStats] = useState(null);
+  const [loadFailures, setLoadFailures] = useState({
+    sales: false,
+    expense: false,
+    loss: false,
+  });
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("");
   const [selectedProduct, setSelectedProduct] = useState("");
@@ -293,17 +307,44 @@ function LedgerMainHome({ ctx, businessId }) {
         endDate: searchParams.endDate,
       };
 
-      const [salesResponse, salesStatsResponse, expenseResponse, lossResponse] = await Promise.all([
+      const [salesResult, salesStatsResult, expenseResult, lossResult] = await Promise.allSettled([
         apiClient.get(LEDGER_ENDPOINTS.sales, { params }),
         apiClient.get(LEDGER_ENDPOINTS.salesStatistics, { params }),
         apiClient.get(LEDGER_ENDPOINTS.expensePeriod, { params }),
         apiClient.get(LEDGER_ENDPOINTS.lossPeriod, { params }),
       ]);
 
-      setSalesRows(getResponseData(salesResponse));
-      setSalesStats(getResponseData(salesStatsResponse));
-      setExpenseRows(getResponseData(expenseResponse));
-      setLossRows(getResponseData(lossResponse));
+      setSalesRows(
+        salesResult.status === "fulfilled" ? getResponseData(salesResult.value) : [],
+      );
+      setSalesStats(
+        salesStatsResult.status === "fulfilled"
+          ? getResponseData(salesStatsResult.value)
+          : null,
+      );
+      setExpenseRows(
+        expenseResult.status === "fulfilled" ? getResponseData(expenseResult.value) : [],
+      );
+      setLossRows(
+        lossResult.status === "fulfilled" ? getResponseData(lossResult.value) : [],
+      );
+      setLoadFailures({
+        sales:
+          salesResult.status === "rejected" &&
+          salesStatsResult.status === "rejected",
+        expense: expenseResult.status === "rejected",
+        loss: lossResult.status === "rejected",
+      });
+
+      const failedResults = [salesResult, salesStatsResult, expenseResult, lossResult]
+        .filter((result) => result.status === "rejected");
+
+      if (failedResults.length > 0) {
+        failedResults.forEach((result) => console.error(result.reason));
+        showMessageRef.current?.(
+          "일부 장부 데이터를 불러오지 못했습니다. 조회 가능한 통계만 표시합니다.",
+        );
+      }
     } catch (error) {
       console.error(error);
       showMessageRef.current?.("장부 메인 데이터를 불러오지 못했습니다. 백엔드 주소와 컨트롤러 매핑을 확인해주세요.");
@@ -311,6 +352,7 @@ function LedgerMainHome({ ctx, businessId }) {
       setSalesStats(null);
       setExpenseRows([]);
       setLossRows([]);
+      setLoadFailures({ sales: true, expense: true, loss: true });
     } finally {
       setLoading(false);
     }
@@ -349,17 +391,25 @@ function LedgerMainHome({ ctx, businessId }) {
     return () => window.clearTimeout(timer);
   }, [lossSelectOptions]);
 
-  const dynamicSalesChart = useMemo(
-    () => buildSalesChart(searchParams.startDate, searchParams.endDate, salesRows, salesStats),
-    [searchParams.startDate, searchParams.endDate, salesRows, salesStats]
+  const activeSalesRows = useMemo(
+    () => salesRows.filter((item) => !item?.canceledAt),
+    [salesRows],
   );
 
-  const latestSalesTransactions = useMemo(() => normalizePreviewRows(salesRows, "매출"), [salesRows]);
+  const dynamicSalesChart = useMemo(
+    () => buildSalesChart(searchParams.startDate, searchParams.endDate, activeSalesRows, salesStats),
+    [searchParams.startDate, searchParams.endDate, activeSalesRows, salesStats]
+  );
+
+  const latestSalesTransactions = useMemo(
+    () => normalizePreviewRows(activeSalesRows, "매출"),
+    [activeSalesRows],
+  );
   const latestExpenseTransactions = useMemo(() => normalizePreviewRows(expenseRows, "지출"), [expenseRows]);
   const latestLossTransactions = useMemo(() => normalizePreviewRows(lossRows, "손실"), [lossRows]);
 
   const dynamicTotals = useMemo(() => {
-    const sales = safeNumber(salesStats?.totalSales ?? sumBy(salesRows, getSalesAmount));
+    const sales = safeNumber(salesStats?.totalSales ?? sumBy(activeSalesRows, getSalesAmount));
     const expense = sumBy(expenseRows, getExpenseAmount);
     const loss = sumBy(lossRows, getLossAmount);
 
@@ -369,7 +419,7 @@ function LedgerMainHome({ ctx, businessId }) {
       loss,
       managementProfit: sales - expense - loss,
     };
-  }, [salesStats, salesRows, expenseRows, lossRows]);
+  }, [salesStats, activeSalesRows, expenseRows, lossRows]);
 
   const dynamicExpenseBreakdown = useMemo(
     () => buildExpenseBreakdown(expenseRows),
@@ -386,9 +436,19 @@ function LedgerMainHome({ ctx, businessId }) {
     .join(" ");
 
   const handleMainFilterSearch = () => {
-    const targetDates = getDatesStartToEnd(mainStartDate, mainEndDate);
-    if (targetDates.length === 0) {
+    const start = new Date(`${mainStartDate}T00:00:00`);
+    const end = new Date(`${mainEndDate}T00:00:00`);
+    if (
+      Number.isNaN(start.getTime()) ||
+      Number.isNaN(end.getTime()) ||
+      end < start
+    ) {
       showMessage?.("종료일은 시작일보다 빠를 수 없습니다.");
+      return;
+    }
+    const rangeDays = Math.floor((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    if (rangeDays > 90) {
+      showMessage?.("장부 통계 조회 기간은 최대 90일까지 선택할 수 있습니다.");
       return;
     }
 
@@ -445,10 +505,26 @@ function LedgerMainHome({ ctx, businessId }) {
       </section>
 
       <section className="dashboard-kpis">
-        <MiniStat label="기간 총 매출" value={formatLedgerWon(dynamicTotals.sales)} />
-        <MiniStat label="기간 총 지출" value={formatLedgerWon(dynamicTotals.expense)} />
-        <MiniStat label="기간 총 손실" value={formatLedgerWon(dynamicTotals.loss)} />
-        <MiniStat label="기간 총 손익" value={formatLedgerWon(dynamicTotals.managementProfit)} />
+        <MiniStat
+          label="기간 총 매출"
+          value={loadFailures.sales ? "조회 불가" : formatLedgerWon(dynamicTotals.sales)}
+        />
+        <MiniStat
+          label="기간 총 지출"
+          value={loadFailures.expense ? "조회 불가" : formatLedgerWon(dynamicTotals.expense)}
+        />
+        <MiniStat
+          label="기간 총 손실"
+          value={loadFailures.loss ? "조회 불가" : formatLedgerWon(dynamicTotals.loss)}
+        />
+        <MiniStat
+          label="기간 총 손익"
+          value={
+            loadFailures.sales || loadFailures.expense || loadFailures.loss
+              ? "조회 불가"
+              : formatLedgerWon(dynamicTotals.managementProfit)
+          }
+        />
       </section>
 
       <div className="grid dynamic-layered-summary-container">

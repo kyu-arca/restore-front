@@ -139,6 +139,7 @@ const formatMonthDay = (date) => {
 
       const analyzedData = await apiClient.post("upload", {
         body: formData,
+        searchParams: { businessId },
       });
 
       if (!Array.isArray(analyzedData)) {
@@ -154,6 +155,8 @@ const formatMonthDay = (date) => {
     } catch (error) {
       console.error("파일 분석 실패", error);
       showMessage("파일 분석에 실패했습니다.");
+    } finally {
+      e.target.value = "";
     }
   };
 
