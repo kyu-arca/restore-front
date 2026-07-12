@@ -477,7 +477,9 @@ const handleBulkDeleteClick = () => {
   }
 
   try {
-    await apiClient.delete(`/product/categories/${category.id}`);
+    await apiClient.delete(`/product/categories/${category.id}`, {
+      searchParams: { businessId },
+    });
 
     setProductCategories((prev) =>
       prev.filter((item) => item.id !== category.id),
@@ -542,7 +544,11 @@ const handleBulkDeleteClick = () => {
         const deleteProducts = async (productIds) => {
           try {
             await Promise.all(
-              productIds.map((id) => apiClient.delete(`/product/${id}`)),
+              productIds.map((id) =>
+                apiClient.delete(`/product/${id}`, {
+                  searchParams: { businessId },
+                }),
+              ),
             );
 
             setProducts((prev) =>
@@ -563,7 +569,9 @@ const handleBulkDeleteClick = () => {
           if (!ingredient?.id) return;
 
           try {
-            await apiClient.delete(`/product/ingredients/${ingredient.id}`);
+            await apiClient.delete(`/product/ingredients/${ingredient.id}`, {
+              searchParams: { businessId },
+            });
 
             setProductIngredients((prev) =>
               prev.filter((item) => item.id !== ingredient.id),
