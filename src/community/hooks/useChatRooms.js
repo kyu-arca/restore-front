@@ -1,9 +1,9 @@
 import { useEffect, useState, useCallback } from "react";
-import { getMyChatRooms, getChatMessages, toChatRoomItem, toChatMessageItem } from "../chat/chatApi";
+import { getMyChatRooms, getChatMessages, getChatRoomDetail, closeChatRoom, toChatRoomItem, toChatMessageItem } from "../chat/chatApi";
 
 export function useChatRooms() {
   const [rooms, setRooms] = useState([]);
-  const [selectedRoomId, setSelectedRoomId] = useState(null);
+  const [selectedRoomId, setSelectedRoomIdRaw] = useState(null);
   const [messagesState, setMessagesState] = useState({ roomId: null, data: [] });
 
   const refetchRooms = useCallback(() => {
@@ -17,35 +17,73 @@ export function useChatRooms() {
   }, [refetchRooms]);
 
   useEffect(() => {
-    if (!selectedRoomId) return; // setState 없이 그냥 종료
+    if (!selectedRoomId) return;
     let cancelled = false;
+
+    // 메시지 조회
     getChatMessages(selectedRoomId)
       .then((res) => {
         if (cancelled) return;
-        // 서버는 최신순(desc)으로 내려주니 화면 표시용으로 오래된 순 정렬
         setMessagesState({ roomId: selectedRoomId, data: res.content.map(toChatMessageItem).reverse() });
       })
       .catch((error) => console.error("메시지 조회 실패", error));
+
+    // 방 상세 조회 — 서버에서 읽음 처리(markAsRead) + 실시간 이벤트 브로드캐스트를 트리거함
+    getChatRoomDetail(selectedRoomId).catch((error) =>
+      console.error("채팅방 상세 조회 실패", error),
+    );
+
     return () => { cancelled = true; };
   }, [selectedRoomId]);
 
-  // 현재 선택된 방과 로드된 메시지의 roomId가 일치할 때만 실제 데이터로 취급
   const messages = messagesState.roomId === selectedRoomId ? messagesState.data : [];
+
+  const setSelectedRoomId = useCallback((roomId) => {
+    setSelectedRoomIdRaw(roomId);
+    if (roomId == null) return;
+    setRooms((prev) =>
+      prev.map((r) => (r.id === roomId ? { ...r, hasUnread: false } : r)),
+    );
+  }, []);
 
   const appendMessage = useCallback((message) => {
     setMessagesState((prev) => {
-      if (prev.roomId !== message.roomId) return prev; // 다른 방 메시지는 무시
-      if (prev.data.some((m) => m.id === message.id)) return prev; // 중복 방지
+      if (prev.roomId !== message.roomId) return prev;
+      if (prev.data.some((m) => m.id === message.id)) return prev;
       return { ...prev, data: [...prev.data, message] };
     });
     setRooms((prev) =>
       prev.map((r) =>
         r.id === message.roomId
-          ? { ...r, lastMessage: message.text, updatedAt: message.createdAt }
+          ? {
+              ...r,
+              lastMessage: message.text,
+              updatedAt: message.createdAt,
+              hasUnread: r.id === selectedRoomId ? r.hasUnread : true,
+            }
           : r,
       ),
     );
+  }, [selectedRoomId]);
+
+  const markMessagesRead = useCallback((event) => {
+    setMessagesState((prev) => {
+      if (prev.roomId !== event.roomId) return prev;
+      return {
+        ...prev,
+        data: prev.data.map((m) =>
+          event.messageIds.includes(m.id) ? { ...m, isRead: true } : m,
+        ),
+      };
+    });
   }, []);
 
-  return { rooms, selectedRoomId, setSelectedRoomId, messages, appendMessage, refetchRooms };
+  const closeRoom = useCallback(async (roomId) => {
+    await closeChatRoom(roomId);
+    setRooms((prev) =>
+      prev.map((r) => (r.id === roomId ? { ...r, status: "CLOSED" } : r)),
+    );
+  }, []);
+
+  return { rooms, selectedRoomId, setSelectedRoomId, messages, appendMessage, refetchRooms, closeRoom, markMessagesRead };
 }

@@ -640,3 +640,101 @@
   border-radius: 20px;
   white-space: nowrap;
 }
+
+/* =========================================================
+   REPORT - 신고
+   ========================================================= */
+
+.report-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.report-modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 28px;
+  width: 340px;
+  box-shadow: 0 12px 32px rgba(31, 42, 36, 0.18);
+}
+
+.report-modal-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #1f2a24;
+}
+
+.report-modal-desc {
+  margin: 8px 0 18px;
+  font-size: 13px;
+  color: #888;
+}
+
+.report-reason-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 20px;
+}
+
+.report-reason-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 10px 6px;
+  cursor: pointer;
+  width: 100%;
+}
+
+.report-reason-radio {
+  margin: 0;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+}
+
+.report-reason-text {
+  font-size: 14px;
+  color: #26332c;
+  text-align: left;
+}
+
+.report-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.report-cancel-btn {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1px solid #dce3da;
+  background: #fff;
+  font-size: 13px;
+  color: #526172;
+  cursor: pointer;
+}
+
+.report-submit-btn {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: none;
+  background: #7b4b2a;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.report-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
