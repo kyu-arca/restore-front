@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
+import { getAccessToken } from "../common/apiClient";
 import { businessListSeed, ownerAccountsSeed } from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
 import "../styles/community/Community-layout.css";
@@ -52,10 +53,10 @@ import {
   decideCollaborationApplication,
 } from "./collab/collaborationParticipantApi";
 import { useCollabApplications } from "./hooks/useCollabApplications";
+import { createTradeChatRoom, createCollaborationChatRoom } from "./chat/chatApi";
 
 import CommunityHeader from "./common/CommunityHeader";
 import UserSidebar from "../user/common/UserSidebar";
-import { makeRoom } from "./common";
 import CommunitySidebar from "./common/CommunitySidebar";
 import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
 import CommunityApplicationPage from "./posts/CommunityApplicationPage";
@@ -225,7 +226,7 @@ export default function CommunityHomePage() {
     const stored = readStorage("restore-community-tab");
     return tabItems.some(([key]) => key === stored) ? stored : "free";
   });
-  const [myPostTab, setMyPostTab] = useState("posts"); // ← 위치를 여기로 이동
+  const [myPostTab, setMyPostTab] = useState("posts");
 
   const [searchVal, setSearchVal] = useState("");
   const [keyword, setKeyword] = useState("");
@@ -302,7 +303,7 @@ export default function CommunityHomePage() {
   const [allMergedPosts, setAllMergedPosts] = useState([]);
   const [allPage, setAllPage] = useState(0);
 
-  // ── 신청 내역 상태 (mockData에서 올려서 관리) ──
+  // ── 신청 내역 상태 ──
   const [applicationsRefreshKey, setApplicationsRefreshKey] = useState(0);
   const { sentApps, receivedApps } = useCollabApplications(activeTab, applicationsRefreshKey);
 
@@ -361,11 +362,9 @@ export default function CommunityHomePage() {
   const currentLike = (post) =>
     (post?.likes ?? post?.likeCount ?? 0) + (post && likedIds.includes(post.id) ? 1 : 0);
 
-  // ── 채팅 ──
-  const [chatFilter, setChatFilter] = useState("전체");
-  const [rooms, setRooms] = useState([]);
-  const [selectedRoomId, setSelectedRoomId] = useState(null);
-  const [draft, setDraft] = useState("");
+  // ── 채팅 (실제 서버 연동 — FloatingChat 내부에서 useChatRooms/useChatSocket 사용) ──
+  // 특정 방을 자동으로 열고 싶을 때(신청 수락, 문의하기) 이 값을 세팅합니다.
+  const [openChatRoomId, setOpenChatRoomId] = useState(null);
 
   const goApp = (page) => {
     navigate(getAppPathForPage(page));
@@ -562,24 +561,14 @@ export default function CommunityHomePage() {
     }
   };
 
-  // ── 신청 수락 → 채팅방 생성 ──
+  // ── 신청 수락 → 실제 채팅방 생성 후 자동으로 열기 ──
   const handleAccept = async (item) => {
     try {
       await decideCollaborationApplication(item.id, "APPROVED");
       setApplicationsRefreshKey((k) => k + 1);
 
-      const existing = rooms.find((r) => r.targetId === item.postId && r.applicant === item.applicant);
-      if (!existing) {
-        const fakeTarget = {
-          id: item.postId,
-          title: item.title,
-          owner: item.applicant,
-          business: item.business,
-        };
-        const room = makeRoom("협업", fakeTarget, nickname, currentBusinessName);
-        setRooms((prev) => [room, ...prev]);
-        setSelectedRoomId(room.id);
-      }
+      const roomId = await createCollaborationChatRoom(item.id);
+      setOpenChatRoomId(roomId);
     } catch (error) {
       console.error("신청 승인 실패", error);
       alert(error?.message ?? "승인 처리에 실패했습니다.");
@@ -609,21 +598,16 @@ export default function CommunityHomePage() {
     }
   };
 
-  // ── 채팅 로직 ──
-  const sendMessage = (e) => {
-    e.preventDefault();
-    const text = draft.trim();
-    if (!text || !selectedRoomId) return;
-    setRooms((prev) => prev.map((r) => r.id === selectedRoomId ? {
-      ...r, updatedAt: "방금",
-      messages: [...r.messages, { id: `MSG-${Date.now()}`, sender: nickname, text, createdAt: "방금" }],
-    } : r));
-    setDraft("");
-  };
-
-  const leaveRoom = (roomId) => {
-    setRooms((prev) => prev.filter((r) => r.id !== roomId));
-    if (selectedRoomId === roomId) setSelectedRoomId(null);
+  // ── 거래글 문의하기 → 실제 채팅방 생성 후 자동으로 열기 ──
+  const handleTradeInquiry = async () => {
+    if (!tradeDetail) return;
+    try {
+      const roomId = await createTradeChatRoom(tradeDetail.tradePostId, effectiveSelectedBusinessId);
+      setOpenChatRoomId(roomId);
+    } catch (error) {
+      console.error("채팅방 생성 실패", error);
+      alert(error?.message ?? "채팅방을 열 수 없습니다.");
+    }
   };
 
   // ── 글 등록 ──
@@ -747,8 +731,6 @@ export default function CommunityHomePage() {
   };
 
   // ── 파생값 ──
-  const visibleRooms = rooms.filter((r) => chatFilter === "전체" || r.kind === chatFilter);
-  const selectedRoom = rooms.find((r) => r.id === selectedRoomId) || visibleRooms[0];
   const myFreePosts = myFreeList.posts;
   const myTradePosts = myTradeList.posts;
   const myCollabPosts = myCollabList.posts;
@@ -781,11 +763,12 @@ export default function CommunityHomePage() {
     sidebarHoverOpen,
     sidebarOpen,
   };
+
+  // FloatingChat은 이제 서버 데이터를 직접 관리합니다. 특정 방을 열어야 할 때만 openRoomId를 넘겨줍니다.
   const chatProps = {
-    rooms, visibleRooms, selectedRoom, selectedRoomId,
-    setSelectedRoomId, chatFilter, setChatFilter,
-    leaveRoom, nickname, draft, setDraft, sendMessage,
-    unreadCount: rooms.length,
+    accessToken: getAccessToken(), // TODO: 실제 토큰 저장 위치 확인 후 필요시 수정
+    nickname,
+    openRoomId: openChatRoomId,
   };
 
   const layoutProps = { headerProps, appSidebarProps, sidebarProps, chatProps };
@@ -966,7 +949,7 @@ export default function CommunityHomePage() {
               setTradeDetailId(null);
               setTradeRefreshKey((k) => k + 1);
             }}
-            onInquiry={() => {/* 거래는 채팅 직접 연결 유지 시 여기서 처리 */}}
+            onInquiry={handleTradeInquiry}
             onEdit={
               tradeDetail.isOwner
                 ? () => { setTradeDetailId(null); setTradeEditId(tradeDetailId); }
@@ -1171,7 +1154,7 @@ export default function CommunityHomePage() {
           </main>
         </div>
       </div>
-      <FloatingChat accessToken={auth.accessToken} nickname={nickname} />
+      <FloatingChat {...chatProps} />
     </div>
   );
 }

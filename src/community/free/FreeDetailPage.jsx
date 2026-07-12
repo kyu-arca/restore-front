@@ -42,7 +42,7 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                 <button type="button" className="outline" onClick={onDelete}>삭제</button>
               </>
             ) : (
-              <ReportButton label="신고" />
+              <ReportButton label="신고" targetType="POST" targetId={post.id} />
             )}
           </div>
         </div>
@@ -158,7 +158,7 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                     </div>
                   </div>
                   <div className="comment-right-actions">
-                    {!comment.isOwner && <ReportButton label="신고" />}
+                    {!comment.isOwner && <ReportButton label="신고" targetType="COMMENT" targetId={comment.id} />}
                     <button
                       type="button"
                       className={`comment-like-btn ${comment.isLiked ? "liked" : ""}`}
@@ -203,7 +203,7 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                           </div>
                         </div>
                         <div className="comment-right-actions">
-                          {!reply.isOwner && <ReportButton label="신고" />}
+                          {!reply.isOwner && <ReportButton label="신고" targetType="COMMENT" targetId={reply.id} />}
                           <button
                             type="button"
                             className={`comment-like-btn ${reply.isLiked ? "liked" : ""}`}

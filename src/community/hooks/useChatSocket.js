@@ -3,14 +3,14 @@ import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
 import { toChatMessageItem } from "../chat/chatApi";
 
-const WS_URL = "http://localhost:8080/ws-chat"; // 배포 시 환경변수로 분리 권장
+const WS_URL = "http://localhost:8080/ws-chat";
 
-export function useChatSocket({ accessToken, activeRoomId, onMessage }) {
+export function useChatSocket({ accessToken, activeRoomId, onMessage, onRead }) {
   const clientRef = useRef(null);
-  const subscriptionRef = useRef(null);
+  const messageSubRef = useRef(null);
+  const readSubRef = useRef(null);
   const [connected, setConnected] = useState(false);
 
-  // 연결
   useEffect(() => {
     if (!accessToken) return;
 
@@ -35,11 +35,10 @@ export function useChatSocket({ accessToken, activeRoomId, onMessage }) {
     };
   }, [accessToken]);
 
-  // 방 구독 전환
   useEffect(() => {
     if (!connected || !activeRoomId || !clientRef.current) return;
 
-    subscriptionRef.current = clientRef.current.subscribe(
+    messageSubRef.current = clientRef.current.subscribe(
       `/topic/rooms/${activeRoomId}`,
       (message) => {
         const payload = JSON.parse(message.body);
@@ -47,11 +46,21 @@ export function useChatSocket({ accessToken, activeRoomId, onMessage }) {
       },
     );
 
+    readSubRef.current = clientRef.current.subscribe(
+      `/topic/rooms/${activeRoomId}/read`,
+      (message) => {
+        const payload = JSON.parse(message.body);
+        onRead?.(payload); // { roomId, messageIds }
+      },
+    );
+
     return () => {
-      subscriptionRef.current?.unsubscribe();
-      subscriptionRef.current = null;
+      messageSubRef.current?.unsubscribe();
+      readSubRef.current?.unsubscribe();
+      messageSubRef.current = null;
+      readSubRef.current = null;
     };
-  }, [connected, activeRoomId, onMessage]);
+  }, [connected, activeRoomId, onMessage, onRead]);
 
   const sendMessage = useCallback((roomId, content) => {
     if (!clientRef.current?.connected) return;

@@ -1,4 +1,5 @@
 import apiClient from "../../common/apiClient";
+import { formatRelativeDate } from "../common/dateFormat";
 
 // ── 채팅방 ──
 export const createTradeChatRoom = (tradePostId, businessId) =>
@@ -16,6 +17,9 @@ export const getChatRoomDetail = (roomId) =>
 export const getChatMessages = (roomId, page = 0, size = 30) =>
   apiClient.get(`/chat-rooms/${roomId}/messages`, { params: { page, size } });
 
+export const closeChatRoom = (roomId) =>
+  apiClient.post(`/chat-rooms/${roomId}/close`);
+
 // ── 매퍼 ──
 const ROOM_TYPE_LABEL = {
   TRADE: "재고거래",
@@ -29,8 +33,9 @@ export function toChatRoomItem(res) {
     partner: res.otherUserBusinessName,
     title: res.postTitle,
     lastMessage: res.lastMessage,
-    updatedAt: res.lastMessageAt,
+    updatedAt: res.lastMessageAt ? formatRelativeDate(res.lastMessageAt) : "",
     hasUnread: res.hasUnread ?? false,
+    status: res.roomStatus,
   };
 }
 
@@ -52,6 +57,6 @@ export function toChatMessageItem(res) {
     sender: res.senderId == null ? "system" : res.senderNickname,
     text: res.messageContent,
     isRead: res.isRead,
-    createdAt: res.createdAt,
+    createdAt: formatRelativeDate(res.createdAt),
   };
 }

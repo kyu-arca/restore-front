@@ -1,23 +1,32 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useChatRooms } from "../hooks/useChatRooms";
 import { useChatSocket } from "../hooks/useChatSocket";
 
-export default function FloatingChat({ accessToken, nickname }) {
+export default function FloatingChat({ accessToken, nickname, openRoomId }) {
   const [open, setOpen] = useState(false);
   const [chatFilter, setChatFilter] = useState("전체");
   const [draft, setDraft] = useState("");
 
-  const { rooms, selectedRoomId, setSelectedRoomId, messages, appendMessage, refetchRooms } =
+  const { rooms, selectedRoomId, setSelectedRoomId, messages, appendMessage, refetchRooms, closeRoom, markMessagesRead } =
     useChatRooms();
 
-  const { sendMessage } = useChatSocket({
+  const { sendMessage, connected } = useChatSocket({
     accessToken,
     activeRoomId: selectedRoomId,
     onMessage: appendMessage,
+    onRead: markMessagesRead,
   });
+
+  useEffect(() => {
+    if (!openRoomId) return;
+    refetchRooms();
+    setSelectedRoomId(openRoomId);
+    setOpen(true);
+  }, [openRoomId, refetchRooms, setSelectedRoomId]);
 
   const visibleRooms = rooms.filter((r) => chatFilter === "전체" || r.kind === chatFilter);
   const selectedRoom = rooms.find((r) => r.id === selectedRoomId);
+  const unreadRoomCount = rooms.filter((r) => r.hasUnread).length;
 
   const handleSend = (e) => {
     e.preventDefault();
@@ -29,9 +38,20 @@ export default function FloatingChat({ accessToken, nickname }) {
 
   const handleOpen = () => {
     setOpen((prev) => {
-      if (!prev) refetchRooms(); // 열 때마다 최신 목록 반영
+      if (!prev) refetchRooms();
       return !prev;
     });
+  };
+
+  const handleCloseChat = async () => {
+    if (!selectedRoomId) return;
+    if (!window.confirm("채팅을 종료하시겠습니까?")) return;
+    try {
+      await closeRoom(selectedRoomId);
+    } catch (error) {
+      console.error("채팅 종료 실패", error);
+      alert("채팅 종료에 실패했습니다.");
+    }
   };
 
   return (
@@ -78,7 +98,10 @@ export default function FloatingChat({ accessToken, nickname }) {
                 >
                   <span className="messenger-avatar">{room.partner?.slice(0, 1) ?? "U"}</span>
                   <span>
-                    <b>{room.partner}</b>
+                    <b>
+                      {room.partner}
+                      {room.hasUnread && <span className="unread-dot" aria-label="안읽음" />}
+                    </b>
                     <small>{room.kind}</small>
                     <em>{room.title}</em>
                   </span>
@@ -98,13 +121,24 @@ export default function FloatingChat({ accessToken, nickname }) {
                         <p>{selectedRoom.kind} 문의 대화방입니다.</p>
                       </div>
                     </div>
+                    {selectedRoom.status !== "CLOSED" && (
+                      <button type="button" className="danger-soft" onClick={handleCloseChat}>
+                        채팅 종료
+                      </button>
+                    )}
                   </div>
+                  {selectedRoom.status === "CLOSED" && (
+                    <div className="messenger-system">종료된 채팅방입니다.</div>
+                  )}
                   <div className="messenger-messages">
                     {messages.map((message) =>
                       message.sender === "system" ? (
                         <div className="messenger-system" key={message.id}>{message.text}</div>
                       ) : (
                         <div key={message.id} className={`messenger-bubble-row ${message.sender === nickname ? "mine" : ""}`}>
+                          {message.sender === nickname && !message.isRead && (
+                            <span className="unread-count">1</span>
+                          )}
                           <div className="messenger-bubble">
                             <b>{message.sender}</b>
                             <p>{message.text}</p>
@@ -115,8 +149,13 @@ export default function FloatingChat({ accessToken, nickname }) {
                     )}
                   </div>
                   <form className="messenger-composer" onSubmit={handleSend}>
-                    <textarea value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="메시지를 입력하세요." />
-                    <button type="submit" className="primary">전송</button>
+                    <textarea
+                      value={draft}
+                      onChange={(e) => setDraft(e.target.value)}
+                      placeholder="메시지를 입력하세요."
+                      disabled={selectedRoom.status === "CLOSED"}
+                    />
+                    <button type="submit" className="primary" disabled={selectedRoom.status === "CLOSED"}>전송</button>
                   </form>
                 </>
               ) : (
@@ -130,8 +169,8 @@ export default function FloatingChat({ accessToken, nickname }) {
 
       <button className="floating-chat-btn" onClick={handleOpen} type="button">
         <span className="material-symbols-outlined">chat</span>
-        {rooms.filter((r) => r.hasUnread).length > 0 && (
-          <b className="floating-chat-badge">{rooms.filter((r) => r.hasUnread).length}</b>
+        {unreadRoomCount > 0 && (
+          <b className="floating-chat-badge">{unreadRoomCount}</b>
         )}
       </button>
     </div>
