@@ -5,7 +5,12 @@ import { toChatMessageItem } from "../chat/chatApi";
 
 const WS_URL = "http://localhost:8080/ws-chat";
 
-export function useChatSocket({ accessToken, activeRoomId, onMessage, onRead }) {
+export function useChatSocket({
+  accessToken,
+  activeRoomId,
+  onMessage,
+  onRead,
+}) {
   const clientRef = useRef(null);
   const messageSubRef = useRef(null);
   const readSubRef = useRef(null);

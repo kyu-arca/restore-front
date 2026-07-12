@@ -2,12 +2,22 @@ import { useState } from "react";
 import { ReportButton } from "../common";
 import { useComments } from "../hooks/useComments";
 
-export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack, onEdit, onDelete, businessId }) {
+export default function FreeDetailPage({
+  post,
+  liked,
+  likeCount,
+  onLike,
+  onBack,
+  onEdit,
+  onDelete,
+  businessId,
+}) {
   const [commentText, setCommentText] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyText, setReplyText] = useState("");
 
-  const { comments, addComment, addReply, removeComment, toggleLike } = useComments(post?.id, businessId);
+  const { comments, addComment, addReply, removeComment, toggleLike } =
+    useComments(post?.id, businessId);
 
   if (!post) return null;
 
@@ -31,15 +41,20 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
   return (
     <main className="community-detail-main">
       <article className="free-detail-page card">
-
         {/* 상단 네비 */}
         <div className="detail-page-head free-detail-actions-v87">
-          <button type="button" onClick={onBack}>← 목록으로</button>
+          <button type="button" onClick={onBack}>
+            ← 목록으로
+          </button>
           <div className="detail-page-head-right">
             {onEdit ? (
               <>
-                <button type="button" className="outline" onClick={onEdit}>수정</button>
-                <button type="button" className="outline" onClick={onDelete}>삭제</button>
+                <button type="button" className="outline" onClick={onEdit}>
+                  수정
+                </button>
+                <button type="button" className="outline" onClick={onDelete}>
+                  삭제
+                </button>
               </>
             ) : (
               <ReportButton label="신고" targetType="POST" targetId={post.id} />
@@ -80,7 +95,9 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
             <span>조회 {post.views}</span>
           </div>
           <div className="free-detail-comment-count">
-            <span className="material-symbols-outlined">chat_bubble_outline</span>
+            <span className="material-symbols-outlined">
+              chat_bubble_outline
+            </span>
             댓글 {comments.length}
           </div>
         </div>
@@ -107,7 +124,9 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
               좋아요 {likeCount}
             </button>
             <span className="free-detail-footer-comment">
-              <span className="material-symbols-outlined">chat_bubble_outline</span>
+              <span className="material-symbols-outlined">
+                chat_bubble_outline
+              </span>
               댓글 {comments.length}
             </span>
           </div>
@@ -119,7 +138,6 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
 
           {comments.map((comment) => (
             <div className="comment-item" key={comment.id}>
-
               {comment.isDeleted ? (
                 <div className="comment-row">
                   <div className="comment-row-body">
@@ -142,7 +160,11 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                       <button
                         type="button"
                         className="comment-action-btn"
-                        onClick={() => setReplyingTo(replyingTo === comment.id ? null : comment.id)}
+                        onClick={() =>
+                          setReplyingTo(
+                            replyingTo === comment.id ? null : comment.id,
+                          )
+                        }
                       >
                         답글쓰기
                       </button>
@@ -158,7 +180,13 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                     </div>
                   </div>
                   <div className="comment-right-actions">
-                    {!comment.isOwner && <ReportButton label="신고" targetType="COMMENT" targetId={comment.id} />}
+                    {!comment.isOwner && (
+                      <ReportButton
+                        label="신고"
+                        targetType="COMMENT"
+                        targetId={comment.id}
+                      />
+                    )}
                     <button
                       type="button"
                       className={`comment-like-btn ${comment.isLiked ? "liked" : ""}`}
@@ -190,7 +218,9 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                           </div>
                           <p>{reply.text}</p>
                           <div className="comment-footer">
-                            <span className="comment-time">{reply.createdAt}</span>
+                            <span className="comment-time">
+                              {reply.createdAt}
+                            </span>
                             {reply.isOwner && (
                               <button
                                 type="button"
@@ -203,7 +233,13 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                           </div>
                         </div>
                         <div className="comment-right-actions">
-                          {!reply.isOwner && <ReportButton label="신고" targetType="COMMENT" targetId={reply.id} />}
+                          {!reply.isOwner && (
+                            <ReportButton
+                              label="신고"
+                              targetType="COMMENT"
+                              targetId={reply.id}
+                            />
+                          )}
                           <button
                             type="button"
                             className={`comment-like-btn ${reply.isLiked ? "liked" : ""}`}
@@ -230,8 +266,20 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
                     placeholder={`${comment.author}님에게 답글 작성`}
                     autoFocus
                   />
-                  <button type="button" className="reply-cancel-btn" onClick={() => setReplyingTo(null)}>취소</button>
-                  <button className="primary" type="button" onClick={(e) => submitReply(e, comment.id)}>등록</button>
+                  <button
+                    type="button"
+                    className="reply-cancel-btn"
+                    onClick={() => setReplyingTo(null)}
+                  >
+                    취소
+                  </button>
+                  <button
+                    className="primary"
+                    type="button"
+                    onClick={(e) => submitReply(e, comment.id)}
+                  >
+                    등록
+                  </button>
                 </div>
               )}
             </div>
@@ -244,10 +292,11 @@ export default function FreeDetailPage({ post, liked, likeCount, onLike, onBack,
               onChange={(e) => setCommentText(e.target.value)}
               placeholder="댓글을 입력하세요."
             />
-            <button className="primary" type="submit">댓글 등록</button>
+            <button className="primary" type="submit">
+              댓글 등록
+            </button>
           </form>
         </section>
-
       </article>
     </main>
   );

@@ -55,7 +55,13 @@ export const DIAGNOSIS_PERIOD_TYPE_BY_LABEL = {
   "직접 설정": "CUSTOM",
 };
 
-export const DIAGNOSIS_PURPOSE_OPTIONS = ["전체", "매출 감소", "순이익 저하", "원가 부담", "재고 낭비"];
+export const DIAGNOSIS_PURPOSE_OPTIONS = [
+  "전체",
+  "매출 감소",
+  "순이익 저하",
+  "원가 부담",
+  "재고 낭비",
+];
 
 const REQUEST_PURPOSE_BY_LABEL = {
   전체: "전체 진단",
@@ -76,7 +82,11 @@ function formatDate(date) {
 function getRecentFullMonthRange(monthCount) {
   const today = new Date();
   const endDate = new Date(today.getFullYear(), today.getMonth(), 0);
-  const startDate = new Date(endDate.getFullYear(), endDate.getMonth() - monthCount + 1, 1);
+  const startDate = new Date(
+    endDate.getFullYear(),
+    endDate.getMonth() - monthCount + 1,
+    1,
+  );
   return {
     startDate: formatDate(startDate),
     endDate: formatDate(endDate),
@@ -92,7 +102,9 @@ export function normalizeDiagnosisPurposeSelection(value) {
 export function buildDiagnosisPurposeText(selection) {
   const normalized = normalizeDiagnosisPurposeSelection(selection);
   if (!normalized.length || normalized.includes("전체")) return "전체 진단";
-  return normalized.map((purpose) => REQUEST_PURPOSE_BY_LABEL[purpose] || purpose).join(", ");
+  return normalized
+    .map((purpose) => REQUEST_PURPOSE_BY_LABEL[purpose] || purpose)
+    .join(", ");
 }
 
 export function getDiagnosisAnalysisRange(periodLabel, customPeriod) {

@@ -1,12 +1,24 @@
 import { performanceStatusGuides } from "./performanceConstants";
 
 export function valueOf(source = {}, ...keys) {
-  const foundKey = keys.find((key) => source?.[key] !== undefined && source?.[key] !== null && source?.[key] !== "");
+  const foundKey = keys.find(
+    (key) =>
+      source?.[key] !== undefined &&
+      source?.[key] !== null &&
+      source?.[key] !== "",
+  );
   return foundKey ? source[foundKey] : undefined;
 }
 
 export function getPerformancePlanId(candidate = {}) {
-  return valueOf(candidate, "planId", "plan_id", "actionPlanId", "action_plan_id", "id");
+  return valueOf(
+    candidate,
+    "planId",
+    "plan_id",
+    "actionPlanId",
+    "action_plan_id",
+    "id",
+  );
 }
 
 export function getPerformancePlanName(candidate = {}) {
@@ -22,31 +34,37 @@ export function getPerformanceDiagnosisName(candidate = {}) {
 }
 
 export function getTrackablePeriod(candidate = {}) {
-  return valueOf(candidate, "trackablePeriod", "trackable_period") || "확인 가능 기간 미정";
+  return (
+    valueOf(candidate, "trackablePeriod", "trackable_period") ||
+    "확인 가능 기간 미정"
+  );
 }
 
 export function getTrackingStatusLabel(candidate = {}) {
-  return valueOf(candidate, "trackingStatusLabel", "tracking_status_label") || "확인 필요";
+  return (
+    valueOf(candidate, "trackingStatusLabel", "tracking_status_label") ||
+    "확인 필요"
+  );
 }
 
 export function getPerformanceResultId(candidate = {}) {
-  return valueOf(candidate, "resultId", "result_id", "performanceTrackingId", "performance_tracking_id");
+  return valueOf(
+    candidate,
+    "resultId",
+    "result_id",
+    "performanceTrackingId",
+    "performance_tracking_id",
+  );
 }
 
 export function getSelectableStartMonth(candidate = {}) {
-  return valueOf(
-    candidate,
-    "selectableStartMonth",
-    "selectable_start_month",
-  ) || "";
+  return (
+    valueOf(candidate, "selectableStartMonth", "selectable_start_month") || ""
+  );
 }
 
 export function getSelectableEndMonth(candidate = {}) {
-  return valueOf(
-    candidate,
-    "selectableEndMonth",
-    "selectable_end_month",
-  ) || "";
+  return valueOf(candidate, "selectableEndMonth", "selectable_end_month") || "";
 }
 
 export function getTrackingCount(candidate = {}) {
@@ -128,8 +146,20 @@ export function getTaskSummary(candidate = {}) {
 }
 
 export function getPerformancePeriod(row = {}) {
-  const start = valueOf(row, "analysisStartMonth", "analysis_start_month", "startMonth", "start_month");
-  const end = valueOf(row, "analysisEndMonth", "analysis_end_month", "endMonth", "end_month");
+  const start = valueOf(
+    row,
+    "analysisStartMonth",
+    "analysis_start_month",
+    "startMonth",
+    "start_month",
+  );
+  const end = valueOf(
+    row,
+    "analysisEndMonth",
+    "analysis_end_month",
+    "endMonth",
+    "end_month",
+  );
   if (!start && !end) return "-";
   if (start === end || !end) return start || end;
   return `${start} ~ ${end}`;
@@ -194,21 +224,42 @@ export function getTrackingMetricNames(candidate = {}) {
           : [];
 
   return metrics
-    .map((item, index) => (typeof item === "string" ? item : item.metricName || item.metric_name || item.label || item.name || `확인 지표 ${index + 1}`))
+    .map((item, index) =>
+      typeof item === "string"
+        ? item
+        : item.metricName ||
+          item.metric_name ||
+          item.label ||
+          item.name ||
+          `확인 지표 ${index + 1}`,
+    )
     .filter(Boolean);
 }
 
 export function getNestedPlanName(row = {}) {
-  return row.planName || row.plan_name || row.plan?.planName || row.plan?.plan_name || "실행계획";
+  return (
+    row.planName ||
+    row.plan_name ||
+    row.plan?.planName ||
+    row.plan?.plan_name ||
+    "실행계획"
+  );
 }
 
 export function getNestedPlanGoal(row = {}) {
-  return row.planGoal || row.plan_goal || row.plan?.planGoal || row.plan?.plan_goal || "";
+  return (
+    row.planGoal ||
+    row.plan_goal ||
+    row.plan?.planGoal ||
+    row.plan?.plan_goal ||
+    ""
+  );
 }
 
 export function hasValidPerformanceResult(response) {
   const candidate = response?.data || response?.result || response;
-  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return false;
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
+    return false;
 
   const meaningfulKeys = [
     "performanceTrackingId",
@@ -233,7 +284,15 @@ export function hasValidPerformanceResult(response) {
     "start_month",
   ];
 
-  if (meaningfulKeys.some((key) => candidate[key] !== undefined && candidate[key] !== null && candidate[key] !== "")) return true;
+  if (
+    meaningfulKeys.some(
+      (key) =>
+        candidate[key] !== undefined &&
+        candidate[key] !== null &&
+        candidate[key] !== "",
+    )
+  )
+    return true;
 
   const plan = candidate.plan || candidate.actionPlan || candidate.action_plan;
   return Boolean(plan && typeof plan === "object" && Object.keys(plan).length);

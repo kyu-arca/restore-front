@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/auth/auth-context";
 import {
-  defaultBenefits,
   defaultInquiries,
-  defaultNotices,
   ensureSharedContent,
   readStoredList,
   writeStoredList,
@@ -36,12 +34,14 @@ import AdminBenefitsPage from "./benefit/AdminBenefitsPage";
 import AdminMarketDataPage from "./market/AdminMarketDataPage";
 import AdminLayoutShell from "./common/AdminLayoutShell";
 import AdminPageModals from "./common/AdminPageModals";
-import { supportFaqs } from "../landing/support/supportMockData";
 import {
   buildInquirySearchParams,
   buildMemberSearchParams,
 } from "../common/serverSearchParams";
 import adminApi, { canUseAdminApi } from "./common/adminApi";
+import adminContentApi, {
+  canUseAdminContentApi,
+} from "./common/adminContentApi";
 import adminInquiryApi, {
   canUseAdminInquiryApi,
 } from "./inquiry/adminInquiryApi";
@@ -115,6 +115,63 @@ function formatAdminDate(value) {
   return `${year}.${month}.${day}`;
 }
 
+const BENEFIT_STATUS_LABELS = {
+  ACTIVE: "진행중",
+  UPCOMING: "예정",
+  CLOSED: "마감",
+};
+
+const BENEFIT_STATUS_VALUES = {
+  진행중: "ACTIVE",
+  예정: "UPCOMING",
+  마감: "CLOSED",
+};
+
+function toAdminNoticeViewModel(item) {
+  return {
+    ...item,
+    createdAt: formatAdminDate(item.createdAt),
+  };
+}
+
+function toAdminBenefitViewModel(item) {
+  const start = item.startAt ? formatAdminDate(item.startAt) : "";
+  const end = item.endAt ? formatAdminDate(item.endAt) : "";
+  return {
+    id: item.id,
+    title: item.title || "",
+    summary: item.content || "",
+    category: item.target || "전 업종",
+    region: item.region || "전국",
+    period: start && end ? `${start} ~ ${end}` : "상시 접수",
+    status: BENEFIT_STATUS_LABELS[item.status] || item.status || "진행중",
+    url: item.url || "",
+    source: item.source || "ADMIN",
+    startAt: item.startAt || null,
+    endAt: item.endAt || null,
+  };
+}
+
+function toBenefitPayload(form) {
+  const [sido = "전국", sigungu = "전체"] = String(form.region || "전국").split(
+    " ",
+  );
+  const periodParts = String(form.period || "").includes("~")
+    ? form.period.split("~").map((value) => value.trim().replace(/\./g, "-"))
+    : [];
+  return {
+    status: BENEFIT_STATUS_VALUES[form.status] || form.status || "ACTIVE",
+    title: form.title,
+    target: form.category,
+    content: form.summary,
+    sido,
+    sigungu,
+    startAt: periodParts[0] ? `${periodParts[0]}T00:00:00+09:00` : null,
+    endAt: periodParts[1] ? `${periodParts[1]}T23:59:59+09:00` : null,
+    url: form.url || null,
+  };
+}
+
 function memberStatusLabel(status) {
   if (status === "ACTIVE") return "정상";
   if (status === "SUSPENDED") return "정지";
@@ -182,26 +239,19 @@ export default function AdminPage() {
     auth.isAuthenticated &&
     auth.hasRole("admin") &&
     !auth.isMock;
+  const contentApiEnabled =
+    canUseAdminContentApi() &&
+    auth.isAuthenticated &&
+    auth.hasRole("admin") &&
+    !auth.isMock;
   const [query, setQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberBusinessId, setSelectedMemberBusinessId] =
     useState(null);
   const [selectedBusiness, setSelectedBusiness] = useState(null);
-  const [notices, setNotices] = useState(() =>
-    readStoredList("restore-notices", defaultNotices),
-  );
-  const [faqs, setFaqs] = useState(() => {
-    const saved = localStorage.getItem("restore-faqs");
-    if (saved) return JSON.parse(saved);
-    return supportFaqs.map((item, idx) => ({
-      id: `FAQ-${100 + idx}`,
-      title: Array.isArray(item) ? item[0] : item.title,
-      content: Array.isArray(item) ? item[1] : item.content,
-    }));
-  });
-  const [benefits, setBenefits] = useState(() =>
-    readStoredList("restore-benefits", defaultBenefits),
-  );
+  const [notices, setNotices] = useState([]);
+  const [faqs, setFaqs] = useState([]);
+  const [benefits, setBenefits] = useState([]);
   const [adminDashboard, setAdminDashboard] = useState(null);
   const [adminMembers, setAdminMembers] = useState(memberSeed);
   const [adminBusinesses, setAdminBusinesses] = useState(businessSeed);
@@ -371,6 +421,40 @@ export default function AdminPage() {
     page,
   ]);
 
+  useEffect(() => {
+    if (!contentApiEnabled) return undefined;
+    let active = true;
+    Promise.all([
+      adminContentApi.notices.list(),
+      adminContentApi.faqs.list(),
+      adminContentApi.benefits.list(),
+    ])
+      .then(([noticeItems, faqItems, benefitItems]) => {
+        if (!active) return;
+        setNotices(
+          Array.isArray(noticeItems)
+            ? noticeItems.map(toAdminNoticeViewModel)
+            : [],
+        );
+        setFaqs(Array.isArray(faqItems) ? faqItems : []);
+        setBenefits(
+          Array.isArray(benefitItems)
+            ? benefitItems.map(toAdminBenefitViewModel)
+            : [],
+        );
+      })
+      .catch((error) => {
+        if (!active) return;
+        console.error("관리자 콘텐츠 조회 실패", error);
+        setNotices([]);
+        setFaqs([]);
+        setBenefits([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [contentApiEnabled]);
+
   const goAdmin = (next, options = {}) => {
     setQuery("");
     navigate(getAdminPathForPage(next), options);
@@ -382,54 +466,106 @@ export default function AdminPage() {
     });
   };
 
-  const saveNotice = (form) => {
-    const next = form.id
-      ? notices.map((item) => (item.id === form.id ? form : item))
-      : [{ ...form, id: `NOT-${Date.now()}` }, ...notices];
-    setNotices(next);
-    writeStoredList("restore-notices", next);
-    setContentModal(null);
-  };
-
-  const deleteNotice = (id) => {
-    if (!window.confirm("공지사항을 삭제하시겠습니까?")) return;
-    const next = notices.filter((item) => item.id !== id);
-    setNotices(next);
-    writeStoredList("restore-notices", next);
-  };
-
-  const saveFaq = (form) => {
-    let next;
-    if (form.id) {
-      next = faqs.map((f) => (f.id === form.id ? form : f));
-    } else {
-      next = [...faqs, { ...form, id: `FAQ-${Date.now()}` }];
+  const saveNotice = async (form) => {
+    if (!contentApiEnabled) return;
+    const payload = {
+      type: form.type || "GENERAL",
+      title: form.title,
+      content: form.content,
+      pinned: Boolean(form.pinned),
+      startedAt: form.startedAt || null,
+      endedAt: form.endedAt || null,
+    };
+    try {
+      const saved = form.id
+        ? await adminContentApi.notices.update(form.id, payload)
+        : await adminContentApi.notices.create(payload);
+      const view = toAdminNoticeViewModel(saved);
+      setNotices((items) =>
+        form.id
+          ? items.map((item) => (item.id === form.id ? view : item))
+          : [view, ...items],
+      );
+      setContentModal(null);
+    } catch (error) {
+      console.error(error);
+      alert("공지사항 저장에 실패했습니다.");
     }
-    setFaqs(next);
-    localStorage.setItem("restore-faqs", JSON.stringify(next));
   };
 
-  const deleteFaq = (id) => {
+  const deleteNotice = async (id) => {
+    if (!window.confirm("공지사항을 삭제하시겠습니까?")) return;
+    try {
+      await adminContentApi.notices.remove(id);
+      setNotices((items) => items.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error(error);
+      alert("공지사항 삭제에 실패했습니다.");
+    }
+  };
+
+  const saveFaq = async (form) => {
+    if (!contentApiEnabled) return;
+    try {
+      const payload = {
+        title: form.title,
+        content: form.content,
+        displayOrder: form.displayOrder ?? 0,
+        active: form.active ?? true,
+      };
+      const saved = form.id
+        ? await adminContentApi.faqs.update(form.id, payload)
+        : await adminContentApi.faqs.create(payload);
+      setFaqs((items) =>
+        form.id
+          ? items.map((item) => (item.id === form.id ? saved : item))
+          : [...items, saved],
+      );
+    } catch (error) {
+      console.error(error);
+      alert("FAQ 저장에 실패했습니다.");
+    }
+  };
+
+  const deleteFaq = async (id) => {
     if (!window.confirm("정말 이 자주 묻는 질문을 삭제하시겠습니까?")) return;
-    const next = faqs.filter((f) => f.id !== id);
-    setFaqs(next);
-    localStorage.setItem("restore-faqs", JSON.stringify(next));
+    try {
+      await adminContentApi.faqs.remove(id);
+      setFaqs((items) => items.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error(error);
+      alert("FAQ 삭제에 실패했습니다.");
+    }
   };
 
-  const saveBenefit = (form) => {
-    const next = form.id
-      ? benefits.map((item) => (item.id === form.id ? form : item))
-      : [{ ...form, id: `BEN-${Date.now()}` }, ...benefits];
-    setBenefits(next);
-    writeStoredList("restore-benefits", next);
-    setContentModal(null);
+  const saveBenefit = async (form) => {
+    if (!contentApiEnabled) return;
+    try {
+      const saved = form.id
+        ? await adminContentApi.benefits.update(form.id, toBenefitPayload(form))
+        : await adminContentApi.benefits.create(toBenefitPayload(form));
+      const view = toAdminBenefitViewModel(saved);
+      setBenefits((items) =>
+        form.id
+          ? items.map((item) => (item.id === form.id ? view : item))
+          : [view, ...items],
+      );
+      setContentModal(null);
+    } catch (error) {
+      console.error(error);
+      alert("정부 지원 혜택 저장에 실패했습니다.");
+    }
   };
 
-  const deleteBenefit = (id) => {
+  const deleteBenefit = async (id) => {
     if (!window.confirm("정부 지원 혜택 게시글을 삭제하시겠습니까?")) return;
-    const next = benefits.filter((item) => item.id !== id);
-    setBenefits(next);
-    writeStoredList("restore-benefits", next);
+    try {
+      await adminContentApi.benefits.remove(id);
+      setBenefits((items) => items.filter((item) => item.id !== id));
+    } catch (error) {
+      console.error(error);
+      alert("정부 지원 혜택 삭제에 실패했습니다.");
+    }
   };
 
   const answerInquiry = async (id, status, answer) => {
@@ -818,8 +954,6 @@ export default function AdminPage() {
       )}
 
       {page === "marketData" && <AdminMarketDataPage />}
-
-
 
       <AdminPointPage
         page={page}

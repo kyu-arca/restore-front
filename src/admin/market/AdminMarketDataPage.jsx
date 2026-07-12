@@ -67,12 +67,16 @@ function SyncProgress({ sync }) {
   const ratio = Math.round((completed / total) * 100);
 
   return (
-    <section className={`admin-market-sync-banner ${String(sync.status || "").toLowerCase()}`}>
+    <section
+      className={`admin-market-sync-banner ${String(sync.status || "").toLowerCase()}`}
+    >
       <div>
         <span>{STATUS_LABELS[sync.status] || sync.status}</span>
         <b>{sync.message || "상권 데이터 작업 상태를 확인하고 있습니다."}</b>
         <small>
-          {sync.year && sync.quarter ? `${sync.year}년 ${sync.quarter}분기 · ` : ""}
+          {sync.year && sync.quarter
+            ? `${sync.year}년 ${sync.quarter}분기 · `
+            : ""}
           {sync.currentApiName || "대기"}
         </small>
       </div>
@@ -96,38 +100,45 @@ export default function AdminMarketDataPage() {
 
   const processing = status?.latestSync?.status === "PROCESSING";
   const yearOptions = useMemo(() => {
-    const base = Number(status?.latestProvidedQuarter?.year) || new Date().getFullYear();
+    const base =
+      Number(status?.latestProvidedQuarter?.year) || new Date().getFullYear();
     return [base + 1, base, base - 1, base - 2].filter(
       (value, index, values) => values.indexOf(value) === index,
     );
   }, [status?.latestProvidedQuarter?.year]);
 
-  const loadStatus = useCallback(async ({ silent = false } = {}) => {
-    if (!apiEnabled) {
-      setError("백엔드 API 연결 설정이 필요합니다.");
-      setLoading(false);
-      return null;
-    }
-
-    if (!silent) setLoading(true);
-    try {
-      const result = await adminMarketDataApi.getStatus();
-      setStatus(result || null);
-      setError("");
-      const target = result?.latestProvidedQuarter || result?.latestReadyQuarter;
-      if (target?.year) setYear(Number(target.year));
-      if (target?.quarter) setQuarter(Number(target.quarter));
-      return result || null;
-    } catch (requestError) {
-      console.error("[re:store] admin market status failed", requestError);
-      if (!silent) {
-        setError("상권 데이터 상태를 불러오지 못했습니다. 잠시 후 상태 새로고침을 눌러 주세요.");
+  const loadStatus = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!apiEnabled) {
+        setError("백엔드 API 연결 설정이 필요합니다.");
+        setLoading(false);
+        return null;
       }
-      return null;
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, [apiEnabled]);
+
+      if (!silent) setLoading(true);
+      try {
+        const result = await adminMarketDataApi.getStatus();
+        setStatus(result || null);
+        setError("");
+        const target =
+          result?.latestProvidedQuarter || result?.latestReadyQuarter;
+        if (target?.year) setYear(Number(target.year));
+        if (target?.quarter) setQuarter(Number(target.quarter));
+        return result || null;
+      } catch (requestError) {
+        console.error("[re:store] admin market status failed", requestError);
+        if (!silent) {
+          setError(
+            "상권 데이터 상태를 불러오지 못했습니다. 잠시 후 상태 새로고침을 눌러 주세요.",
+          );
+        }
+        return null;
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [apiEnabled],
+  );
 
   const loadSyncStatus = useCallback(async () => {
     if (!apiEnabled) return null;
@@ -137,7 +148,10 @@ export default function AdminMarketDataPage() {
   }, [apiEnabled]);
 
   useEffect(() => {
-    loadStatus();
+    const timerId = window.setTimeout(() => {
+      loadStatus();
+    }, 0);
+    return () => window.clearTimeout(timerId);
   }, [loadStatus]);
 
   useEffect(() => {
@@ -164,7 +178,10 @@ export default function AdminMarketDataPage() {
         await loadStatus({ silent: true });
       } catch (requestError) {
         if (cancelled) return;
-        console.error("[re:store] admin market sync status failed", requestError);
+        console.error(
+          "[re:store] admin market sync status failed",
+          requestError,
+        );
         schedule(SYNC_POLL_RETRY_DELAY);
       }
     };
@@ -184,7 +201,11 @@ export default function AdminMarketDataPage() {
       if (type === "latest") {
         latestSync = await adminMarketDataApi.syncLatest();
       } else if (type === "api") {
-        latestSync = await adminMarketDataApi.syncApi({ apiName, year, quarter });
+        latestSync = await adminMarketDataApi.syncApi({
+          apiName,
+          year,
+          quarter,
+        });
       } else {
         latestSync = await adminMarketDataApi.syncQuarter({ year, quarter });
       }
@@ -198,13 +219,19 @@ export default function AdminMarketDataPage() {
         try {
           await loadSyncStatus();
         } catch (statusError) {
-          console.error("[re:store] current market sync lookup failed", statusError);
+          console.error(
+            "[re:store] current market sync lookup failed",
+            statusError,
+          );
         }
-        setError(apiError.message || "이미 상권 데이터 저장 작업이 진행 중입니다. 현재 작업 상태를 표시합니다.");
+        setError(
+          apiError.message ||
+            "이미 상권 데이터 저장 작업이 진행 중입니다. 현재 작업 상태를 표시합니다.",
+        );
       } else {
         setError(
-          apiError.message
-            || "상권 데이터 저장 요청에 실패했습니다. 이전에 저장된 페이지는 유지되므로 잠시 후 다시 실행해 주세요.",
+          apiError.message ||
+            "상권 데이터 저장 요청에 실패했습니다. 이전에 저장된 페이지는 유지되므로 잠시 후 다시 실행해 주세요.",
         );
       }
     } finally {
@@ -216,7 +243,10 @@ export default function AdminMarketDataPage() {
     <>
       <div className="admin-page-title">
         <h1>상권분석 데이터 관리</h1>
-        <p>사용자 분석에 필요한 서울시 상권 API 데이터를 관리자가 먼저 저장하고 검증합니다.</p>
+        <p>
+          사용자 분석에 필요한 서울시 상권 API 데이터를 관리자가 먼저 저장하고
+          검증합니다.
+        </p>
       </div>
 
       {error && <div className="admin-market-alert">{error}</div>}
@@ -230,7 +260,9 @@ export default function AdminMarketDataPage() {
         </article>
         <article className="admin-kpi">
           <small>사용자 이용 가능 최신 분기</small>
-          <strong>{status?.latestReadyQuarter?.label || "준비된 분기 없음"}</strong>
+          <strong>
+            {status?.latestReadyQuarter?.label || "준비된 분기 없음"}
+          </strong>
           <span>필수 API가 모두 저장된 기준</span>
         </article>
         <article className="admin-kpi">
@@ -240,7 +272,9 @@ export default function AdminMarketDataPage() {
         </article>
         <article className="admin-kpi">
           <small>최근 작업</small>
-          <strong>{STATUS_LABELS[status?.latestSync?.status] || "작업 없음"}</strong>
+          <strong>
+            {STATUS_LABELS[status?.latestSync?.status] || "작업 없음"}
+          </strong>
           <span>{formatDateTime(status?.latestSync?.startedAt)}</span>
         </article>
       </section>
@@ -249,7 +283,10 @@ export default function AdminMarketDataPage() {
         <div className="admin-panel-head">
           <div>
             <h3>상권 데이터 DB 저장</h3>
-            <p>서울시 최신 제공 분기를 기준으로 최근 4개 분기의 필수 API 데이터를 준비합니다. 기존 페이지는 재사용하고 누락된 페이지만 저장합니다.</p>
+            <p>
+              서울시 최신 제공 분기를 기준으로 최근 4개 분기의 필수 API 데이터를
+              준비합니다. 기존 페이지는 재사용하고 누락된 페이지만 저장합니다.
+            </p>
           </div>
           <button
             className="admin-primary"
@@ -264,17 +301,27 @@ export default function AdminMarketDataPage() {
         <div className="admin-market-quarter-sync">
           <label>
             <span>기준 연도</span>
-            <select value={year} onChange={(event) => setYear(Number(event.target.value))}>
+            <select
+              value={year}
+              onChange={(event) => setYear(Number(event.target.value))}
+            >
               {yearOptions.map((option) => (
-                <option key={option} value={option}>{option}년</option>
+                <option key={option} value={option}>
+                  {option}년
+                </option>
               ))}
             </select>
           </label>
           <label>
             <span>기준 분기</span>
-            <select value={quarter} onChange={(event) => setQuarter(Number(event.target.value))}>
+            <select
+              value={quarter}
+              onChange={(event) => setQuarter(Number(event.target.value))}
+            >
               {[1, 2, 3, 4].map((option) => (
-                <option key={option} value={option}>{option}분기</option>
+                <option key={option} value={option}>
+                  {option}분기
+                </option>
               ))}
             </select>
           </label>
@@ -287,7 +334,9 @@ export default function AdminMarketDataPage() {
           </button>
         </div>
         <p className="admin-market-action-note">
-          최근 4분기 준비는 백그라운드에서 오래 걸릴 수 있습니다. 중간에 외부 API가 실패해도 성공한 분기와 페이지는 DB에 유지되며, 다시 실행하면 누락된 범위부터 이어서 저장합니다.
+          최근 4분기 준비는 백그라운드에서 오래 걸릴 수 있습니다. 중간에 외부
+          API가 실패해도 성공한 분기와 페이지는 DB에 유지되며, 다시 실행하면
+          누락된 범위부터 이어서 저장합니다.
         </p>
       </section>
 
@@ -303,11 +352,16 @@ export default function AdminMarketDataPage() {
         </div>
 
         {loading ? (
-          <div className="admin-market-empty">상권 데이터 상태를 불러오는 중입니다.</div>
+          <div className="admin-market-empty">
+            상권 데이터 상태를 불러오는 중입니다.
+          </div>
         ) : (
           <div className="admin-market-api-list">
             {(status?.apis || []).map((api) => (
-              <article key={api.apiName} className={`admin-market-api-card ${String(api.status || "").toLowerCase()}`}>
+              <article
+                key={api.apiName}
+                className={`admin-market-api-card ${String(api.status || "").toLowerCase()}`}
+              >
                 <div className="admin-market-api-head">
                   <div>
                     <span className="admin-market-api-code">{api.apiName}</span>
@@ -317,10 +371,30 @@ export default function AdminMarketDataPage() {
                 </div>
                 <p>{api.description}</p>
                 <dl>
-                  <div><dt>저장 페이지</dt><dd>{pageText(api)}</dd></div>
-                  <div><dt>전체 데이터</dt><dd>{api.totalCount ? `${Number(api.totalCount).toLocaleString()}건` : "-"}</dd></div>
-                  <div><dt>저장 범위</dt><dd>{api.minStartIndex ? `${api.minStartIndex.toLocaleString()} ~ ${(api.maxEndIndex || 0).toLocaleString()}` : "-"}</dd></div>
-                  <div><dt>최근 저장</dt><dd>{formatDateTime(api.lastFetchedAt)}</dd></div>
+                  <div>
+                    <dt>저장 페이지</dt>
+                    <dd>{pageText(api)}</dd>
+                  </div>
+                  <div>
+                    <dt>전체 데이터</dt>
+                    <dd>
+                      {api.totalCount
+                        ? `${Number(api.totalCount).toLocaleString()}건`
+                        : "-"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>저장 범위</dt>
+                    <dd>
+                      {api.minStartIndex
+                        ? `${api.minStartIndex.toLocaleString()} ~ ${(api.maxEndIndex || 0).toLocaleString()}`
+                        : "-"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>최근 저장</dt>
+                    <dd>{formatDateTime(api.lastFetchedAt)}</dd>
+                  </div>
                 </dl>
                 <small>{api.message}</small>
                 <div className="admin-market-api-actions">
@@ -347,7 +421,9 @@ export default function AdminMarketDataPage() {
         </div>
         <div className="admin-market-ready-quarters">
           {(status?.availableQuarters || []).length ? (
-            status.availableQuarters.map((item) => <span key={`${item.year}-${item.quarter}`}>{item.label}</span>)
+            status.availableQuarters.map((item) => (
+              <span key={`${item.year}-${item.quarter}`}>{item.label}</span>
+            ))
           ) : (
             <p>아직 사용자에게 제공할 수 있는 분기가 없습니다.</p>
           )}

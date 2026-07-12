@@ -12,12 +12,7 @@ function getMarketAnalysisId(pathname = "") {
 }
 
 export default function MarketDetailScreen({ ctx }) {
-  const {
-    page,
-    Screen,
-    activeBusiness,
-    showMessage,
-  } = ctx;
+  const { page, Screen, activeBusiness, showMessage } = ctx;
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -39,14 +34,16 @@ export default function MarketDetailScreen({ ctx }) {
   const hasCurrentDetail = detailState.marketAnalysisId === marketAnalysisId;
   const analysis = hasCurrentDetail ? detailState.analysis : null;
   const loading = canRequestDetail && !hasCurrentDetail;
-  const errorMessage = validationError || (hasCurrentDetail ? detailState.errorMessage : "");
+  const errorMessage =
+    validationError || (hasCurrentDetail ? detailState.errorMessage : "");
 
   useEffect(() => {
     if (!canRequestDetail) return undefined;
 
     let cancelled = false;
 
-    marketApi.getAnalysisDetail(marketAnalysisId)
+    marketApi
+      .getAnalysisDetail(marketAnalysisId)
       .then((detail) => {
         if (cancelled) return;
         setDetailState({
@@ -87,10 +84,18 @@ export default function MarketDetailScreen({ ctx }) {
             </p>
           </div>
           <div className="button-row">
-            <button className="btn ghost" type="button" onClick={() => navigate("/app/market-history")}>
+            <button
+              className="btn ghost"
+              type="button"
+              onClick={() => navigate("/app/market-history")}
+            >
               이력으로
             </button>
-            <button className="btn ghost" type="button" onClick={() => navigate("/app/market")}>
+            <button
+              className="btn ghost"
+              type="button"
+              onClick={() => navigate("/app/market")}
+            >
               새 분석
             </button>
           </div>

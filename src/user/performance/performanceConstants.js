@@ -87,7 +87,8 @@ function isRawEnumLike(value) {
 }
 
 export function getJudgementLabel(value, fallback = "아직 결과 없음") {
-  if (performanceJudgementLabels[value]) return performanceJudgementLabels[value];
+  if (performanceJudgementLabels[value])
+    return performanceJudgementLabels[value];
   if (!value || isRawEnumLike(value)) return fallback;
   return value;
 }
@@ -110,7 +111,8 @@ export function getConfidenceLabel(value) {
 export function getReadableTrackingStatus(status) {
   const value = String(status || "");
   if (value === "추적 가능") return "성과 확인 가능";
-  if (value === "이미 추적 완료" || value === "최근 결과 있음") return "결과 있음";
+  if (value === "이미 추적 완료" || value === "최근 결과 있음")
+    return "결과 있음";
   if (value === "재추적 가능") return "새 기간 확인 가능";
   if (value === "추적 불가") return "아직 확인 불가";
   return value || "확인 필요";

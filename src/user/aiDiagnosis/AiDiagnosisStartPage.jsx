@@ -248,40 +248,43 @@ export default function DiagnosisStartScreen({ ctx }) {
     if (page !== "diagnosis-start") return undefined;
 
     let cancelled = false;
-    setRequestOptionsState({
-      loading: true,
-      data: null,
-      errorMessage: "",
-    });
-
-    getDiagnosisRequestOptions()
-      .then((response) => {
-        if (cancelled) return;
-        const normalized = normalizeRequestOptions(response);
-        setRequestOptionsState({
-          loading: false,
-          data: normalized,
-          errorMessage: normalized.products.length
-            ? ""
-            : "이용 가능한 진단 상품 정보를 찾지 못했습니다.",
-        });
-      })
-      .catch(async (error) => {
-        if (cancelled) return;
-        const message = await readApiErrorMessage(
-          error,
-          "진단 상품과 보유 포인트를 불러오지 못했습니다.",
-        );
-        if (cancelled) return;
-        setRequestOptionsState({
-          loading: false,
-          data: null,
-          errorMessage: toDiagnosisRequestOptionsErrorMessage(message),
-        });
+    const timerId = window.setTimeout(() => {
+      setRequestOptionsState({
+        loading: true,
+        data: null,
+        errorMessage: "",
       });
+
+      getDiagnosisRequestOptions()
+        .then((response) => {
+          if (cancelled) return;
+          const normalized = normalizeRequestOptions(response);
+          setRequestOptionsState({
+            loading: false,
+            data: normalized,
+            errorMessage: normalized.products.length
+              ? ""
+              : "이용 가능한 진단 상품 정보를 찾지 못했습니다.",
+          });
+        })
+        .catch(async (error) => {
+          if (cancelled) return;
+          const message = await readApiErrorMessage(
+            error,
+            "진단 상품과 보유 포인트를 불러오지 못했습니다.",
+          );
+          if (cancelled) return;
+          setRequestOptionsState({
+            loading: false,
+            data: null,
+            errorMessage: toDiagnosisRequestOptionsErrorMessage(message),
+          });
+        });
+    }, 0);
 
     return () => {
       cancelled = true;
+      window.clearTimeout(timerId);
     };
   }, [page, requestOptionsVersion]);
 

@@ -8,7 +8,8 @@ export function canUseAdminMarketDataApi() {
 
 export const adminMarketDataApi = {
   getStatus: () => apiClient.get(`${BASE_PATH}/status`, { timeout: 30000 }),
-  getSyncStatus: () => apiClient.get(`${BASE_PATH}/sync/status`, { timeout: 10000 }),
+  getSyncStatus: () =>
+    apiClient.get(`${BASE_PATH}/sync/status`, { timeout: 10000 }),
   syncLatest: () => apiClient.post(`${BASE_PATH}/sync/latest`),
   syncQuarter: ({ year, quarter }) =>
     apiClient.post(`${BASE_PATH}/sync`, {

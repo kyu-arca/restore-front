@@ -40,7 +40,11 @@ export default function ReportButton({ label = "신고", targetType, targetId })
 
   return (
     <>
-      <button type="button" className="community-report-button" onClick={handleOpen}>
+      <button
+        type="button"
+        className="community-report-button"
+        onClick={handleOpen}
+      >
         {label}
       </button>
 
@@ -68,10 +72,18 @@ export default function ReportButton({ label = "신고", targetType, targetId })
               </div>
 
               <div className="report-modal-actions">
-                <button type="button" className="report-cancel-btn" onClick={() => setOpen(false)}>
+                <button
+                  type="button"
+                  className="report-cancel-btn"
+                  onClick={() => setOpen(false)}
+                >
                   취소
                 </button>
-                <button type="submit" className="report-submit-btn" disabled={submitting}>
+                <button
+                  type="submit"
+                  className="report-submit-btn"
+                  disabled={submitting}
+                >
                   {submitting ? "제출 중..." : "제출"}
                 </button>
               </div>

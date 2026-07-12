@@ -154,7 +154,9 @@ export default function DiagnosisResultScreen({ ctx }) {
     selectedHistoryDiagnosis?.diagnosis_id ||
     selectedHistoryDiagnosis?.id;
   const resultDiagnosisId =
-    selectedHistoryDiagnosisId || currentDiagnosisJob?.diagnosisId || storedDiagnosisId;
+    selectedHistoryDiagnosisId ||
+    currentDiagnosisJob?.diagnosisId ||
+    storedDiagnosisId;
   const isDiagnosisHistoryDetailPage = page === "diagnosis-history-detail";
   const isDiagnosisResultPage =
     page === "diagnosis-result" || isDiagnosisHistoryDetailPage;
@@ -177,8 +179,7 @@ export default function DiagnosisResultScreen({ ctx }) {
     ? "진단 이력 목록으로"
     : "진단 요청으로 이동";
   const shouldFetchApiResult =
-    isDiagnosisResultPage &&
-    Boolean(resultDiagnosisId);
+    isDiagnosisResultPage && Boolean(resultDiagnosisId);
 
   useEffect(() => {
     if (!shouldFetchApiResult) return undefined;
@@ -199,7 +200,10 @@ export default function DiagnosisResultScreen({ ctx }) {
           if (stopped) return;
           const mapped = mapDiagnosisResultResponse(response);
           if (!mapped) {
-            console.error("[re:store] invalid diagnosis result response", response);
+            console.error(
+              "[re:store] invalid diagnosis result response",
+              response,
+            );
             setApiDiagnosis(null);
             setResultError(
               "AI 진단 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
@@ -266,7 +270,8 @@ export default function DiagnosisResultScreen({ ctx }) {
       planId: linkedPlan.planId,
       diagnosisId: displayDiagnosis.diagnosisId,
       businessId: displayDiagnosis.businessId,
-      diagnosisName: displayDiagnosis.diagnosisName || displayDiagnosis.diagnosis_name,
+      diagnosisName:
+        displayDiagnosis.diagnosisName || displayDiagnosis.diagnosis_name,
     });
     setSelectedPlanHistoryId(linkedPlan.planId);
     go("plan-history-detail");
@@ -311,8 +316,13 @@ export default function DiagnosisResultScreen({ ctx }) {
       return;
     }
 
-    console.error("[re:store] diagnosis result has no linked action plan", displayDiagnosis);
-    setResultError("실행계획을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+    console.error(
+      "[re:store] diagnosis result has no linked action plan",
+      displayDiagnosis,
+    );
+    setResultError(
+      "실행계획을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+    );
   };
 
   if (!isDiagnosisResultPage) return null;
@@ -357,8 +367,7 @@ export default function DiagnosisResultScreen({ ctx }) {
               <span className="tag green">결과 조회 중</span>
               <h3>진단 결과를 불러오고 있습니다.</h3>
               <p className="muted">
-                저장된 진단 결과를 화면 구조로
-                매핑합니다.
+                저장된 진단 결과를 화면 구조로 매핑합니다.
               </p>
             </div>
           </div>
@@ -407,7 +416,11 @@ export default function DiagnosisResultScreen({ ctx }) {
       >
         <section className="empty-state">
           <h3>{emptyResultHeading}</h3>
-          <p>{isDiagnosisHistoryDetailPage ? emptyResultDescription : "완료된 진단 결과가 있으면 다시 불러와 주세요."}</p>
+          <p>
+            {isDiagnosisHistoryDetailPage
+              ? emptyResultDescription
+              : "완료된 진단 결과가 있으면 다시 불러와 주세요."}
+          </p>
           <div className="ai-job-loading-actions">
             <button
               className="ghost"
@@ -518,7 +531,9 @@ export default function DiagnosisResultScreen({ ctx }) {
                 진단 이력 목록으로
               </button>
               <button className="primary" onClick={moveToLinkedPlan}>
-                {displayDiagnosis.plans?.length ? "연결된 계획 보기" : "계획 이력 조회로 이동"}
+                {displayDiagnosis.plans?.length
+                  ? "연결된 계획 보기"
+                  : "계획 이력 조회로 이동"}
               </button>
             </>
           ) : (

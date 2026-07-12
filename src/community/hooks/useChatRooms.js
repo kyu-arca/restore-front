@@ -1,10 +1,20 @@
 import { useEffect, useState, useCallback } from "react";
-import { getMyChatRooms, getChatMessages, getChatRoomDetail, closeChatRoom, toChatRoomItem, toChatMessageItem } from "../chat/chatApi";
+import {
+  getMyChatRooms,
+  getChatMessages,
+  getChatRoomDetail,
+  closeChatRoom,
+  toChatRoomItem,
+  toChatMessageItem,
+} from "../chat/chatApi";
 
 export function useChatRooms() {
   const [rooms, setRooms] = useState([]);
   const [selectedRoomId, setSelectedRoomIdRaw] = useState(null);
-  const [messagesState, setMessagesState] = useState({ roomId: null, data: [] });
+  const [messagesState, setMessagesState] = useState({
+    roomId: null,
+    data: [],
+  });
 
   const refetchRooms = useCallback(() => {
     getMyChatRooms()
@@ -24,7 +34,10 @@ export function useChatRooms() {
     getChatMessages(selectedRoomId)
       .then((res) => {
         if (cancelled) return;
-        setMessagesState({ roomId: selectedRoomId, data: res.content.map(toChatMessageItem).reverse() });
+        setMessagesState({
+          roomId: selectedRoomId,
+          data: res.content.map(toChatMessageItem).reverse(),
+        });
       })
       .catch((error) => console.error("메시지 조회 실패", error));
 
@@ -33,10 +46,13 @@ export function useChatRooms() {
       console.error("채팅방 상세 조회 실패", error),
     );
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [selectedRoomId]);
 
-  const messages = messagesState.roomId === selectedRoomId ? messagesState.data : [];
+  const messages =
+    messagesState.roomId === selectedRoomId ? messagesState.data : [];
 
   const setSelectedRoomId = useCallback((roomId) => {
     setSelectedRoomIdRaw(roomId);
@@ -46,25 +62,28 @@ export function useChatRooms() {
     );
   }, []);
 
-  const appendMessage = useCallback((message) => {
-    setMessagesState((prev) => {
-      if (prev.roomId !== message.roomId) return prev;
-      if (prev.data.some((m) => m.id === message.id)) return prev;
-      return { ...prev, data: [...prev.data, message] };
-    });
-    setRooms((prev) =>
-      prev.map((r) =>
-        r.id === message.roomId
-          ? {
-              ...r,
-              lastMessage: message.text,
-              updatedAt: message.createdAt,
-              hasUnread: r.id === selectedRoomId ? r.hasUnread : true,
-            }
-          : r,
-      ),
-    );
-  }, [selectedRoomId]);
+  const appendMessage = useCallback(
+    (message) => {
+      setMessagesState((prev) => {
+        if (prev.roomId !== message.roomId) return prev;
+        if (prev.data.some((m) => m.id === message.id)) return prev;
+        return { ...prev, data: [...prev.data, message] };
+      });
+      setRooms((prev) =>
+        prev.map((r) =>
+          r.id === message.roomId
+            ? {
+                ...r,
+                lastMessage: message.text,
+                updatedAt: message.createdAt,
+                hasUnread: r.id === selectedRoomId ? r.hasUnread : true,
+              }
+            : r,
+        ),
+      );
+    },
+    [selectedRoomId],
+  );
 
   const markMessagesRead = useCallback((event) => {
     setMessagesState((prev) => {
@@ -85,5 +104,14 @@ export function useChatRooms() {
     );
   }, []);
 
-  return { rooms, selectedRoomId, setSelectedRoomId, messages, appendMessage, refetchRooms, closeRoom, markMessagesRead };
+  return {
+    rooms,
+    selectedRoomId,
+    setSelectedRoomId,
+    messages,
+    appendMessage,
+    refetchRooms,
+    closeRoom,
+    markMessagesRead,
+  };
 }

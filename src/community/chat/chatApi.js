@@ -3,7 +3,11 @@ import { formatRelativeDate } from "../common/dateFormat";
 
 // ── 채팅방 ──
 export const createTradeChatRoom = (tradePostId, businessId) =>
-  apiClient.post("/chat-rooms/trade", { tradePostId }, { params: { businessId } });
+  apiClient.post(
+    "/chat-rooms/trade",
+    { tradePostId },
+    { params: { businessId } },
+  );
 
 export const createCollaborationChatRoom = (applicationId) =>
   apiClient.post("/chat-rooms/collaboration", { applicationId });

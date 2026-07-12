@@ -73,7 +73,8 @@ function resolveSelectableRange(candidate = {}) {
     return { minMonth: explicitStart, maxMonth: explicitEnd };
   }
 
-  const matches = String(getTrackablePeriod(candidate)).match(/\d{4}[.-]\d{2}/g) || [];
+  const matches =
+    String(getTrackablePeriod(candidate)).match(/\d{4}[.-]\d{2}/g) || [];
   return {
     minMonth: normalizeMonth(matches[0]),
     maxMonth: normalizeMonth(matches[matches.length - 1]),
@@ -98,8 +99,16 @@ function resolveDefaultTrackingRange(candidate = {}) {
     return { startMonth: maxMonth, endMonth: maxMonth };
   }
 
-  for (let endMonth = maxMonth; endMonth >= minMonth; endMonth = addMonths(endMonth, -1)) {
-    for (let startMonth = minMonth; startMonth <= endMonth; startMonth = addMonths(startMonth, 1)) {
+  for (
+    let endMonth = maxMonth;
+    endMonth >= minMonth;
+    endMonth = addMonths(endMonth, -1)
+  ) {
+    for (
+      let startMonth = minMonth;
+      startMonth <= endMonth;
+      startMonth = addMonths(startMonth, 1)
+    ) {
       if (!hasTrackedPeriod(candidate, startMonth, endMonth)) {
         return { startMonth, endMonth };
       }
@@ -110,7 +119,8 @@ function resolveDefaultTrackingRange(candidate = {}) {
 }
 
 function validateSelectedPeriod(candidate, startMonth, endMonth) {
-  if (!startMonth || !endMonth) return "성과를 확인할 시작 월과 종료 월을 선택해 주세요.";
+  if (!startMonth || !endMonth)
+    return "성과를 확인할 시작 월과 종료 월을 선택해 주세요.";
   if (startMonth > endMonth) return "종료 월은 시작 월보다 빠를 수 없습니다.";
 
   const { minMonth, maxMonth } = resolveSelectableRange(candidate);
@@ -156,7 +166,11 @@ export default function PerformancePage({ ctx }) {
   const selectedPeriodError = useMemo(
     () =>
       previewPlan
-        ? validateSelectedPeriod(previewPlan, trackingStartMonth, trackingEndMonth)
+        ? validateSelectedPeriod(
+            previewPlan,
+            trackingStartMonth,
+            trackingEndMonth,
+          )
         : "",
     [previewPlan, trackingEndMonth, trackingStartMonth],
   );
@@ -189,7 +203,10 @@ export default function PerformancePage({ ctx }) {
         })
         .catch((error) => {
           if (stopped) return;
-          console.error("[re:store] performance available plans fetch failed", error);
+          console.error(
+            "[re:store] performance available plans fetch failed",
+            error,
+          );
           setPlanCandidates([]);
           setSelectedPlanId("");
           showMessage(
@@ -275,7 +292,9 @@ export default function PerformancePage({ ctx }) {
       const job = normalizePerformanceCreateResponse(response);
 
       if (!job.performanceTrackingId) {
-        throw new Error("성과 확인 요청 응답에 performanceTrackingId가 없습니다.");
+        throw new Error(
+          "성과 확인 요청 응답에 performanceTrackingId가 없습니다.",
+        );
       }
 
       setPreviewPlan(null);
@@ -295,7 +314,9 @@ export default function PerformancePage({ ctx }) {
   };
 
   const selectedAction = selectedPlan ? getCandidateButton(selectedPlan) : null;
-  const selectedCanTrack = selectedPlan ? canTrackPerformance(selectedPlan) : false;
+  const selectedCanTrack = selectedPlan
+    ? canTrackPerformance(selectedPlan)
+    : false;
   const selectedCanViewResult = selectedPlan
     ? canViewPerformanceResult(selectedPlan)
     : false;
@@ -312,7 +333,8 @@ export default function PerformancePage({ ctx }) {
           <span className="tag green">조회 기준</span>
           <h3>같은 실행계획도 기간을 바꿔 여러 번 확인할 수 있습니다.</h3>
           <p className="muted">
-            실행계획 종료 다음 달부터 마지막으로 완료된 달까지 시작 월과 종료 월을 직접 선택합니다.
+            실행계획 종료 다음 달부터 마지막으로 완료된 달까지 시작 월과 종료
+            월을 직접 선택합니다.
           </p>
         </div>
         <div className="performance-request-rule-grid">
@@ -334,10 +356,11 @@ export default function PerformancePage({ ctx }) {
               )}
             </b>
             <span>
-              {(latestResult?.completed_at || latestResult?.completedAt || "").slice(
-                0,
-                10,
-              ) || "-"}
+              {(
+                latestResult?.completed_at ||
+                latestResult?.completedAt ||
+                ""
+              ).slice(0, 10) || "-"}
             </span>
           </article>
         </div>
@@ -348,7 +371,8 @@ export default function PerformancePage({ ctx }) {
           <div>
             <h3>성과를 확인할 실행계획 선택</h3>
             <p className="muted">
-              기존 결과가 있어도 다른 월 범위를 선택해 다시 성과를 확인할 수 있습니다.
+              기존 결과가 있어도 다른 월 범위를 선택해 다시 성과를 확인할 수
+              있습니다.
             </p>
           </div>
           <span className="tag">
@@ -509,12 +533,16 @@ export default function PerformancePage({ ctx }) {
                   <section>
                     <h4>완료 항목</h4>
                     <ul>
-                      {(getTaskSummary(selectedPlan).completedTasks ||
+                      {(
+                        getTaskSummary(selectedPlan).completedTasks ||
                         getTaskSummary(selectedPlan).completed_tasks ||
-                        []).length ? (
-                        (getTaskSummary(selectedPlan).completedTasks ||
+                        []
+                      ).length ? (
+                        (
+                          getTaskSummary(selectedPlan).completedTasks ||
                           getTaskSummary(selectedPlan).completed_tasks ||
-                          [])
+                          []
+                        )
                           .slice(0, 4)
                           .map((item) => <li key={item}>{item}</li>)
                       ) : (
@@ -525,12 +553,16 @@ export default function PerformancePage({ ctx }) {
                   <section>
                     <h4>보완할 항목</h4>
                     <ul>
-                      {(getTaskSummary(selectedPlan).incompleteTasks ||
+                      {(
+                        getTaskSummary(selectedPlan).incompleteTasks ||
                         getTaskSummary(selectedPlan).incomplete_tasks ||
-                        []).length ? (
-                        (getTaskSummary(selectedPlan).incompleteTasks ||
+                        []
+                      ).length ? (
+                        (
+                          getTaskSummary(selectedPlan).incompleteTasks ||
                           getTaskSummary(selectedPlan).incomplete_tasks ||
-                          [])
+                          []
+                        )
                           .slice(0, 4)
                           .map((item) => <li key={item}>{item}</li>)
                       ) : (
@@ -592,10 +624,19 @@ export default function PerformancePage({ ctx }) {
                     <span>시작 월</span>
                     <input
                       type="month"
-                      min={resolveSelectableRange(previewPlan).minMonth || undefined}
-                      max={trackingEndMonth || resolveSelectableRange(previewPlan).maxMonth || undefined}
+                      min={
+                        resolveSelectableRange(previewPlan).minMonth ||
+                        undefined
+                      }
+                      max={
+                        trackingEndMonth ||
+                        resolveSelectableRange(previewPlan).maxMonth ||
+                        undefined
+                      }
                       value={trackingStartMonth}
-                      onChange={(event) => setTrackingStartMonth(event.target.value)}
+                      onChange={(event) =>
+                        setTrackingStartMonth(event.target.value)
+                      }
                     />
                   </label>
                   <i>~</i>
@@ -603,10 +644,19 @@ export default function PerformancePage({ ctx }) {
                     <span>종료 월</span>
                     <input
                       type="month"
-                      min={trackingStartMonth || resolveSelectableRange(previewPlan).minMonth || undefined}
-                      max={resolveSelectableRange(previewPlan).maxMonth || undefined}
+                      min={
+                        trackingStartMonth ||
+                        resolveSelectableRange(previewPlan).minMonth ||
+                        undefined
+                      }
+                      max={
+                        resolveSelectableRange(previewPlan).maxMonth ||
+                        undefined
+                      }
                       value={trackingEndMonth}
-                      onChange={(event) => setTrackingEndMonth(event.target.value)}
+                      onChange={(event) =>
+                        setTrackingEndMonth(event.target.value)
+                      }
                     />
                   </label>
                 </div>
@@ -685,8 +735,12 @@ export default function PerformancePage({ ctx }) {
                 <section>
                   <h4>비교 기준</h4>
                   <ul>
-                    <li>선택한 기간은 실행계획 종료 이후 데이터만 사용합니다.</li>
-                    <li>비교 기간은 계획 시작 전 동일한 개월 수로 계산합니다.</li>
+                    <li>
+                      선택한 기간은 실행계획 종료 이후 데이터만 사용합니다.
+                    </li>
+                    <li>
+                      비교 기간은 계획 시작 전 동일한 개월 수로 계산합니다.
+                    </li>
                     <li>현재 진행 중인 월은 선택할 수 없습니다.</li>
                   </ul>
                 </section>
@@ -695,14 +749,18 @@ export default function PerformancePage({ ctx }) {
               <div className="performance-caution-box">
                 <b>주의</b>
                 <p>
-                  성과 확인 결과는 실행계획 이후 지표 흐름을 참고하는 자료입니다.
-                  특정 실행계획 하나가 매출이나 이익 변화를 직접 발생시켰다고
-                  단정하지 않습니다.
+                  성과 확인 결과는 실행계획 이후 지표 흐름을 참고하는
+                  자료입니다. 특정 실행계획 하나가 매출이나 이익 변화를 직접
+                  발생시켰다고 단정하지 않습니다.
                 </p>
               </div>
             </div>
             <div className="modal-footer">
-              <button className="ghost" type="button" onClick={closeTrackingPreview}>
+              <button
+                className="ghost"
+                type="button"
+                onClick={closeTrackingPreview}
+              >
                 취소
               </button>
               <button

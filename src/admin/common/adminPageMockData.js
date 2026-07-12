@@ -19,9 +19,33 @@ export const businessSeed = adminBusinessesSeed.map((business) => ({
 }));
 
 export const diagnosisSeed = [
-  { id: "DIA-20250502-001", business: "BIZ-001", owner: "김사장", purpose: "매출 감소", score: 72, version: "v1.3", createdAt: "2025.05.02 14:32" },
-  { id: "DIA-20250418-002", business: "BIZ-003", owner: "이사장", purpose: "원가 부담", score: 62, version: "v1.3", createdAt: "2025.04.18 10:21" },
-  { id: "DIA-20250405-003", business: "BIZ-002", owner: "김사장", purpose: "메뉴 쏠림 확인", score: 75, version: "음식/외식 v1.2", createdAt: "2025.04.05 09:17" },
+  {
+    id: "DIA-20250502-001",
+    business: "BIZ-001",
+    owner: "김사장",
+    purpose: "매출 감소",
+    score: 72,
+    version: "v1.3",
+    createdAt: "2025.05.02 14:32",
+  },
+  {
+    id: "DIA-20250418-002",
+    business: "BIZ-003",
+    owner: "이사장",
+    purpose: "원가 부담",
+    score: 62,
+    version: "v1.3",
+    createdAt: "2025.04.18 10:21",
+  },
+  {
+    id: "DIA-20250405-003",
+    business: "BIZ-002",
+    owner: "김사장",
+    purpose: "메뉴 쏠림 확인",
+    score: 75,
+    version: "음식/외식 v1.2",
+    createdAt: "2025.04.05 09:17",
+  },
 ];
 
 export const menuItems = [
@@ -34,7 +58,6 @@ export const menuItems = [
   ["inquiries", "고객 문의", "contact_support"],
   ["board", "신고 관리", "report"],
 ];
-
 
 export const adminBoardReportItems = [
   {

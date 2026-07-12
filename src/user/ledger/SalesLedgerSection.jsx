@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useMemo, useState } from "react";
 import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
-import "./SalesLedgerSection.css"
+import "./SalesLedgerSection.css";
 
 const formatLedgerWon = (value) =>
   `${Math.round(Number(value || 0)).toLocaleString()}원`;
@@ -15,13 +15,7 @@ const getFormattedDate = (date) => {
 };
 
 export default function SalesLedgerSection({ ctx, businessId }) {
-  const {
-    MiniStat,
-    go,
-    goFactor,
-    showMessage,
-    setSelectedLedgerId,
-  } = ctx;
+  const { MiniStat, go, goFactor, showMessage, setSelectedLedgerId } = ctx;
 
   const fileInputRef = useRef(null);
   const showMessageRef = useRef(showMessage);
@@ -36,13 +30,13 @@ export default function SalesLedgerSection({ ctx, businessId }) {
   const [startDate, setStartDate] = useState(getFormattedDate(firstDay));
   const [endDate, setEndDate] = useState(getFormattedDate(now));
 
-      // 실제 장부 반영할 매출 내역 상태
+  // 실제 장부 반영할 매출 내역 상태
   const [salesList, setSalesList] = useState([]);
   const [statistics, setStatistics] = useState(null);
 
   // 페이징
   const PAGE_SIZE = 10;
- const [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
 
   // 선택 기간의 일별 매출 요약
   // 장부 메인에는 매출 추이 그래프를 두고, 매출 입력 및 내역 페이지에서는
@@ -66,28 +60,28 @@ export default function SalesLedgerSection({ ctx, businessId }) {
     return item.amount < min.amount ? item : min;
   }, null);
 
-const formatMonthDay = (date) => {
-  if (!date) return "-";
+  const formatMonthDay = (date) => {
+    if (!date) return "-";
 
-  const text = String(date).trim();
+    const text = String(date).trim();
 
-  if (text.includes("월") && text.includes("일")) {
+    if (text.includes("월") && text.includes("일")) {
+      return text;
+    }
+
+    if (text.endsWith("일")) {
+      const month = Number(startDate.split("-")[1]);
+      return `${month}월 ${text}`;
+    }
+
+    const parts = text.split("-");
+
+    if (parts.length >= 3) {
+      return `${Number(parts[1])}월 ${Number(parts[2])}일`;
+    }
+
     return text;
-  }
-
-  if (text.endsWith("일")) {
-    const month = Number(startDate.split("-")[1]);
-    return `${month}월 ${text}`;
-  }
-
-  const parts = text.split("-");
-
-  if (parts.length >= 3) {
-    return `${Number(parts[1])}월 ${Number(parts[2])}일`;
-  }
-
-  return text;
-};
+  };
 
   // 조회 함수
   const fetchSalesData = useCallback(async () => {
@@ -97,8 +91,6 @@ const formatMonthDay = (date) => {
     }
 
     try {
-
-
       const listData = await apiClient.get("sales", {
         searchParams: { businessId, startDate, endDate },
       });
@@ -124,106 +116,106 @@ const formatMonthDay = (date) => {
     return () => window.clearTimeout(timer);
   }, [fetchSalesData]);
 
-    const handleUploadClick = () => {
+  const handleUploadClick = () => {
     fileInputRef.current?.click();
   };
 
-   const handleFileChange = async (e) => {
+  const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-      const formData = new FormData();
-    formData.append("file", file)
+    const formData = new FormData();
+    formData.append("file", file);
 
     try {
-
       const analyzedData = await apiClient.post("upload", {
         body: formData,
+        searchParams: { businessId },
       });
 
       if (!Array.isArray(analyzedData)) {
-      showMessage("파일 분석 결과 형식이 올바르지 않습니다.");
-      return;
-    }
+        showMessage("파일 분석 결과 형식이 올바르지 않습니다.");
+        return;
+      }
 
-    ctx.setUploadedFile?.(file);
-    ctx.setParsedSalesData?.(analyzedData);
+      ctx.setUploadedFile?.(file);
+      ctx.setParsedSalesData?.(analyzedData);
 
       showMessage(`"${file.name}" 파일 분석이 완료되었습니다.`);
       go("sales-mapping-review");
     } catch (error) {
       console.error("파일 분석 실패", error);
       showMessage("파일 분석에 실패했습니다.");
+    } finally {
+      e.target.value = "";
     }
   };
 
   const getSalesDate = (order) => {
-  const rawDate =
-    order.orderPeriod ||
-    order.salesDate ||
-    order.date ||
-    order.createdDate ||
-    order.createdAt;
+    const rawDate =
+      order.orderPeriod ||
+      order.salesDate ||
+      order.date ||
+      order.createdDate ||
+      order.createdAt;
 
-  if (!rawDate) return "-";
+    if (!rawDate) return "-";
 
-  return String(rawDate).slice(0, 10);
-};
+    return String(rawDate).slice(0, 10);
+  };
 
-const normalizeSalesChannel = (channel) => {
-  if (!channel || channel === "-") {
-    return "매장판매";
-  }
-
-  if (channel === "매장") {
-    return "매장판매";
-  }
-
-  if (channel === "배달앱") {
-    return "배달앱";
-  }
-
-  return channel;
-};
-
-const formatSalesChannels = (rows) => {
-  const channels = [
-    ...new Set(
-      rows.map((order) => normalizeSalesChannel(order.salesChannel))
-    ),
-  ];
-
-  if (channels.length <= 2) {
-    return channels.join(", ") || "매장판매";
-  }
-
-  return `${channels[0]}, ${channels[1]} 등`;
-};
-
-
-const groupedSalesEntries = useMemo(() => {
-  const grouped = salesList.reduce((acc, order) => {
-    const date = getSalesDate(order);
-
-    if (!acc[date]) {
-      acc[date] = [];
+  const normalizeSalesChannel = (channel) => {
+    if (!channel || channel === "-") {
+      return "매장판매";
     }
 
-    acc[date].push(order);
-    return acc;
-  }, {});
+    if (channel === "매장") {
+      return "매장판매";
+    }
 
-  return Object.entries(grouped).sort(
-    ([dateA], [dateB]) => new Date(dateB) - new Date(dateA)
+    if (channel === "배달앱") {
+      return "배달앱";
+    }
+
+    return channel;
+  };
+
+  const formatSalesChannels = (rows) => {
+    const channels = [
+      ...new Set(
+        rows.map((order) => normalizeSalesChannel(order.salesChannel)),
+      ),
+    ];
+
+    if (channels.length <= 2) {
+      return channels.join(", ") || "매장판매";
+    }
+
+    return `${channels[0]}, ${channels[1]} 등`;
+  };
+
+  const groupedSalesEntries = useMemo(() => {
+    const grouped = salesList.reduce((acc, order) => {
+      const date = getSalesDate(order);
+
+      if (!acc[date]) {
+        acc[date] = [];
+      }
+
+      acc[date].push(order);
+      return acc;
+    }, {});
+
+    return Object.entries(grouped).sort(
+      ([dateA], [dateB]) => new Date(dateB) - new Date(dateA),
+    );
+  }, [salesList]);
+
+  const totalPages = Math.ceil(groupedSalesEntries.length / PAGE_SIZE);
+  const pagedSalesEntries = groupedSalesEntries.slice(
+    (currentPage - 1) * PAGE_SIZE,
+    currentPage * PAGE_SIZE,
   );
-}, [salesList]);
-
-const totalPages = Math.ceil(groupedSalesEntries.length / PAGE_SIZE);
-const pagedSalesEntries = groupedSalesEntries.slice(
-  (currentPage - 1) * PAGE_SIZE,
-  currentPage * PAGE_SIZE
-);
-
 
   const openSalesFactorDetail = useCallback(
     (order) => {
@@ -255,48 +247,47 @@ const pagedSalesEntries = groupedSalesEntries.slice(
 
   // 버튼 넘기기
   const openSalesFactorDetailByDate = useCallback(
-  (date) => {
-    const detailParams = {
-      type: "매출",
-      ledgerTab: "매출",
-      businessId,
-      date,
-      startDate: date,
-      endDate: date,
-    };
+    (date) => {
+      const detailParams = {
+        type: "매출",
+        ledgerTab: "매출",
+        businessId,
+        date,
+        startDate: date,
+        endDate: date,
+      };
 
-    setSelectedLedgerId?.(`sales-${date}`);
-    ctx.setLedgerTab?.("매출");
-    ctx.setPageParams?.(detailParams);
+      setSelectedLedgerId?.(`sales-${date}`);
+      ctx.setLedgerTab?.("매출");
+      ctx.setPageParams?.(detailParams);
 
-    goFactor("ledger-factor-detail", "매출", detailParams);
-  },
-  [businessId, ctx, goFactor, setSelectedLedgerId],
-);
+      goFactor("ledger-factor-detail", "매출", detailParams);
+    },
+    [businessId, ctx, goFactor, setSelectedLedgerId],
+  );
 
-
-  // 차감비용 보여주기 
+  // 차감비용 보여주기
   const adjustmentSummary = useMemo(() => {
-  const summary = {};
+    const summary = {};
 
-  salesList.forEach((order) => {
-    (order.adjustments || []).forEach((adj) => {
-      const name = adj.name || "기타 차감";
-      summary[name] = (summary[name] || 0) + Number(adj.amount || 0);
+    salesList.forEach((order) => {
+      (order.adjustments || []).forEach((adj) => {
+        const name = adj.name || "기타 차감";
+        summary[name] = (summary[name] || 0) + Number(adj.amount || 0);
+      });
     });
-  });
 
-  const items = Object.entries(summary).map(([name, amount]) => ({
-    name,
-    amount,
-  }));
+    const items = Object.entries(summary).map(([name, amount]) => ({
+      name,
+      amount,
+    }));
 
-  const total = items.reduce((sum, item) => sum + item.amount, 0);
+    const total = items.reduce((sum, item) => sum + item.amount, 0);
 
-  return { items, total };
-}, [salesList]);
+    return { items, total };
+  }, [salesList]);
 
-    return (
+  return (
     <>
       <section className="sales-ledger-top-panel">
         <div className="card ledger-filter-bar unified-filter-row compact-filter-layout sales-date-filter-card">
@@ -329,9 +320,12 @@ const pagedSalesEntries = groupedSalesEntries.slice(
 
         <div className="card sales-ledger-upload-card">
           <div className="sales-ledger-upload-guide">
-            <strong>정산 파일 또는 직접 입력으로 매출 장부를 채울 수 있습니다.</strong>
+            <strong>
+              정산 파일 또는 직접 입력으로 매출 장부를 채울 수 있습니다.
+            </strong>
             <p>
-              POS 거래명세서와 배달 정산명세서 파일을 업로드할 수 있으며,<br/>
+              POS 거래명세서와 배달 정산명세서 파일을 업로드할 수 있으며,
+              <br />
               업로드 이후 누락된 매출은 직접 입력으로 추가 등록할 수 있습니다.
             </p>
           </div>
@@ -363,30 +357,40 @@ const pagedSalesEntries = groupedSalesEntries.slice(
       </section>
 
       <section className="dashboard-kpis sales-kpi-grid">
-         <div className="sales-kpi-card total">
-            <span>기간 총 매출</span>
-            <strong>{formatLedgerWon(statistics?.totalSales)}</strong>
-          </div>
+        <div className="sales-kpi-card total">
+          <span>기간 총 매출</span>
+          <strong>{formatLedgerWon(statistics?.totalSales)}</strong>
+        </div>
 
-          <div className="sales-kpi-card average">
-            <span>평균 객단가</span>
-            <strong>{formatLedgerWon(statistics?.averageOrderPrice)}</strong>
-          </div>
+        <div className="sales-kpi-card average">
+          <span>평균 객단가</span>
+          <strong>{formatLedgerWon(statistics?.averageOrderPrice)}</strong>
+        </div>
 
-          <div className="sales-kpi-card count">
-            <span>주문 건수</span>
-            <strong>{statistics?.totalOrderCount || 0}건</strong>
-          </div>
+        <div className="sales-kpi-card count">
+          <span>주문 건수</span>
+          <strong>{statistics?.totalOrderCount || 0}건</strong>
+        </div>
 
-          <div className="sales-kpi-card high">
-            <span className="kpi-title">최대 매출<small className="high-green">{formatMonthDay(maxDailySale?.date) || ""}</small> </span>
-            <strong>{formatLedgerWon(maxDailySale?.amount)}</strong>
-          </div>
+        <div className="sales-kpi-card high">
+          <span className="kpi-title">
+            최대 매출
+            <small className="high-green">
+              {formatMonthDay(maxDailySale?.date) || ""}
+            </small>{" "}
+          </span>
+          <strong>{formatLedgerWon(maxDailySale?.amount)}</strong>
+        </div>
 
-          <div className="sales-kpi-card low">
-            <span className="kpi-title">최소 매출<small className="low-red">{formatMonthDay(minDailySale?.date) || ""}</small></span>
-            <strong>{formatLedgerWon(minDailySale?.amount)}</strong>
-          </div>
+        <div className="sales-kpi-card low">
+          <span className="kpi-title">
+            최소 매출
+            <small className="low-red">
+              {formatMonthDay(minDailySale?.date) || ""}
+            </small>
+          </span>
+          <strong>{formatLedgerWon(minDailySale?.amount)}</strong>
+        </div>
       </section>
 
       <section className="card ledger-entry-card">
@@ -403,34 +407,37 @@ const pagedSalesEntries = groupedSalesEntries.slice(
             <span className="cell-center">추가 판매 채널</span>
             <span className="cell-left">상품 건수</span>
             <span className="cell-center">객단가</span>
-            <span className="cell-center deduction-head">차감비용
-                 <span className="deduction-sub-head">
-                      <small>배달대행료</small>
-                      <small>중계이용료</small>
-                      <small>프로모션</small>
-                    </span>
-                </span>
-           <span className="cell-center">차감총액</span>
-           <span className="cell-center">실매출</span>
-           <span className="cell-center">비고</span>
+            <span className="cell-center deduction-head">
+              차감비용
+              <span className="deduction-sub-head">
+                <small>배달대행료</small>
+                <small>중계이용료</small>
+                <small>프로모션</small>
+              </span>
+            </span>
+            <span className="cell-center">차감총액</span>
+            <span className="cell-center">실매출</span>
+            <span className="cell-center">비고</span>
           </div>
 
-        {groupedSalesEntries.length === 0 ? (
-          <div className="empty-management-state">
-            선택한 기간에 조회되는 매출 내역이 없습니다.
-          </div>
-        ) : (
-          pagedSalesEntries.map(([date, rows]) => {
-            const totalAmount = rows.reduce(
-              (sum, order) => sum + Number(order.paidAmount || order.amount || 0),
-              0
-            );
+          {groupedSalesEntries.length === 0 ? (
+            <div className="empty-management-state">
+              선택한 기간에 조회되는 매출 내역이 없습니다.
+            </div>
+          ) : (
+            pagedSalesEntries.map(([date, rows]) => {
+              const totalAmount = rows.reduce(
+                (sum, order) =>
+                  sum + Number(order.paidAmount || order.amount || 0),
+                0,
+              );
 
-            const channels = formatSalesChannels(rows);
-            
-            const productCount = rows.reduce(
-              (sum, order) => sum + Number((order.items || []).length || 0),0
-            );
+              const channels = formatSalesChannels(rows);
+
+              const productCount = rows.reduce(
+                (sum, order) => sum + Number((order.items || []).length || 0),
+                0,
+              );
 
               const deductionMap = rows.reduce(
                 (acc, order) => {
@@ -456,89 +463,96 @@ const pagedSalesEntries = groupedSalesEntries.slice(
                   deliveryFee: 0,
                   platformFee: 0,
                   promotion: 0,
-                }
+                },
               );
 
-                  const deductionTotal =
-                    deductionMap.deliveryFee +
-                    deductionMap.platformFee +
-                    deductionMap.promotion;
+              const deductionTotal =
+                deductionMap.deliveryFee +
+                deductionMap.platformFee +
+                deductionMap.promotion;
 
-                  const averageOrderPrice =
-                    rows.length > 0 ? Math.round(totalAmount / rows.length) : 0;
+              const averageOrderPrice =
+                rows.length > 0 ? Math.round(totalAmount / rows.length) : 0;
 
-            return (
-              <div className="data-row ledger-transaction-row sales-ledger-row" key={date}>
-                <span className="cell-center text-muted">{date}</span>
+              return (
+                <div
+                  className="data-row ledger-transaction-row sales-ledger-row"
+                  key={date}
+                >
+                  <span className="cell-center text-muted">{date}</span>
 
-                <span className="cell-center">
-                  {channels}
-                </span>
+                  <span className="cell-center">{channels}</span>
 
-                <span className="cell-left text-memo">
-                    {productCount > 0 ? `${productCount}건` : `${rows.length}건`}
-                </span>
+                  <span className="cell-left text-memo">
+                    {productCount > 0
+                      ? `${productCount}건`
+                      : `${rows.length}건`}
+                  </span>
 
                   <span className="cell-center">
                     {formatLedgerWon(averageOrderPrice)}
+                  </span>
+
+                  <span className="cell-center deduction-cell">
+                    <span>
+                      {deductionMap.deliveryFee > 0
+                        ? `-${formatLedgerWon(deductionMap.deliveryFee)}`
+                        : "-"}
                     </span>
 
-                <span className="cell-center deduction-cell">
-                  <span>
-                    {deductionMap.deliveryFee > 0
-                      ? `-${formatLedgerWon(deductionMap.deliveryFee)}`
+                    <span>
+                      {deductionMap.platformFee > 0
+                        ? `-${formatLedgerWon(deductionMap.platformFee)}`
+                        : "-"}
+                    </span>
+
+                    <span>
+                      {deductionMap.promotion > 0
+                        ? `-${formatLedgerWon(deductionMap.promotion)}`
+                        : "-"}
+                    </span>
+                  </span>
+
+                  <span className="cell-center deduction-total">
+                    {deductionTotal > 0
+                      ? `-${formatLedgerWon(deductionTotal)}`
                       : "-"}
                   </span>
 
-                  <span>
-                    {deductionMap.platformFee > 0
-                      ? `-${formatLedgerWon(deductionMap.platformFee)}`
-                      : "-"}
+                  <span className="cell-center font-bold positive-text">
+                    {formatLedgerWon(totalAmount)}
                   </span>
 
-                  <span>
-                    {deductionMap.promotion > 0
-                      ? `-${formatLedgerWon(deductionMap.promotion)}`
-                      : "-"}
+                  <span className="cell-center ledger-row-actions">
+                    <button
+                      className="ghost small"
+                      onClick={() => openSalesFactorDetailByDate(date)}
+                    >
+                      상세
+                    </button>
                   </span>
-                </span>
-
-                <span className="cell-center deduction-total">
-                  {deductionTotal > 0 ? `-${formatLedgerWon(deductionTotal)}` : "-"}
-                  </span>
-                
-                <span className="cell-center font-bold positive-text">
-                  {formatLedgerWon(totalAmount)}
-                </span>
-
-                <span className="cell-center ledger-row-actions">
-                  <button
-                    className="ghost small"
-                    onClick={() => openSalesFactorDetailByDate(date)}
-                  >
-                    상세
-                  </button>
-                </span>
-              </div>
-            );
-          })
-        )}
+                </div>
+              );
+            })
+          )}
         </div>
-                {totalPages > 1 && (
-                  <div className="ledger-pagination">
-                    {Array.from({ length: totalPages }, (_, index) => index + 1).map((pageNo) => (
-                      <button
-                        key={pageNo}
-                        type="button"
-                        className={`ghost small ${currentPage === pageNo ? "active" : ""}`}
-                        onClick={() => setCurrentPage(pageNo)}
-                      >
-                        {pageNo}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </section>
-            </>
-          );
-        }
+        {totalPages > 1 && (
+          <div className="ledger-pagination">
+            {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+              (pageNo) => (
+                <button
+                  key={pageNo}
+                  type="button"
+                  className={`ghost small ${currentPage === pageNo ? "active" : ""}`}
+                  onClick={() => setCurrentPage(pageNo)}
+                >
+                  {pageNo}
+                </button>
+              ),
+            )}
+          </div>
+        )}
+      </section>
+    </>
+  );
+}

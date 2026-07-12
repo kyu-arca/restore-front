@@ -40,7 +40,9 @@ const COMPLETED_STATUSES = new Set(["SUCCESS", "DONE", "COMPLETED"]);
 const FAILED_STATUSES = new Set(["FAIL", "FAILED", "ERROR"]);
 
 function normalizeStatus(value) {
-  return String(value || "PROCESSING").trim().toUpperCase();
+  return String(value || "PROCESSING")
+    .trim()
+    .toUpperCase();
 }
 
 function normalizePerformanceJob(response = {}, fallback = {}) {
@@ -169,13 +171,7 @@ export default function PerformanceLoadingPage({ ctx }) {
       stopped = true;
       if (intervalId) window.clearInterval(intervalId);
     };
-  }, [
-    isCompleted,
-    isFailed,
-    page,
-    setCurrentPerformanceJob,
-    trackingId,
-  ]);
+  }, [isCompleted, isFailed, page, setCurrentPerformanceJob, trackingId]);
 
   useEffect(() => {
     if (page !== "performance-loading" || !trackingId || !isCompleted) {

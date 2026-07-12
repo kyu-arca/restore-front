@@ -20,8 +20,10 @@ export default function PerformanceDetailPage({ ctx }) {
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
-    const isPerformanceDetailPage = page === "performance-detail" || page === "performance-history-detail";
-    if (!isPerformanceDetailPage || !selectedPerformanceResultId) return undefined;
+    const isPerformanceDetailPage =
+      page === "performance-detail" || page === "performance-history-detail";
+    if (!isPerformanceDetailPage || !selectedPerformanceResultId)
+      return undefined;
 
     let stopped = false;
     const timer = window.setTimeout(() => {
@@ -33,7 +35,9 @@ export default function PerformanceDetailPage({ ctx }) {
           if (stopped) return;
           if (!hasValidPerformanceResult(response)) {
             setResult(null);
-            setErrorMessage("성과 확인 상세를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+            setErrorMessage(
+              "성과 확인 상세를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            );
             return;
           }
           setResult(response);
@@ -42,7 +46,9 @@ export default function PerformanceDetailPage({ ctx }) {
           if (stopped) return;
           console.error("[re:store] performance detail fetch failed", error);
           setResult(null);
-          setErrorMessage("성과 확인 상세를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+          setErrorMessage(
+            "성과 확인 상세를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+          );
         });
     }, 0);
 
@@ -52,22 +58,23 @@ export default function PerformanceDetailPage({ ctx }) {
     };
   }, [page, selectedPerformanceResultId]);
 
-  const isPerformanceDetailPage = page === "performance-detail" || page === "performance-history-detail";
+  const isPerformanceDetailPage =
+    page === "performance-detail" || page === "performance-history-detail";
   if (!isPerformanceDetailPage) return null;
 
   const plan = result?.plan || result?.actionPlan || result?.action_plan || {};
-  const linkedPlanId = valueOf(
-    result || {},
-    "actionPlanId",
-    "action_plan_id",
-    "planId",
-    "plan_id",
-  ) || valueOf(plan, "planId", "plan_id", "actionPlanId", "action_plan_id", "id");
-  const linkedDiagnosisId = valueOf(
-    result || {},
-    "diagnosisId",
-    "diagnosis_id",
-  ) || valueOf(plan, "diagnosisId", "diagnosis_id");
+  const linkedPlanId =
+    valueOf(
+      result || {},
+      "actionPlanId",
+      "action_plan_id",
+      "planId",
+      "plan_id",
+    ) ||
+    valueOf(plan, "planId", "plan_id", "actionPlanId", "action_plan_id", "id");
+  const linkedDiagnosisId =
+    valueOf(result || {}, "diagnosisId", "diagnosis_id") ||
+    valueOf(plan, "diagnosisId", "diagnosis_id");
 
   const openLinkedPlan = () => {
     if (!linkedPlanId) {
@@ -79,8 +86,12 @@ export default function PerformanceDetailPage({ ctx }) {
     writeSelectedActionPlanHistory({
       planId: linkedPlanId,
       diagnosisId: linkedDiagnosisId,
-      diagnosisName: valueOf(result || {}, "diagnosisName", "diagnosis_name") || valueOf(plan, "diagnosisName", "diagnosis_name"),
-      businessId: valueOf(result || {}, "businessId", "business_id") || selectedBusinessId,
+      diagnosisName:
+        valueOf(result || {}, "diagnosisName", "diagnosis_name") ||
+        valueOf(plan, "diagnosisName", "diagnosis_name"),
+      businessId:
+        valueOf(result || {}, "businessId", "business_id") ||
+        selectedBusinessId,
     });
     go("plan-history-detail");
   };
@@ -93,8 +104,12 @@ export default function PerformanceDetailPage({ ctx }) {
 
     setSelectedHistoryDiagnosis?.({
       diagnosisId: linkedDiagnosisId,
-      businessId: valueOf(result || {}, "businessId", "business_id") || selectedBusinessId,
-      diagnosisName: valueOf(result || {}, "diagnosisName", "diagnosis_name") || valueOf(plan, "diagnosisName", "diagnosis_name"),
+      businessId:
+        valueOf(result || {}, "businessId", "business_id") ||
+        selectedBusinessId,
+      diagnosisName:
+        valueOf(result || {}, "diagnosisName", "diagnosis_name") ||
+        valueOf(plan, "diagnosisName", "diagnosis_name"),
       status: "COMPLETED",
     });
     go("diagnosis-history-detail");
@@ -106,24 +121,54 @@ export default function PerformanceDetailPage({ ctx }) {
       title="성과 확인 상세"
       subtitle="저장된 성과 확인 결과를 실행계획 목표 지표와 장부 흐름 기준으로 다시 확인합니다."
     >
-      {errorMessage && <section className="card"><p className="form-error-message">{errorMessage}</p></section>}
+      {errorMessage && (
+        <section className="card">
+          <p className="form-error-message">{errorMessage}</p>
+        </section>
+      )}
       {result ? (
         <PerformanceResultView
           result={result}
-          footerActions={(
+          footerActions={
             <FooterActions>
-              <button className="ghost" type="button" onClick={() => go("performance-history")}>성과 확인 이력으로</button>
-              <button className="ghost" type="button" disabled={!linkedPlanId} onClick={openLinkedPlan}>연결 실행계획 보기</button>
-              <button className="primary" type="button" disabled={!linkedDiagnosisId} onClick={openLinkedDiagnosis}>연결 진단 보기</button>
+              <button
+                className="ghost"
+                type="button"
+                onClick={() => go("performance-history")}
+              >
+                성과 확인 이력으로
+              </button>
+              <button
+                className="ghost"
+                type="button"
+                disabled={!linkedPlanId}
+                onClick={openLinkedPlan}
+              >
+                연결 실행계획 보기
+              </button>
+              <button
+                className="primary"
+                type="button"
+                disabled={!linkedDiagnosisId}
+                onClick={openLinkedDiagnosis}
+              >
+                연결 진단 보기
+              </button>
             </FooterActions>
-          )}
+          }
         />
       ) : (
         <section className="empty-state">
           <h3>표시할 성과 확인 결과가 없습니다.</h3>
           <p>{errorMessage || "성과 확인 이력에서 다시 선택해 주세요."}</p>
           <FooterActions>
-            <button className="primary" type="button" onClick={() => go("performance-history")}>성과 확인 이력으로</button>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => go("performance-history")}
+            >
+              성과 확인 이력으로
+            </button>
           </FooterActions>
         </section>
       )}

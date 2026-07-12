@@ -19,12 +19,7 @@ function getBusinessId(activeBusiness) {
 }
 
 export default function MarketHistoryScreen({ ctx }) {
-  const {
-    page,
-    Screen,
-    activeBusiness,
-    showMessage,
-  } = ctx;
+  const { page, Screen, activeBusiness, showMessage } = ctx;
 
   const navigate = useNavigate();
   const businessId = getBusinessId(activeBusiness);
@@ -44,7 +39,8 @@ export default function MarketHistoryScreen({ ctx }) {
   const requestedPage =
     historyRequest.businessId === businessId ? historyRequest.page : 0;
   const hasCurrentHistory =
-    historyState.businessId === businessId && historyState.page === requestedPage;
+    historyState.businessId === businessId &&
+    historyState.page === requestedPage;
   const canRequestHistory =
     page === "market-history" && Boolean(businessId) && canUseMarketApi();
   const histories = hasCurrentHistory ? historyState.histories : [];
@@ -59,11 +55,12 @@ export default function MarketHistoryScreen({ ctx }) {
 
     let cancelled = false;
 
-    marketApi.listAnalyses({
-      businessId,
-      page: requestedPage,
-      size: PAGE_SIZE,
-    })
+    marketApi
+      .listAnalyses({
+        businessId,
+        page: requestedPage,
+        size: PAGE_SIZE,
+      })
       .then((response) => {
         if (cancelled) return;
 
@@ -122,12 +119,17 @@ export default function MarketHistoryScreen({ ctx }) {
   const latest = histories[0];
 
   return (
-    <Screen title="상권분석 이력 조회" subtitle="이전에 실행한 상권 분석 기준 기간과 주요 비교 결과를 확인합니다.">
+    <Screen
+      title="상권분석 이력 조회"
+      subtitle="이전에 실행한 상권 분석 기준 기간과 주요 비교 결과를 확인합니다."
+    >
       <section className="card market-history-summary-card">
         <div>
           <span className="tag green">이력 조회</span>
           <h3>{activeBusiness?.name || "현재 사업장"} 상권 분석 이력</h3>
-          <p className="muted">상세보기를 누르면 저장된 분석 결과 상세 페이지로 이동합니다.</p>
+          <p className="muted">
+            상세보기를 누르면 저장된 분석 결과 상세 페이지로 이동합니다.
+          </p>
         </div>
         <div className="market-history-summary-stats">
           <article>
@@ -136,11 +138,19 @@ export default function MarketHistoryScreen({ ctx }) {
           </article>
           <article>
             <small>최근 분석 기준</small>
-            <b>{latest ? `${latest.dataBaseYear}년 ${latest.dataBaseQuarter}분기` : "-"}</b>
+            <b>
+              {latest
+                ? `${latest.dataBaseYear}년 ${latest.dataBaseQuarter}분기`
+                : "-"}
+            </b>
           </article>
           <article>
             <small>현재 페이지</small>
-            <b>{pageInfo.totalPages ? `${pageInfo.number + 1} / ${pageInfo.totalPages}` : "-"}</b>
+            <b>
+              {pageInfo.totalPages
+                ? `${pageInfo.number + 1} / ${pageInfo.totalPages}`
+                : "-"}
+            </b>
           </article>
         </div>
       </section>
@@ -156,7 +166,9 @@ export default function MarketHistoryScreen({ ctx }) {
         <div className="section-heading-row">
           <div>
             <h3>상권 분석 이력</h3>
-            <p className="muted">상세보기를 눌러 생성 당시와 동일한 결과 화면으로 이동합니다.</p>
+            <p className="muted">
+              상세보기를 눌러 생성 당시와 동일한 결과 화면으로 이동합니다.
+            </p>
           </div>
           <span className="tag">최근 분석순</span>
         </div>
@@ -202,29 +214,34 @@ export default function MarketHistoryScreen({ ctx }) {
             </div>
           )}
 
-          {!loading && histories.map((row) => (
-            <div className="market-history-row" key={row.marketAnalysisId}>
-              <span>
-                <b>{row.createdAt?.replace("T", " ").slice(0, 16) || "-"}</b>
-              </span>
-              <span>{row.periodLabel}</span>
-              <span>{row.startDate} ~ {row.endDate}</span>
-              <span>상세에서 확인</span>
-              <span>상세에서 확인</span>
-              <span>상세에서 확인</span>
-              <span>상세에서 확인</span>
-              <span><em>{toMarketStatusLabel(row.status)}</em></span>
-              <span>
-                <button
-                  className="btn ghost tiny"
-                  type="button"
-                  onClick={() => openDetailPage(row.marketAnalysisId)}
-                >
-                  상세보기
-                </button>
-              </span>
-            </div>
-          ))}
+          {!loading &&
+            histories.map((row) => (
+              <div className="market-history-row" key={row.marketAnalysisId}>
+                <span>
+                  <b>{row.createdAt?.replace("T", " ").slice(0, 16) || "-"}</b>
+                </span>
+                <span>{row.periodLabel}</span>
+                <span>
+                  {row.startDate} ~ {row.endDate}
+                </span>
+                <span>상세에서 확인</span>
+                <span>상세에서 확인</span>
+                <span>상세에서 확인</span>
+                <span>상세에서 확인</span>
+                <span>
+                  <em>{toMarketStatusLabel(row.status)}</em>
+                </span>
+                <span>
+                  <button
+                    className="btn ghost tiny"
+                    type="button"
+                    onClick={() => openDetailPage(row.marketAnalysisId)}
+                  >
+                    상세보기
+                  </button>
+                </span>
+              </div>
+            ))}
         </div>
 
         <div className="footer-actions">

@@ -9,7 +9,9 @@ const SUCCESS_STATUSES = new Set(["SUCCESS", "DONE", "COMPLETED"]);
 const FAILURE_STATUSES = new Set(["FAIL", "FAILED", "ERROR"]);
 
 function normalizeStatus(value) {
-  return String(value || "PROCESSING").trim().toUpperCase();
+  return String(value || "PROCESSING")
+    .trim()
+    .toUpperCase();
 }
 
 function getCurrentStepIndex(steps, currentStep, status) {
@@ -82,16 +84,11 @@ export default function AiJobLoadingChecklist({
             ) : isCompleted ? (
               <span aria-hidden="true">✓</span>
             ) : (
-              <span
-                className="ai-loading-spinner large"
-                aria-hidden="true"
-              />
+              <span className="ai-loading-spinner large" aria-hidden="true" />
             )}
           </div>
           <div className="ai-job-loading-hero-copy">
-            <span
-              className={`tag ${isFailed ? "danger" : "green"}`}
-            >
+            <span className={`tag ${isFailed ? "danger" : "green"}`}>
               {isFailed
                 ? "처리 실패"
                 : isCompleted

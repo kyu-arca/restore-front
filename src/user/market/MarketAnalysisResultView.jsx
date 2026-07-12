@@ -16,10 +16,10 @@ function getQuarterCount(analysis) {
   const endQuarter = Number(analysis?.endQuarter);
 
   if (
-    !Number.isFinite(startYear)
-    || !Number.isFinite(startQuarter)
-    || !Number.isFinite(endYear)
-    || !Number.isFinite(endQuarter)
+    !Number.isFinite(startYear) ||
+    !Number.isFinite(startQuarter) ||
+    !Number.isFinite(endYear) ||
+    !Number.isFinite(endQuarter)
   ) {
     return 1;
   }
@@ -75,15 +75,17 @@ function findRankedRatioItem(items, rank = 0) {
 function calculateRateChange(startValue, endValue) {
   const start = Number(startValue);
   const end = Number(endValue);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || start === 0) return null;
-  return Math.round((((end - start) / start) * 100) * 10) / 10;
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start === 0)
+    return null;
+  return Math.round(((end - start) / start) * 100 * 10) / 10;
 }
 
 function buildHeroCards(analysis) {
   const quarterCount = getQuarterCount(analysis);
-  const storeCountCaption = quarterCount > 1
-    ? `${quarterCount}개 분기 평균 점포 수`
-    : `${getPeriodLabel(analysis)} 기준`;
+  const storeCountCaption =
+    quarterCount > 1
+      ? `${quarterCount}개 분기 평균 점포 수`
+      : `${getPeriodLabel(analysis)} 기준`;
 
   return [
     {
@@ -94,7 +96,10 @@ function buildHeroCards(analysis) {
     },
     {
       key: "areaSales",
-      label: quarterCount > 1 ? "분석기간 점포당 평균 매출" : "동일 업종 점포당 평균",
+      label:
+        quarterCount > 1
+          ? "분석기간 점포당 평균 매출"
+          : "동일 업종 점포당 평균",
       value: formatWon(analysis?.areaSales),
       caption: "지역 전체 추정매출 ÷ 동일 업종 점포 수",
     },
@@ -109,7 +114,8 @@ function buildHeroCards(analysis) {
       key: "similarStoreCount",
       label: "동일 업종 점포 수",
       value: formatCount(
-        analysis?.compare?.areaSimilarStoreCount ?? analysis?.summary?.similarStoreCount,
+        analysis?.compare?.areaSimilarStoreCount ??
+          analysis?.summary?.similarStoreCount,
       ),
       caption: storeCountCaption,
     },
@@ -122,7 +128,8 @@ function buildContextCards(analysis) {
   return [
     {
       key: "areaTotalSales",
-      label: quarterCount > 1 ? "분석기간 지역 전체 추정매출" : "지역 전체 추정매출",
+      label:
+        quarterCount > 1 ? "분석기간 지역 전체 추정매출" : "지역 전체 추정매출",
       value: formatWon(analysis?.compare?.areaTotalSales),
       caption: "동일 행정동·동일 업종 전체 합계",
     },
@@ -173,11 +180,17 @@ function buildCompareRows(analysis) {
 function buildTrendItems(analysis) {
   const expectedCount = getQuarterCount(analysis);
   const savedItems = normalizeItems(analysis?.compare?.quarterlyTrend)
-    .filter((item) => Number.isFinite(Number(item?.year)) && Number.isFinite(Number(item?.quarter)))
-    .sort((left, right) => (
-      (Number(left.year) * 4 + Number(left.quarter))
-      - (Number(right.year) * 4 + Number(right.quarter))
-    ));
+    .filter(
+      (item) =>
+        Number.isFinite(Number(item?.year)) &&
+        Number.isFinite(Number(item?.quarter)),
+    )
+    .sort(
+      (left, right) =>
+        Number(left.year) * 4 +
+        Number(left.quarter) -
+        (Number(right.year) * 4 + Number(right.quarter)),
+    );
 
   if (savedItems.length >= expectedCount) {
     return savedItems.slice(0, expectedCount);
@@ -200,7 +213,8 @@ function buildTrendItems(analysis) {
       myTicket: analysis?.myTicket,
       areaTotalSales: analysis?.compare?.areaTotalSales,
       similarStoreCount:
-        analysis?.compare?.areaSimilarStoreCount ?? analysis?.summary?.similarStoreCount,
+        analysis?.compare?.areaSimilarStoreCount ??
+        analysis?.summary?.similarStoreCount,
       areaAvgSales: analysis?.areaSales,
       areaTicket: analysis?.areaTicket,
       salesGapRate: analysis?.compare?.salesGapRate,
@@ -293,7 +307,10 @@ function SingleQuarterSnapshot({ item }) {
               <b>{formatWon(mySales)}</b>
             </div>
             <span className="market-quarter-snapshot-track">
-              <i className="mine" style={{ width: `${(mySales / maxSales) * 100}%` }} />
+              <i
+                className="mine"
+                style={{ width: `${(mySales / maxSales) * 100}%` }}
+              />
             </span>
           </div>
           <div>
@@ -302,7 +319,10 @@ function SingleQuarterSnapshot({ item }) {
               <b>{formatWon(areaAvgSales)}</b>
             </div>
             <span className="market-quarter-snapshot-track">
-              <i className="area" style={{ width: `${(areaAvgSales / maxSales) * 100}%` }} />
+              <i
+                className="area"
+                style={{ width: `${(areaAvgSales / maxSales) * 100}%` }}
+              />
             </span>
           </div>
           <p>{comparisonMessage || "선택 분기의 비교 결과를 확인합니다."}</p>
@@ -341,7 +361,8 @@ function MultiQuarterTrendUnavailable({ expectedQuarterCount }) {
         <span className="tag">확인 필요</span>
         <h3>분기별 추이 데이터가 저장되지 않은 분석입니다.</h3>
         <p className="muted">
-          누적 비교값은 정상적으로 확인할 수 있지만, {expectedQuarterCount}개 분기의 개별 흐름은 새 분석을 생성하면 표시됩니다.
+          누적 비교값은 정상적으로 확인할 수 있지만, {expectedQuarterCount}개
+          분기의 개별 흐름은 새 분석을 생성하면 표시됩니다.
         </p>
       </div>
     </section>
@@ -352,24 +373,42 @@ function QuarterlyTrend({ items, expectedQuarterCount }) {
   const trendItems = normalizeItems(items);
 
   if (expectedQuarterCount === 1) {
-    return trendItems.length ? <SingleQuarterSnapshot item={trendItems[0]} /> : null;
+    return trendItems.length ? (
+      <SingleQuarterSnapshot item={trendItems[0]} />
+    ) : null;
   }
 
   if (!trendItems.length) {
-    return <MultiQuarterTrendUnavailable expectedQuarterCount={expectedQuarterCount} />;
+    return (
+      <MultiQuarterTrendUnavailable
+        expectedQuarterCount={expectedQuarterCount}
+      />
+    );
   }
 
   const maxSales = trendItems.reduce(
-    (max, item) => Math.max(max, Number(item?.mySales) || 0, Number(item?.areaAvgSales) || 0),
+    (max, item) =>
+      Math.max(
+        max,
+        Number(item?.mySales) || 0,
+        Number(item?.areaAvgSales) || 0,
+      ),
     0,
   );
   const firstItem = trendItems[0];
   const latestItem = trendItems[trendItems.length - 1];
-  const gapChange = Number.isFinite(Number(firstItem?.salesGapRate))
-    && Number.isFinite(Number(latestItem?.salesGapRate))
-    ? Math.round((Number(latestItem.salesGapRate) - Number(firstItem.salesGapRate)) * 10) / 10
-    : null;
-  const mySalesChange = calculateRateChange(firstItem?.mySales, latestItem?.mySales);
+  const gapChange =
+    Number.isFinite(Number(firstItem?.salesGapRate)) &&
+    Number.isFinite(Number(latestItem?.salesGapRate))
+      ? Math.round(
+          (Number(latestItem.salesGapRate) - Number(firstItem.salesGapRate)) *
+            10,
+        ) / 10
+      : null;
+  const mySalesChange = calculateRateChange(
+    firstItem?.mySales,
+    latestItem?.mySales,
+  );
 
   return (
     <section className="card market-quarterly-trend-card">
@@ -377,7 +416,8 @@ function QuarterlyTrend({ items, expectedQuarterCount }) {
         <div>
           <h3>분기별 매출 흐름</h3>
           <p className="muted">
-            선택 기간의 누적값뿐 아니라 분기마다 내 매출과 지역 점포당 평균의 변화를 확인합니다.
+            선택 기간의 누적값뿐 아니라 분기마다 내 매출과 지역 점포당 평균의
+            변화를 확인합니다.
           </p>
         </div>
         <span className="tag green">{trendItems.length}개 분기</span>
@@ -398,14 +438,23 @@ function QuarterlyTrend({ items, expectedQuarterCount }) {
         </article>
         <article>
           <small>첫 분기 대비 내 매출 변화</small>
-          <b className={getTone(mySalesChange)}>{formatChange(mySalesChange)}</b>
-          <span>{firstItem?.label} → {latestItem?.label}</span>
+          <b className={getTone(mySalesChange)}>
+            {formatChange(mySalesChange)}
+          </b>
+          <span>
+            {firstItem?.label} → {latestItem?.label}
+          </span>
         </article>
       </div>
 
       <div className="market-trend-legend" aria-hidden="true">
-        <span><i className="mine" />내 가게 매출</span>
-        <span><i className="area" />지역 점포당 평균</span>
+        <span>
+          <i className="mine" />내 가게 매출
+        </span>
+        <span>
+          <i className="area" />
+          지역 점포당 평균
+        </span>
       </div>
 
       <div className="market-quarterly-trend-list">
@@ -416,22 +465,30 @@ function QuarterlyTrend({ items, expectedQuarterCount }) {
           const areaWidth = maxSales > 0 ? (areaAvgSales / maxSales) * 100 : 0;
 
           return (
-            <article className="market-quarterly-trend-row" key={`${item.year}-${item.quarter}`}>
+            <article
+              className="market-quarterly-trend-row"
+              key={`${item.year}-${item.quarter}`}
+            >
               <div className="market-quarterly-trend-head">
                 <b>{item.label || `${item.year}년 ${item.quarter}분기`}</b>
                 <small>
-                  점포 {formatCount(item.similarStoreCount)} · 주문 {formatCount(item.orderCount, "건")}
+                  점포 {formatCount(item.similarStoreCount)} · 주문{" "}
+                  {formatCount(item.orderCount, "건")}
                 </small>
               </div>
               <div className="market-quarterly-trend-bars">
                 <div>
                   <small>내 가게</small>
-                  <span><i className="mine" style={{ width: `${myWidth}%` }} /></span>
+                  <span>
+                    <i className="mine" style={{ width: `${myWidth}%` }} />
+                  </span>
                   <b>{formatWon(mySales)}</b>
                 </div>
                 <div>
                   <small>지역 평균</small>
-                  <span><i className="area" style={{ width: `${areaWidth}%` }} /></span>
+                  <span>
+                    <i className="area" style={{ width: `${areaWidth}%` }} />
+                  </span>
                   <b>{formatWon(areaAvgSales)}</b>
                 </div>
               </div>
@@ -460,7 +517,9 @@ function LedgerSummary({ analysis }) {
     <section className="card market-ledger-summary-card">
       <div>
         <h3>내부 장부 요약</h3>
-        <p className="muted">상권 데이터와 동일한 기간의 주문을 집계했습니다.</p>
+        <p className="muted">
+          상권 데이터와 동일한 기간의 주문을 집계했습니다.
+        </p>
       </div>
       <div className="market-ledger-summary-metrics">
         {metrics.map(([label, value]) => (
@@ -472,7 +531,10 @@ function LedgerSummary({ analysis }) {
       </div>
       <div className="market-ledger-period">
         <small>집계 기간</small>
-        <b>{analysis?.internalData?.startDate || "-"} ~ {analysis?.internalData?.endDate || "-"}</b>
+        <b>
+          {analysis?.internalData?.startDate || "-"} ~{" "}
+          {analysis?.internalData?.endDate || "-"}
+        </b>
       </div>
     </section>
   );
@@ -496,7 +558,8 @@ function PatternSection({ dayItems, timeItems, dayTopItem, timeTopItem }) {
         <div>
           <h3>지역 소비 시간 패턴</h3>
           <p className="muted">
-            동일 행정동·동일 업종의 추정매출이 어느 요일과 시간대에 집중되는지 확인합니다.
+            동일 행정동·동일 업종의 추정매출이 어느 요일과 시간대에 집중되는지
+            확인합니다.
           </p>
         </div>
         <span className="tag green">지역 전체 기준</span>
@@ -544,28 +607,51 @@ export default function MarketAnalysisResultView({ analysis, businessName }) {
   const areaLabel = [analysis?.sido, analysis?.sigungu, analysis?.dong]
     .filter(Boolean)
     .join(" ");
-  const industryLabel = analysis?.summary?.salesServiceIndustryName || analysis?.category || "동일 업종";
-  const displayBusinessName = businessName || analysis?.summary?.businessName || "현재 사업장";
+  const industryLabel =
+    analysis?.summary?.salesServiceIndustryName ||
+    analysis?.category ||
+    "동일 업종";
+  const displayBusinessName =
+    businessName || analysis?.summary?.businessName || "현재 사업장";
 
   return (
     <>
       <section className="card market-single-compare-hero market-analysis-hero">
         <div className="market-analysis-hero-copy">
           <span className="tag green">내 가게 비교</span>
-          <h2>{displayBusinessName}와 {analysis?.dong || "내 지역"} {industryLabel} 평균을 비교합니다.</h2>
+          <h2>
+            {displayBusinessName}와 {analysis?.dong || "내 지역"}{" "}
+            {industryLabel} 평균을 비교합니다.
+          </h2>
           <p className="muted">
-            같은 기간의 내부 장부와 서울시 행정동·업종별 추정매출 및 점포 데이터를 비교했습니다.
+            같은 기간의 내부 장부와 서울시 행정동·업종별 추정매출 및 점포
+            데이터를 비교했습니다.
           </p>
           <div className="market-basis-list">
-            <span><b>분석 지역</b>{areaLabel || "서울특별시"}</span>
-            <span><b>업종 기준</b>{industryLabel}</span>
-            <span><b>분석 기간</b>{getPeriodLabel(analysis)}</span>
-            <span><b>최신 제공 기준</b>{analysis?.dataBaseYear}년 {analysis?.dataBaseQuarter}분기</span>
+            <span>
+              <b>분석 지역</b>
+              {areaLabel || "서울특별시"}
+            </span>
+            <span>
+              <b>업종 기준</b>
+              {industryLabel}
+            </span>
+            <span>
+              <b>분석 기간</b>
+              {getPeriodLabel(analysis)}
+            </span>
+            <span>
+              <b>최신 제공 기준</b>
+              {analysis?.dataBaseYear}년 {analysis?.dataBaseQuarter}분기
+            </span>
           </div>
         </div>
         <div className="dashboard-kpis compact market-hero-kpis market-hero-kpis-four">
           {heroCards.map((card) => (
-            <article className={`mini-stat ${card.tone || "neutral"}`} key={card.key}>
+            <article
+              className={`mini-stat ${card.tone || "neutral"}`}
+              key={card.key}
+            >
               <small>{card.label}</small>
               <b>{card.value}</b>
               <span>{card.caption}</span>
@@ -584,14 +670,20 @@ export default function MarketAnalysisResultView({ analysis, businessName }) {
         ))}
       </section>
 
-      <QuarterlyTrend items={quarterlyTrend} expectedQuarterCount={quarterCount} />
+      <QuarterlyTrend
+        items={quarterlyTrend}
+        expectedQuarterCount={quarterCount}
+      />
 
       <div className="market-analysis-detail-grid">
         <section className="card market-compare-table-card">
           <div className="section-heading-row">
             <div>
               <h3>비교 지표 상세</h3>
-              <p className="muted">차이가 큰 항목은 확인 대상으로 표시하며 원인을 단정하지 않습니다.</p>
+              <p className="muted">
+                차이가 큰 항목은 확인 대상으로 표시하며 원인을 단정하지
+                않습니다.
+              </p>
             </div>
             <span className="tag green">{analysis?.periodLabel}</span>
           </div>
@@ -605,7 +697,9 @@ export default function MarketAnalysisResultView({ analysis, businessName }) {
             </div>
             {compareRows.map((row) => (
               <div className="market-compare-row" key={row.key}>
-                <span><b>{row.label}</b></span>
+                <span>
+                  <b>{row.label}</b>
+                </span>
                 <span>{row.mine}</span>
                 <span>{row.area}</span>
                 <span className={row.tone}>{row.diff}</span>
@@ -613,7 +707,9 @@ export default function MarketAnalysisResultView({ analysis, businessName }) {
               </div>
             ))}
           </div>
-          <p className="muted market-compare-message">{analysis?.compare?.message}</p>
+          <p className="muted market-compare-message">
+            {analysis?.compare?.message}
+          </p>
         </section>
 
         <LedgerSummary analysis={analysis} />

@@ -4,9 +4,21 @@ const BASE_PATH = "/market/analyses";
 
 export const MARKET_PERIOD_OPTIONS = [
   { id: "RECENT_1Q", label: "최근 1분기", description: "최신 제공 분기 1개" },
-  { id: "RECENT_2Q", label: "최근 2분기", description: "최신 제공 분기 기준 최근 2개 분기" },
-  { id: "RECENT_3Q", label: "최근 3분기", description: "최신 제공 분기 기준 최근 3개 분기" },
-  { id: "RECENT_4Q", label: "최근 4분기", description: "최신 제공 분기 기준 최근 4개 분기" },
+  {
+    id: "RECENT_2Q",
+    label: "최근 2분기",
+    description: "최신 제공 분기 기준 최근 2개 분기",
+  },
+  {
+    id: "RECENT_3Q",
+    label: "최근 3분기",
+    description: "최신 제공 분기 기준 최근 3개 분기",
+  },
+  {
+    id: "RECENT_4Q",
+    label: "최근 4분기",
+    description: "최신 제공 분기 기준 최근 4개 분기",
+  },
 ];
 
 const PERIOD_TYPE_BY_LABEL = MARKET_PERIOD_OPTIONS.reduce((acc, option) => {
@@ -29,10 +41,13 @@ export function toMarketPeriodLabel(periodType) {
 }
 
 export function toMarketStatusLabel(status) {
-  const normalized = String(status || "").trim().toUpperCase();
+  const normalized = String(status || "")
+    .trim()
+    .toUpperCase();
   if (normalized === "DONE" || normalized === "COMPLETED") return "완료";
   if (normalized === "READY") return "준비 완료";
-  if (["REQUESTED", "PROCESSING", "RUNNING"].includes(normalized)) return "진행 중";
+  if (["REQUESTED", "PROCESSING", "RUNNING"].includes(normalized))
+    return "진행 중";
   if (normalized === "FAILED" || normalized === "FAIL") return "실패";
   if (normalized === "NO_INTERNAL_DATA") return "내 장부 데이터 부족";
   if (normalized === "NO_AREA_DATA") return "상권 데이터 없음";
@@ -79,7 +94,8 @@ export const marketApi = {
     });
   },
 
-  getAnalysisDetail: (marketAnalysisId) => apiClient.get(`${BASE_PATH}/${marketAnalysisId}`),
+  getAnalysisDetail: (marketAnalysisId) =>
+    apiClient.get(`${BASE_PATH}/${marketAnalysisId}`),
 };
 
 export default marketApi;
