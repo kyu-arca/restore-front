@@ -10,9 +10,10 @@ import {
   writeStoredList,
 } from "../sharedContent";
 import "../../styles/landing/SupportPage.css";
-import { supportFaqs, supportMenu } from "./supportMockData";
+import { supportMenu } from "./supportMockData";
 import supportApi, { canUseSupportApi } from "./supportApi";
 import { useAuth } from "@/auth/auth-context";
+import apiClient from "../../common/apiClient";
 
 const INQUIRY_TYPE_VALUES = {
   "가입 전 문의": "PRE_SIGNUP",
@@ -78,7 +79,8 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   const [inquiries, setInquiries] = useState(() =>
     serverBacked ? [] : readStoredList("restore-inquiries", defaultInquiries)
   );
-  const [faqs] = useState(() => readStoredList("restore-faqs", supportFaqs));
+  const [faqs, setFaqs] = useState([]);
+  const [faqMessage, setFaqMessage] = useState("FAQ를 불러오는 중입니다.");
   const [submissionMessage, setSubmissionMessage] = useState("");
   const [myInquiryMessage, setMyInquiryMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -125,6 +127,25 @@ export default function SupportPage({ initialTab = "inquiry" }) {
     if (serverBacked) return inquiries.filter((item) => item.member);
     return inquiries.filter((item) => item.member && (item.writer === nickname || item.email === memberEmail));
   }, [inquiries, loggedIn, memberEmail, nickname, serverBacked]);
+
+  useEffect(() => {
+    let ignore = false;
+    apiClient.get("/faqs")
+      .then((items) => {
+        if (ignore) return;
+        setFaqs(Array.isArray(items) ? items : []);
+        setFaqMessage("");
+      })
+      .catch((error) => {
+        if (ignore) return;
+        console.error("FAQ 조회 실패", error);
+        setFaqs([]);
+        setFaqMessage("자주 묻는 질문을 불러오지 못했습니다.");
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (!loggedIn || !serverBacked) return undefined;
@@ -278,7 +299,13 @@ export default function SupportPage({ initialTab = "inquiry" }) {
               <section className="support-card faq-board">
                 <div className="support-card-title"><div><small>빠른 안내</small><h2>자주 묻는 질문</h2></div><span>{faqItems.length}개</span></div>
                 <div className="support-faq-list">
-                  {faqItems.map(({ id, question, answer }) => <details key={id}><summary>{question}</summary><p>{answer}</p></details>)}
+                  {faqMessage ? (
+                    <div className="support-empty-state"><b>{faqMessage}</b></div>
+                  ) : faqItems.length === 0 ? (
+                    <div className="support-empty-state"><b>등록된 FAQ가 없습니다.</b></div>
+                  ) : (
+                    faqItems.map(({ id, question, answer }) => <details key={id}><summary>{question}</summary><p>{answer}</p></details>)
+                  )}
                 </div>
               </section>
             )}

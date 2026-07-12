@@ -89,6 +89,7 @@ export default function PublicBoardPage({ type = "notices" }) {
   const canViewBenefits = !isBenefit || (loggedIn && hasRole("user"));
 
   const [benefits, setBenefits] = useState([]);
+  const [notices, setNotices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [expandedId, setExpandedId] = useState(null);
@@ -98,7 +99,8 @@ const [selectedSigungu, setSelectedSigungu] = useState("");
 const [currentRegion, setCurrentRegion] = useState("");
 const [isCustomRegion, setIsCustomRegion] = useState(false);
 
-  const businessId = localStorage.getItem("businessId");
+  const businessId =
+    localStorage.getItem("restore-business-id") || localStorage.getItem("businessId");
 
   const handleToggle = (id) => {
     setExpandedId((prevId) => (prevId === id ? null : id));
@@ -132,6 +134,13 @@ const getStatusLabel = (status) => {
     default:
       return "지원 정보";
   }
+};
+
+const formatNoticeDate = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).substring(0, 10);
+  return date.toLocaleDateString("ko-KR");
 };
 
 // 사업장 추천 조회
@@ -224,6 +233,30 @@ const fetchBenefitsByRegion = async () => {
 
   fetchRecommendedBenefits();
 }, [isBenefit, canViewBenefits, businessId]);
+
+  useEffect(() => {
+    if (isBenefit) return undefined;
+    let ignore = false;
+    setLoading(true);
+    setError("");
+    apiClient.get("/notices")
+      .then((items) => {
+        if (ignore) return;
+        setNotices(Array.isArray(items) ? items : []);
+      })
+      .catch((requestError) => {
+        if (ignore) return;
+        console.error("공지사항 조회 실패", requestError);
+        setNotices([]);
+        setError("공지사항을 불러오지 못했습니다.");
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [isBenefit]);
 
   return (
     <>
@@ -370,6 +403,67 @@ const fetchBenefitsByRegion = async () => {
                 <span>{benefits.length}건</span>
               </div>
 
+              <div className="benefit-filter-panel">
+                <div className="benefit-filter-field">
+                  <label>시·도</label>
+                  <select
+                    value={selectedSido}
+                    onChange={(event) => {
+                      setSelectedSido(event.target.value);
+                      setSelectedSigungu("");
+                    }}
+                    disabled={loading}
+                  >
+                    <option value="">시·도 선택</option>
+                    {SIDO_OPTIONS.map((sido) => (
+                      <option key={sido} value={sido}>{sido}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="benefit-filter-field">
+                  <label>시·군·구</label>
+                  {(REGION_OPTIONS[selectedSido] || []).length > 0 ? (
+                    <select
+                      value={selectedSigungu}
+                      onChange={(event) => setSelectedSigungu(event.target.value)}
+                      disabled={!selectedSido || loading}
+                    >
+                      <option value="">시·군·구 선택</option>
+                      {(REGION_OPTIONS[selectedSido] || []).map((sigungu) => (
+                        <option key={sigungu} value={sigungu}>{sigungu}</option>
+                      ))}
+                    </select>
+                  ) : (
+                    <input
+                      value={selectedSigungu}
+                      onChange={(event) => setSelectedSigungu(event.target.value)}
+                      disabled={!selectedSido || loading}
+                      placeholder="시·군·구 입력"
+                    />
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  className="benefit-search-btn"
+                  onClick={fetchBenefitsByRegion}
+                  disabled={!selectedSido || !selectedSigungu || loading}
+                >
+                  {loading ? "조회 중" : "지역 조회"}
+                </button>
+                {isCustomRegion && (
+                  <button
+                    type="button"
+                    className="benefit-my-region-btn"
+                    onClick={fetchRecommendedBenefits}
+                    disabled={loading}
+                  >
+                    내 사업장 지역
+                  </button>
+                )}
+              </div>
+
               {loading && <p className="muted">정부지원 혜택을 불러오는 중입니다.</p>}
               {error && <p className="muted">{error}</p>}
 
@@ -408,6 +502,7 @@ const fetchBenefitsByRegion = async () => {
                           <div className="benefit-card-meta">
                             <span>{benefit.region || "지역 정보 없음"}</span>
                             <span>{benefit.target || "대상 정보 없음"}</span>
+                            <span>{benefit.source === "ADMIN" ? "관리자 등록" : "공공 API"}</span>
                           </div>
                         </div>
 
@@ -422,12 +517,12 @@ const fetchBenefitsByRegion = async () => {
                             {benefit.content || "지원 내용이 없습니다."}
                           </p>
 
-                          <div className="benefit-action-area">
+                          {benefit.url && <div className="benefit-action-area">
                             <button
                               className="benefit-link-btn"
                               onClick={() =>
                                 window.open(
-                                  benefit.url || "https://www.gov.kr/",
+                                  benefit.url,
                                   "_blank",
                                   "noopener,noreferrer",
                                 )
@@ -435,7 +530,7 @@ const fetchBenefitsByRegion = async () => {
                             >
                               공고 링크 열기
                             </button>
-                          </div>
+                          </div>}
                         </div>
                       )}
                     </div>
@@ -450,9 +545,41 @@ const fetchBenefitsByRegion = async () => {
                   <small>운영 소식</small>
                   <h2>공지사항</h2>
                 </div>
-                <span>0건</span>
+                <span>{notices.length}건</span>
               </div>
-              <p className="muted">공지사항 API 연결은 제외했습니다.</p>
+              {loading && <p className="muted">공지사항을 불러오는 중입니다.</p>}
+              {error && <p className="muted">{error}</p>}
+              {!loading && !error && notices.length === 0 && (
+                <p className="muted">등록된 공지사항이 없습니다.</p>
+              )}
+              <div className="public-board-list-accordion">
+                {notices.map((notice) => {
+                  const isOpen = expandedId === `notice-${notice.id}`;
+                  return (
+                    <div
+                      key={notice.id}
+                      className={`accordion-item ${isOpen ? "is-open" : ""}`}
+                    >
+                      <button
+                        className="accordion-trigger"
+                        onClick={() => handleToggle(`notice-${notice.id}`)}
+                      >
+                        {notice.pinned && <span className="benefit-status">중요</span>}
+                        <div className="accordion-title-block">
+                          <b>{notice.title}</b>
+                          <small>{formatNoticeDate(notice.createdAt)}</small>
+                        </div>
+                        <em className="accordion-arrow">{isOpen ? "접기 ∧" : "상세 보기 ∨"}</em>
+                      </button>
+                      {isOpen && (
+                        <div className="accordion-content">
+                          <p className="benefit-summary-text">{notice.content}</p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </section>
           )}
         </main>
