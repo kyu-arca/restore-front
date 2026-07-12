@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getPerformanceTrackingResult } from "./performanceApi";
+import { hasValidPerformanceResult } from "./performanceApiMapper";
 import PerformanceResultView from "./PerformanceResultView";
 
 export default function PerformanceResultPage({ ctx }) {
@@ -24,7 +25,12 @@ export default function PerformanceResultPage({ ctx }) {
       getPerformanceTrackingResult(selectedPerformanceResultId)
         .then((response) => {
           if (stopped) return;
-          setResult(response || null);
+          if (!hasValidPerformanceResult(response)) {
+            setResult(null);
+            setErrorMessage("성과 확인 결과를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+            return;
+          }
+          setResult(response);
         })
         .catch((error) => {
           if (stopped) return;

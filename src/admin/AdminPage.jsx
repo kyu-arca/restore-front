@@ -16,7 +16,6 @@ import {
   getAdminPathForPage,
 } from "../common/internalRoutes";
 import {
-  AdminPromptManagement,
   DataTable,
   Kpi,
   PageTitle,
@@ -28,13 +27,13 @@ import {
 import {
   memberSeed,
   businessSeed,
-  defaultPromptTemplates,
   diagnosisSeed,
   menuItems,
   adminBoardReportItems,
 } from "./common/adminPageMockData";
 import AdminNoticePage from "./notice/AdminNoticesPage";
 import AdminBenefitsPage from "./benefit/AdminBenefitsPage";
+import AdminMarketDataPage from "./market/AdminMarketDataPage";
 import AdminLayoutShell from "./common/AdminLayoutShell";
 import AdminPageModals from "./common/AdminPageModals";
 import { supportFaqs } from "../landing/support/supportMockData";
@@ -210,18 +209,6 @@ export default function AdminPage() {
     inquiryApiEnabled
       ? []
       : readStoredList("restore-inquiries", defaultInquiries),
-  );
-  const [promptTemplates, setPromptTemplates] = useState(() => {
-    const stored = readStoredList(
-      "restore-prompt-templates",
-      defaultPromptTemplates,
-    );
-    return Array.isArray(stored) && stored.length >= 9
-      ? stored
-      : defaultPromptTemplates;
-  });
-  const [selectedPromptId, setSelectedPromptId] = useState(
-    defaultPromptTemplates[1]?.id || defaultPromptTemplates[0]?.id || "",
   );
   const [contentModal, setContentModal] = useState(null);
   const [selectedInquiry, setSelectedInquiry] = useState(null);
@@ -445,38 +432,6 @@ export default function AdminPage() {
     writeStoredList("restore-benefits", next);
   };
 
-  const savePromptTemplate = (form) => {
-    const normalized = {
-      ...form,
-      updatedAt: form.updatedAt || "2026.06.16",
-      owner: form.owner || "관리자",
-    };
-    const next = normalized.id
-      ? promptTemplates.map((item) =>
-          item.id === normalized.id ? normalized : item,
-        )
-      : [{ ...normalized, id: `PROMPT-${Date.now()}` }, ...promptTemplates];
-    setPromptTemplates(next);
-    writeStoredList("restore-prompt-templates", next);
-    setContentModal(null);
-  };
-
-  const deletePromptTemplate = (id) => {
-    if (!window.confirm("프롬프트를 삭제하시겠습니까?")) return;
-    const next = promptTemplates.filter((item) => item.id !== id);
-    setPromptTemplates(next);
-    writeStoredList("restore-prompt-templates", next);
-    if (selectedPromptId === id) setSelectedPromptId(next[0]?.id || "");
-  };
-
-  const selectedPrompt = useMemo(
-    () =>
-      promptTemplates.find((item) => item.id === selectedPromptId) ||
-      promptTemplates[0] ||
-      null,
-    [promptTemplates, selectedPromptId],
-  );
-
   const answerInquiry = async (id, status, answer) => {
     if (inquiryApiEnabled) {
       try {
@@ -533,7 +488,6 @@ export default function AdminPage() {
       contentModal={contentModal}
       saveBenefit={saveBenefit}
       saveNotice={saveNotice}
-      savePromptTemplate={savePromptTemplate}
       selectedBusiness={selectedBusiness}
       selectedInquiry={selectedInquiry}
       setContentModal={setContentModal}
@@ -626,9 +580,6 @@ export default function AdminPage() {
                 <button onClick={() => goAdmin("notices")}>공지 등록</button>
                 <button onClick={() => goAdmin("benefits")}>
                   지원 혜택 등록
-                </button>
-                <button onClick={() => goAdmin("prompts")}>
-                  프롬프트 관리
                 </button>
                 <button onClick={() => goAdmin("inquiries")}>문의 답변</button>
                 <button onClick={() => goAdmin("points")}>
@@ -866,16 +817,9 @@ export default function AdminPage() {
         </>
       )}
 
-      {page === "prompts" && (
-        <AdminPromptManagement
-          promptTemplates={promptTemplates}
-          selectedPrompt={selectedPrompt}
-          selectedPromptId={selectedPromptId}
-          setSelectedPromptId={setSelectedPromptId}
-          setContentModal={setContentModal}
-          deletePromptTemplate={deletePromptTemplate}
-        />
-      )}
+      {page === "marketData" && <AdminMarketDataPage />}
+
+
 
       <AdminPointPage
         page={page}

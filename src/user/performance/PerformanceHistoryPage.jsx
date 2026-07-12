@@ -11,6 +11,11 @@ function formatRate(value) {
   return `${numeric > 0 ? "+" : ""}${numeric.toFixed(1)}%`;
 }
 
+function extractPeriodMonths(periodText = "") {
+  return String(periodText || "")
+    .match(/\d{4}[-.]\d{2}/g)?.map((value) => value.replace(".", "-")) || [];
+}
+
 export default function PerformanceHistoryPage({ ctx }) {
   const {
     page,
@@ -78,11 +83,19 @@ export default function PerformanceHistoryPage({ ctx }) {
     });
   }, [keyword, periodFilter, rows, sortOrder, statusFilter]);
 
+  const periodOptions = useMemo(() => {
+    const months = new Set();
+    rows.forEach((item) => {
+      extractPeriodMonths(getPerformancePeriod(item)).forEach((month) => months.add(month));
+    });
+    return [...months].sort((a, b) => b.localeCompare(a));
+  }, [rows]);
+
   if (page !== "performance-history") return null;
 
   const openDetail = (resultId) => {
     setSelectedPerformanceResultId(resultId);
-    go("performance-detail");
+    go("performance-history-detail");
   };
 
   return (
@@ -105,10 +118,9 @@ export default function PerformanceHistoryPage({ ctx }) {
           </select>
           <select value={periodFilter} onChange={(event) => setPeriodFilter(event.target.value)}>
             <option>전체</option>
-            <option>2026-03</option>
-            <option>2026-04</option>
-            <option>2026-05</option>
-            <option>2026-06</option>
+            {periodOptions.map((month) => (
+              <option key={month}>{month}</option>
+            ))}
           </select>
           <select value={sortOrder} onChange={(event) => setSortOrder(event.target.value)}>
             <option value="latest">최신순</option>

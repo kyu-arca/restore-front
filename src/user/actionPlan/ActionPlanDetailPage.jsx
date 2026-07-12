@@ -19,6 +19,7 @@ import {
   formatActionPlanStatus,
   getCurrentPlanWeekNo,
   getExecutionOrderLabel,
+  getChecklistItemDisplay,
   getActionPlanSummary,
   getPlanWeekLockMessage,
   getRecommendedTaskGroups,
@@ -222,9 +223,16 @@ function ApiPlanDetail({ payload, InfoTable, FooterActions, go, onChecklistToggl
                                 />
                                 <span className="history-task-status">{item.dayOfWeek || `DAY ${dayNo}`}</span>
                                 <div>
-                                  <b>{item.taskTitle || item.content || task.taskTitle}</b>
-                                  <small>{item.content || task.taskContent}</small>
-                                  {item.expectedOutput && <em>확인할 내용: {item.expectedOutput}</em>}
+                                  {(() => {
+                                    const displayItem = getChecklistItemDisplay(task, item);
+                                    return (
+                                      <>
+                                        <b>{displayItem.title}</b>
+                                        {displayItem.content && <small>{displayItem.content}</small>}
+                                        {displayItem.expectedOutput && <em>확인할 내용: {displayItem.expectedOutput}</em>}
+                                      </>
+                                    );
+                                  })()}
                                   {lockMessage && <em className="plan-week-lock-message">{lockMessage}</em>}
                                 </div>
                               </label>

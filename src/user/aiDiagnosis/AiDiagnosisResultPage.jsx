@@ -447,11 +447,14 @@ export default function DiagnosisResultScreen({ ctx }) {
             </small>
           </div>
           <div
-            className="card grow diagnosis-hero-summary-card diagnosis-click-card"
+            className="card grow diagnosis-hero-summary-card diagnosis-click-card diagnosis-one-line-card"
             role="button"
             tabIndex={0}
             onClick={() =>
-              openDiagnosisDetail("한줄평", `${oneLine}\n\n${mainSummary}`)
+              openDiagnosisDetail(
+                "한줄평",
+                [oneLine, mainSummary].filter(Boolean).join("\n\n"),
+              )
             }
           >
             <div className="diagnosis-hero-card-head">
@@ -459,7 +462,6 @@ export default function DiagnosisResultScreen({ ctx }) {
               <span className="detail-more-badge">상세 내용 있음</span>
             </div>
             <h2>{oneLine}</h2>
-            <p>{mainSummary}</p>
           </div>
         </section>
 

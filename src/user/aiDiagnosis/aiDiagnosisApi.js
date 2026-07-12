@@ -14,6 +14,11 @@ function assertAiDiagnosisApiAvailable() {
   }
 }
 
+export async function getDiagnosisRequestOptions() {
+  assertAiDiagnosisApiAvailable();
+  return apiClient.get(`${DIAGNOSIS_REQUEST_PATH}/request-options`);
+}
+
 export async function createDiagnosisRequest(payload) {
   assertAiDiagnosisApiAvailable();
   return apiClient.post(DIAGNOSIS_REQUEST_PATH, payload);

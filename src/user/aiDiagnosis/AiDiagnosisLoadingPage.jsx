@@ -297,7 +297,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
                 <li>데이터로 확인된 핵심 문제</li>
                 <li>우선 해결할 문제 후보와 선정 이유</li>
                 <li>4주 실행계획과 요일별 체크리스트</li>
-                <li>성과추적에 사용할 기준 지표</li>
+                <li>성과 확인에 사용할 기준 지표</li>
               </ul>
             </LoadingInfoCard>
 

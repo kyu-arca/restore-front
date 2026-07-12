@@ -25,7 +25,18 @@ export function toMarketPeriodType(period) {
 
 export function toMarketPeriodLabel(periodType) {
   const option = MARKET_PERIOD_OPTIONS.find((item) => item.id === periodType);
-  return option?.label || periodType || "-";
+  return option?.label || "기간 미확인";
+}
+
+export function toMarketStatusLabel(status) {
+  const normalized = String(status || "").trim().toUpperCase();
+  if (normalized === "DONE" || normalized === "COMPLETED") return "완료";
+  if (normalized === "READY") return "준비 완료";
+  if (["REQUESTED", "PROCESSING", "RUNNING"].includes(normalized)) return "진행 중";
+  if (normalized === "FAILED" || normalized === "FAIL") return "실패";
+  if (normalized === "NO_INTERNAL_DATA") return "내 장부 데이터 부족";
+  if (normalized === "NO_AREA_DATA") return "상권 데이터 없음";
+  return "확인 필요";
 }
 
 function normalizeBusinessId(businessId) {
@@ -56,6 +67,16 @@ export const marketApi = {
     }
 
     return apiClient.get(BASE_PATH, { params });
+  },
+
+  getAvailablePeriods: (businessId) => {
+    const normalizedBusinessId = normalizeBusinessId(businessId);
+    if (!normalizedBusinessId) {
+      throw new Error("상권분석 기간을 조회할 사업장 ID가 올바르지 않습니다.");
+    }
+    return apiClient.get(`${BASE_PATH}/available-periods`, {
+      params: { businessId: normalizedBusinessId },
+    });
   },
 
   getAnalysisDetail: (marketAnalysisId) => apiClient.get(`${BASE_PATH}/${marketAnalysisId}`),

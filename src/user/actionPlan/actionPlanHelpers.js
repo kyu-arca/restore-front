@@ -147,6 +147,38 @@ export function getChecklistItemsForTask(task = {}) {
   }];
 }
 
+
+function normalizeChecklistText(value = "") {
+  return String(value || "").replace(/\s+/g, " ").trim();
+}
+
+export function getChecklistItemDisplay(task = {}, item = {}) {
+  const taskTitle = normalizeChecklistText(task.taskTitle || task.task_title || "");
+  const taskContent = normalizeChecklistText(task.taskContent || task.task_content || "");
+  const rawTitle = normalizeChecklistText(
+    item.taskTitle || item.task_title || item.title || item.content || taskTitle || "실행 여부 체크",
+  );
+  const rawContent = normalizeChecklistText(
+    item.taskDescription || item.task_description || item.description || item.content || taskContent || "",
+  );
+  const expectedOutput =
+    item.expectedOutput ||
+    item.expected_output ||
+    task.expectedResult ||
+    task.expected_result ||
+    "";
+
+  const duplicatedTitle = Boolean(taskTitle) && rawTitle === taskTitle;
+  const duplicatedContent = Boolean(taskContent) && rawContent === taskContent;
+  const shouldCompact = duplicatedTitle && (!rawContent || duplicatedContent);
+
+  return {
+    title: shouldCompact ? "실행 여부 체크" : rawTitle,
+    content: shouldCompact ? "" : rawContent,
+    expectedOutput,
+  };
+}
+
 export function getWeekChecklistSummary(tasks = [], isCompletedResolver) {
   const summary = tasks.reduce((acc, task) => {
     const checklistItems = getChecklistItemsForTask(task);

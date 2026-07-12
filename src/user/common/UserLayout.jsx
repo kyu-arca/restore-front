@@ -85,6 +85,7 @@ import {
   LAST_DIAGNOSIS_ID_STORAGE_KEY,
   LAST_DIAGNOSIS_RESULT_STORAGE_KEY,
 } from "../aiDiagnosis/diagnosisStorage";
+import { PERFORMANCE_JOB_STORAGE_KEY } from "../performance/performanceConstants";
 import UserLayoutShell from "./UserLayoutShell";
 import {
   clearAuthSession,
@@ -181,6 +182,7 @@ const BUSINESS_SCOPED_WORKFLOW_STORAGE_KEYS = [
   LAST_DIAGNOSIS_ID_STORAGE_KEY,
   LAST_DIAGNOSIS_RESULT_STORAGE_KEY,
   LAST_ACTION_PLAN_STORAGE_KEY,
+  PERFORMANCE_JOB_STORAGE_KEY,
 ];
 
 function sameBusinessId(left, right) {
@@ -418,7 +420,6 @@ export default function UserLayout() {
   });
   const [diagnosisPurpose, setDiagnosisPurpose] = useState("전체");
   const [diagnosisConcern, setDiagnosisConcern] = useState("");
-  const [includeMarketData, setIncludeMarketData] = useState(false);
   const [marketTab, setMarketTab] = useState("overview");
   const [marketPeriod, setMarketPeriod] = useState("최근 2분기");
   const [marketFavorite, setMarketFavorite] = useState(false);
@@ -577,6 +578,8 @@ export default function UserLayout() {
     setSelectedLedgerId(null);
     setSelectedHistoryDiagnosis(null);
     setSelectedPlanHistoryId("");
+    setSelectedPerformanceResultId("");
+    setCurrentPerformanceJob(null);
     setCurrentDiagnosisJob(null);
     setDiagnosisReady(false);
     setDiagnosisRequested(false);
@@ -1420,7 +1423,6 @@ export default function UserLayout() {
     goFactor,
     goPosUpload,
     goSalesInput,
-    includeMarketData,
     isActiveNav,
     latestExpenseTransactions,
     latestLossTransactions,
@@ -1537,7 +1539,6 @@ export default function UserLayout() {
     setDiagnosisReady,
     setDiagnosisRequested,
     setGeneratedPlanConfig,
-    setIncludeMarketData,
     setIngredientModalOpen,
     setLedgerEntries,
     setLedgerMode,
