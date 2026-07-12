@@ -39,7 +39,14 @@ const REGION_DATA = {
   "대전광역시": ["전체", "동구", "중구", "서구", "유성구", "대덕구"],
   "울산광역시": ["전체", "중구", "남구", "동구", "북구", "울주군"],
   "세종특별자치시": ["전체"],
-  "강원특별자치도": ["전체", "춘천시", "원주시", "강릉시", "동해시", "태백시", "속초시", "삼척시", "홍천군", "횡성군", "영월군", "평창군", "정선군", "철원군", "화천군", "양구군", "인제군", "고성군", "양양군"]
+  "강원특별자치도": ["전체", "춘천시", "원주시", "강릉시", "동해시", "태백시", "속초시", "삼척시", "홍천군", "횡성군", "영월군", "평창군", "정선군", "철원군", "화천군", "양구군", "인제군", "고성군", "양양군"],
+  "충청북도": ["전체"],
+  "충청남도": ["전체"],
+  "전북특별자치도": ["전체"],
+  "전라남도": ["전체"],
+  "경상북도": ["전체"],
+  "경상남도": ["전체"],
+  "제주특별자치도": ["전체"]
 };
 
 // 업종 카테고리 정의
@@ -230,6 +237,7 @@ function LocalBenefitFormBody({ item, onClose, onSave, normalizeStatus }) {
   const [title, setTitle] = useState(item?.title || "");
   const [summary, setSummary] = useState(item?.summary || "");
   const [category, setCategory] = useState(item?.category || "전 업종");
+  const [url, setUrl] = useState(item?.url || "");
   
   // 🛠️ 1. '접수중' / '마감임박' 텍스트를 기획 사양('진행중', '마감')에 맞춰 정규화 바인딩
   const [status, setStatus] = useState(normalizeStatus(item?.status || "진행중"));
@@ -253,7 +261,7 @@ function LocalBenefitFormBody({ item, onClose, onSave, normalizeStatus }) {
     const period = formattedStart && formattedEnd ? `${formattedStart} ~ ${formattedEnd}` : "상시 접수";
     const region = sido === "전국" ? "전국" : sigungu === "전체" ? sido : `${sido} ${sigungu}`;
 
-    onSave({ id: item?.id, title, summary, category, region, period, status });
+    onSave({ id: item?.id, title, summary, category, region, period, status, url });
   };
 
   return (
@@ -298,16 +306,20 @@ function LocalBenefitFormBody({ item, onClose, onSave, normalizeStatus }) {
                   <option key={name} value={name}>{name}</option>
                 ))}
               </select>
-              <select 
-                value={sigungu} 
-                onChange={(e) => setSigungu(e.target.value)} 
-                disabled={sido === "전국"} 
+              <input
+                type="text"
+                list="benefit-sigungu-options"
+                value={sigungu === "전체" ? "" : sigungu}
+                onChange={(e) => setSigungu(e.target.value || "전체")}
+                disabled={sido === "전국"}
+                placeholder="전체 지역 또는 시·군·구 입력"
                 style={{ ...styles.input, flex: 1, backgroundColor: sido === "전국" ? "#f1f5f9" : "#fff" }}
-              >
-                {(REGION_DATA[sido] || ["전체"]).map(name => (
-                  <option key={name} value={name}>{name}</option>
+              />
+              <datalist id="benefit-sigungu-options">
+                {(REGION_DATA[sido] || []).filter(name => name !== "전체").map(name => (
+                  <option key={name} value={name} />
                 ))}
-              </select>
+              </datalist>
             </div>
           </div>
         </div>
@@ -315,6 +327,11 @@ function LocalBenefitFormBody({ item, onClose, onSave, normalizeStatus }) {
         <div style={styles.formGroup}>
           <label style={styles.label}>정부 지원 혜택 사업 공고명</label>
           <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="핵심 공고 사업명을 입력하세요" style={styles.input} />
+        </div>
+
+        <div style={styles.formGroup}>
+          <label style={styles.label}>관련 공고 URL (선택)</label>
+          <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://..." style={styles.input} />
         </div>
 
         <div style={styles.formGroup}>

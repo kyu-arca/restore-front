@@ -168,7 +168,15 @@ function LocalNoticeEditor({ item, onClose, onSave }) {
 
   const handleSubmit = () => {
     if (!title.trim() || !content.trim()) return alert("제목과 내용을 모두 입력해주세요.");
-    onSave({ id: item?.id, title, content, pinned, createdAt: item?.createdAt || new Date().toLocaleDateString() });
+    onSave({
+      id: item?.id,
+      title,
+      content,
+      pinned,
+      type: item?.type || "GENERAL",
+      startedAt: item?.startedAt || null,
+      endedAt: item?.endedAt || null,
+    });
   };
 
   return (
@@ -208,10 +216,12 @@ function LocalNoticeEditor({ item, onClose, onSave }) {
 function LocalFaqEditor({ item, onClose, onSave }) {
   const [title, setTitle] = useState(item?.title || "");
   const [content, setContent] = useState(item?.content || "");
+  const [displayOrder, setDisplayOrder] = useState(item?.displayOrder ?? 0);
+  const [active, setActive] = useState(item?.active ?? true);
 
   const handleSubmit = () => {
     if (!title.trim() || !content.trim()) return alert("질문과 답변을 모두 입력해주세요.");
-    onSave({ id: item?.id, title, content });
+    onSave({ id: item?.id, title, content, displayOrder: Number(displayOrder), active });
   };
 
   return (
@@ -222,6 +232,16 @@ function LocalFaqEditor({ item, onClose, onSave }) {
           <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", color: "#94a3b8", cursor: "pointer" }}>×</button>
         </div>
         <div style={styles.modalBody}>
+          <div style={{ display: "flex", gap: "16px" }}>
+            <div style={{ ...styles.formGroup, flex: 1 }}>
+              <label style={styles.label}>노출 순서</label>
+              <input type="number" value={displayOrder} onChange={(e) => setDisplayOrder(e.target.value)} style={styles.input} />
+            </div>
+            <label style={{ ...styles.checkboxLabel, flex: 1, alignSelf: "flex-end" }}>
+              <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
+              공개 FAQ로 노출
+            </label>
+          </div>
           <div style={styles.formGroup}>
             <label style={styles.label}>질문 (Question)</label>
             <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="사용자들이 자주 묻는 질문을 입력하세요" style={styles.input} />
