@@ -114,6 +114,8 @@ export function getTrackedPeriods(candidate = {}) {
       "endMonth",
       "end_month",
     ),
+    status:
+      valueOf(period, "status", "trackingStatus", "tracking_status") || "",
     completedAt: valueOf(period, "completedAt", "completed_at"),
   }));
 }
@@ -122,6 +124,7 @@ export function hasTrackedPeriod(candidate = {}, startMonth, endMonth) {
   if (!startMonth || !endMonth) return false;
   return getTrackedPeriods(candidate).some(
     (period) =>
+      String(period.status || "").toUpperCase() !== "FAILED" &&
       period.analysisStartMonth === startMonth &&
       period.analysisEndMonth === endMonth,
   );

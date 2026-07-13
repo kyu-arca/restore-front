@@ -3,6 +3,7 @@ import { writeJsonStorage } from "../../common/storage";
 import { LAST_ACTION_PLAN_STORAGE_KEY } from "../aiDiagnosis/diagnosisStorage";
 import { getPlans } from "./actionPlanApi";
 import { normalizePlanListResponse } from "./actionPlanApiMapper";
+import { formatActionPlanStatus } from "./actionPlanHelpers";
 import { resolveBusinessId } from "../common/resolveBusinessId";
 import { writeSelectedActionPlanHistory } from "./actionPlanExecutionStorage";
 import { toContentArray } from "../../common/apiResponseMapper";
@@ -13,31 +14,49 @@ function toNumericBusinessId(...values) {
   return resolveBusinessId(...values);
 }
 
-function statusText(status = "") {
-  if (status === "READY") return "진행 예정";
-  if (status === "IN_PROGRESS") return "진행 중";
-  if (status === "DONE" || status === "COMPLETED") return "완료";
-  return status || "진행 예정";
-}
-
 function PlanHistoryCard({ item, onOpen }) {
   return (
     <article className="seller-history-card plan-execution-history-card">
       <div className="seller-history-card-main">
         <div className="seller-history-card-title-row">
           <div>
-            <span className="tag green">{statusText(item.status)}</span>
-            <span className="tag">체크 {item.completedCount}/{item.checklistCount}</span>
+            <span className="tag green">
+              {formatActionPlanStatus(
+                item.status,
+                item.startDate,
+                item.endDate,
+              )}
+            </span>
+            <span className="tag">
+              체크 {item.completedCount}/{item.checklistCount}
+            </span>
           </div>
         </div>
 
-        <h3 className="plan-history-title" title={item.title} style={{ maxWidth: "100%" }}><span>{item.title}</span></h3>
+        <h3
+          className="plan-history-title"
+          title={item.title}
+          style={{ maxWidth: "100%" }}
+        >
+          <span>{item.title}</span>
+        </h3>
         <p>{item.goal}</p>
 
         <div className="seller-history-meta-list">
-          <span><b>실행 기간</b><em>{item.period}</em></span>
-          <span><b>연결 진단</b><em>{item.diagnosisName}</em></span>
-          <span><b>주차/요일별 계획</b><em>{item.taskCount}주 · {item.checklistCount}개</em></span>
+          <span>
+            <b>실행 기간</b>
+            <em>{item.period}</em>
+          </span>
+          <span>
+            <b>연결 진단</b>
+            <em>{item.diagnosisName}</em>
+          </span>
+          <span>
+            <b>주차/요일별 계획</b>
+            <em>
+              {item.taskCount}주 · {item.checklistCount}개
+            </em>
+          </span>
         </div>
 
         <div className="plan-history-progress">
@@ -48,21 +67,21 @@ function PlanHistoryCard({ item, onOpen }) {
       <div className="seller-history-card-side">
         <small>실행 완료율</small>
         <strong>{item.progress}%</strong>
-        <button type="button" className="primary small" onClick={() => onOpen(item)}>상세 보기</button>
+        <button
+          type="button"
+          className="primary small"
+          onClick={() => onOpen(item)}
+        >
+          상세 보기
+        </button>
       </div>
     </article>
   );
 }
 
 export default function PlanHistoryScreen({ ctx }) {
-  const {
-    Screen,
-    activeBusiness,
-    business,
-    go,
-    page,
-    selectedBusinessId,
-  } = ctx;
+  const { Screen, activeBusiness, business, go, page, selectedBusinessId } =
+    ctx;
 
   const [searchInput, setSearchInput] = useState("");
   const [keyword, setKeyword] = useState("");
@@ -95,7 +114,9 @@ export default function PlanHistoryScreen({ ctx }) {
       setPlans(nextPlans);
     } catch (error) {
       console.error("[re:store] plan history fetch failed", error);
-      setErrorMessage("실행계획 이력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+      setErrorMessage(
+        "실행계획 이력을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      );
       setPlans([]);
     } finally {
       setLoading(false);
@@ -127,13 +148,21 @@ export default function PlanHistoryScreen({ ctx }) {
     const lowered = keyword.trim().toLowerCase();
     if (!lowered) return plans;
 
-    return plans.filter((item) => [item.title, item.goal, item.period, item.diagnosisName]
-      .some((value) => String(value || "").toLowerCase().includes(lowered)));
+    return plans.filter((item) =>
+      [item.title, item.goal, item.period, item.diagnosisName].some((value) =>
+        String(value || "")
+          .toLowerCase()
+          .includes(lowered),
+      ),
+    );
   }, [keyword, plans]);
 
   const totalPages = Math.max(1, Math.ceil(items.length / PAGE_SIZE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
-  const pagedItems = items.slice((safeCurrentPage - 1) * PAGE_SIZE, safeCurrentPage * PAGE_SIZE);
+  const pagedItems = items.slice(
+    (safeCurrentPage - 1) * PAGE_SIZE,
+    safeCurrentPage * PAGE_SIZE,
+  );
 
   const openPlan = (item) => {
     writeSelectedActionPlanHistory(item);
@@ -144,14 +173,26 @@ export default function PlanHistoryScreen({ ctx }) {
   if (page !== "plan-history") return null;
 
   return (
-    <Screen title="계획 이력 조회" subtitle="이전에 생성한 실행계획과 요일별 실행 체크 상태를 확인합니다." className="seller-history-screen">
+    <Screen
+      title="계획 이력 조회"
+      subtitle="이전에 생성한 실행계획과 요일별 실행 체크 상태를 확인합니다."
+      className="seller-history-screen"
+    >
       <section className="history-intro seller-history-intro">
         <div>
           <span className="tag green">저장된 실행계획</span>
           <h2>이전 계획과 현재 계획을 함께 확인하세요.</h2>
-          <p>계획별로 어떤 요일별 계획을 실행했는지 체크 상태까지 볼 수 있습니다.</p>
+          <p>
+            계획별로 어떤 요일별 계획을 실행했는지 체크 상태까지 볼 수 있습니다.
+          </p>
         </div>
-        <button className="primary" type="button" onClick={() => go("diagnosis-start")}>새 진단 시작</button>
+        <button
+          className="primary"
+          type="button"
+          onClick={() => go("diagnosis-start")}
+        >
+          새 진단 시작
+        </button>
       </section>
 
       <section className="card history-toolbar seller-history-toolbar fixed">
@@ -163,8 +204,12 @@ export default function PlanHistoryScreen({ ctx }) {
           }}
           placeholder="계획명, 연결 진단, 실행 기간 검색"
         />
-        <button className="primary" type="button" onClick={handleSearch}>검색</button>
-        <button className="ghost" type="button" onClick={handleReset}>초기화</button>
+        <button className="primary" type="button" onClick={handleSearch}>
+          검색
+        </button>
+        <button className="ghost" type="button" onClick={handleReset}>
+          초기화
+        </button>
       </section>
 
       {errorMessage && <p className="form-error-message">{errorMessage}</p>}
@@ -172,13 +217,29 @@ export default function PlanHistoryScreen({ ctx }) {
       <section className="card seller-history-list-card">
         <div className="history-list-header">
           <b>계획 이력 {items.length}건</b>
-          <span>{loading ? "불러오는 중" : keyword ? `검색어: ${keyword}` : "최근 저장 계획 우선"}</span>
+          <span>
+            {loading
+              ? "불러오는 중"
+              : keyword
+                ? `검색어: ${keyword}`
+                : "최근 저장 계획 우선"}
+          </span>
         </div>
         <div className="seller-history-card-list">
-          {items.length ? pagedItems.map((item) => <PlanHistoryCard item={item} key={item.listId} onOpen={openPlan} />) : (
+          {items.length ? (
+            pagedItems.map((item) => (
+              <PlanHistoryCard
+                item={item}
+                key={item.listId}
+                onOpen={openPlan}
+              />
+            ))
+          ) : (
             <section className="empty-state inline">
               <h3>조회된 실행계획이 없습니다.</h3>
-              <p>검색어를 바꾸거나 새 진단을 진행해 실행계획을 생성해 주세요.</p>
+              <p>
+                검색어를 바꾸거나 새 진단을 진행해 실행계획을 생성해 주세요.
+              </p>
             </section>
           )}
         </div>
@@ -193,12 +254,16 @@ export default function PlanHistoryScreen({ ctx }) {
             >
               이전
             </button>
-            <span>{safeCurrentPage} / {totalPages}</span>
+            <span>
+              {safeCurrentPage} / {totalPages}
+            </span>
             <button
               className="ghost"
               type="button"
               disabled={safeCurrentPage >= totalPages}
-              onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
+              onClick={() =>
+                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+              }
             >
               다음
             </button>
