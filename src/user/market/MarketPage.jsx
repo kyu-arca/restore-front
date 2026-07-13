@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import marketApi, {
   canUseMarketApi,
@@ -47,6 +47,7 @@ export default function MarketScreen({ ctx }) {
 
   const navigate = useNavigate();
   const businessId = getBusinessId(activeBusiness);
+  const marketPeriodRef = useRef(marketPeriod);
   const [loadingBusinessId, setLoadingBusinessId] = useState(null);
   const [errorState, setErrorState] = useState({
     businessId: null,
@@ -82,8 +83,14 @@ export default function MarketScreen({ ctx }) {
     availabilityState.businessId === businessId && availabilityState.notReady;
 
   useEffect(() => {
+    marketPeriodRef.current = marketPeriod;
+  }, [marketPeriod]);
+
+  useEffect(() => {
     let active = true;
     const timerId = window.setTimeout(() => {
+      if (!active) return;
+
       if (page !== "market" || !businessId || !canUseMarketApi()) {
         setAvailabilityState({
           businessId,
@@ -116,7 +123,7 @@ export default function MarketScreen({ ctx }) {
           });
           setErrorState({ businessId, message: "" });
 
-          const currentType = toMarketPeriodType(marketPeriod);
+          const currentType = toMarketPeriodType(marketPeriodRef.current);
           const current = data?.periodOptions?.find(
             (item) => item.periodType === currentType,
           );
@@ -159,7 +166,7 @@ export default function MarketScreen({ ctx }) {
       active = false;
       window.clearTimeout(timerId);
     };
-  }, [businessId, marketPeriod, page, setMarketPeriod]);
+  }, [businessId, page, setMarketPeriod]);
 
   if (page !== "market") return null;
 

@@ -249,6 +249,8 @@ export default function DiagnosisStartScreen({ ctx }) {
 
     let cancelled = false;
     const timerId = window.setTimeout(() => {
+      if (cancelled) return;
+
       setRequestOptionsState({
         loading: true,
         data: null,
