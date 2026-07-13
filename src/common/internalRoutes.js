@@ -26,6 +26,7 @@ const APP_PAGE_TO_SLUG = {
   "performance-loading": "performance-loading",
   "performance-history": "performance-history",
   "performance-detail": "performance-detail",
+  "performance-history-detail": "performance-history-detail",
   market: "market",
   "market-history": "market-history",
   "market-detail": "market/detail",
@@ -57,10 +58,16 @@ const APP_PAGE_TO_SLUG = {
   "my-posts": "my-posts",
 };
 
-const LEGACY_PLAN_PAGES = new Set(["plan-assign", "plan-preview"]);
+const LEGACY_PLAN_PAGE_REDIRECTS = {
+  "plan-assign": "plan-detail",
+  "plan-preview": "plan-detail",
+  "plan-result": "performance",
+};
 
 export function normalizeAppPageForUser(page, { allowLegacyPlan = true } = {}) {
-  if (!allowLegacyPlan && LEGACY_PLAN_PAGES.has(page)) return "plan-detail";
+  if (!allowLegacyPlan && LEGACY_PLAN_PAGE_REDIRECTS[page]) {
+    return LEGACY_PLAN_PAGE_REDIRECTS[page];
+  }
   return page;
 }
 
@@ -108,7 +115,7 @@ export function getAutoOpenOwnerMenus(page = "dashboard") {
     diagnosisPlan:
       page.startsWith("diagnosis") ||
       (page.startsWith("plan") && page !== "plan-result"),
-    performance: page.startsWith("performance"),
+    performance: page.startsWith("performance") || page === "plan-result",
     ledger:
       page.startsWith("ledger") ||
       page.startsWith("sales-") ||
@@ -124,7 +131,7 @@ const ADMIN_PAGE_TO_SLUG = {
   members: "members",
   businesses: "businesses",
   diagnoses: "diagnoses",
-  prompts: "prompts",
+  marketData: "market-data",
   points: "points",
   notices: "notices",
   benefits: "benefits",
@@ -144,6 +151,8 @@ const ADMIN_SLUG_TO_PAGE = Object.entries(ADMIN_PAGE_TO_SLUG).reduce(
     community: "board",
     diagnosis: "diagnoses",
     point: "points",
+    market: "marketData",
+    "market-data": "marketData",
   },
 );
 

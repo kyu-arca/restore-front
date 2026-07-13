@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import AiJobLoadingChecklist from "../common/AiJobLoadingChecklist";
 import { getPerformanceTrackingStatus } from "./performanceApi";
 import {
@@ -6,8 +6,7 @@ import {
   removeStorage,
   writeJsonStorage,
 } from "../../common/storage";
-
-const PERFORMANCE_JOB_STORAGE_KEY = "restore-current-performance-job";
+import { PERFORMANCE_JOB_STORAGE_KEY } from "./performanceConstants";
 
 const PERFORMANCE_STEPS = [
   {
@@ -18,7 +17,7 @@ const PERFORMANCE_STEPS = [
   {
     key: "BUILDING_PROMPT",
     label: "성과 지표 구성",
-    description: "매출·지출·손실 데이터에서 추적 가능한 지표만 정리합니다.",
+    description: "매출·지출·손실 데이터에서 확인 가능한 지표를 정리합니다.",
   },
   {
     key: "CALLING_LLM",
@@ -37,6 +36,15 @@ const PERFORMANCE_STEPS = [
   },
 ];
 
+const COMPLETED_STATUSES = new Set(["SUCCESS", "DONE", "COMPLETED"]);
+const FAILED_STATUSES = new Set(["FAIL", "FAILED", "ERROR"]);
+
+function normalizeStatus(value) {
+  return String(value || "PROCESSING")
+    .trim()
+    .toUpperCase();
+}
+
 function normalizePerformanceJob(response = {}, fallback = {}) {
   const performanceTrackingId =
     response.performanceTrackingId ??
@@ -47,14 +55,17 @@ function normalizePerformanceJob(response = {}, fallback = {}) {
 
   return {
     performanceTrackingId,
-    status: response.status || fallback.status || "PROCESSING",
-    step: response.step || fallback.step || "COLLECTING_DATA",
+    status: normalizeStatus(response.status || fallback.status),
+    step: String(response.step || fallback.step || "COLLECTING_DATA")
+      .trim()
+      .toUpperCase(),
     message:
       response.message ||
       fallback.message ||
       "성과 확인 요청을 처리하고 있습니다.",
     createdAt:
       fallback.createdAt || response.createdAt || new Date().toISOString(),
+    completedAt: response.completedAt || fallback.completedAt || null,
   };
 }
 
@@ -73,50 +84,72 @@ export default function PerformanceLoadingPage({ ctx }) {
     () => readJsonStorage(PERFORMANCE_JOB_STORAGE_KEY, null),
     [],
   );
-  const [job, setJob] = useState(() => currentPerformanceJob || storedJob);
+  const [job, setJob] = useState(() =>
+    normalizePerformanceJob(currentPerformanceJob || storedJob || {}),
+  );
   const [errorMessage, setErrorMessage] = useState("");
+  const latestJobRef = useRef(job);
+  const goRef = useRef(go);
+  const showMessageRef = useRef(showMessage);
+  const completionScheduledRef = useRef(false);
 
   useEffect(() => {
-    if (!currentPerformanceJob) return undefined;
+    latestJobRef.current = job;
+  }, [job]);
 
-    const timerId = window.setTimeout(() => setJob(currentPerformanceJob), 0);
-    return () => window.clearTimeout(timerId);
+  useEffect(() => {
+    goRef.current = go;
+  }, [go]);
+
+  useEffect(() => {
+    showMessageRef.current = showMessage;
+  }, [showMessage]);
+
+  useEffect(() => {
+    if (!currentPerformanceJob?.performanceTrackingId) return;
+    const nextJob = normalizePerformanceJob(
+      currentPerformanceJob,
+      latestJobRef.current,
+    );
+    latestJobRef.current = nextJob;
+    setJob(nextJob);
   }, [currentPerformanceJob]);
 
+  const trackingId = job?.performanceTrackingId;
+  const normalizedStatus = normalizeStatus(job?.status);
+  const isCompleted = COMPLETED_STATUSES.has(normalizedStatus);
+  const isFailed = FAILED_STATUSES.has(normalizedStatus);
+
   useEffect(() => {
-    if (
-      page !== "performance-loading" ||
-      !job?.performanceTrackingId ||
-      errorMessage
-    )
-      return undefined;
+    completionScheduledRef.current = false;
+  }, [trackingId]);
+
+  useEffect(() => {
+    if (page !== "performance-loading" || !trackingId) return undefined;
+    if (isCompleted || isFailed) return undefined;
 
     let stopped = false;
-    let completedTimer = null;
+    let intervalId = null;
 
     const poll = async () => {
       try {
-        const response = await getPerformanceTrackingStatus(
-          job.performanceTrackingId,
-        );
+        const response = await getPerformanceTrackingStatus(trackingId);
         if (stopped) return;
 
-        const nextJob = normalizePerformanceJob(response, job);
+        const nextJob = normalizePerformanceJob(response, latestJobRef.current);
+        latestJobRef.current = nextJob;
         setJob(nextJob);
         setCurrentPerformanceJob(nextJob);
         writeJsonStorage(PERFORMANCE_JOB_STORAGE_KEY, nextJob);
 
-        if (nextJob.status === "COMPLETED") {
-          setSelectedPerformanceResultId(nextJob.performanceTrackingId);
-          removeStorage(PERFORMANCE_JOB_STORAGE_KEY);
-          showMessage("성과 확인 결과 생성이 완료되었습니다.");
-          completedTimer = window.setTimeout(
-            () => go("performance-result", { replace: true }),
-            700,
-          );
+        if (
+          COMPLETED_STATUSES.has(nextJob.status) ||
+          FAILED_STATUSES.has(nextJob.status)
+        ) {
+          if (intervalId) window.clearInterval(intervalId);
         }
 
-        if (nextJob.status === "FAILED") {
+        if (FAILED_STATUSES.has(nextJob.status)) {
           setErrorMessage(
             nextJob.message || "성과 확인 결과 생성에 실패했습니다.",
           );
@@ -124,33 +157,50 @@ export default function PerformanceLoadingPage({ ctx }) {
       } catch (error) {
         if (stopped) return;
         console.error("[re:store] performance status polling failed", error);
+        if (intervalId) window.clearInterval(intervalId);
         setErrorMessage(
           "성과 확인 상태를 조회하지 못했습니다. 잠시 후 다시 시도해 주세요.",
         );
       }
     };
 
-    poll();
-    const intervalId = window.setInterval(poll, 3000);
+    void poll();
+    intervalId = window.setInterval(poll, 3000);
 
     return () => {
       stopped = true;
-      window.clearInterval(intervalId);
-      if (completedTimer) window.clearTimeout(completedTimer);
+      if (intervalId) window.clearInterval(intervalId);
     };
+  }, [isCompleted, isFailed, page, setCurrentPerformanceJob, trackingId]);
+
+  useEffect(() => {
+    if (page !== "performance-loading" || !trackingId || !isCompleted) {
+      return undefined;
+    }
+    if (completionScheduledRef.current) return undefined;
+
+    completionScheduledRef.current = true;
+    setSelectedPerformanceResultId(trackingId);
+    removeStorage(PERFORMANCE_JOB_STORAGE_KEY);
+
+    const redirectTimer = window.setTimeout(() => {
+      goRef.current("performance-result", { replace: true });
+      setCurrentPerformanceJob(null);
+      showMessageRef.current("성과 확인 결과 생성이 완료되었습니다.");
+    }, 500);
+
+    return () => window.clearTimeout(redirectTimer);
   }, [
-    errorMessage,
-    go,
-    job,
+    isCompleted,
     page,
     setCurrentPerformanceJob,
     setSelectedPerformanceResultId,
-    showMessage,
+    trackingId,
   ]);
 
   if (page !== "performance-loading") return null;
 
-  if (!job?.performanceTrackingId) {
+  if (!trackingId) {
     return (
       <Screen
         className="ai-job-loading-screen"
@@ -159,13 +209,13 @@ export default function PerformanceLoadingPage({ ctx }) {
       >
         <section className="empty-state">
           <h3>성과 확인 요청 정보가 없습니다.</h3>
-          <p>성과 확인 요청 화면에서 다시 요청해 주세요.</p>
+          <p>성과 확인 화면에서 다시 요청해 주세요.</p>
           <button
             className="primary"
             type="button"
-            onClick={() => go("performance", { replace: true })}
+            onClick={() => goRef.current("performance", { replace: true })}
           >
-            성과 확인 요청으로 이동
+            성과 확인하기로 이동
           </button>
         </section>
       </Screen>
@@ -176,18 +226,18 @@ export default function PerformanceLoadingPage({ ctx }) {
     <AiJobLoadingChecklist
       Screen={Screen}
       title="성과 확인 결과 생성 중"
-      subtitle="요청이 저장되면 AI가 실행 이후 지표 변화를 해석합니다."
+      subtitle="요청한 기간의 장부와 실행 기록을 바탕으로 AI가 성과를 해석합니다."
       guide="보통 1~2분 정도 걸릴 수 있습니다. 완료되면 자동으로 결과 화면으로 이동합니다."
       status={errorMessage ? "FAILED" : job.status}
       step={job.step}
       message={job.message}
       steps={PERFORMANCE_STEPS}
       errorMessage={errorMessage}
-      onBack={() => go("performance")}
+      onBack={() => goRef.current("performance")}
       onRetry={() => {
         removeStorage(PERFORMANCE_JOB_STORAGE_KEY);
         setCurrentPerformanceJob(null);
-        go("performance", { replace: true });
+        goRef.current("performance", { replace: true });
       }}
     />
   );

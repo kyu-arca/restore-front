@@ -10,6 +10,7 @@ import PlanResultScreen from "../actionPlan/ActionPlanResultPage";
 import PlanHistoryScreen from "../actionPlan/ActionPlanHistoryPage";
 import PlanHistoryDetailScreen from "../actionPlan/ActionPlanHistoryDetailPage";
 import PerformancePage from "../performance/PerformancePage";
+import PerformanceLoadingPage from "../performance/PerformanceLoadingPage";
 import PerformanceHistoryPage from "../performance/PerformanceHistoryPage";
 import PerformanceDetailPage from "../performance/PerformanceDetailPage";
 import PerformanceResultPage from "../performance/PerformanceResultPage";
@@ -55,7 +56,11 @@ import AdminBenefitsScreen from "../../admin/benefit/AdminBenefitsPage";
 import AdminBoardScreen from "../../admin/community/AdminBoardPage";
 import SalesMappingReviewScreen from "../ledger/LedgerFileInput";
 
-export default function OwnerWorkspaceScreens({ screenContext, page, navItems }) {
+export default function OwnerWorkspaceScreens({
+  screenContext,
+  page,
+  navItems,
+}) {
   const { Screen } = screenContext;
 
   // switch문을 사용하여 현재 'page' 상태값에 매칭되는 딱 하나의 화면만 return 하도록 제어합니다.
@@ -63,39 +68,48 @@ export default function OwnerWorkspaceScreens({ screenContext, page, navItems })
     case "dashboard":
       return <DashboardScreen ctx={screenContext} />;
 
-case "ledger-main":
-case "ledger-entry":
-  return <LedgerMainScreen ctx={screenContext} />;
+    case "ledger-main":
+    case "ledger-entry":
+      return <LedgerMainScreen ctx={screenContext} />;
 
-case "ledger-sales":
-  return (
-    <Screen title="매출 입력 및 내역" subtitle="기간별 매출을 조회하고 관리합니다.">
-      <SalesLedgerSection
-        ctx={screenContext}
-        businessId={screenContext.selectedBusinessId}
-      />
-    </Screen>
-  );
+    case "ledger-sales":
+      return (
+        <Screen
+          title="매출 입력 및 내역"
+          subtitle="기간별 매출을 조회하고 관리합니다."
+        >
+          <SalesLedgerSection
+            ctx={screenContext}
+            businessId={screenContext.selectedBusinessId}
+          />
+        </Screen>
+      );
 
-case "ledger-expense":
-  return (
-    <Screen title="지출 입력 및 내역" subtitle="기간별 지출을 조회하고 관리합니다.">
-      <ExpenseLedgerSection
-        ctx={screenContext}
-        businessId={screenContext.selectedBusinessId}
-      />
-    </Screen>
-  );
+    case "ledger-expense":
+      return (
+        <Screen
+          title="지출 입력 및 내역"
+          subtitle="기간별 지출을 조회하고 관리합니다."
+        >
+          <ExpenseLedgerSection
+            ctx={screenContext}
+            businessId={screenContext.selectedBusinessId}
+          />
+        </Screen>
+      );
 
-case "ledger-loss":
-  return (
-    <Screen title="손실 입력 및 내역" subtitle="기간별 손실을 조회하고 관리합니다.">
-      <LossLedgerSection
-        ctx={screenContext}
-        businessId={screenContext.selectedBusinessId}
-      />
-    </Screen>
-  );
+    case "ledger-loss":
+      return (
+        <Screen
+          title="손실 입력 및 내역"
+          subtitle="기간별 손실을 조회하고 관리합니다."
+        >
+          <LossLedgerSection
+            ctx={screenContext}
+            businessId={screenContext.selectedBusinessId}
+          />
+        </Screen>
+      );
 
     case "sales-input":
       return <SalesInputScreen ctx={screenContext} />;
@@ -145,14 +159,17 @@ case "ledger-loss":
     case "plan-history-detail":
       return <PlanHistoryDetailScreen ctx={screenContext} />;
 
-    // 성과추적
+    // 성과 확인
     case "performance":
       return <PerformancePage ctx={screenContext} />;
+    case "performance-loading":
+      return <PerformanceLoadingPage ctx={screenContext} />;
     case "performance-result":
       return <PerformanceResultPage ctx={screenContext} />;
     case "performance-history":
       return <PerformanceHistoryPage ctx={screenContext} />;
     case "performance-detail":
+    case "performance-history-detail":
       return <PerformanceDetailPage ctx={screenContext} />;
 
     // 마켓 및 마이페이지 / 사업장관리
@@ -180,11 +197,21 @@ case "ledger-loss":
       return <NotificationListScreen ctx={screenContext} />;
     case "subscription-detail":
       return (
-        <Screen title="구독 관리" subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다.">
+        <Screen
+          title="구독 관리"
+          subtitle="현재 결제 관리는 포인트 충전 방식으로 운영됩니다."
+        >
           <section className="empty-state">
             <h3>구독 관리 화면</h3>
-            <p>구독 방식 대신 포인트를 충전하고 AI 진단 이용 시 차감하는 구조입니다.</p>
-            <button className="primary" type="button" onClick={() => screenContext.go("points")}>
+            <p>
+              구독 방식 대신 포인트를 충전하고 AI 진단 이용 시 차감하는
+              구조입니다.
+            </p>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => screenContext.go("points")}
+            >
               포인트 관리로 이동
             </button>
           </section>
@@ -244,10 +271,18 @@ case "ledger-loss":
     case "ledger":
     case "settings":
       return (
-        <Screen title="연결 준비 화면" subtitle="아직 세부 화면이 연결되지 않은 메뉴입니다.">
+        <Screen
+          title="연결 준비 화면"
+          subtitle="아직 세부 화면이 연결되지 않은 메뉴입니다."
+        >
           <section className="empty-state">
-            <h3>{navItems.find((item) => item[0] === page)?.[1] || "준비중"} 화면</h3>
-            <p>현재 선택한 메뉴는 화면 연결을 준비 중입니다. 필요한 기능부터 순서대로 추가할 수 있습니다.</p>
+            <h3>
+              {navItems.find((item) => item[0] === page)?.[1] || "준비중"} 화면
+            </h3>
+            <p>
+              현재 선택한 메뉴는 화면 연결을 준비 중입니다. 필요한 기능부터
+              순서대로 추가할 수 있습니다.
+            </p>
           </section>
         </Screen>
       );

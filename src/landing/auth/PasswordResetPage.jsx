@@ -39,6 +39,35 @@ export default function PasswordResetPage() {
     }
   };
 
+  const verifyCode = async (event) => {
+    event.preventDefault();
+    const trimmedEmail = email.trim();
+    const trimmedCode = code.trim();
+    if (!trimmedEmail) {
+      setError("이메일을 입력하세요.");
+      setStep(1);
+      return;
+    }
+    if (!/^\d{5}$/.test(trimmedCode)) {
+      setError("인증번호 5자리를 입력하세요.");
+      return;
+    }
+
+    setSubmitting(true);
+    setError("");
+    setMessage("");
+
+    try {
+      await authApi.verifyPasswordResetCode(trimmedEmail, trimmedCode);
+      setStep(3);
+      setMessage("이메일 인증이 완료되었습니다. 새 비밀번호를 입력하세요.");
+    } catch {
+      setError("인증번호가 일치하지 않거나 만료되었습니다.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const resetPassword = async (event) => {
     event.preventDefault();
     const validation = validatePasswordResetSubmit({
@@ -63,7 +92,7 @@ export default function PasswordResetPage() {
         validation.newPassword,
         validation.newPasswordConfirm,
       );
-      setStep(3);
+      setStep(4);
       setCode("");
       setNewPassword("");
       setConfirmPassword("");
@@ -88,8 +117,9 @@ export default function PasswordResetPage() {
 
         <div className="reset-steps">
           <span className={step >= 1 ? "active" : ""}>1 이메일 확인</span>
-          <span className={step >= 2 ? "active" : ""}>2 새 비밀번호 입력</span>
-          <span className={step >= 3 ? "active" : ""}>3 재설정 완료</span>
+          <span className={step >= 2 ? "active" : ""}>2 인증번호 확인</span>
+          <span className={step >= 3 ? "active" : ""}>3 새 비밀번호 입력</span>
+          <span className={step >= 4 ? "active" : ""}>4 재설정 완료</span>
         </div>
 
         {step === 1 && (
@@ -113,7 +143,7 @@ export default function PasswordResetPage() {
         )}
 
         {step === 2 && (
-          <form className="auth-form-block" onSubmit={resetPassword}>
+          <form className="auth-form-block" onSubmit={verifyCode}>
             <label>인증번호</label>
             <input
               value={code}
@@ -122,6 +152,26 @@ export default function PasswordResetPage() {
               maxLength={5}
               pattern="\d{5}"
             />
+            <button
+              className="auth-primary"
+              type="submit"
+              disabled={submitting}
+            >
+              {submitting ? "확인 중" : "인증번호 확인"}
+            </button>
+            <button
+              className="auth-secondary"
+              type="button"
+              onClick={sendCode}
+              disabled={submitting}
+            >
+              인증번호 재발송
+            </button>
+          </form>
+        )}
+
+        {step === 3 && (
+          <form className="auth-form-block" onSubmit={resetPassword}>
             <label>새 비밀번호</label>
             <input
               type="password"
@@ -146,15 +196,15 @@ export default function PasswordResetPage() {
             <button
               className="auth-secondary"
               type="button"
-              onClick={sendCode}
+              onClick={() => setStep(2)}
               disabled={submitting}
             >
-              인증번호 재발송
+              인증번호 다시 확인
             </button>
           </form>
         )}
 
-        {step === 3 && (
+        {step === 4 && (
           <div className="auth-form-block">
             <button
               className="auth-primary"

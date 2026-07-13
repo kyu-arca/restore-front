@@ -28,8 +28,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8px 24px rgba(47,125,69,.3);
-  transition: transform .14s ease, background .14s ease;
+  box-shadow: 0 8px 24px rgba(47, 125, 69, 0.3);
+  transition:
+    transform 0.14s ease,
+    background 0.14s ease;
 }
 
 .floating-chat-btn:hover {
@@ -66,7 +68,7 @@
   border: 1.5px solid #ddd0bb;
   border-radius: 16px;
   background: #fdf8f2;
-  box-shadow: 0 16px 48px rgba(31,42,36,.10);
+  box-shadow: 0 16px 48px rgba(31, 42, 36, 0.1);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -128,7 +130,7 @@
   cursor: pointer;
   display: grid;
   place-items: center;
-  transition: background .14s ease;
+  transition: background 0.14s ease;
 }
 
 .floating-chat-close:hover {
@@ -343,4 +345,23 @@
   height: 100%;
   color: #9aa89e;
   font-size: 13px;
+}
+
+/* 읽음 처리 */
+.unread-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #e53935;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.unread-count {
+  color: #e53935;
+  font-size: 11px;
+  font-weight: 600;
+  align-self: flex-end;
+  margin: 0 4px;
 }

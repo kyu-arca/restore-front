@@ -12,34 +12,36 @@ export default function FreeBoardPage({ posts, showBoardLabel, currentLike, onOp
           </tr>
         </thead>
         <tbody>
-          {posts.map((post) => (
-            <tr
-              key={post.id}
-              className="board-row"
-              onClick={() => onOpenDetail(post.id, post.boardType)}
-            >
-              <td className="col-title">
-                {showBoardLabel && (
-                  <span className={`board-label board-label-${post.boardType}`}>
-                    {post.boardLabel}
-                  </span>
-                )}
-                {post.type && (
-                  <span className={`community-tag community-tag-${post.type}`}>
-                    {post.type}
-                  </span>
-                )}
-                <span className="board-row-title">{post.title}</span>
-                {post.comments?.length > 0 && (
-                  <span className="board-comment-count">[{post.comments.length}]</span>
-                )}
-              </td>
-              <td className="col-author">{post.author}</td>
-              <td className="col-date">{post.createdAt}</td>
-              <td className="col-views">{post.views ?? 0}</td>
-              <td className="col-likes">{currentLike(post)}</td>
-            </tr>
-          ))}
+          {posts.map((post) => {
+            return (
+              <tr
+                key={post.id}
+                className="board-row"
+                onClick={() => onOpenDetail(post.id, post.boardType)}
+              >
+                <td className="col-title">
+                  {showBoardLabel && (
+                    <span className={`board-label board-label-${post.boardType}`}>
+                      {post.boardLabel}
+                    </span>
+                  )}
+                  {post.type && (
+                    <span className={`community-tag community-tag-${post.type}`}>
+                      {post.type}
+                    </span>
+                  )}
+                  <span className="board-row-title">{post.title}</span>
+                  {post.commentCount > 0 && (
+                    <span className="board-comment-count">[{post.commentCount}]</span>
+                  )}
+                </td>
+                <td className="col-author">{post.author}</td>
+                <td className="col-date">{post.createdAt}</td>
+                <td className="col-views">{post.views ?? 0}</td>
+                <td className="col-likes">{currentLike(post)}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
       <div className="board-write-wrap">

@@ -16,6 +16,7 @@ import businessApi, {
   canUseBusinessApi,
   normalizeRegistrationNumber,
 } from "../business/businessApi";
+import { createEmptyBusinessForm } from "../business/businessFormDefaults";
 import {
   adminBusinessesSeed,
   adminMembersSeed,
@@ -26,10 +27,7 @@ import {
   dashboardQuickLinkOptions,
   dashboardSummaryOptionLabels,
 } from "../dashboard/dashboardMockData";
-import {
-  noticesSeed,
-} from "../../landing/notice/noticeMockData";
-import { notificationSeed } from "./notificationMockData";
+import { noticesSeed } from "../../landing/notice/noticeMockData";
 import {
   planHistory,
   recommendedTasksSeed,
@@ -87,6 +85,7 @@ import {
   LAST_DIAGNOSIS_ID_STORAGE_KEY,
   LAST_DIAGNOSIS_RESULT_STORAGE_KEY,
 } from "../aiDiagnosis/diagnosisStorage";
+import { PERFORMANCE_JOB_STORAGE_KEY } from "../performance/performanceConstants";
 import UserLayoutShell from "./UserLayoutShell";
 import {
   clearAuthSession,
@@ -104,11 +103,18 @@ import useUserRouteSync, { getInitialUserPage } from "./useUserRouteSync";
 import usePlanChecklistState from "../actionPlan/usePlanChecklistState";
 import useLedgerSummaryData from "../ledger/useLedgerSummaryData";
 import useMarketAnalysisData from "../market/useMarketAnalysisData";
+import { canUsePointApi } from "../point/pointApi";
 import { useAuth } from "@/auth/auth-context";
 import { FOREGROUND_PUSH_MESSAGE_EVENT } from "@/notifications/firebase-config";
 import notificationApi, {
   canUseNotificationApi,
+  getNotificationDestination,
 } from "../notification/notificationApi";
+import {
+  fetchNotificationSummary,
+  getUnreadCountAfterMarkRead,
+  markAllNotificationsReadLocally,
+} from "../notification/notificationState";
 import { getApiUrl } from "../../common/apiClient";
 import {
   defaultExpenseCategories,
@@ -162,7 +168,6 @@ const EMPTY_OWNER_WORKSPACE_DATASET = {
   productIngredients: [],
   expenseCategories: [],
   wasteReasons: [],
-  notifications: [],
 };
 
 const EMPTY_PLAN_CONFIG = {
@@ -177,6 +182,7 @@ const BUSINESS_SCOPED_WORKFLOW_STORAGE_KEYS = [
   LAST_DIAGNOSIS_ID_STORAGE_KEY,
   LAST_DIAGNOSIS_RESULT_STORAGE_KEY,
   LAST_ACTION_PLAN_STORAGE_KEY,
+  PERFORMANCE_JOB_STORAGE_KEY,
 ];
 
 function sameBusinessId(left, right) {
@@ -239,8 +245,7 @@ export default function UserLayout() {
   };
   const shouldUseBusinessApi =
     auth.isAuthenticated && !auth.isMock && isUser && canUseBusinessApi();
-  const shouldUseMockDataset =
-    auth.isMock || !auth.isAuthenticated || !isUser;
+  const shouldUseMockDataset = auth.isMock || !auth.isAuthenticated || !isUser;
   const [page, setPage] = useState(() =>
     getInitialUserPage(location.pathname, consumeRequestedPage, {
       allowLegacyPlan: shouldUseMockDataset,
@@ -260,7 +265,8 @@ export default function UserLayout() {
     : {};
   const initialBusinessId = shouldUseBusinessApi
     ? resolveBusinessSelection(memberBusinesses, initialSession.businessId)
-    : shouldUseMockDataset && initialOwner.businessIds.includes(initialSession.businessId)
+    : shouldUseMockDataset &&
+        initialOwner.businessIds.includes(initialSession.businessId)
       ? initialSession.businessId
       : shouldUseMockDataset
         ? initialOwner.defaultBusinessId
@@ -385,11 +391,10 @@ export default function UserLayout() {
   const sidebarHoverCloseTimer = useRef(null);
   const shouldUseNotificationApi =
     auth.isAuthenticated && !auth.isMock && isUser && canUseNotificationApi();
-  const [notifications, setNotifications] = useState(() => {
-    if (shouldUseNotificationApi) return [];
-    if (!shouldUseMockDataset) return [];
-    return initialDataset.notifications || notificationSeed;
-  });
+  const shouldUsePointApi =
+    auth.isAuthenticated && !auth.isMock && isUser && canUsePointApi();
+  const [notifications, setNotifications] = useState([]);
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const [dashboardCustomizeOpen, setDashboardCustomizeOpen] = useState(false);
   const [dashboardSummaryCards, setDashboardSummaryCards] = useState([
     "todaySales",
@@ -415,7 +420,6 @@ export default function UserLayout() {
   });
   const [diagnosisPurpose, setDiagnosisPurpose] = useState("전체");
   const [diagnosisConcern, setDiagnosisConcern] = useState("");
-  const [includeMarketData, setIncludeMarketData] = useState(false);
   const [marketTab, setMarketTab] = useState("overview");
   const [marketPeriod, setMarketPeriod] = useState("최근 2분기");
   const [marketFavorite, setMarketFavorite] = useState(false);
@@ -428,39 +432,7 @@ export default function UserLayout() {
     result: null,
   });
   const [newBusinessForm, setNewBusinessForm] = useState(() =>
-    shouldUseMockDataset
-      ? {
-          name: "새 사업장",
-          registrationNumber: "345-67-89012",
-          representativeName: "김사장",
-          openingDate: "2025-01-01",
-          industryMajor: "음식/외식",
-          industryMinor: "카페",
-          category: "카페",
-          address: "서울특별시 마포구",
-          operationType: "오프라인 매장",
-          operatingDays: ["월", "화", "수", "목", "금", "토", "일"],
-          openTime: "09:00",
-          closeTime: "22:00",
-          employeeCount: "3",
-          snsUrl: "",
-        }
-      : {
-          name: "",
-          registrationNumber: "",
-          representativeName: "",
-          openingDate: "",
-          industryMajor: "",
-          industryMinor: "",
-          category: "",
-          address: "",
-          operationType: "",
-          operatingDays: [],
-          openTime: "",
-          closeTime: "",
-          employeeCount: "",
-          snsUrl: "",
-        },
+    createEmptyBusinessForm(),
   );
   const [adminLoggedIn, setAdminLoggedIn] = useState(false);
   const [selectedAdminMember, setSelectedAdminMember] = useState(
@@ -475,24 +447,30 @@ export default function UserLayout() {
   const [benefits, setBenefits] = useState(
     shouldUseMockDataset ? benefitsSeed : [],
   );
-  const [products, setProducts] = useState(
-    () => shouldUseMockDataset ? initialDataset.products || productsSeed : [],
+  const [products, setProducts] = useState(() =>
+    shouldUseMockDataset ? initialDataset.products || productsSeed : [],
   );
   const [selectedProductId, setSelectedProductId] = useState(
     shouldUseMockDataset ? "PROD-001" : null,
   );
-  const [wasteHistory, setWasteHistory] = useState(
-    () => shouldUseMockDataset ? initialDataset.wasteHistory || wasteHistorySeed : [],
+  const [wasteHistory, setWasteHistory] = useState(() =>
+    shouldUseMockDataset ? initialDataset.wasteHistory || wasteHistorySeed : [],
   );
   const [targetMarginRate, setTargetMarginRate] = useState(65);
-  const [productCategories, setProductCategories] = useState(
-    () => shouldUseMockDataset ? initialDataset.productCategories || defaultProductCategories : [],
+  const [productCategories, setProductCategories] = useState(() =>
+    shouldUseMockDataset
+      ? initialDataset.productCategories || defaultProductCategories
+      : [],
   );
-  const [productIngredients, setProductIngredients] = useState(
-    () => shouldUseMockDataset ? initialDataset.productIngredients || defaultProductIngredients : [],
+  const [productIngredients, setProductIngredients] = useState(() =>
+    shouldUseMockDataset
+      ? initialDataset.productIngredients || defaultProductIngredients
+      : [],
   );
-  const [expenseCategories, setExpenseCategories] = useState(
-    () => shouldUseMockDataset ? initialDataset.expenseCategories || defaultExpenseCategories : [],
+  const [expenseCategories, setExpenseCategories] = useState(() =>
+    shouldUseMockDataset
+      ? initialDataset.expenseCategories || defaultExpenseCategories
+      : [],
   );
   const [productModal, setProductModal] = useState({
     open: false,
@@ -505,8 +483,10 @@ export default function UserLayout() {
   const [productCategoryFilter, setProductCategoryFilter] = useState("전체");
   const [productStatusFilter, setProductStatusFilter] = useState("전체");
   const [productPage, setProductPage] = useState(1);
-  const [wasteReasons, setWasteReasons] = useState(
-    () => shouldUseMockDataset ? initialDataset.wasteReasons || defaultWasteReasons : [],
+  const [wasteReasons, setWasteReasons] = useState(() =>
+    shouldUseMockDataset
+      ? initialDataset.wasteReasons || defaultWasteReasons
+      : [],
   );
   const [wasteModal, setWasteModal] = useState({
     open: false,
@@ -525,8 +505,8 @@ export default function UserLayout() {
   const [wastePage, setWastePage] = useState(1);
   const [termsTab, setTermsTab] = useState("terms");
   const [savedDiagnosisIds, setSavedDiagnosisIds] = useState([]);
-  const [ledgerEntries, setLedgerEntries] = useState(
-    () => shouldUseMockDataset ? initialDataset.ledgerEntries || [] : [],
+  const [ledgerEntries, setLedgerEntries] = useState(() =>
+    shouldUseMockDataset ? initialDataset.ledgerEntries || [] : [],
   );
   const [uploadedFile, setUploadedFile] = useState(null);
   const [parsedSalesData, setParsedSalesData] = useState([]);
@@ -538,8 +518,9 @@ export default function UserLayout() {
   const [ledgerPeriod, setLedgerPeriod] = useState(() => ({
     ...ledgerPeriodRanges["월"],
   }));
-  const [selectedPlanHistoryId, setSelectedPlanHistoryId] =
-    useState(shouldUseMockDataset ? "PLAN-001" : "");
+  const [selectedPlanHistoryId, setSelectedPlanHistoryId] = useState(
+    shouldUseMockDataset ? "PLAN-001" : "",
+  );
   const [selectedPerformanceResultId, setSelectedPerformanceResultId] =
     useState(shouldUseMockDataset ? "TRK-001" : "");
   const [currentPerformanceJob, setCurrentPerformanceJob] = useState(() =>
@@ -593,11 +574,12 @@ export default function UserLayout() {
     setProductIngredients([]);
     setExpenseCategories([]);
     setWasteReasons([]);
-    setNotifications([]);
     setSelectedProductId(null);
     setSelectedLedgerId(null);
     setSelectedHistoryDiagnosis(null);
     setSelectedPlanHistoryId("");
+    setSelectedPerformanceResultId("");
+    setCurrentPerformanceJob(null);
     setCurrentDiagnosisJob(null);
     setDiagnosisReady(false);
     setDiagnosisRequested(false);
@@ -617,9 +599,10 @@ export default function UserLayout() {
   const refreshNotifications = useCallback(async () => {
     if (!shouldUseNotificationApi) return [];
 
-    const nextNotifications = await notificationApi.list();
-    setNotifications(nextNotifications);
-    return nextNotifications;
+    const summary = await fetchNotificationSummary(notificationApi);
+    setNotifications(summary.notifications);
+    setUnreadNotificationCount(summary.unreadCount);
+    return summary.notifications;
   }, [shouldUseNotificationApi]);
 
   const refreshBusinesses = useCallback(
@@ -729,9 +712,6 @@ export default function UserLayout() {
     selectedHistoryDiagnosis,
   });
 
-  const unreadNotificationCount = notifications.filter(
-    (item) => !item.read,
-  ).length;
   const activeRecommendedTasks =
     activeBusinessData.recommendedTasks ||
     (shouldUseMockDataset ? recommendedTasksSeed : []);
@@ -876,7 +856,8 @@ export default function UserLayout() {
 
   const go = (next, options = {}) => {
     const nextPage =
-      !shouldUseMockDataset && (next === "plan-assign" || next === "plan-preview")
+      !shouldUseMockDataset &&
+      (next === "plan-assign" || next === "plan-preview")
         ? "plan-detail"
         : next;
     setPage(nextPage);
@@ -923,14 +904,18 @@ export default function UserLayout() {
     if (!shouldUseNotificationApi) return undefined;
 
     let cancelled = false;
-    notificationApi
-      .list()
-      .then((nextNotifications) => {
-        if (!cancelled) setNotifications(nextNotifications);
+    fetchNotificationSummary(notificationApi)
+      .then((summary) => {
+        if (cancelled) return;
+        setNotifications(summary.notifications);
+        setUnreadNotificationCount(summary.unreadCount);
       })
       .catch((error) => {
         console.warn("[re:store] failed to load notifications", error);
-        if (!cancelled) setNotifications([]);
+        if (!cancelled) {
+          setNotifications([]);
+          setUnreadNotificationCount(0);
+        }
       });
 
     return () => {
@@ -993,7 +978,9 @@ export default function UserLayout() {
 
     if (!shouldUseMockDataset && !canUseBusinessApi()) {
       setBusinessVerification({ status: "error", result: null });
-      showMessage("사업자 상태 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+      showMessage(
+        "사업자 상태 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+      );
       return;
     }
 
@@ -1066,38 +1053,51 @@ export default function UserLayout() {
         item.id === notification.id ? { ...item, read: true } : item,
       ),
     );
+    setUnreadNotificationCount((prev) =>
+      getUnreadCountAfterMarkRead(prev, notification),
+    );
 
     if (shouldUseNotificationApi && notification.id) {
       void notificationApi.markRead(notification.id).catch((error) => {
         console.warn("[re:store] failed to mark notification as read", error);
+        void refreshNotifications().catch(() => null);
       });
     }
   };
 
   const markAllNotificationsRead = () => {
-    const unreadNotifications = notifications.filter((item) => !item.read);
-    if (unreadNotifications.length === 0) return;
-
-    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })));
-
     if (shouldUseNotificationApi) {
-      void Promise.all(
-        unreadNotifications
-          .filter((item) => item.id)
-          .map((item) => notificationApi.markRead(item.id)),
-      ).catch((error) => {
+      if (unreadNotificationCount === 0) return;
+
+      setNotifications(markAllNotificationsReadLocally);
+      setUnreadNotificationCount(0);
+      void notificationApi.markAllRead().catch((error) => {
         console.warn(
           "[re:store] failed to mark all notifications as read",
           error,
         );
+        void refreshNotifications().catch(() => null);
       });
+      return;
     }
+
+    const unreadNotifications = notifications.filter((item) => !item.read);
+    if (unreadNotifications.length === 0) return;
+
+    setNotifications(markAllNotificationsReadLocally);
+    setUnreadNotificationCount(0);
   };
 
   const openNotification = (notification) => {
     markNotificationRead(notification);
     setNotificationOpen(false);
-    go(notification.page);
+    const destination = getNotificationDestination(notification);
+    if (destination.type === "path") {
+      navigate(destination.path);
+      closeTransientUi();
+      return;
+    }
+    go(destination.page);
   };
 
   const setLedgerMode = (mode) => {
@@ -1131,7 +1131,8 @@ export default function UserLayout() {
     setExpenseCategories(dataset.expenseCategories || defaultExpenseCategories);
     setWasteReasons(dataset.wasteReasons || defaultWasteReasons);
     if (!shouldUseNotificationApi) {
-      setNotifications(dataset.notifications || notificationSeed);
+      setNotifications([]);
+      setUnreadNotificationCount(0);
     }
     setSelectedProductId(dataset.products?.[0]?.id || null);
     setSelectedLedgerId(dataset.ledgerEntries?.[0]?.id || null);
@@ -1422,7 +1423,6 @@ export default function UserLayout() {
     goFactor,
     goPosUpload,
     goSalesInput,
-    includeMarketData,
     isActiveNav,
     latestExpenseTransactions,
     latestLossTransactions,
@@ -1461,7 +1461,7 @@ export default function UserLayout() {
     notices,
     noticesSeed: shouldUseMockDataset ? noticesSeed : [],
     notificationOpen,
-    notificationSeed: shouldUseMockDataset ? notificationSeed : [],
+    notificationApiEnabled: shouldUseNotificationApi,
     notifications,
     openAccordion,
     openAssignmentModal,
@@ -1470,6 +1470,7 @@ export default function UserLayout() {
     ownerAccountsSeed: shouldUseMockDataset ? ownerAccountsSeed : [],
     page,
     pageParams,
+    pointApiEnabled: shouldUsePointApi,
     periodLedgerTransactions,
     planConfig,
     planHistory: activePlanHistory,
@@ -1538,7 +1539,6 @@ export default function UserLayout() {
     setDiagnosisReady,
     setDiagnosisRequested,
     setGeneratedPlanConfig,
-    setIncludeMarketData,
     setIngredientModalOpen,
     setLedgerEntries,
     setLedgerMode,

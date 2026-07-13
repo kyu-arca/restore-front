@@ -1,7 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { readJsonStorage, writeJsonStorage, writeStorage } from "../../common/storage";
+import {
+  readJsonStorage,
+  writeJsonStorage,
+  writeStorage,
+} from "../../common/storage";
 import { getDiagnosisStatus } from "./aiDiagnosisApi";
-import { DIAGNOSIS_JOB_STORAGE_KEY, LAST_DIAGNOSIS_ID_STORAGE_KEY } from "./diagnosisStorage";
+import {
+  DIAGNOSIS_JOB_STORAGE_KEY,
+  LAST_DIAGNOSIS_ID_STORAGE_KEY,
+} from "./diagnosisStorage";
 
 const STEP_LABELS = {
   REQUESTED: "진단 요청 접수",
@@ -34,7 +41,8 @@ const STEP_FLOW = [
   {
     key: "CALLING_LLM",
     label: "AI 진단/계획 생성",
-    description: "데이터 근거를 바탕으로 핵심 문제와 4주 실행계획을 생성합니다.",
+    description:
+      "데이터 근거를 바탕으로 핵심 문제와 4주 실행계획을 생성합니다.",
   },
   {
     key: "SAVING_RESULT",
@@ -47,7 +55,6 @@ const STEP_FLOW = [
     description: "완료되면 자동으로 결과 화면으로 이동합니다.",
   },
 ];
-
 
 function getStepLabel(step) {
   return STEP_LABELS[String(step || "").toUpperCase()] || step || "진행 중";
@@ -75,7 +82,8 @@ function normalizeStep(step, status) {
 function getStepState(itemKey, activeStep, status) {
   const activeIndex = STEP_FLOW.findIndex((item) => item.key === activeStep);
   const itemIndex = STEP_FLOW.findIndex((item) => item.key === itemKey);
-  const isFailed = String(status || "").toUpperCase() === "FAILED" || activeStep === "FAILED";
+  const isFailed =
+    String(status || "").toUpperCase() === "FAILED" || activeStep === "FAILED";
 
   if (isFailed && itemIndex === Math.max(activeIndex, 0)) return "failed";
   if (activeStep === "COMPLETED") return "done";
@@ -86,7 +94,12 @@ function getStepState(itemKey, activeStep, status) {
 
 function StepIcon({ state, index }) {
   if (state === "done") return <span className="ai-job-step-icon">✓</span>;
-  if (state === "active") return <span className="ai-job-step-icon"><span className="ai-loading-spinner" aria-hidden="true" /></span>;
+  if (state === "active")
+    return (
+      <span className="ai-job-step-icon">
+        <span className="ai-loading-spinner" aria-hidden="true" />
+      </span>
+    );
   if (state === "failed") return <span className="ai-job-step-icon">!</span>;
   return <span className="ai-job-step-icon">{index + 1}</span>;
 }
@@ -102,7 +115,8 @@ function LoadingInfoCard({ title, children }) {
 
 function formatPeriod(request = {}) {
   if (request.periodDisplay) return request.periodDisplay;
-  if (request.startDate && request.endDate) return `${request.startDate} ~ ${request.endDate}`;
+  if (request.startDate && request.endDate)
+    return `${request.startDate} ~ ${request.endDate}`;
   return "분석 기간 확인 중";
 }
 
@@ -117,7 +131,10 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
     showMessage,
   } = ctx;
 
-  const storedJob = useMemo(() => readJsonStorage(DIAGNOSIS_JOB_STORAGE_KEY, null), []);
+  const storedJob = useMemo(
+    () => readJsonStorage(DIAGNOSIS_JOB_STORAGE_KEY, null),
+    [],
+  );
   const initialJob = currentDiagnosisJob || storedJob;
   const initialJobRef = useRef(initialJob || null);
   const requestInfoRef = useRef(initialJob?.request || {});
@@ -143,7 +160,6 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
     }
   }, [initialJob]);
 
-
   useEffect(() => {
     if (page !== "diagnosis-loading" || !diagnosisId) return undefined;
 
@@ -161,7 +177,8 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
         const baseJob = initialJobRef.current || {};
         const nextStatusInfo = {
           ...baseJob,
-          diagnosisId: response?.diagnosisId ?? response?.diagnosis_id ?? diagnosisId,
+          diagnosisId:
+            response?.diagnosisId ?? response?.diagnosis_id ?? diagnosisId,
           status: response?.status || "PROCESSING",
           step: response?.step || "PROCESSING",
           message: response?.message || "AI 진단을 진행하고 있습니다.",
@@ -171,7 +188,10 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
         setStatusInfo(nextStatusInfo);
         setCurrentDiagnosisJob?.(nextStatusInfo);
         writeJsonStorage(DIAGNOSIS_JOB_STORAGE_KEY, nextStatusInfo);
-        writeStorage(LAST_DIAGNOSIS_ID_STORAGE_KEY, String(nextStatusInfo.diagnosisId));
+        writeStorage(
+          LAST_DIAGNOSIS_ID_STORAGE_KEY,
+          String(nextStatusInfo.diagnosisId),
+        );
 
         const status = String(nextStatusInfo.status || "").toUpperCase();
         const step = String(nextStatusInfo.step || "").toUpperCase();
@@ -182,7 +202,9 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
         }
 
         if (status === "FAILED" || step === "FAILED") {
-          setErrorMessage(nextStatusInfo.message || "AI 진단 처리에 실패했습니다.");
+          setErrorMessage(
+            nextStatusInfo.message || "AI 진단 처리에 실패했습니다.",
+          );
           return;
         }
 
@@ -190,7 +212,9 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
       } catch (error) {
         if (stopped) return;
         console.error("[re:store] diagnosis status polling failed", error);
-        setErrorMessage("AI 진단 진행 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.");
+        setErrorMessage(
+          "AI 진단 진행 상태를 확인하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        );
         timerId = window.setTimeout(poll, 3000);
       } finally {
         pollingRef.current = false;
@@ -210,12 +234,22 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
 
   if (!diagnosisId) {
     return (
-      <Screen className="diagnosis-loading-screen ai-job-loading-screen compact-one-page" title="AI 진단 진행" subtitle="진단 요청 정보를 찾지 못했습니다.">
+      <Screen
+        className="diagnosis-loading-screen ai-job-loading-screen compact-one-page"
+        title="AI 진단 진행"
+        subtitle="진단 요청 정보를 찾지 못했습니다."
+      >
         <section className="empty-state">
           <h3>진단 요청 정보가 없습니다.</h3>
           <p>AI 진단 요청 화면에서 다시 시작해 주세요.</p>
           <FooterActions>
-            <button className="primary" type="button" onClick={() => go("diagnosis-start", { replace: true })}>진단 요청으로 이동</button>
+            <button
+              className="primary"
+              type="button"
+              onClick={() => go("diagnosis-start", { replace: true })}
+            >
+              진단 요청으로 이동
+            </button>
           </FooterActions>
         </section>
       </Screen>
@@ -226,8 +260,11 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
   const step = String(statusInfo?.step || "PROCESSING").toUpperCase();
   const activeStep = normalizeStep(step, status);
   const isCompleted = status === "COMPLETED" || step === "COMPLETED";
-  const isFailed = status === "FAILED" || step === "FAILED" || Boolean(errorMessage);
-  const currentMessage = statusInfo?.message || "장부 데이터와 사업장 정보를 기준으로 AI 진단을 생성하고 있습니다.";
+  const isFailed =
+    status === "FAILED" || step === "FAILED" || Boolean(errorMessage);
+  const currentMessage =
+    statusInfo?.message ||
+    "장부 데이터와 사업장 정보를 기준으로 AI 진단을 생성하고 있습니다.";
 
   return (
     <Screen
@@ -238,10 +275,16 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
       <section className="card ai-job-loading-card enhanced">
         <div className="ai-job-loading-hero">
           <div className={`ai-job-loading-orb ${isFailed ? "failed" : ""}`}>
-            {isFailed ? "!" : <span className="ai-loading-spinner large" aria-hidden="true" />}
+            {isFailed ? (
+              "!"
+            ) : (
+              <span className="ai-loading-spinner large" aria-hidden="true" />
+            )}
           </div>
           <div>
-            <span className={`tag ${isFailed ? "danger" : "green"}`}>{getStatusLabel(status, isFailed)}</span>
+            <span className={`tag ${isFailed ? "danger" : "green"}`}>
+              {getStatusLabel(status, isFailed)}
+            </span>
             <h3>{isFailed ? "진행 상태 확인 필요" : getStepLabel(step)}</h3>
             <p className="muted">{isFailed ? errorMessage : currentMessage}</p>
           </div>
@@ -261,7 +304,10 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
               {STEP_FLOW.map((item, index) => {
                 const state = getStepState(item.key, activeStep, status);
                 return (
-                  <article key={item.key} className={`ai-job-step-item ${state}`}>
+                  <article
+                    key={item.key}
+                    className={`ai-job-step-item ${state}`}
+                  >
                     <StepIcon state={state} index={index} />
                     <div>
                       <b>{item.label}</b>
@@ -276,11 +322,22 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
           <aside className="ai-job-side-grid">
             <LoadingInfoCard title="진단 기준">
               <dl className="ai-job-info-list">
-                <div><dt>분석 기간</dt><dd>{formatPeriod(requestInfo)}</dd></div>
-                <div><dt>진단 목적</dt><dd>{requestInfo.purpose || "전체 진단"}</dd></div>
-                <div><dt>사업장</dt><dd>{requestInfo.businessName || "확인 중"}</dd></div>
+                <div>
+                  <dt>분석 기간</dt>
+                  <dd>{formatPeriod(requestInfo)}</dd>
+                </div>
+                <div>
+                  <dt>진단 목적</dt>
+                  <dd>{requestInfo.purpose || "전체 진단"}</dd>
+                </div>
+                <div>
+                  <dt>사업장</dt>
+                  <dd>{requestInfo.businessName || "확인 중"}</dd>
+                </div>
               </dl>
-              {requestInfo.concern && <p className="ai-job-concern">“{requestInfo.concern}”</p>}
+              {requestInfo.concern && (
+                <p className="ai-job-concern">“{requestInfo.concern}”</p>
+              )}
             </LoadingInfoCard>
 
             <LoadingInfoCard title="AI가 확인 중인 항목">
@@ -297,20 +354,29 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
                 <li>데이터로 확인된 핵심 문제</li>
                 <li>우선 해결할 문제 후보와 선정 이유</li>
                 <li>4주 실행계획과 요일별 체크리스트</li>
-                <li>성과추적에 사용할 기준 지표</li>
+                <li>성과 확인에 사용할 기준 지표</li>
               </ul>
             </LoadingInfoCard>
 
             <div className="ai-job-loading-note compact">
               <b>완료되면 자동 이동합니다.</b>
-              <p>AI 응답 속도와 데이터 양에 따라 시간이 조금 더 걸릴 수 있습니다. 이 화면을 닫지 말고 기다려 주세요.</p>
+              <p>
+                AI 응답 속도와 데이터 양에 따라 시간이 조금 더 걸릴 수 있습니다.
+                이 화면을 닫지 말고 기다려 주세요.
+              </p>
             </div>
           </aside>
         </div>
       </section>
 
       <FooterActions>
-        <button className="ghost" type="button" onClick={() => go("diagnosis-start")}>진단 요청으로 돌아가기</button>
+        <button
+          className="ghost"
+          type="button"
+          onClick={() => go("diagnosis-start")}
+        >
+          진단 요청으로 돌아가기
+        </button>
         <button
           className="primary"
           type="button"

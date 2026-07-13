@@ -158,6 +158,17 @@ export default function BusinessDetailScreen({ ctx }) {
               <InfoTable rows={[["사업장명", selected.name], ["사업자등록번호", selected.registrationNumber], ["업종 대분류", selectedIndustry.industryMajor], ["업종 소분류", selectedIndustry.industryMinor], ["직원 수", selected.employeeCount === undefined || selected.employeeCount === "" ? "미입력" : `${selected.employeeCount}명`], ["상태", selected.status]]} />
             </div>
             <div className="account-edit-form business-detail-edit-form">
+              <div className="account-field-block">
+                <label className="account-field-label" htmlFor="business-detail-name">
+                  사업장명
+                </label>
+                <input
+                  id="business-detail-name"
+                  value={selected.name || ""}
+                  onChange={(event) => updateSelected("name", event.target.value)}
+                  placeholder="사업장명을 입력하세요"
+                />
+              </div>
               <div className="account-form-grid">
                 <div className="account-field-block"><label className="account-field-label">업종 대분류</label><select value={selectedIndustry.industryMajor} onChange={(event) => updateSelectedIndustryMajor(event.target.value)}>{BUSINESS_INDUSTRY_GROUPS.map((group) => <option key={group.major}>{group.major}</option>)}</select></div>
                 <div className="account-field-block"><label className="account-field-label">업종 소분류</label><select value={selectedIndustry.industryMinor} onChange={(event) => updateSelectedIndustryMinor(event.target.value)}>{selectedIndustryMinorOptions.map((minor) => <option key={minor}>{minor}</option>)}</select></div>

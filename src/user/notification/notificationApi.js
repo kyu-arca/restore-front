@@ -3,7 +3,9 @@ import apiClient, { isApiConnected } from "../../common/apiClient.js";
 const BASE_PATH = "/notifications";
 
 const TARGET_META = {
+  ACCOUNT: { category: "계정", page: "account-profile" },
   BUSINESS: { category: "사업장", page: "business-list" },
+  INQUIRY: { category: "문의", path: "/support" },
   WALLET: { category: "포인트", page: "points" },
   TODO: { category: "할 일", page: "plan-detail" },
   POST: { category: "게시글", page: "my-posts" },
@@ -51,6 +53,7 @@ export function toNotificationViewModel(response) {
     description: response.content || "",
     time: formatNotificationTime(response.createdAt),
     page: targetMeta.page,
+    path: targetMeta.path,
     read: Boolean(response.isRead ?? response.read),
     targetType: response.targetType,
     targetId: response.targetId,
@@ -58,12 +61,53 @@ export function toNotificationViewModel(response) {
   };
 }
 
-export const notificationApi = {
-  list: async () => {
-    const responses = await apiClient.get(BASE_PATH);
-    return Array.isArray(responses)
-      ? responses.map(toNotificationViewModel)
+export function getNotificationDestination(notification) {
+  if (notification?.path) {
+    return { type: "path", path: notification.path };
+  }
+  return { type: "app", page: notification?.page || "notifications" };
+}
+
+function toCursorParams(params = {}) {
+  const next = {};
+  Object.entries(params).forEach(([key, value]) => {
+    if (
+      value === "" ||
+      value === null ||
+      value === undefined ||
+      value === "all"
+    ) {
+      return;
+    }
+    next[key] = value;
+  });
+  return next;
+}
+
+function normalizeCursorResponse(response) {
+  const rawItems = Array.isArray(response)
+    ? response
+    : Array.isArray(response?.items)
+      ? response.items
       : [];
+
+  return {
+    items: rawItems.map(toNotificationViewModel),
+    nextCursorId: response?.nextCursorId ?? null,
+    hasNext: Boolean(response?.hasNext),
+  };
+}
+
+export const notificationApi = {
+  listPage: async (params = {}) => {
+    const response = await apiClient.get(BASE_PATH, {
+      params: toCursorParams(params),
+    });
+    return normalizeCursorResponse(response);
+  },
+  list: async (params = {}) => {
+    const page = await notificationApi.listPage(params);
+    return page.items;
   },
   unreadCount: async () => {
     const response = await apiClient.get(`${BASE_PATH}/unread-count`);
@@ -71,6 +115,7 @@ export const notificationApi = {
   },
   markRead: (notificationId) =>
     apiClient.patch(`${BASE_PATH}/${notificationId}/read`),
+  markAllRead: () => apiClient.patch(`${BASE_PATH}/read-all`),
 };
 
 export default notificationApi;

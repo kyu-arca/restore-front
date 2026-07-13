@@ -71,8 +71,15 @@ export const unitByMetricKey = {
 
 export const performanceStatusGuides = {
   "이미 추적 완료": "이미 결과가 있습니다.",
+  "최근 결과 있음": "최근 결과를 확인할 수 있습니다.",
+  "결과 있음": "최근 결과를 확인할 수 있습니다.",
+  "재추적 가능": "원하는 다른 기간으로 다시 확인할 수 있습니다.",
+  "새 기간 확인 가능": "원하는 다른 기간으로 다시 확인할 수 있습니다.",
   "추적 가능": "성과를 확인할 수 있습니다.",
+  "성과 확인 가능": "성과를 확인할 수 있습니다.",
   "추적 불가": "실행 기간이 끝나고 장부가 정리되면 확인할 수 있습니다.",
+  "추적 기간 부족": "실행 기간이 끝나고 장부가 정리되면 확인할 수 있습니다.",
+  "확인 기간 부족": "실행 기간이 끝나고 장부가 정리되면 확인할 수 있습니다.",
 };
 
 function isRawEnumLike(value) {
@@ -80,7 +87,8 @@ function isRawEnumLike(value) {
 }
 
 export function getJudgementLabel(value, fallback = "아직 결과 없음") {
-  if (performanceJudgementLabels[value]) return performanceJudgementLabels[value];
+  if (performanceJudgementLabels[value])
+    return performanceJudgementLabels[value];
   if (!value || isRawEnumLike(value)) return fallback;
   return value;
 }
@@ -103,7 +111,9 @@ export function getConfidenceLabel(value) {
 export function getReadableTrackingStatus(status) {
   const value = String(status || "");
   if (value === "추적 가능") return "성과 확인 가능";
-  if (value === "이미 추적 완료") return "결과 있음";
+  if (value === "이미 추적 완료" || value === "최근 결과 있음")
+    return "결과 있음";
+  if (value === "재추적 가능") return "새 기간 확인 가능";
   if (value === "추적 불가") return "아직 확인 불가";
   return value || "확인 필요";
 }
