@@ -91,7 +91,11 @@ function ApiPlanDetail({
   const trackingSeed = plan.trackingSeedJson || {};
   const tasks = plan.tasks || [];
   const weekGroups = getRecommendedTaskGroups(tasks);
-  const currentStatus = formatActionPlanStatus(plan.status);
+  const currentStatus = formatActionPlanStatus(
+    plan.status,
+    plan.startDate,
+    plan.endDate,
+  );
   const dailyRoutines = buildDailyRoutinesForPlan(plan, trackingSeed);
   const dailyRoutineIsFallback = dailyRoutines.every(
     (routine) => routine.isFallback,

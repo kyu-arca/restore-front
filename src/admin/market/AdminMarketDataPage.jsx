@@ -110,7 +110,9 @@ export default function AdminMarketDataPage() {
   const loadStatus = useCallback(
     async ({ silent = false } = {}) => {
       if (!apiEnabled) {
-        setError("백엔드 API 연결 설정이 필요합니다.");
+        setError(
+          "상권 데이터 관리 기능을 이용할 수 없습니다. 환경 설정을 확인해 주세요.",
+        );
         setLoading(false);
         return null;
       }
@@ -149,8 +151,9 @@ export default function AdminMarketDataPage() {
 
   useEffect(() => {
     const timerId = window.setTimeout(() => {
-      loadStatus();
+      void loadStatus();
     }, 0);
+
     return () => window.clearTimeout(timerId);
   }, [loadStatus]);
 

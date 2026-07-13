@@ -30,11 +30,28 @@ export function formatActionPlanPeriod(startDate, endDate) {
   return "기간 미확인";
 }
 
-export function formatActionPlanStatus(status = "") {
-  if (status === "READY") return "진행 예정";
-  if (status === "IN_PROGRESS") return "진행 중";
-  if (status === "DONE" || status === "COMPLETED") return "완료";
-  return status || "진행 예정";
+export function formatActionPlanStatus(
+  status = "",
+  startDate = "",
+  endDate = "",
+  baseDate = new Date(),
+) {
+  const normalizedStatus = String(status || "").toUpperCase();
+  if (normalizedStatus === "DONE" || normalizedStatus === "COMPLETED")
+    return "완료";
+  if (normalizedStatus === "CANCELLED") return "취소";
+
+  const start = toLocalDateOnly(startDate);
+  const end = toLocalDateOnly(endDate);
+  const today = toLocalDateOnly(baseDate);
+
+  if (start && today && today < start) return "진행 예정";
+  if (end && today && today > end) return "기간 종료";
+  if (start && end && today && today >= start && today <= end) return "진행 중";
+
+  if (normalizedStatus === "IN_PROGRESS") return "진행 중";
+  if (normalizedStatus === "READY") return "진행 예정";
+  return "상태 확인 필요";
 }
 
 export function getExecutionOrderLabel(order) {
