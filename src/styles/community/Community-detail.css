@@ -689,12 +689,19 @@
   align-items: center;
   justify-content: flex-start;
   gap: 10px;
-  padding: 10px 6px;
+  padding: 6px 6px;
   cursor: pointer;
   width: 100%;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-.report-reason-radio {
+.report-reason-radio,
+.report-reason-radio:focus,
+.report-reason-radio:focus-visible,
+.report-reason-radio:active {
+  outline: none !important;
+  box-shadow: none !important;
   margin: 0;
   flex-shrink: 0;
   width: 16px;
@@ -705,12 +712,30 @@
   font-size: 14px;
   color: #26332c;
   text-align: left;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .report-modal-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.report-cancel-btn,
+.report-submit-btn {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.report-cancel-btn:focus,
+.report-cancel-btn:focus-visible,
+.report-cancel-btn:active,
+.report-submit-btn:focus,
+.report-submit-btn:focus-visible,
+.report-submit-btn:active {
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 .report-cancel-btn {
