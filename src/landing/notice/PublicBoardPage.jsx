@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import PublicHeader from "../PublicHeader";
 import "../../styles/landing/SupportPage.css";
 import { useAuth } from "@/auth/auth-context";
 import apiClient from "../../common/apiClient";
+import useCurrentBusiness from "@/user/business/useCurrentBusiness";
 
 const SIDO_OPTIONS = [
   "서울",
@@ -82,10 +83,44 @@ const REGION_OPTIONS = {
   ],
 };
 
+const BENEFITS_PER_PAGE = 10;
+
+const isAlwaysBenefit = (benefit) =>
+  /상시|수시/.test(String(benefit.applicationDeadline || ""));
+
+const normalizeDeadlineOrder = (timestamp) => {
+  if (timestamp < Date.now() - 86400000) return Number.MAX_SAFE_INTEGER - 2;
+  return timestamp;
+};
+
+const resolveBenefitDeadline = (benefit) => {
+  if (benefit.endAt) {
+    const endAt = new Date(benefit.endAt).getTime();
+    if (!Number.isNaN(endAt)) return normalizeDeadlineOrder(endAt);
+  }
+  if (isAlwaysBenefit(benefit)) return Number.MAX_SAFE_INTEGER;
+
+  const text = String(benefit.applicationDeadline || "");
+  const matches = [...text.matchAll(/(?:(\d{4})[.\-/년]\s*)?(\d{1,2})[.\-/월]\s*(\d{1,2})/g)];
+  if (!matches.length) return Number.MAX_SAFE_INTEGER - 1;
+
+  const last = matches[matches.length - 1];
+  const now = new Date();
+  let year = Number(last[1] || now.getFullYear());
+  const month = Number(last[2]);
+  const day = Number(last[3]);
+  let deadline = new Date(year, month - 1, day, 23, 59, 59).getTime();
+  if (!last[1] && deadline < now.getTime() - 86400000 * 30) {
+    deadline = new Date(year + 1, month - 1, day, 23, 59, 59).getTime();
+  }
+  return normalizeDeadlineOrder(deadline);
+};
+
 export default function PublicBoardPage({ type = "notices" }) {
   const isBenefit = type === "benefits";
 
   const { hasRole, isAuthenticated: loggedIn } = useAuth();
+  const { businessId: selectedBusinessId } = useCurrentBusiness();
   const canViewBenefits = !isBenefit || (loggedIn && hasRole("user"));
 
   const [benefits, setBenefits] = useState([]);
@@ -93,17 +128,76 @@ export default function PublicBoardPage({ type = "notices" }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [expandedId, setExpandedId] = useState(null);
+  const [benefitDetails, setBenefitDetails] = useState({});
+  const [detailLoadingId, setDetailLoadingId] = useState(null);
+  const [deadlineFilter, setDeadlineFilter] = useState("ALL");
+  const [benefitPage, setBenefitPage] = useState(1);
 
 const [selectedSido, setSelectedSido] = useState("");
 const [selectedSigungu, setSelectedSigungu] = useState("");
 const [currentRegion, setCurrentRegion] = useState("");
 const [isCustomRegion, setIsCustomRegion] = useState(false);
 
-  const businessId =
+  // 실제 회원은 인증 컨텍스트에 포함된 현재 사업장을 우선 사용한다.
+  // mock/이전 세션 데이터는 기존 저장 키를 하위 호환용으로만 사용한다.
+  const businessId = selectedBusinessId ||
     localStorage.getItem("restore-business-id") || localStorage.getItem("businessId");
+
+  const filteredBenefits = useMemo(() => {
+    const filtered = benefits.filter((benefit) => {
+      if (deadlineFilter === "ALWAYS") return isAlwaysBenefit(benefit);
+      if (deadlineFilter === "LIMITED") return !isAlwaysBenefit(benefit);
+      return true;
+    });
+    return [...filtered].sort((left, right) => {
+      const leftAlways = isAlwaysBenefit(left);
+      const rightAlways = isAlwaysBenefit(right);
+      if (leftAlways !== rightAlways) return leftAlways ? 1 : -1;
+      return resolveBenefitDeadline(left) - resolveBenefitDeadline(right);
+    });
+  }, [benefits, deadlineFilter]);
+
+  const totalBenefitPages = Math.max(
+    1,
+    Math.ceil(filteredBenefits.length / BENEFITS_PER_PAGE),
+  );
+  const pagedBenefits = filteredBenefits.slice(
+    (benefitPage - 1) * BENEFITS_PER_PAGE,
+    benefitPage * BENEFITS_PER_PAGE,
+  );
+
+  useEffect(() => {
+    setBenefitPage(1);
+  }, [benefits, deadlineFilter]);
 
   const handleToggle = (id) => {
     setExpandedId((prevId) => (prevId === id ? null : id));
+  };
+
+  const handleBenefitToggle = async (benefit) => {
+    const benefitKey = benefit.serviceId || benefit.id;
+    if (expandedId === benefitKey) {
+      setExpandedId(null);
+      return;
+    }
+    setExpandedId(benefitKey);
+    if (!benefit.serviceId || benefitDetails[benefitKey]) return;
+
+    setDetailLoadingId(benefitKey);
+    try {
+      const detail = await apiClient.get(
+        `/government-benefits/${encodeURIComponent(benefit.serviceId)}/detail`,
+      );
+      setBenefitDetails((previous) => ({ ...previous, [benefitKey]: detail }));
+    } catch (requestError) {
+      console.error("혜택 상세정보 조회 실패", requestError);
+      setBenefitDetails((previous) => ({
+        ...previous,
+        [benefitKey]: { detailError: "상세정보를 불러오지 못했습니다. 공고 링크를 열어 확인해주세요." },
+      }));
+    } finally {
+      setDetailLoadingId(null);
+    }
   };
 
   const applyBenefits = (data) => {
@@ -143,6 +237,25 @@ const formatNoticeDate = (value) => {
   return date.toLocaleDateString("ko-KR");
 };
 
+const formatBenefitDate = (value) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return String(value).substring(0, 10);
+  return date.toLocaleDateString("ko-KR");
+};
+
+const formatBenefitPeriod = (benefit, detail) => {
+  const apiDeadline = detail?.applicationDeadline || benefit.applicationDeadline;
+  if (apiDeadline) return apiDeadline;
+
+  const start = formatBenefitDate(benefit.startAt);
+  const end = formatBenefitDate(benefit.endAt);
+  if (start && end) return `${start} ~ ${end}`;
+  if (start) return `${start}부터`;
+  if (end) return `${end}까지`;
+  return "신청 기간 정보 없음";
+};
+
 // 사업장 추천 조회
 const fetchRecommendedBenefits = async () => {
     if (!businessId) {
@@ -165,6 +278,8 @@ const fetchRecommendedBenefits = async () => {
 
     applyBenefits(data);
     setIsCustomRegion(false);
+    setSelectedSido("");
+    setSelectedSigungu("");
   } catch (err) {
   let serverMessage = "";
 
@@ -194,8 +309,8 @@ const fetchRecommendedBenefits = async () => {
 
 // 사용자 선택 지역 조회
 const fetchBenefitsByRegion = async () => {
-  if (!selectedSido || !selectedSigungu) {
-    setError("시·도와 시·군·구를 모두 선택해주세요.");
+  if (!selectedSido) {
+    setError("시·도를 선택해주세요.");
     return;
   }
 
@@ -208,13 +323,13 @@ const fetchBenefitsByRegion = async () => {
       {
         params: {
           sido: selectedSido,
-          sigungu: selectedSigungu,
+          ...(selectedSigungu ? { sigungu: selectedSigungu } : {}),
         },
       }
     );
 
     applyBenefits(data);
-    setCurrentRegion(`${selectedSido} ${selectedSigungu}`);
+    setCurrentRegion([selectedSido, selectedSigungu].filter(Boolean).join(" "));
     setIsCustomRegion(true);
   } catch (err) {
     console.error("선택 지역 혜택 조회 실패:", err);
@@ -331,7 +446,7 @@ const fetchBenefitsByRegion = async () => {
                           }
                           disabled={!selectedSido || loading}
                         >
-                          <option value="">시·군·구 선택</option>
+                          <option value="">전체 시·군·구 (선택)</option>
 
                           {(REGION_OPTIONS[selectedSido] || []).map((sigungu) => (
                             <option key={sigungu} value={sigungu}>
@@ -346,9 +461,7 @@ const fetchBenefitsByRegion = async () => {
                         className="benefit-search-btn"
                         onClick={fetchBenefitsByRegion}
                         disabled={
-                          !selectedSido ||
-                          !selectedSigungu ||
-                          loading
+                          !selectedSido || loading
                         }
                       >
                         {loading ? "조회 중" : "지역 조회"}
@@ -429,7 +542,7 @@ const fetchBenefitsByRegion = async () => {
                       onChange={(event) => setSelectedSigungu(event.target.value)}
                       disabled={!selectedSido || loading}
                     >
-                      <option value="">시·군·구 선택</option>
+                      <option value="">전체 시·군·구 (선택)</option>
                       {(REGION_OPTIONS[selectedSido] || []).map((sigungu) => (
                         <option key={sigungu} value={sigungu}>{sigungu}</option>
                       ))}
@@ -439,29 +552,31 @@ const fetchBenefitsByRegion = async () => {
                       value={selectedSigungu}
                       onChange={(event) => setSelectedSigungu(event.target.value)}
                       disabled={!selectedSido || loading}
-                      placeholder="시·군·구 입력"
+                      placeholder="시·군·구 입력 (선택)"
                     />
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  className="benefit-search-btn"
-                  onClick={fetchBenefitsByRegion}
-                  disabled={!selectedSido || !selectedSigungu || loading}
-                >
-                  {loading ? "조회 중" : "지역 조회"}
-                </button>
-                {isCustomRegion && (
+                <div className="benefit-filter-actions">
                   <button
                     type="button"
-                    className="benefit-my-region-btn"
-                    onClick={fetchRecommendedBenefits}
-                    disabled={loading}
+                    className="benefit-search-btn"
+                    onClick={fetchBenefitsByRegion}
+                  disabled={!selectedSido || loading}
                   >
-                    내 사업장 지역
+                    {loading ? "조회 중" : "지역 조회"}
                   </button>
-                )}
+                  {isCustomRegion && (
+                    <button
+                      type="button"
+                      className="benefit-my-region-btn"
+                      onClick={fetchRecommendedBenefits}
+                      disabled={loading}
+                    >
+                      내 사업장 지역
+                    </button>
+                  )}
+                </div>
               </div>
 
               {loading && <p className="muted">정부지원 혜택을 불러오는 중입니다.</p>}
@@ -479,43 +594,95 @@ const fetchBenefitsByRegion = async () => {
                   </div>
                 )}
 
+              {!loading && benefits.length > 0 && (
+                <div className="benefit-list-toolbar">
+                  <div className="benefit-deadline-filter" role="group" aria-label="신청 기간 필터">
+                    {[
+                      ["ALL", "전체"],
+                      ["LIMITED", "기간 제한"],
+                      ["ALWAYS", "상시신청"],
+                    ].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={deadlineFilter === value ? "is-active" : ""}
+                        onClick={() => setDeadlineFilter(value)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <span>{filteredBenefits.length}건 · 마감 임박순</span>
+                </div>
+              )}
+
               <div className="benefit-support-list public-board-list-accordion">
-                {benefits.map((benefit) => {
-                  const isOpen = expandedId === benefit.id;
+                {pagedBenefits.map((benefit) => {
+                  const benefitKey = benefit.serviceId || benefit.id;
+                  const isOpen = expandedId === benefitKey;
+                  const detail = benefitDetails[benefitKey];
 
                   return (
                     <div
-                      key={benefit.id}
+                      key={benefitKey}
                       className={`accordion-item ${isOpen ? "is-open" : ""}`}
                     >
                       <button
                         className="accordion-trigger"
-                        onClick={() => handleToggle(benefit.id)}
+                        onClick={() => handleBenefitToggle(benefit)}
                       >
-                        <span className={`benefit-status status-${benefit.status?.toLowerCase()}`}>
-                          {getStatusLabel(benefit.status)}
-                        </span>
-
                         <div className="accordion-title-block">
                           <b>{benefit.title || "제목 없음"}</b>
 
-                          <div className="benefit-card-meta">
-                            <span>{benefit.region || "지역 정보 없음"}</span>
-                            <span>{benefit.target || "대상 정보 없음"}</span>
-                            <span>{benefit.source === "ADMIN" ? "관리자 등록" : "공공 API"}</span>
+                          <div className="benefit-title-meta">
+                            <span className="benefit-region-badge">
+                              {benefit.region || "지역 정보 없음"}
+                            </span>
+                            <span className="benefit-period">
+                              {formatBenefitPeriod(benefit, detail)}
+                            </span>
+                            <em className="accordion-arrow">
+                              {isOpen ? "접기 ∧" : "상세 보기 ∨"}
+                            </em>
                           </div>
                         </div>
-
-                        <em className="accordion-arrow">
-                          {isOpen ? "접기 ∧" : "상세 보기 ∨"}
-                        </em>
                       </button>
 
                       {isOpen && (
                         <div className="accordion-content benefit-content-layout">
+                          {detailLoadingId === benefitKey && (
+                            <p className="muted">상세정보와 지원조건을 불러오는 중입니다.</p>
+                          )}
+                          {detail?.detailError && <p className="muted">{detail.detailError}</p>}
                           <p className="benefit-summary-text">
-                            {benefit.content || "지원 내용이 없습니다."}
+                            {detail?.content || benefit.content || "지원 내용이 없습니다."}
                           </p>
+
+                          {detail?.target && <section className="benefit-detail-section">
+                            <b>지원 대상</b><p>{detail.target}</p>
+                          </section>}
+                          {detail?.selectionCriteria && <section className="benefit-detail-section">
+                            <b>선정 기준 및 지원 조건</b><p>{detail.selectionCriteria}</p>
+                          </section>}
+                          {detail?.supportConditions && Object.keys(detail.supportConditions).length > 0 && (
+                            <section className="benefit-detail-section">
+                              <b>구조화된 지원 조건</b>
+                              <ul>
+                                {Object.entries(detail.supportConditions).map(([label, value]) => (
+                                  <li key={label}>{label}: {value === "Y" ? "해당" : value}</li>
+                                ))}
+                              </ul>
+                            </section>
+                          )}
+                          {detail?.applicationMethod && <section className="benefit-detail-section">
+                            <b>신청 방법</b><p>{detail.applicationMethod}</p>
+                          </section>}
+                          {detail?.requiredDocuments && <section className="benefit-detail-section">
+                            <b>구비 서류</b><p>{detail.requiredDocuments}</p>
+                          </section>}
+                          {detail?.contact && <section className="benefit-detail-section">
+                            <b>문의처</b><p>{detail.contact}</p>
+                          </section>}
 
                           {benefit.url && <div className="benefit-action-area">
                             <button
@@ -537,6 +704,30 @@ const fetchBenefitsByRegion = async () => {
                   );
                 })}
               </div>
+
+              {!loading && benefits.length > 0 && filteredBenefits.length === 0 && (
+                <p className="muted benefit-filter-empty">선택한 신청 기간 유형의 혜택이 없습니다.</p>
+              )}
+
+              {!loading && filteredBenefits.length > 0 && totalBenefitPages > 1 && (
+                <nav className="benefit-pagination" aria-label="혜택 목록 페이지">
+                  <button
+                    type="button"
+                    onClick={() => setBenefitPage((page) => Math.max(1, page - 1))}
+                    disabled={benefitPage === 1}
+                  >
+                    이전
+                  </button>
+                  <span>{benefitPage} / {totalBenefitPages}</span>
+                  <button
+                    type="button"
+                    onClick={() => setBenefitPage((page) => Math.min(totalBenefitPages, page + 1))}
+                    disabled={benefitPage === totalBenefitPages}
+                  >
+                    다음
+                  </button>
+                </nav>
+              )}
             </section>
           ) : (
             <section className="support-card notice-board public-board-card">
@@ -593,6 +784,119 @@ const fetchBenefitsByRegion = async () => {
           width: 100%;
         }
 
+        .benefit-list-toolbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          margin: 4px 0 14px;
+        }
+
+        .benefit-filter-actions {
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 8px;
+        }
+
+        .benefit-filter-actions .benefit-search-btn,
+        .benefit-filter-actions .benefit-my-region-btn {
+          height: 46px;
+          border-radius: 10px;
+          font-size: 14px;
+          font-weight: 800;
+          white-space: nowrap;
+          cursor: pointer;
+        }
+
+        .benefit-filter-actions .benefit-search-btn {
+          min-width: 112px;
+        }
+
+        .benefit-filter-actions .benefit-my-region-btn {
+          min-width: 148px;
+          padding: 0 18px;
+          border: 1px solid #b9cbbf;
+          background: #f3f8f4;
+          color: #2e5a44;
+          transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .benefit-filter-actions .benefit-my-region-btn:hover:not(:disabled) {
+          border-color: #779786;
+          background: #e6f0e9;
+        }
+
+        .benefit-filter-actions .benefit-my-region-btn:disabled {
+          cursor: not-allowed;
+          opacity: 0.5;
+        }
+
+        .benefit-list-toolbar > span {
+          color: #746b61;
+          font-size: 14px;
+          white-space: nowrap;
+        }
+
+        .benefit-deadline-filter {
+          display: inline-flex;
+          gap: 6px;
+          padding: 4px;
+          border-radius: 10px;
+          background: #f3f0ec;
+        }
+
+        .benefit-deadline-filter button {
+          padding: 7px 13px;
+          border: 0;
+          border-radius: 7px;
+          background: transparent;
+          color: #696158;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .benefit-deadline-filter button.is-active {
+          background: #ffffff;
+          color: #44372d;
+          box-shadow: 0 1px 4px rgba(52, 43, 35, 0.12);
+        }
+
+        .benefit-pagination {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 14px;
+          margin-top: 18px;
+        }
+
+        .benefit-pagination button {
+          min-width: 72px;
+          padding: 8px 14px;
+          border: 1px solid #d8d0c7;
+          border-radius: 8px;
+          background: #fff;
+          color: #51483f;
+          cursor: pointer;
+        }
+
+        .benefit-pagination button:disabled {
+          cursor: default;
+          opacity: 0.4;
+        }
+
+        .benefit-pagination span {
+          min-width: 64px;
+          text-align: center;
+          font-weight: 700;
+        }
+
+        .benefit-filter-empty {
+          padding: 24px 0;
+          text-align: center;
+        }
+
         .accordion-item {
           border: 1px solid #e5e5e0;
           border-radius: 8px;
@@ -601,27 +905,80 @@ const fetchBenefitsByRegion = async () => {
           transition: all 0.2s ease;
         }
 
+        .benefit-detail-section {
+          width: 100%;
+          padding-top: 12px;
+          border-top: 1px solid #eeeeea;
+        }
+
+        .benefit-detail-section p,
+        .benefit-summary-text {
+          white-space: pre-line;
+        }
+
+        .benefit-period {
+          display: inline-flex;
+          align-items: center;
+          min-height: 32px;
+          padding: 6px 12px;
+          border: 1px solid #c9ddd1;
+          border-radius: 999px;
+          background: #edf7f0;
+          color: #315b40;
+          font-size: 15px;
+          font-weight: 700;
+          line-height: 1.2;
+        }
+
+        .benefit-title-meta {
+          display: flex;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 10px 16px;
+          margin-top: 8px;
+          width: 100%;
+        }
+
+        .benefit-region-badge {
+          display: inline-flex;
+          align-items: center;
+          min-height: 32px;
+          padding: 6px 12px;
+          border-radius: 999px;
+          background: #ede5dc;
+          color: #5b4635;
+          font-size: 15px;
+          font-weight: 700;
+          line-height: 1.2;
+        }
+
         .accordion-trigger {
           display: flex;
           align-items: center;
           width: 100%;
-          padding: 16px;
+          padding: 20px 22px;
           background: none;
           border: none;
           text-align: left;
           cursor: pointer;
-          gap: 16px;
+          gap: 20px;
+        }
+
+        .benefit-board .accordion-trigger {
+          display: block;
         }
 
         .accordion-title-block {
           flex: 1;
           display: flex;
           flex-direction: column;
-          gap: 4px;
+          gap: 6px;
+          min-width: 0;
         }
 
         .accordion-title-block b {
-          font-size: 16px;
+          font-size: 18px;
+          line-height: 1.45;
           color: #2b2621;
         }
 
@@ -638,10 +995,54 @@ const fetchBenefitsByRegion = async () => {
         }
 
         .accordion-arrow {
+          margin-left: auto;
           font-style: normal;
           font-size: 14px;
           color: #a8a096;
           white-space: nowrap;
+        }
+
+        @media (max-width: 640px) {
+          .benefit-filter-actions {
+            width: 100%;
+          }
+
+          .benefit-filter-actions .benefit-search-btn,
+          .benefit-filter-actions .benefit-my-region-btn {
+            flex: 1;
+            min-width: 0;
+          }
+
+          .benefit-list-toolbar {
+            align-items: flex-start;
+            flex-direction: column;
+          }
+
+          .benefit-deadline-filter {
+            width: 100%;
+          }
+
+          .benefit-deadline-filter button {
+            flex: 1;
+          }
+
+          .accordion-trigger {
+            align-items: flex-start;
+            padding: 18px;
+            gap: 12px;
+          }
+
+          .benefit-board .accordion-trigger {
+            display: block;
+          }
+
+          .benefit-title-meta {
+            gap: 8px;
+          }
+
+          .accordion-arrow {
+            padding-top: 0;
+          }
         }
 
         .accordion-content {
