@@ -92,10 +92,6 @@ export const dashboardMainOptionLabels = [
   [
     "topProducts",
     "판매 상위 상품"
-  ],
-  [
-    "subscription",
-    "구독 현황"
   ]
 ];
 
@@ -144,11 +140,6 @@ export const dashboardQuickLinkOptions = [
     "id": "integration-main",
     "label": "POS 매출 파일 업로드",
     "description": "엑셀·CSV로 장부 보완"
-  },
-  {
-    "id": "subscription-detail",
-    "label": "구독 관리",
-    "description": "이용 기간과 결제 확인"
   }
 ];
 

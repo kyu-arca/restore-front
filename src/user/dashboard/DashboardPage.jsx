@@ -48,7 +48,6 @@ export default function DashboardScreen({ ctx }) {
     setDashboardWidgets,
     setSelectedHistoryDiagnosis,
     showMessage,
-    subscription = {},
     toggleChecklistItem,
     toggleLimitedDashboardSelection,
   } = ctx;
@@ -124,7 +123,7 @@ export default function DashboardScreen({ ctx }) {
     cashflow: {
       eyebrow: "이번 달 손익",
       title: "순이익 10,560,000원",
-      description: "매출, 지출, 원가율을 기준으로 이번 달 손익 흐름을 확인합니다.",
+      description: "매출과 지출을 기준으로 이번 달 손익 흐름을 확인합니다.",
       actionLabel: "장부 요약 보기",
       onAction: () => {
         setDashboardDetailModal(null);
@@ -154,16 +153,6 @@ export default function DashboardScreen({ ctx }) {
       },
       rows: dashboardStaticRows.topProducts,
     },
-    subscription: {
-      eyebrow: "구독 현황",
-      title: subscription.plan || "Basic",
-      description: `${subscription.endDate || "2026.12.31"}까지 이용할 수 있습니다. 결제 및 구독 상태는 구독 관리에서 확인합니다.`,
-      actionLabel: "구독 관리",
-      onAction: () => {
-        setDashboardDetailModal(null);
-        go("subscription-detail");
-      },
-    },
     tracking: {
       eyebrow: "이전 실행계획 성과 추적 중",
       title: `${currentPlanResult?.trackingSummary?.planMonth || "3월"} ${currentPlanResult?.trackingSummary?.title || currentPlanResult?.title || "실행 계획"}`,
@@ -185,8 +174,6 @@ export default function DashboardScreen({ ctx }) {
     goLedger,
     savedPlan,
     setSelectedHistoryDiagnosis,
-    subscription.endDate,
-    subscription.plan,
     trackingStatus,
   ]);
 
@@ -229,7 +216,7 @@ export default function DashboardScreen({ ctx }) {
       badge: "+2.7%",
       eyebrow: "이번 달 손익",
       title: "순이익 10,560,000원",
-      description: "매출 38,450,000원 · 지출 27,890,000원 · 원가율 33.8%",
+      description: "매출 38,450,000원 · 지출 27,890,000원",
       onOpen: () => setDashboardDetailModal("cashflow"),
     });
   }
@@ -257,19 +244,6 @@ export default function DashboardScreen({ ctx }) {
       title: "아메리카노 · 카페라떼 · 바닐라 크림 라떼",
       description: "판매액 기준 상위 상품을 요약했습니다.",
       onOpen: () => setDashboardDetailModal("topProducts"),
-    });
-  }
-
-  if (dashboardWidgets.includes("subscription")) {
-    mainCards.push({
-      key: "subscription",
-      icon: "workspace_premium",
-      tone: "brown",
-      badge: "구독 중",
-      eyebrow: "구독 현황",
-      title: subscription.plan || "Basic",
-      description: `${subscription.endDate || "2026.12.31"}까지 이용할 수 있습니다.`,
-      onOpen: () => setDashboardDetailModal("subscription"),
     });
   }
 
