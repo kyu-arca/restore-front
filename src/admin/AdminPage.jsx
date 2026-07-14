@@ -77,7 +77,6 @@ const BOARD_TYPE_TO_TAB = { FREE: "free", TRADE: "trade", COLLABORATION: "collab
 
 const REPORT_STATUS_LABELS = {
   PENDING: "검토 필요",
-  PROCESSING: "처리 중",
   RESOLVED: "처리 완료",
   REJECTED: "반려",
 };
@@ -1192,14 +1191,7 @@ export default function AdminPage() {
                 <article key={item.id}>
                   <div>
                     <span>{item.member ? "회원" : "비회원"}</span>
-                    <button
-                      type="button"
-                      className="admin-report-title-link"
-                      onClick={() => goToCommunityPost(item)}
-                      disabled={!item.linkedPostId}
-                    >
-                      {item.title}
-                    </button>
+                    <b>{item.title}</b>
                     <small>
                       {item.writer} · {item.email} · {item.createdAt}
                     </small>
@@ -1287,7 +1279,6 @@ export default function AdminPage() {
               >
                 <option value="all">전체 상태</option>
                 <option value="PENDING">검토 필요</option>
-                <option value="PROCESSING">처리 중</option>
                 <option value="RESOLVED">처리 완료</option>
                 <option value="REJECTED">반려</option>
               </select>
@@ -1298,7 +1289,14 @@ export default function AdminPage() {
                 <article key={item.id}>
                   <div>
                     <span>{item.targetType}</span>
-                    <b>{item.title}</b>
+                    <button
+                      type="button"
+                      className="admin-report-title-link"
+                      onClick={() => goToCommunityPost(item)}
+                      disabled={!item.linkedPostId}
+                    >
+                      {item.title}
+                    </button>
                     <small>
                       {item.createdAt || "2026.06.11"}
                     </small>
@@ -1313,7 +1311,7 @@ export default function AdminPage() {
                     {item.reason || "확인 필요"}
                   </p>
                   <em className={`admin-status ${item.status}`}>{item.status}</em>
-                  {item.status === "검토 필요" || item.status === "처리 중" ? (
+                  {item.status === "검토 필요" ? (
                     <div className="admin-report-actions">
                       <button
                         onClick={() =>
@@ -1328,14 +1326,6 @@ export default function AdminPage() {
                         }
                       >
                         반려
-                      </button>
-                      <button
-                        className="danger"
-                        onClick={() =>
-                          updateReportAction(item.id, "RESOLVED", "SANCTION", "사용자 제재")
-                        }
-                      >
-                        제재
                       </button>
                     </div>
                   ) : (

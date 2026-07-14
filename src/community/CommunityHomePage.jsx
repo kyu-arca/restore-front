@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { getAccessToken } from "../common/apiClient";
 import {
   businessListSeed,
@@ -567,59 +567,60 @@ export default function CommunityHomePage() {
     if (activeTab !== "all" || !effectiveSelectedBusinessId) return;
     let cancelled = false;
 
-    Promise.all([
-      getFreePosts({
-        ...commonSearchParams,
-        page: 0,
-        size: ALL_TAB_FETCH_SIZE,
-        sort: "createdAt,desc",
-      }).then((data) =>
-        data.content.map((item) => ({
-          ...toFreeListItem(item),
-          boardType: "free",
-          boardLabel: "자유",
-        })),
-      ),
-      getTradePosts({
-        ...commonSearchParams,
-        page: 0,
-        size: ALL_TAB_FETCH_SIZE,
-        sort: "createdAt,desc",
-      }).then((data) =>
-        data.content.map((item) => ({
-          ...toTradeListItem(item),
-          boardType: "trade",
-          boardLabel: "거래",
-          author: item.authorNickname,
-        })),
-      ),
-      getCollaborationPosts({
-        ...commonSearchParams,
-        page: 0,
-        size: ALL_TAB_FETCH_SIZE,
-        sort: "createdAt,desc",
-      }).then((data) =>
-        data.content.map((item) => ({
-          ...toCollabListItem(item),
-          boardType: "collab",
-          boardLabel: "협업",
-          author: item.authorNickname,
-        })),
-      ),
-    ])
-      .then(([freeItems, tradeItems, collabItems]) => {
-        if (cancelled) return;
-        const merged = [...freeItems, ...tradeItems, ...collabItems].sort(
-          (a, b) =>
-            a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0,
-        );
-        setAllMergedPosts(merged);
-      })
-      .catch((error) => console.error("전체글보기 목록 조회 실패", error));
-
-    return () => {
-      cancelled = true;
-    };
+    try {
+      Promise.all([
+        getFreePosts({
+          ...commonSearchParams,
+          page: 0,
+          size: ALL_TAB_FETCH_SIZE,
+          sort: "createdAt,desc",
+        }).then((data) => {
+          return data.content.map((item) => ({
+            ...toFreeListItem(item),
+            boardType: "free",
+            boardLabel: "자유",
+          }));
+        }),
+        getTradePosts({
+          ...commonSearchParams,
+          page: 0,
+          size: ALL_TAB_FETCH_SIZE,
+          sort: "createdAt,desc",
+        }).then((data) =>
+          data.content.map((item) => ({
+            ...toTradeListItem(item),
+            boardType: "trade",
+            boardLabel: "거래",
+            author: item.authorNickname,
+          })),
+        ),
+        getCollaborationPosts({
+          ...commonSearchParams,
+          page: 0,
+          size: ALL_TAB_FETCH_SIZE,
+          sort: "createdAt,desc",
+        }).then((data) =>
+          data.content.map((item) => ({
+            ...toCollabListItem(item),
+            boardType: "collab",
+            boardLabel: "협업",
+            author: item.authorNickname,
+          })),
+        ),
+      ])
+        .then(([freeItems, tradeItems, collabItems]) => {
+          if (cancelled) return;
+          const merged = [...freeItems, ...tradeItems, ...collabItems].sort(
+            (a, b) =>
+              a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0,
+          );
+          setAllMergedPosts(merged);
+        })
+        .catch((error) => console.error("전체글보기 목록 조회 실패", error));
+    } catch (syncError) {
+      console.error("동기 에러 발생:", syncError);
+    }
+    return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     activeTab,
@@ -864,6 +865,30 @@ export default function CommunityHomePage() {
     sidebarHoverOpen,
     sidebarOpen,
   };
+  
+  // ── 신고 ──
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    const postIdParam = searchParams.get("postId");
+    if (!postIdParam) return;
+    const postId = Number(postIdParam);
+    if (!Number.isFinite(postId)) return;
+
+    if (tab === "trade") {
+      setActiveTab("trade");
+      setTradeDetailId(postId);
+    } else if (tab === "collab") {
+      setActiveTab("collab");
+      setCollabDetailId(postId);
+    } else {
+      setActiveTab("free");
+      setFreeDetailId(postId);
+    }
+    // 최초 진입 시 한 번만 반영
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // FloatingChat은 이제 서버 데이터를 직접 관리합니다. 특정 방을 열어야 할 때만 openRoomId를 넘겨줍니다.
   const chatProps = {

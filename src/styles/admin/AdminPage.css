@@ -853,24 +853,33 @@ body {
   background: #fff;
 }
 
-.admin-report-title-link {
-  border: none;
-  background: transparent;
-  padding: 0;
+.admin-panel .admin-report-title-link {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
   font-weight: 900;
   font-size: inherit;
-  color: #1f2937;
+  color: #1f2937 !important;
   text-align: left;
   cursor: pointer;
+  outline: none;
 }
 
-.admin-report-title-link:hover:not(:disabled) {
+.admin-panel .admin-report-title-link:focus,
+.admin-panel .admin-report-title-link:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.admin-panel .admin-report-title-link:hover:not(:disabled) {
   text-decoration: underline;
-  color: #285f38;
+  color: #285f38 !important;
+  background: transparent !important;
 }
 
-.admin-report-title-link:disabled {
-  color: #9aa39d;
+.admin-panel .admin-report-title-link:disabled {
+  color: #9aa39d !important;
   cursor: not-allowed;
 }
 
