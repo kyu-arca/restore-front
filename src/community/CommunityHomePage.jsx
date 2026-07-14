@@ -62,7 +62,6 @@ import {
 } from "./chat/chatApi";
 
 import CommunityHeader from "./common/CommunityHeader";
-import UserSidebar from "../user/common/UserSidebar";
 import CommunitySidebar from "./common/CommunitySidebar";
 import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
 import CommunityApplicationPage from "./posts/CommunityApplicationPage";
@@ -99,16 +98,19 @@ function AppSidebarShell({ sidebarProps }) {
           onMouseLeave={sidebarProps.closeSidebarPreview}
         />
       )}
-      <UserSidebar
-        page="community"
+      <CommunitySidebar
+        selectedMenu={sidebarProps.communitySelectedMenu}
+        setSelectedMenu={sidebarProps.onSelectCommunityMenu}
         openMenu={sidebarProps.openMenu}
         setOpenMenu={sidebarProps.setOpenMenu}
-        go={sidebarProps.go}
-        goLedger={sidebarProps.goLedger}
-        currentPlanResult={null}
         sidebarOpen={sidebarProps.sidebarOpen}
         onSidebarHoverEnter={sidebarProps.openSidebarPreview}
         onSidebarHoverLeave={sidebarProps.closeSidebarPreview}
+        nickname={sidebarProps.nickname}
+        currentIndustry={sidebarProps.currentIndustry}
+        currentDistrict={sidebarProps.currentDistrict}
+        currentBusinessName={sidebarProps.currentBusinessName}
+        joinedAt={sidebarProps.joinedAt}
       />
     </div>
   );
@@ -151,21 +153,13 @@ function getBusinessDong(business) {
   );
 }
 
-function PageLayout({
-  headerProps,
-  appSidebarProps,
-  sidebarProps,
-  chatProps,
-  sidebarMenu,
-  children,
-}) {
+function PageLayout({ headerProps, appSidebarProps, chatProps, children }) {
   return (
     <div className="community-page community-flow-page v80">
       <AppSidebarShell sidebarProps={appSidebarProps} />
       <CommunityHeader {...headerProps} />
       <div className="community-center-wrap">
         <div className="community-layout">
-          <CommunitySidebar {...sidebarProps} selectedMenu={sidebarMenu} />
           <main className="community-main">{children}</main>
         </div>
       </div>
@@ -237,15 +231,9 @@ export default function CommunityHomePage() {
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
   const [openMenu, setOpenMenu] = useState({
-    business: false,
-    ledger: false,
-    inventory: false,
-    diagnosisPlan: false,
-    performance: false,
-    market: false,
-    diagnosis: false,
-    plan: false,
-    support: false,
+    communityBoard: true,
+    communityActivity: false,
+    communityApplications: false,
   });
   useEffect(() => {
     return () => {
@@ -567,60 +555,59 @@ export default function CommunityHomePage() {
     if (activeTab !== "all" || !effectiveSelectedBusinessId) return;
     let cancelled = false;
 
-    try {
-      Promise.all([
-        getFreePosts({
-          ...commonSearchParams,
-          page: 0,
-          size: ALL_TAB_FETCH_SIZE,
-          sort: "createdAt,desc",
-        }).then((data) => {
-          return data.content.map((item) => ({
-            ...toFreeListItem(item),
-            boardType: "free",
-            boardLabel: "자유",
-          }));
-        }),
-        getTradePosts({
-          ...commonSearchParams,
-          page: 0,
-          size: ALL_TAB_FETCH_SIZE,
-          sort: "createdAt,desc",
-        }).then((data) =>
-          data.content.map((item) => ({
-            ...toTradeListItem(item),
-            boardType: "trade",
-            boardLabel: "거래",
-            author: item.authorNickname,
-          })),
-        ),
-        getCollaborationPosts({
-          ...commonSearchParams,
-          page: 0,
-          size: ALL_TAB_FETCH_SIZE,
-          sort: "createdAt,desc",
-        }).then((data) =>
-          data.content.map((item) => ({
-            ...toCollabListItem(item),
-            boardType: "collab",
-            boardLabel: "협업",
-            author: item.authorNickname,
-          })),
-        ),
-      ])
-        .then(([freeItems, tradeItems, collabItems]) => {
-          if (cancelled) return;
-          const merged = [...freeItems, ...tradeItems, ...collabItems].sort(
-            (a, b) =>
-              a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0,
-          );
-          setAllMergedPosts(merged);
-        })
-        .catch((error) => console.error("전체글보기 목록 조회 실패", error));
-    } catch (syncError) {
-      console.error("동기 에러 발생:", syncError);
-    }
-    return () => { cancelled = true; };
+    Promise.all([
+      getFreePosts({
+        ...commonSearchParams,
+        page: 0,
+        size: ALL_TAB_FETCH_SIZE,
+        sort: "createdAt,desc",
+      }).then((data) =>
+        data.content.map((item) => ({
+          ...toFreeListItem(item),
+          boardType: "free",
+          boardLabel: "자유",
+        })),
+      ),
+      getTradePosts({
+        ...commonSearchParams,
+        page: 0,
+        size: ALL_TAB_FETCH_SIZE,
+        sort: "createdAt,desc",
+      }).then((data) =>
+        data.content.map((item) => ({
+          ...toTradeListItem(item),
+          boardType: "trade",
+          boardLabel: "거래",
+          author: item.authorNickname,
+        })),
+      ),
+      getCollaborationPosts({
+        ...commonSearchParams,
+        page: 0,
+        size: ALL_TAB_FETCH_SIZE,
+        sort: "createdAt,desc",
+      }).then((data) =>
+        data.content.map((item) => ({
+          ...toCollabListItem(item),
+          boardType: "collab",
+          boardLabel: "협업",
+          author: item.authorNickname,
+        })),
+      ),
+    ])
+      .then(([freeItems, tradeItems, collabItems]) => {
+        if (cancelled) return;
+        const merged = [...freeItems, ...tradeItems, ...collabItems].sort(
+          (a, b) =>
+            a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0,
+        );
+        setAllMergedPosts(merged);
+      })
+      .catch((error) => console.error("전체글보기 목록 조회 실패", error));
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     activeTab,
@@ -846,15 +833,6 @@ export default function CommunityHomePage() {
     setSidebarOpen,
     sidebarOpen,
   };
-  const sidebarProps = {
-    setSelectedMenu: changeTab,
-    nickname,
-    currentIndustry,
-    currentDistrict,
-    currentBusinessName,
-    joinedAt:
-      auth.member?.joinedAt || auth.member?.createdAt || mockOwner.joinedAt,
-  };
   const appSidebarProps = {
     closeSidebarPreview,
     go: goApp,
@@ -864,8 +842,15 @@ export default function CommunityHomePage() {
     setOpenMenu,
     sidebarHoverOpen,
     sidebarOpen,
+    communitySelectedMenu: activeTab,
+    onSelectCommunityMenu: changeTab,
+    nickname,
+    currentIndustry,
+    currentDistrict,
+    currentBusinessName,
+    joinedAt: auth.member?.joinedAt || auth.member?.createdAt || mockOwner.joinedAt,
   };
-  
+
   // ── 신고 ──
   const [searchParams] = useSearchParams();
 
@@ -897,11 +882,14 @@ export default function CommunityHomePage() {
     openRoomId: openChatRoomId,
   };
 
-  const layoutProps = { headerProps, appSidebarProps, sidebarProps, chatProps };
+  const layoutProps = { headerProps, appSidebarProps, chatProps };
 
   if (writeMode) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={activeTab}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: activeTab }}
+      >
         <CommunityWritePage
           mode={writeMode}
           nickname={nickname}
@@ -917,7 +905,10 @@ export default function CommunityHomePage() {
 
   if (freeEditId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("free")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("free") }}
+      >
         {freeDetailLoading || !freeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -951,7 +942,10 @@ export default function CommunityHomePage() {
 
   if (freeDetailId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("free")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("free") }}
+      >
         {freeDetailLoading || !freeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -985,7 +979,10 @@ export default function CommunityHomePage() {
 
   if (collabEditId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("collab")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("collab") }}
+      >
         {collabDetailLoading || !collabDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -1008,7 +1005,10 @@ export default function CommunityHomePage() {
 
   if (collabDetailId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("collab")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("collab") }}
+      >
         {collabDetailLoading || !collabDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -1044,7 +1044,10 @@ export default function CommunityHomePage() {
 
   if (tradeEditId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("trade")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("trade") }}
+      >
         {tradeDetailLoading || !tradeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -1067,7 +1070,10 @@ export default function CommunityHomePage() {
 
   if (tradeDetailId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("trade")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("trade") }}
+      >
         {tradeDetailLoading || !tradeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -1116,7 +1122,6 @@ export default function CommunityHomePage() {
       <CommunityHeader {...headerProps} />
       <div className="community-center-wrap">
         <div className="community-layout">
-          <CommunitySidebar {...sidebarProps} selectedMenu={activeTab} />
           <main className="community-main">
             {![
               "applications",
