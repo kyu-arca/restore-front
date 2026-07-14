@@ -136,6 +136,7 @@ export default function SalesMappingReviewScreen({
 
   const [productCategories, setProductCategories] = useState([]);
 const [registeredProducts, setRegisteredProducts] = useState([]);
+const [productIngredients, setProductIngredients] = useState([]);
 
 const [registering, setRegistering] = useState(false);
 
@@ -144,6 +145,8 @@ const [productRegisterForm, setProductRegisterForm] = useState({
   productName: "",
   categoryId: "",
   price: 0,
+  costPrice: 0,
+  ingredientIds: [],
   saleStatus: "ON_SALE",
 });
 
@@ -164,22 +167,31 @@ const getCategoryName = (category) =>
 const getRegisteredProductName = (product) =>
   product?.productName ?? product?.name ?? "";
 
+const getIngredientId = (ingredient) =>
+  ingredient?.id ?? ingredient?.ingredientId ?? null;
+
+const getIngredientName = (ingredient) =>
+  ingredient?.ingredientName ?? ingredient?.name ?? "";
+
 useEffect(() => {
   if (!businessId) {
     setProductCategories([]);
     setRegisteredProducts([]);
+    setProductIngredients([]);
     return;
   }
 
   const fetchProductReferenceData = async () => {
     try {
-      const [categoryResponse, productResponse] = await Promise.all([
+      const [categoryResponse, productResponse, ingredientResponse] = await Promise.all([
         apiClient.get(`/product/categories?businessId=${businessId}`),
         apiClient.get(`/product?businessId=${businessId}`),
+        apiClient.get(`/product/ingredients?businessId=${businessId}`),
       ]);
 
       setProductCategories(unwrapList(categoryResponse));
       setRegisteredProducts(unwrapList(productResponse));
+      setProductIngredients(unwrapList(ingredientResponse));
     } catch (error) {
       console.error("상품 기준정보 조회 실패", error);
       showMessage?.("상품과 카테고리 정보를 불러오지 못했습니다.");
@@ -496,7 +508,30 @@ const uniqueUnregisteredItems = Array.from(
       getCategoryId(productCategories[0]) ||
       "",
     price: 0,
+    costPrice: 0,
+    ingredientIds: [],
     saleStatus: "ON_SALE",
+  });
+};
+
+const toggleRegisterIngredient = (ingredient) => {
+  const ingredientId = getIngredientId(ingredient);
+  if (ingredientId == null) return;
+
+  setProductRegisterForm((prev) => {
+    const selected = prev.ingredientIds.some(
+      (id) => String(id) === String(ingredientId),
+    );
+    const ingredientIds = selected
+      ? prev.ingredientIds.filter((id) => String(id) !== String(ingredientId))
+      : [...prev.ingredientIds, ingredientId];
+    const costPrice = productIngredients
+      .filter((item) => ingredientIds.some(
+        (id) => String(id) === String(getIngredientId(item)),
+      ))
+      .reduce((sum, item) => sum + Number(item.totalPrice || 0), 0);
+
+    return { ...prev, ingredientIds, costPrice };
   });
 };
 
@@ -535,8 +570,18 @@ const handleRegisterProduct = async () => {
     categoryId: Number(productRegisterForm.categoryId),
     productName,
     price: Number(productRegisterForm.price) || 0,
+    cost: Number(productRegisterForm.costPrice) || 0,
     saleStatus: productRegisterForm.saleStatus,
-    ingredient: [],
+    ingredient: productIngredients
+      .filter((item) => productRegisterForm.ingredientIds.some(
+        (id) => String(id) === String(getIngredientId(item)),
+      ))
+      .map((item) => ({
+        ingredientName: getIngredientName(item),
+        totalPrice: Number(item.totalPrice) || 0,
+        quantity: Number(item.quantity) || 0,
+        unit: item.unit || "",
+      })),
   };
 
   try {
@@ -602,6 +647,8 @@ const handleRegisterProduct = async () => {
       productName: "",
       categoryId: "",
       price: 0,
+      costPrice: 0,
+      ingredientIds: [],
       saleStatus: "ON_SALE",
     });
   } catch (error) {
@@ -1196,12 +1243,19 @@ const handleRegisterProduct = async () => {
 
       <span
         style={{
-          padding: "6px 10px",
+          minWidth: "92px",
+          minHeight: "30px",
+          padding: "6px 14px",
           borderRadius: "999px",
           backgroundColor: "#fef3c7",
           color: "#b45309",
           fontSize: "12px",
           fontWeight: "700",
+          lineHeight: "18px",
+          textAlign: "center",
+          whiteSpace: "nowrap",
+          flexShrink: 0,
+          boxSizing: "border-box",
         }}
       >
         {uniqueUnregisteredItems.length}개 미등록
@@ -1253,7 +1307,7 @@ const handleRegisterProduct = async () => {
           style={{
             display: "grid",
             gridTemplateColumns:
-              "minmax(180px, 2fr) minmax(160px, 1.3fr) minmax(120px, 1fr) minmax(130px, 1fr)",
+              "minmax(170px, 1.7fr) minmax(140px, 1.2fr) minmax(110px, 0.9fr) minmax(110px, 0.9fr) minmax(120px, 1fr)",
             gap: "14px",
           }}
         >
@@ -1297,6 +1351,40 @@ const handleRegisterProduct = async () => {
               color: "#6d625e",
             }}
           >
+            원가
+            <input
+              type="number"
+              min="0"
+              value={productRegisterForm.costPrice}
+              onChange={(event) =>
+                setProductRegisterForm((prev) => ({
+                  ...prev,
+                  costPrice: Math.max(0, Number(event.target.value) || 0),
+                }))
+              }
+              title="재료 선택 시 자동 계산되며, 상품 1개 기준 원가로 직접 수정할 수 있습니다."
+              style={{
+                height: "40px",
+                border: "1px solid #d8d1c5",
+                borderRadius: "8px",
+                padding: "0 12px",
+                boxSizing: "border-box",
+                backgroundColor: "#ffffff",
+                color: "#2b2524",
+              }}
+            />
+          </label>
+
+          <label
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "6px",
+              fontSize: "13px",
+              fontWeight: "700",
+              color: "#6d625e",
+            }}
+          >
             카테고리
             <select
               value={productRegisterForm.categoryId}
@@ -1307,12 +1395,14 @@ const handleRegisterProduct = async () => {
                 }))
               }
               style={{
-                height: "40px",
+                height: "44px",
                 border: "1px solid #c8beaa",
                 borderRadius: "8px",
-                padding: "0 10px",
+                padding: "8px 36px 8px 12px",
                 boxSizing: "border-box",
                 backgroundColor: "#ffffff",
+                fontSize: "14px",
+                lineHeight: "1.5",
               }}
             >
               <option value="">카테고리 선택</option>
@@ -1385,18 +1475,70 @@ const handleRegisterProduct = async () => {
                 }))
               }
               style={{
-                height: "40px",
+                height: "44px",
                 border: "1px solid #c8beaa",
                 borderRadius: "8px",
-                padding: "0 10px",
+                padding: "8px 36px 8px 12px",
                 boxSizing: "border-box",
                 backgroundColor: "#ffffff",
+                fontSize: "14px",
+                lineHeight: "1.5",
               }}
             >
               <option value="ON_SALE">판매 중</option>
               <option value="OFF_SALE">판매 중지</option>
             </select>
           </label>
+        </div>
+
+        <div
+          style={{
+            marginTop: "18px",
+            padding: "16px",
+            border: "1px solid #eadfce",
+            borderRadius: "10px",
+            backgroundColor: "#ffffff",
+          }}
+        >
+          <div style={{ marginBottom: "10px", color: "#6d625e", fontSize: "13px", fontWeight: "700" }}>
+            사용 재료 <span style={{ color: "#9a8f84", fontWeight: "500" }}>(선택 시 원가가 자동 계산되며, 상품 1개 기준으로 직접 수정할 수 있습니다)</span>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            {productIngredients.map((ingredient) => {
+              const ingredientId = getIngredientId(ingredient);
+              const selected = productRegisterForm.ingredientIds.some(
+                (id) => String(id) === String(ingredientId),
+              );
+              return (
+                <button
+                  key={ingredientId || getIngredientName(ingredient)}
+                  type="button"
+                  onClick={() => toggleRegisterIngredient(ingredient)}
+                  style={{
+                    minHeight: "34px",
+                    padding: "6px 12px",
+                    border: selected ? "1px solid #2e5a44" : "1px solid #ddd5ca",
+                    borderRadius: "999px",
+                    backgroundColor: selected ? "#e7f0eb" : "#ffffff",
+                    color: selected ? "#234936" : "#645d55",
+                    fontSize: "12px",
+                    fontWeight: selected ? "700" : "600",
+                    cursor: "pointer",
+                  }}
+                >
+                  {getIngredientName(ingredient)}
+                  {Number(ingredient.totalPrice) > 0
+                    ? ` (${Number(ingredient.totalPrice).toLocaleString()}원)`
+                    : ""}
+                </button>
+              );
+            })}
+            {productIngredients.length === 0 && (
+              <span style={{ color: "#9a8f84", fontSize: "13px" }}>
+                현재 사업장에 등록된 재료가 없습니다.
+              </span>
+            )}
+          </div>
         </div>
 
         <div
@@ -1409,26 +1551,55 @@ const handleRegisterProduct = async () => {
         >
           <button
             type="button"
-            className="custom-btn btn-ghost"
+            className="unregistered-form-button unregistered-cancel-button"
             onClick={() =>
               setProductRegisterForm({
                 sourceRowId: null,
                 productName: "",
                 categoryId: "",
                 price: 0,
+                costPrice: 0,
+                ingredientIds: [],
                 saleStatus: "ON_SALE",
               })
             }
             disabled={registering}
+            style={{
+              minWidth: "96px",
+              height: "40px",
+              padding: "0 18px",
+              border: "1px solid #d8d1c5",
+              borderRadius: "8px",
+              backgroundColor: "#ffffff",
+              color: "#645d55",
+              fontSize: "13px",
+              fontWeight: "700",
+              cursor: registering ? "not-allowed" : "pointer",
+              opacity: registering ? 0.55 : 1,
+            }}
           >
             선택 취소
           </button>
 
           <button
             type="button"
-            className="custom-btn btn-primary-solid"
+            className="unregistered-form-button unregistered-submit-button"
             onClick={handleRegisterProduct}
             disabled={registering}
+            style={{
+              minWidth: "104px",
+              height: "40px",
+              padding: "0 18px",
+              border: "1px solid #2e5a44",
+              borderRadius: "8px",
+              backgroundColor: "#2e5a44",
+              color: "#ffffff",
+              fontSize: "13px",
+              fontWeight: "700",
+              cursor: registering ? "not-allowed" : "pointer",
+              opacity: registering ? 0.55 : 1,
+              boxShadow: "none",
+            }}
           >
             {registering ? "등록 중" : "상품 등록"}
           </button>
