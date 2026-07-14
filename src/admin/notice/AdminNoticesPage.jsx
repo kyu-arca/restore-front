@@ -232,15 +232,21 @@ function LocalFaqEditor({ item, onClose, onSave }) {
           <button onClick={onClose} style={{ background: "none", border: "none", fontSize: "24px", color: "#94a3b8", cursor: "pointer" }}>×</button>
         </div>
         <div style={styles.modalBody}>
-          <div style={{ display: "flex", gap: "16px" }}>
-            <div style={{ ...styles.formGroup, flex: 1 }}>
-              <label style={styles.label}>노출 순서</label>
-              <input type="number" value={displayOrder} onChange={(e) => setDisplayOrder(e.target.value)} style={styles.input} />
-            </div>
-            <label style={{ ...styles.checkboxLabel, flex: 1, alignSelf: "flex-end" }}>
-              <input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} />
-              공개 FAQ로 노출
-            </label>
+          <label style={styles.checkboxLabel}>
+            <input
+              type="checkbox"
+              checked={active}
+              onChange={(e) => setActive(e.target.checked)}
+              style={{ display: "none" }}
+            />
+            <span style={{ ...styles.checkboxCustom, color: active ? "#2e7d32" : "#94a3b8" }}>
+              {active ? "☑" : "☐"}
+            </span>
+            <span style={{ fontWeight: active ? "600" : "normal" }}>공개 FAQ로 노출</span>
+          </label>
+          <div style={styles.formGroup}>
+            <label style={styles.label}>노출 순서</label>
+            <input type="number" value={displayOrder} onChange={(e) => setDisplayOrder(e.target.value)} style={styles.input} />
           </div>
           <div style={styles.formGroup}>
             <label style={styles.label}>질문 (Question)</label>

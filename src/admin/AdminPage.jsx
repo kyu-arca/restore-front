@@ -140,6 +140,13 @@ function toAdminBenefitViewModel(item) {
   };
 }
 
+function toUtcInstant(date, endOfDay = false) {
+  if (!date) return null;
+
+  const time = endOfDay ? "23:59:59" : "00:00:00";
+  return new Date(`${date}T${time}+09:00`).toISOString();
+}
+
 function toBenefitPayload(form) {
   const [sido = "전국", sigungu = "전체"] = String(form.region || "전국").split(" ");
   const periodParts = String(form.period || "").includes("~")
@@ -152,8 +159,8 @@ function toBenefitPayload(form) {
     content: form.summary,
     sido,
     sigungu,
-    startAt: periodParts[0] ? `${periodParts[0]}T00:00:00+09:00` : null,
-    endAt: periodParts[1] ? `${periodParts[1]}T23:59:59+09:00` : null,
+    startAt: toUtcInstant(periodParts[0]),
+    endAt: toUtcInstant(periodParts[1], true),
     url: form.url || null,
   };
 }
