@@ -4,7 +4,6 @@ import { getTodayDateInput } from "../../common/dateRangeUtils.js";
 import {
   MISSING_SALES_BUSINESS_ID_MESSAGE,
   resolveSalesBusinessId,
-  saveManualSales,
 } from "./salesInputApi.js";
 
 const TIME_OPTIONS = Array.from({ length: 48 }, (_, index) => {
@@ -64,10 +63,13 @@ export default function SalesInputScreen({ ctx }) {
   const [products, setProducts] = useState([]);
   const [selectedProductId, setSelectedProductId] = useState("");
   const [quantity, setQuantity] = useState(1);
+  const [mainItems, setMainItems] = useState([]);
 
   const [addonProductId, setAddonProductId] = useState("");
   const [addonQuantity, setAddonQuantity] = useState(1);
+  const [addonUnitPrice, setAddonUnitPrice] = useState(0);
   const [addonItems, setAddonItems] = useState([]);
+  const [pendingOrders, setPendingOrders] = useState([]);
 
   const directEntrySeq = useRef(0);
 
@@ -104,6 +106,16 @@ export default function SalesInputScreen({ ctx }) {
   const baseProductAmount = mainUnitPrice * normalizedQuantity;
   const mainSalesAmount = baseProductAmount + optionTotalAmount;
 
+  const mainItemsTotal = useMemo(
+    () => mainItems.reduce((sum, item) => sum + item.amount, 0),
+    [mainItems],
+  );
+  const savedMainBaseTotal = useMemo(
+    () => mainItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0),
+    [mainItems],
+  );
+  const savedMainOptionTotal = mainItemsTotal - savedMainBaseTotal;
+
   const addonTotalAmount = useMemo(
     () =>
       addonItems.reduce(
@@ -113,7 +125,7 @@ export default function SalesInputScreen({ ctx }) {
     [addonItems],
   );
 
-  const totalSalesAmount = mainSalesAmount + addonTotalAmount;
+  const totalSalesAmount = mainItemsTotal + addonTotalAmount;
 
   useEffect(() => {
     const businessId = resolveSalesBusinessId(ctx);
@@ -170,8 +182,15 @@ export default function SalesInputScreen({ ctx }) {
   };
 
   const handleAddonProductChange = (event) => {
-    setAddonProductId(event.target.value);
+    const productId = event.target.value;
+    setAddonProductId(productId);
+    const product = products.find((item) => String(item.id) === String(productId));
+    setAddonUnitPrice(getProductPrice(product));
   };
+
+  useEffect(() => {
+    setAddonUnitPrice(getProductPrice(selectedAddonProduct));
+  }, [selectedAddonProduct]);
 
   const handleAddOptionItem = () => {
     const trimmedName = optionName.trim();
@@ -219,6 +238,30 @@ export default function SalesInputScreen({ ctx }) {
     );
   };
 
+  const handleAddMainItem = () => {
+    if (!selectedProduct) {
+      showMessage("판매 상품을 선택해주세요.");
+      return;
+    }
+    const itemId = `MAIN-${selectedProduct.id}-${Date.now()}-${Math.random()}`;
+    setMainItems((current) => [
+      ...current,
+      {
+        id: itemId,
+        productId: selectedProduct.id,
+        category: getCategoryName(selectedProduct),
+        productName: getProductName(selectedProduct),
+        unitPrice: mainUnitPrice,
+        quantity: normalizedQuantity,
+        options: optionItems.map((item) => ({ ...item })),
+        amount: mainSalesAmount,
+      },
+    ]);
+    setQuantity(1);
+    setOptionItems([]);
+    showMessage("상품 구성을 주문에 추가했습니다.");
+  };
+
   const handleAddAddonItem = () => {
     if (!selectedAddonProduct) {
       showMessage("추가메뉴 상품을 선택해주세요.");
@@ -226,17 +269,17 @@ export default function SalesInputScreen({ ctx }) {
     }
 
     const nextQuantity = Math.max(1, Number(addonQuantity) || 1);
-    const unitPrice = getProductPrice(selectedAddonProduct);
+    const unitPrice = Math.max(0, Number(addonUnitPrice) || 0);
     const productId = selectedAddonProduct.id;
 
     setAddonItems((previousItems) => {
       const existingItem = previousItems.find(
-        (item) => String(item.productId) === String(productId),
+        (item) => String(item.productId) === String(productId) && item.unitPrice === unitPrice,
       );
 
       if (existingItem) {
         return previousItems.map((item) => {
-          if (String(item.productId) !== String(productId)) {
+          if (String(item.productId) !== String(productId) || item.unitPrice !== unitPrice) {
             return item;
           }
 
@@ -279,8 +322,8 @@ export default function SalesInputScreen({ ctx }) {
       return false;
     }
 
-    if (!selectedProduct) {
-      showMessage("판매 상품을 선택해주세요.");
+    if (!mainItems.length) {
+      showMessage("상품 구성을 하나 이상 주문에 추가해주세요.");
       return false;
     }
 
@@ -297,38 +340,35 @@ export default function SalesInputScreen({ ctx }) {
     return true;
   };
 
-  const handleSaveDirectInput = async () => {
+  const handleAddOrder = () => {
     if (!validateDirectInput()) {
       return;
     }
 
-     const manualTransactionId = `MANUAL-${salesDate.replaceAll(
+    directEntrySeq.current += 1;
+    const manualTransactionId = `MANUAL-${salesDate.replaceAll(
         "-",
         "",
-      )}-${Date.now()}`;
+      )}-${Date.now()}-${directEntrySeq.current}`;
 
     const orderPeriod = new Date(
       `${salesDate}T${selectedTime}:00+09:00`,
     ).toISOString();
 
-    const menuOptions = optionItems
-      .map((item) => {
-        const quantityLabel = item.quantity > 1 ? ` x${item.quantity}` : "";
-        return `${item.name}(+${item.unitPrice.toLocaleString()}원${quantityLabel})`;
-      })
-      .join("|");
-
-    const mainItem = {
-      productId: selectedProduct.id,
-      category: getCategoryName(selectedProduct),
-      productName: getProductName(selectedProduct),
+    const mainSalesItems = mainItems.map((item) => ({
+      productId: item.productId,
+      category: item.category,
+      productName: item.productName,
       sort: "PRODUCT",
-      orderCount: normalizedQuantity,
-      menuOptions,
+      orderCount: item.quantity,
+      menuOptions: item.options.map((option) => {
+        const quantityLabel = option.quantity > 1 ? ` x${option.quantity}` : "";
+        return `${option.name}(+${option.unitPrice.toLocaleString()}원${quantityLabel})`;
+      }).join("|"),
       memo: memo.trim(),
-      unitPrice: mainUnitPrice,
-      amount: mainSalesAmount,
-    };
+      unitPrice: item.unitPrice,
+      amount: item.amount,
+    }));
 
     const addonSalesItems = addonItems.map((item) => ({
       productId: item.productId,
@@ -352,49 +392,60 @@ export default function SalesInputScreen({ ctx }) {
       canceledAt: null,
       canceledReason: null,
       memo: memo.trim(),
-      items: [mainItem, ...addonSalesItems],
+      items: [...mainSalesItems, ...addonSalesItems],
       adjustments: [],
     };
 
-     try {
-        console.log(
-          "[매출 저장 payload]",
-          JSON.stringify(payload, null, 2),
-        );
+    setPendingOrders((current) => [
+      ...current,
+      {
+        key: manualTransactionId,
+        payload,
+        date: salesDate,
+        time: selectedTime,
+        mainItems: mainItems.map((item) => ({ ...item, options: item.options.map((option) => ({ ...option })) })),
+        category: mainItems[0]?.category || "",
+        addons: addonItems.map((item) => ({ ...item })),
+        amount: totalSalesAmount,
+      },
+    ]);
+    setOptionItems([]);
+    setMainItems([]);
+    setAddonItems([]);
+    setQuantity(1);
+    setMemo("");
+    showMessage("매출 주문 목록에 추가했습니다.");
+  };
 
-        await saveManualSales({
-          apiClient,
-          businessId: resolveSalesBusinessId(ctx),
-          payload,
-        });
+  const handleSaveOrders = async () => {
+    if (!pendingOrders.length) {
+      return showMessage("먼저 매출 주문을 목록에 추가해주세요.");
+    }
+    try {
+      await apiClient.post("sales/batch", pendingOrders.map((order) => order.payload), {
+        params: { businessId: resolveSalesBusinessId(ctx) },
+      });
 
-        directEntrySeq.current += 1;
-        const entryId = `LED-MANUAL-${directEntrySeq.current}`;
-
-        if (typeof setLedgerEntries === "function") {
-          setLedgerEntries((previousEntries) => [
-            {
-              id: entryId,
-              date: salesDate,
-              type: "매출",
-              category: getCategoryName(selectedProduct),
-              amount: totalSalesAmount,
-              memo: `[${selectedTime} | ${salesChannel} | ${paymentMethod}] ${getProductName(
-                selectedProduct,
-              )} ${quantity}개${memo.trim() ? ` - ${memo.trim()}` : ""}`,
-              source: "직접 입력",
-            },
-            ...previousEntries,
-          ]);
-        }
-
-        if (typeof setSelectedLedgerId === "function") {
-          setSelectedLedgerId(entryId);
-        }
-
-        showMessage("매출 직접 입력 내역이 성공적으로 반영되었습니다.");
-        goLedger("ledger-sales", "매출");
-      } catch (error) {
+      if (typeof setLedgerEntries === "function") {
+        setLedgerEntries((previousEntries) => [
+          ...pendingOrders.map((order) => ({
+            id: `LED-${order.key}`,
+            date: order.date,
+            type: "매출",
+            category: order.category,
+            amount: order.amount,
+            memo: `[${order.time} | ${order.payload.salesChannel} | ${order.payload.paymentMethod}] ${order.mainItems.map((item) => `${item.productName} ${item.quantity}개`).join(", ")}`,
+            source: "직접 입력",
+          })),
+          ...previousEntries,
+        ]);
+      }
+      if (typeof setSelectedLedgerId === "function") {
+        setSelectedLedgerId(`LED-${pendingOrders[0].key}`);
+      }
+      showMessage(`${pendingOrders.length}건의 매출 주문이 저장되었습니다.`);
+      goLedger("ledger-sales", "매출");
+    } catch (error) {
         const serverMessage =
           error?.response?.data?.message ||
           error?.response?.data ||
@@ -408,15 +459,15 @@ export default function SalesInputScreen({ ctx }) {
         console.error("오류 메시지:", error?.message);
         console.error("오류 이름:", error?.name);
         console.error("서버 응답 메시지:", serverMessage);
-        console.error("전송 payload:", payload);
+        console.error("전송 payload:", pendingOrders.map((order) => order.payload));
 
         showMessage(
           typeof serverMessage === "string" && serverMessage.trim()
             ? serverMessage
             : error?.message || "매출 저장 중 오류가 발생하였습니다.",
         );
-      }
-      };
+    }
+  };
 
   if (!page.includes("sales-input")) {
     return null;
@@ -641,6 +692,25 @@ export default function SalesInputScreen({ ctx }) {
                   />
                 </div>
               </div>
+
+              <div className="form-action-button-row">
+                <button type="button" className="btn-unified btn-brown-primary" onClick={handleAddMainItem} disabled={!selectedProduct}>
+                  현재 상품 구성을 주문에 추가
+                </button>
+              </div>
+
+              {mainItems.length > 0 && (
+                <div className="configured-main-list">
+                  <h4>주문에 담긴 상품</h4>
+                  {mainItems.map((item, index) => (
+                    <div className="configured-main-item" key={item.id}>
+                      <div><b>{index + 1}. {item.productName} × {item.quantity}</b><span>{item.amount.toLocaleString()}원</span></div>
+                      {item.options.length > 0 && <div className="configured-options">{item.options.map((option) => <em key={option.id}>{option.name} × {option.quantity}</em>)}</div>}
+                      <button type="button" className="btn-table-delete" onClick={() => setMainItems((current) => current.filter((row) => row.id !== item.id))}>삭제</button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
 
             <section className="card form-block-card">
@@ -685,10 +755,8 @@ export default function SalesInputScreen({ ctx }) {
 
               <div className="input-grid-two-column">
                 <div className="form-control-group">
-                  <label>추가메뉴 단가</label>
-                  <div className="highlight-amount-box">
-                    {getProductPrice(selectedAddonProduct).toLocaleString()}원
-                  </div>
+                  <label>추가메뉴 적용 단가 (변경 가능)</label>
+                  <input type="number" min="0" value={addonUnitPrice} onChange={(event) => setAddonUnitPrice(Math.max(0, Number(event.target.value) || 0))} />
                 </div>
 
                 <div className="form-control-group">
@@ -754,11 +822,11 @@ export default function SalesInputScreen({ ctx }) {
                 <div className="order-summary-sub-row-group">
                   <div className="order-summary-row">
                     <span>기본 상품 합계</span>
-                    <strong>{baseProductAmount.toLocaleString()}원</strong>
+                    <strong>{savedMainBaseTotal.toLocaleString()}원</strong>
                   </div>
                   <div className="order-summary-row">
                     <span>옵션 합계</span>
-                    <strong>{optionTotalAmount.toLocaleString()}원</strong>
+                    <strong>{savedMainOptionTotal.toLocaleString()}원</strong>
                   </div>
                 </div>
 
@@ -776,19 +844,47 @@ export default function SalesInputScreen({ ctx }) {
               <div className="form-action-button-row">
                 <button
                   type="button"
-                  className="btn-unified btn-brown-secondary"
-                  onClick={() => goLedger("ledger-sales", "매출")}
-                >
-                  취소
-                </button>
-                <button
-                  type="button"
                   className="btn-unified btn-brown-primary"
-                  onClick={handleSaveDirectInput}
-                  disabled={!selectedProduct || products.length === 0}
+                  onClick={handleAddOrder}
+                  disabled={!mainItems.length}
                 >
-                  장부 저장 및 반영
+                  매출 주문 목록에 추가
                 </button>
+              </div>
+            </section>
+
+            <section className="card form-block-card pending-orders-card">
+              <div className="pending-orders-heading">
+                <div><h3>저장할 매출 주문</h3><p>각 상품별 옵션과 주문의 추가메뉴를 하나로 묶어 표시합니다.</p></div>
+                <strong>{pendingOrders.length}건</strong>
+              </div>
+
+              {pendingOrders.length ? (
+                <div className="pending-order-list">
+                  {pendingOrders.map((order, index) => (
+                    <article className="pending-order-item" key={order.key}>
+                      <div className="pending-order-top">
+                        <div><b>주문 {index + 1}</b><span>{order.date} {order.time} · {order.payload.salesChannel} · {order.payload.paymentMethod}</span></div>
+                        <div><strong>{order.amount.toLocaleString()}원</strong><button type="button" onClick={() => setPendingOrders((current) => current.filter((item) => item.key !== order.key))}>삭제</button></div>
+                      </div>
+                      <div className="order-tree">
+                        {order.mainItems.map((mainItem) => (
+                          <div className="order-product-group" key={mainItem.id}>
+                            <div className="order-tree-main"><span>상품</span><b>{mainItem.productName} × {mainItem.quantity}</b></div>
+                            {mainItem.options.length > 0 && <div className="order-tree-children"><span>옵션</span><div>{mainItem.options.map((option) => <em key={option.id}>{option.name} × {option.quantity} (+{option.unitPrice.toLocaleString()}원)</em>)}</div></div>}
+                          </div>
+                        ))}
+                        {order.addons.length > 0 && <div className="order-tree-children"><span>추가메뉴</span><div>{order.addons.map((addon) => <em key={addon.id}>{addon.productName} × {addon.quantity} ({addon.amount.toLocaleString()}원)</em>)}</div></div>}
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : <div className="empty-orders">아직 추가된 매출 주문이 없습니다.</div>}
+
+              <div className="pending-orders-total"><span>매출 주문 합계</span><strong>{pendingOrders.reduce((sum, order) => sum + order.amount, 0).toLocaleString()}원</strong></div>
+              <div className="form-action-button-row">
+                <button type="button" className="btn-unified btn-brown-secondary" onClick={() => goLedger("ledger-sales", "매출")}>취소</button>
+                <button type="button" className="btn-unified btn-brown-primary" disabled={!pendingOrders.length} onClick={handleSaveOrders}>{pendingOrders.length}건 장부에 저장</button>
               </div>
             </section>
           </div>
@@ -967,6 +1063,28 @@ export default function SalesInputScreen({ ctx }) {
           background-color: #574234;
           transform: translateY(-1px);
         }
+        .btn-brown-primary:disabled { opacity:.45; cursor:not-allowed; transform:none; }
+
+        .pending-orders-heading { display:flex; justify-content:space-between; align-items:flex-start; }
+        .pending-orders-heading h3 { margin:0 0 5px; font-size:16px; color:#4a3d35; }
+        .pending-orders-heading p { margin:0; font-size:13px; color:#8c7e74; }
+        .pending-orders-heading > strong { color:#6b5343; }
+        .pending-order-list { display:flex; flex-direction:column; gap:12px; margin-top:20px; }
+        .pending-order-item { border:1px solid #e6dfd9; border-radius:12px; padding:16px; background:#fcfbfa; }
+        .pending-order-top { display:flex; justify-content:space-between; gap:16px; padding-bottom:12px; border-bottom:1px solid #eee8e2; }
+        .pending-order-top > div { display:flex; align-items:center; gap:10px; }
+        .pending-order-top span { color:#8c7e74; font-size:12px; }
+        .pending-order-top strong { color:#2e5a44; }
+        .pending-order-top button { border:0; background:none; color:#e05252; cursor:pointer; }
+        .order-tree { display:flex; flex-direction:column; gap:9px; margin-top:12px; }
+        .order-product-group { display:flex; flex-direction:column; gap:7px; padding:10px; border:1px solid #eee8e2; border-radius:8px; background:#fff; }
+        .order-tree-main,.order-tree-children { display:grid; grid-template-columns:80px 1fr; gap:10px; font-size:13px; }
+        .order-tree-main > span,.order-tree-children > span { color:#8c7e74; }
+        .order-tree-children > div { display:flex; flex-wrap:wrap; gap:6px; }
+        .order-tree-children em { padding:4px 8px; border-radius:6px; background:#f0f7f4; color:#2e5a44; font-style:normal; }
+        .empty-orders { margin-top:20px; padding:34px; border:1px dashed #d9d0c7; border-radius:10px; text-align:center; color:#a39284; }
+        .pending-orders-total { display:flex; justify-content:flex-end; align-items:center; gap:20px; margin-top:18px; }
+        .pending-orders-total strong { font-size:20px; color:#2e5a44; }
 
         .btn-brown-secondary {
           background-color: #ffffff;
@@ -1055,6 +1173,14 @@ export default function SalesInputScreen({ ctx }) {
           background-color: #fecdd1;
           border-color: #fca5a5;
         }
+
+        .configured-main-list { margin-top:18px; display:flex; flex-direction:column; gap:10px; }
+        .configured-main-list h4 { margin:0 0 2px; color:#4a3d35; font-size:14px; }
+        .configured-main-item { position:relative; padding:14px 74px 14px 16px; border:1px solid #e6dfd9; border-radius:10px; background:#fcfbfa; }
+        .configured-main-item > div:first-child { display:flex; justify-content:space-between; gap:12px; color:#4a3d35; font-size:13px; }
+        .configured-main-item > button { position:absolute; right:14px; top:12px; }
+        .configured-options { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+        .configured-options em { padding:4px 8px; border-radius:6px; background:#f0f7f4; color:#2e5a44; font-size:12px; font-style:normal; }
 
         /* 최종 요약 가로 명세 구조 */
         .order-final-summary-card {

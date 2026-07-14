@@ -150,7 +150,6 @@ const formatMonthDay = (date) => {
     ctx.setUploadedFile?.(file);
     ctx.setParsedSalesData?.(analyzedData);
 
-      showMessage(`"${file.name}" 파일 분석이 완료되었습니다.`);
       go("sales-mapping-review");
     } catch (error) {
       console.error("파일 분석 실패", error);
