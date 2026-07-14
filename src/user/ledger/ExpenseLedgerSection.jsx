@@ -312,9 +312,12 @@ const pagedExpenseEntries = groupedExpenseEntries.slice(
               0
             );
 
-            const categories = [
+            const categoryList = [
               ...new Set(rows.map((item) => item.categoryName || item.expenseCategory || item.category || "기타")),
-            ].join(", ");
+            ];
+            const categories = `${categoryList.slice(0, 2).join(", ")}${
+              categoryList.length > 2 ? ", …" : ""
+            }`;
 
             return (
               <div className="data-row ledger-transaction-row" key={date}>

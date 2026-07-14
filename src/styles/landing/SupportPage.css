@@ -658,6 +658,60 @@ body { margin: 0; }
   box-shadow: 0 10px 28px rgba(31, 49, 39, 0.08);
 }
 
+.benefit-filter-panel {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: 14px;
+  margin: 22px 0;
+}
+
+.benefit-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.benefit-filter-field label {
+  color: #526057;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.benefit-filter-field select,
+.benefit-filter-field input,
+.benefit-search-btn {
+  box-sizing: border-box;
+  height: 46px;
+  border-radius: 10px;
+}
+
+.benefit-filter-field select,
+.benefit-filter-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 0 14px;
+  border: 1px solid #d7ded9;
+  background: #fff;
+}
+
+.benefit-search-btn {
+  min-width: 112px;
+  padding: 0 22px;
+  border: 0;
+  background: #2e5a44;
+  color: #fff;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.benefit-search-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 @media (max-width: 760px) {
   .public-board-main {
     width: min(100% - 24px, 980px);
@@ -669,5 +723,13 @@ body { margin: 0; }
 
   .public-board-hero h1 {
     font-size: 32px;
+  }
+
+  .benefit-filter-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .benefit-search-btn {
+    width: 100%;
   }
 }
