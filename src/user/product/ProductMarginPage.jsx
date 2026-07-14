@@ -153,13 +153,13 @@ export default function ProductMarginScreen({ ctx }) {
     >
       
       {/* STEP 1: 현재 상품 마진 현황 및 계산기 */}
-      <section className="card section-card">
-        <div className="card-header">
+      <section className="card section-card step-one-card">
+        <div className="card-header step-one-header">
           <span className="step-badge">STEP 1</span>
           <h3 className="card-title">현재 상품 및 마진 현황 · 마진 계산기</h3>
           <p className="card-description">희망 목표 마진율을 입력해 상품별 변화 결과를 미리 확인합니다. 이 단계에서는 DB가 변경되지 않습니다.</p>
-          <div className="input-group" style={{ marginTop: 16 }}>
-            <div className="input-wrapper">
+          <div className="input-group step-one-margin-control">
+            <div className="input-wrapper compact-margin-input">
               <input
                 type="number"
                 min="0"
@@ -183,6 +183,7 @@ export default function ProductMarginScreen({ ctx }) {
                 <th>현재 판매가</th>
                 <th>현재 마진율</th>
                 <th className="highlight-cell">변화된 마진율</th>
+                <th className="adjusted-price-cell">변화된 판매가</th>
               </tr>
             </thead>
             <tbody>
@@ -200,6 +201,9 @@ export default function ProductMarginScreen({ ctx }) {
                   <td className="highlight-cell font-bold text-accent">
                     {calculation.actualMarginRate}%
                   </td>
+                  <td className="adjusted-price-cell font-bold">
+                    {calculation.price.toLocaleString()}원
+                  </td>
                 </tr>;
               })}
             </tbody>
@@ -215,7 +219,7 @@ export default function ProductMarginScreen({ ctx }) {
           <p className="card-description">카테고리와 상품을 선택하고 조정 목록에 추가한 뒤 한 번에 DB에 저장합니다.</p>
         </div>
 
-        <div className="input-group" style={{ flexWrap: "wrap", marginBottom: 20 }}>
+        <div className="step-two-controls">
           <select value={selectedCategory} onChange={(event) => {
             setSelectedCategory(event.target.value);
             setSelectedProductId("");
@@ -227,7 +231,7 @@ export default function ProductMarginScreen({ ctx }) {
             <option value="">상품 선택</option>
             {categoryProducts.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
           </select>
-          <div className="input-wrapper">
+          <div className="input-wrapper step-two-margin-input">
             <input type="number" min="0" max="90" value={productTargetRate} onChange={(event) => setProductTargetRate(Math.min(90, Math.max(0, Number(event.target.value) || 0)))} />
             <span className="input-suffix">%</span>
           </div>
@@ -294,6 +298,22 @@ export default function ProductMarginScreen({ ctx }) {
 /* 상단 타이틀 구성 */
 .card-header {
   margin-bottom: 20px;
+}
+.step-one-header {
+  position: relative;
+  min-height: 92px;
+  padding-right: 180px;
+}
+.step-one-margin-control {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: auto;
+  margin: 0;
+}
+.compact-margin-input {
+  flex: 0 0 112px;
+  width: 112px;
 }
 .card-title {
   font-size: 18px;
@@ -374,6 +394,24 @@ export default function ProductMarginScreen({ ctx }) {
   font-weight: 600;
   color: #70675f;
 }
+.step-two-controls {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(190px, 1.25fr) 112px auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.step-two-controls select {
+  width: 100%;
+  min-width: 0;
+}
+.step-two-margin-input {
+  width: 112px;
+  min-width: 112px;
+}
+.step-two-controls .btn {
+  white-space: nowrap;
+}
 
 /* 버튼 스타일 (딥 그린) */
 .btn {
@@ -430,6 +468,10 @@ export default function ProductMarginScreen({ ctx }) {
 .text-accent {
   color: #1e4631; /* 묵직한 다크 그린 */
 }
+.adjusted-price-cell {
+  background-color: #fff4e8;
+  color: #b45309;
+}
 
 /* 텍스트 유틸리티 */
 .color-dark { color: #2b2723; }
@@ -469,6 +511,22 @@ export default function ProductMarginScreen({ ctx }) {
 
 /* 반응형 처리: 화면이 작아지면 다시 세로로 자연스럽게 떨어지도록 설정 */
 @media (max-width: 768px) {
+  .step-one-header {
+    min-height: 0;
+    padding-right: 0;
+  }
+  .step-one-margin-control {
+    position: static;
+    justify-content: flex-end;
+    width: 100%;
+    margin-top: 16px;
+  }
+  .step-two-controls {
+    grid-template-columns: 1fr;
+  }
+  .step-two-margin-input {
+    width: 112px;
+  }
   .horizontal-layout {
     flex-direction: column;
     align-items: flex-start;
