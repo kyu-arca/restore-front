@@ -259,7 +259,7 @@ export function createApiClient({ baseUrl = API_BASE_URL, fetch } = {}) {
   async function ensureApiConfigured() {
     if (!prefix) {
       throw new Error(
-        "API base URL is not configured. Mock data should be used instead.",
+        "API base URL is not configured. This feature is unavailable.",
       );
     }
   }
