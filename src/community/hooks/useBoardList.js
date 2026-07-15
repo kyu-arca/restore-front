@@ -24,19 +24,22 @@ export function useBoardList({ enabled, fetchFn, mapFn, searchParams, refreshKey
   }, [searchParamsKey]);
 
   useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
-    fetchFn({ ...searchParams, page, size: PAGE_SIZE, sort: "createdAt,desc" })
-      .then((data) => {
-        if (cancelled) return;
-        setPosts(data.content.map(mapFn));
-        setTotalPages(data.totalPages);
-        setTotal(data.totalElements);
-      })
-      .catch((error) => console.error("목록 조회 실패", error));
-    return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, page, searchParamsKey, refreshKey]);
+  if (!enabled) return;
+  let cancelled = false;
+  const promise = fetchFn({ ...searchParams, page, size: PAGE_SIZE, sort: "createdAt,desc" });
+  promise
+    .then((data) => {
+      if (cancelled) return;
+      setPosts(data.content.map(mapFn));
+      setTotalPages(data.totalPages);
+      setTotal(data.totalElements);
+    })
+    .catch((error) => {
+      console.error("목록 조회 실패", error);
+    });
+  return () => { cancelled = true; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+}, [enabled, page, searchParamsKey, refreshKey]);
 
   return { posts, page, setPage, totalPages, total };
 }
