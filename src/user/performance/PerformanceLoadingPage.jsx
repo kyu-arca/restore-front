@@ -66,6 +66,36 @@ function normalizePerformanceJob(response = {}, fallback = {}) {
     createdAt:
       fallback.createdAt || response.createdAt || new Date().toISOString(),
     completedAt: response.completedAt || fallback.completedAt || null,
+    productName:
+      response.productName ||
+      response.product_name ||
+      fallback.productName ||
+      "성과분석",
+    selectedMonths: Number(
+      response.selectedMonths ||
+        response.selected_months ||
+        fallback.selectedMonths ||
+        0,
+    ),
+    chargedPoints: Number(
+      response.chargedPoints ??
+        response.charged_points ??
+        response.pointCost ??
+        response.point_cost ??
+        fallback.chargedPoints ??
+        0,
+    ),
+    pointRefunded: Boolean(
+      response.pointRefunded ??
+      response.point_refunded ??
+      fallback.pointRefunded,
+    ),
+    refundedPoints: Number(
+      response.refundedPoints ??
+        response.refunded_points ??
+        fallback.refundedPoints ??
+        0,
+    ),
   };
 }
 
@@ -88,6 +118,7 @@ export default function PerformanceLoadingPage({ ctx }) {
     normalizePerformanceJob(currentPerformanceJob || storedJob || {}),
   );
   const [errorMessage, setErrorMessage] = useState("");
+  const [statusWarning, setStatusWarning] = useState("");
   const latestJobRef = useRef(job);
   const goRef = useRef(go);
   const showMessageRef = useRef(showMessage);
@@ -137,6 +168,7 @@ export default function PerformanceLoadingPage({ ctx }) {
         if (stopped) return;
 
         const nextJob = normalizePerformanceJob(response, latestJobRef.current);
+        setStatusWarning("");
         latestJobRef.current = nextJob;
         setJob(nextJob);
         setCurrentPerformanceJob(nextJob);
@@ -157,9 +189,8 @@ export default function PerformanceLoadingPage({ ctx }) {
       } catch (error) {
         if (stopped) return;
         console.error("[re:store] performance status polling failed", error);
-        if (intervalId) window.clearInterval(intervalId);
-        setErrorMessage(
-          "성과 확인 상태를 조회하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        setStatusWarning(
+          "성과 확인 상태 조회가 잠시 지연되고 있습니다. 자동으로 다시 확인합니다.",
         );
       }
     };
@@ -225,15 +256,34 @@ export default function PerformanceLoadingPage({ ctx }) {
   return (
     <AiJobLoadingChecklist
       Screen={Screen}
-      title="성과 확인 결과 생성 중"
-      subtitle="요청한 기간의 장부와 실행 기록을 바탕으로 AI가 성과를 해석합니다."
+      featureName="성과 확인"
+      title={isFailed ? "성과 확인 처리 결과" : "성과 확인 결과 생성 중"}
+      subtitle={
+        isFailed
+          ? "요청한 성과 확인 처리 결과와 Point 환불 내역입니다."
+          : "요청한 기간의 장부와 실행 기록을 바탕으로 AI가 성과를 해석합니다."
+      }
       guide="보통 1~2분 정도 걸릴 수 있습니다. 완료되면 자동으로 결과 화면으로 이동합니다."
-      status={errorMessage ? "FAILED" : job.status}
+      noteTitle={
+        statusWarning
+          ? "상태 확인 지연"
+          : "정확한 % 진행률은 표시하지 않습니다."
+      }
+      noteDescription={
+        statusWarning || "실제 처리 단계에 따라 완료 여부를 표시합니다."
+      }
+      status={job.status}
       step={job.step}
       message={job.message}
       steps={PERFORMANCE_STEPS}
-      errorMessage={errorMessage}
+      errorMessage={errorMessage || (isFailed ? job.message : "")}
+      refundDetails={{
+        chargedPoints: job.chargedPoints,
+        pointRefunded: job.pointRefunded,
+        refundedPoints: job.refundedPoints,
+      }}
       onBack={() => goRef.current("performance")}
+      onPointHistory={() => goRef.current("points")}
       onRetry={() => {
         removeStorage(PERFORMANCE_JOB_STORAGE_KEY);
         setCurrentPerformanceJob(null);

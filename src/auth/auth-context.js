@@ -56,7 +56,6 @@ import { createContext, useContext } from "react";
 /**
  * @typedef {Object} AuthSnapshot
  * @property {AuthStatus} status
- * @property {boolean} isMock
  * @property {AuthMember|null} member
  * @property {AuthRole|null} role
  * @property {AuthRole[]} roles
@@ -69,22 +68,14 @@ import { createContext, useContext } from "react";
  */
 
 /**
- * @typedef {Object} AuthMockAccount
- * @property {"user"|"admin"|string} role
- * @property {string} [accountId]
- */
-
-/**
  * @typedef {Object} AuthValue
  * @property {AuthStatus} status
  * @property {boolean} isAuthenticated
- * @property {boolean} isMock
  * @property {AuthMember|null} member
  * @property {AuthRole|null} role
  * @property {AuthRole[]} roles
  * @property {(role: AuthRole|string|null|undefined) => boolean} hasRole
  * @property {(credentials: AuthLoginCredentials) => Promise<AuthSnapshot>} login
- * @property {(account: AuthMockAccount) => AuthSnapshot} loginMock
  * @property {() => Promise<AuthSnapshot>} completeSocialLogin
  * @property {() => Promise<AuthMember|null>} refreshMember
  * @property {() => Promise<void>} logout

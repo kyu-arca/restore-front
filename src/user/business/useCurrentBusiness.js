@@ -19,8 +19,6 @@ import {
 
 /**
  * @typedef {Object} UseCurrentBusinessOptions
- * @property {AuthBusiness[]} [fallbackBusinesses]
- * @property {string|number} [fallbackBusinessId]
  * @property {string} [storageKey]
  */
 
@@ -81,35 +79,22 @@ export function resolveCurrentBusiness(
  * @returns {UseCurrentBusinessResult}
  */
 export default function useCurrentBusiness({
-  fallbackBusinesses = EMPTY_BUSINESSES,
-  fallbackBusinessId = "",
   storageKey = BUSINESS_ID_STORAGE_KEY,
 } = {}) {
   const auth = useAuth();
-  const isRealUser =
-    auth.isAuthenticated && !auth.isMock && auth.hasRole("user");
+  const isRealUser = auth.isAuthenticated && auth.hasRole("user");
   const businesses = useMemo(() => {
-    if (isRealUser) {
-      return Array.isArray(auth.member?.businesses)
-        ? auth.member.businesses
-        : EMPTY_BUSINESSES;
-    }
-
-    return Array.isArray(fallbackBusinesses)
-      ? fallbackBusinesses
+    return isRealUser && Array.isArray(auth.member?.businesses)
+      ? auth.member.businesses
       : EMPTY_BUSINESSES;
-  }, [auth.member?.businesses, fallbackBusinesses, isRealUser]);
+  }, [auth.member?.businesses, isRealUser]);
   const [storedBusinessId, setStoredBusinessId] = useState(() =>
     readStorage(storageKey),
   );
 
   const { businessId, currentBusiness } = useMemo(
-    () =>
-      resolveCurrentBusiness(
-        businesses,
-        storedBusinessId || fallbackBusinessId,
-      ),
-    [businesses, fallbackBusinessId, storedBusinessId],
+    () => resolveCurrentBusiness(businesses, storedBusinessId),
+    [businesses, storedBusinessId],
   );
 
   useEffect(() => {

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   readJsonStorage,
+  removeStorage,
   writeJsonStorage,
   writeStorage,
 } from "../../common/storage";
+import AiJobLoadingChecklist from "../common/AiJobLoadingChecklist";
 import { getDiagnosisStatus } from "./aiDiagnosisApi";
 import {
   DIAGNOSIS_JOB_STORAGE_KEY,
@@ -181,10 +183,27 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
             response?.diagnosisId ?? response?.diagnosis_id ?? diagnosisId,
           status: response?.status || "PROCESSING",
           step: response?.step || "PROCESSING",
+          chargedPoints:
+            response?.chargedPoints ??
+            response?.charged_points ??
+            baseJob.chargedPoints ??
+            requestInfoRef.current?.chargedPoints ??
+            null,
+          pointRefunded: Boolean(
+            response?.pointRefunded ??
+            response?.point_refunded ??
+            baseJob.pointRefunded,
+          ),
+          refundedPoints:
+            response?.refundedPoints ??
+            response?.refunded_points ??
+            baseJob.refundedPoints ??
+            0,
           message: response?.message || "AI 진단을 진행하고 있습니다.",
           request: requestInfoRef.current,
         };
 
+        setErrorMessage("");
         setStatusInfo(nextStatusInfo);
         setCurrentDiagnosisJob?.(nextStatusInfo);
         writeJsonStorage(DIAGNOSIS_JOB_STORAGE_KEY, nextStatusInfo);
@@ -260,11 +279,41 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
   const step = String(statusInfo?.step || "PROCESSING").toUpperCase();
   const activeStep = normalizeStep(step, status);
   const isCompleted = status === "COMPLETED" || step === "COMPLETED";
-  const isFailed =
-    status === "FAILED" || step === "FAILED" || Boolean(errorMessage);
+  const processingFailed = status === "FAILED" || step === "FAILED";
+  const hasStatusWarning = Boolean(errorMessage) && !processingFailed;
+  const isFailed = processingFailed;
   const currentMessage =
     statusInfo?.message ||
     "장부 데이터와 사업장 정보를 기준으로 AI 진단을 생성하고 있습니다.";
+
+  if (processingFailed) {
+    return (
+      <AiJobLoadingChecklist
+        Screen={Screen}
+        className="diagnosis-loading-screen compact-one-page"
+        featureName="AI 진단"
+        title="AI 진단 처리 결과"
+        subtitle={`${requestInfo.businessName || "선택한 사업장"}의 진단 요청 처리 결과입니다.`}
+        guide="보통 1~2분 정도 걸릴 수 있습니다. 완료되면 자동으로 결과 화면으로 이동합니다."
+        status={status}
+        step={activeStep}
+        message={currentMessage}
+        steps={STEP_FLOW.filter((item) => item.key !== "COMPLETED")}
+        errorMessage={currentMessage}
+        refundDetails={{
+          chargedPoints: statusInfo?.chargedPoints,
+          pointRefunded: statusInfo?.pointRefunded,
+          refundedPoints: statusInfo?.refundedPoints,
+        }}
+        onPointHistory={() => go("points")}
+        onRetry={() => {
+          removeStorage(DIAGNOSIS_JOB_STORAGE_KEY);
+          setCurrentDiagnosisJob?.(null);
+          go("diagnosis-start", { replace: true });
+        }}
+      />
+    );
+  }
 
   return (
     <Screen
@@ -282,11 +331,27 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
             )}
           </div>
           <div>
-            <span className={`tag ${isFailed ? "danger" : "green"}`}>
-              {getStatusLabel(status, isFailed)}
+            <span
+              className={`tag ${isFailed ? "danger" : hasStatusWarning ? "" : "green"}`}
+            >
+              {hasStatusWarning
+                ? "상태 확인 지연"
+                : getStatusLabel(status, isFailed)}
             </span>
-            <h3>{isFailed ? "진행 상태 확인 필요" : getStepLabel(step)}</h3>
-            <p className="muted">{isFailed ? errorMessage : currentMessage}</p>
+            <h3>
+              {isFailed
+                ? "AI 진단 처리 실패"
+                : hasStatusWarning
+                  ? "진행 상태를 다시 확인하고 있습니다."
+                  : getStepLabel(step)}
+            </h3>
+            <p className="muted">
+              {isFailed
+                ? currentMessage
+                : hasStatusWarning
+                  ? errorMessage
+                  : currentMessage}
+            </p>
           </div>
         </div>
 
@@ -362,7 +427,7 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
               <b>완료되면 자동 이동합니다.</b>
               <p>
                 AI 응답 속도와 데이터 양에 따라 시간이 조금 더 걸릴 수 있습니다.
-                이 화면을 닫지 말고 기다려 주세요.
+                다른 화면으로 이동해도 서버 처리는 계속됩니다.
               </p>
             </div>
           </aside>

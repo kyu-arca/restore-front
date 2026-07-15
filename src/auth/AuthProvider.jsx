@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import authApi from "@/landing/auth/authApi";
-import { ownerAccountsSeed } from "@/user/business/businessMockData";
 import { toBusinessViewModel } from "@/user/business/businessApi";
 import {
   CHECKING_STATE,
@@ -20,15 +19,20 @@ function canUseStorage() {
   return typeof window !== "undefined" && Boolean(window.localStorage);
 }
 
-function clearMockStorage() {
+const LEGACY_DEMO_STORAGE_KEYS = [
+  "restore-mock-login",
+  "restore-mock-role",
+  "restore-mock-provider",
+  "restore-account-id",
+  "restore-nickname",
+  "restore-owner-email",
+];
+
+function clearLegacyDemoStorage() {
   if (!canUseStorage()) return;
-  window.localStorage.removeItem("restore-mock-login");
-  window.localStorage.removeItem("restore-mock-role");
-  window.localStorage.removeItem("restore-mock-provider");
-  window.localStorage.removeItem("restore-account-id");
-  window.localStorage.removeItem(BUSINESS_ID_STORAGE_KEY);
-  window.localStorage.removeItem("restore-nickname");
-  window.localStorage.removeItem("restore-owner-email");
+  LEGACY_DEMO_STORAGE_KEYS.forEach((key) =>
+    window.localStorage.removeItem(key),
+  );
 }
 
 function readSelectedBusinessId() {
@@ -78,44 +82,12 @@ async function loadCurrentMember() {
   return member;
 }
 
-function readMockState() {
-  if (!canUseStorage()) return null;
-  if (window.localStorage.getItem("restore-mock-login") !== "true") return null;
-
-  const role = normalizeRole(window.localStorage.getItem("restore-mock-role"));
-  const ownerId = window.localStorage.getItem("restore-account-id");
-  const owner =
-    ownerAccountsSeed.find((item) => item.id === ownerId) ||
-    ownerAccountsSeed[0];
-
-  return createAuthenticatedState(
-    {
-      memberId: role === "admin" ? "ADMIN" : owner.id,
-      email: role === "admin" ? "admin" : owner.email,
-      nickname:
-        role === "admin"
-          ? "관리자"
-          : window.localStorage.getItem("restore-nickname") || owner.nickname,
-      role: role === "admin" ? "ADMIN" : "USER",
-      status: "ACTIVE",
-    },
-    { isMock: true, role },
-  );
-}
-
 export function AuthProvider({ children }) {
-  const [authState, setAuthState] = useState(
-    () => readMockState() || CHECKING_STATE,
-  );
+  const [authState, setAuthState] = useState(CHECKING_STATE);
   const pushMemberId = authState.member?.memberId ?? authState.member?.id;
 
   const restoreSession = useCallback(async () => {
-    const mockState = readMockState();
-    if (mockState) {
-      setAuthState(mockState);
-      return;
-    }
-
+    clearLegacyDemoStorage();
     try {
       await authApi.refresh();
       const member = await loadCurrentMember();
@@ -126,7 +98,6 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (readMockState()) return;
     const timeoutId = window.setTimeout(() => {
       restoreSession();
     }, 0);
@@ -134,11 +105,7 @@ export function AuthProvider({ children }) {
   }, [restoreSession]);
 
   useEffect(() => {
-    if (
-      authState.status !== "authenticated" ||
-      authState.isMock ||
-      !pushMemberId
-    ) {
+    if (authState.status !== "authenticated" || !pushMemberId) {
       resetPushRegistrationSession();
       return;
     }
@@ -148,11 +115,11 @@ export function AuthProvider({ children }) {
         console.warn("Failed to register Firebase push notifications.", error);
       },
     );
-  }, [authState.isMock, authState.status, pushMemberId]);
+  }, [authState.status, pushMemberId]);
 
   const login = useCallback(async (credentials) => {
     await authApi.login(credentials);
-    clearMockStorage();
+    clearLegacyDemoStorage();
     const member = await loadCurrentMember();
     const nextState = createAuthenticatedState(member);
     setAuthState(nextState);
@@ -160,7 +127,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const completeSocialLogin = useCallback(async () => {
-    clearMockStorage();
+    clearLegacyDemoStorage();
     await authApi.refresh();
     const member = await loadCurrentMember();
     const nextState = createAuthenticatedState(member);
@@ -169,66 +136,27 @@ export function AuthProvider({ children }) {
   }, []);
 
   const refreshMember = useCallback(async () => {
-    if (authState.isMock) {
-      const mockState = readMockState() || UNAUTHENTICATED_STATE;
-      setAuthState(mockState);
-      return mockState.member;
-    }
-
     const member = await loadCurrentMember();
     const nextState = createAuthenticatedState(member);
     setAuthState(nextState);
     return member;
-  }, [authState.isMock]);
-
-  const loginMock = useCallback((account) => {
-    if (!canUseStorage()) return UNAUTHENTICATED_STATE;
-
-    window.localStorage.setItem("restore-mock-login", "true");
-    window.localStorage.setItem("restore-mock-role", account.role);
-
-    if (account.role === "user") {
-      const owner =
-        ownerAccountsSeed.find((item) => item.id === account.accountId) ||
-        ownerAccountsSeed[0];
-      window.localStorage.setItem("restore-account-id", owner.id);
-      window.localStorage.setItem("restore-nickname", owner.nickname);
-      window.localStorage.setItem("restore-owner-email", owner.email);
-      window.localStorage.setItem(
-        "restore-business-id",
-        owner.defaultBusinessId,
-      );
-    }
-
-    const nextState = readMockState() || UNAUTHENTICATED_STATE;
-    setAuthState(nextState);
-    return nextState;
   }, []);
 
   const logout = useCallback(async () => {
-    const isMock = authState.isMock;
     try {
-      if (!isMock) {
-        await authApi.logout();
-      }
+      await authApi.logout();
     } finally {
       resetPushRegistrationSession();
-      clearMockStorage();
+      clearLegacyDemoStorage();
       setAuthState(UNAUTHENTICATED_STATE);
     }
-  }, [authState.isMock]);
+  }, []);
 
   const updateMember = useCallback((memberPatch) => {
     setAuthState((prev) => {
       if (prev.status !== "authenticated") return prev;
       const nextMember = { ...prev.member, ...memberPatch };
-      if (canUseStorage() && nextMember.nickname) {
-        window.localStorage.setItem("restore-nickname", nextMember.nickname);
-      }
-      return createAuthenticatedState(nextMember, {
-        isMock: prev.isMock,
-        role: prev.role,
-      });
+      return createAuthenticatedState(nextMember);
     });
   }, []);
 
@@ -238,7 +166,6 @@ export function AuthProvider({ children }) {
       isAuthenticated: authState.status === "authenticated",
       hasRole: (role) => authState.roles.includes(normalizeRole(role)),
       login,
-      loginMock,
       completeSocialLogin,
       refreshMember,
       logout,
@@ -248,7 +175,6 @@ export function AuthProvider({ children }) {
       authState,
       completeSocialLogin,
       login,
-      loginMock,
       logout,
       refreshMember,
       updateMember,

@@ -1,7 +1,6 @@
 import { Link, useNavigate } from "react-router";
 import { useState } from "react";
 import "../../styles/landing/AuthPages.css";
-import { loginTestAccounts } from "./authMockData";
 import authApi from "./authApi";
 import { getRouteForRole } from "@/auth/auth-state";
 import { useAuth } from "@/auth/auth-context";
@@ -21,30 +20,14 @@ const socialLoginButtons = [
 
 export default function LoginPage() {
   const navigate = useNavigate();
-  const { login, loginMock } = useAuth();
+  const { login } = useAuth();
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const fillAccount = (account) => {
-    setLoginId(account.id);
-    setPassword(account.password);
-    setError("");
-  };
-
   const handleLogin = async (event) => {
     event.preventDefault();
-
-    const matchedAccount = loginTestAccounts.find(
-      (account) => loginId.trim() === account.id && password === account.password
-    );
-
-    if (matchedAccount) {
-      const nextState = loginMock(matchedAccount);
-      navigate(getRouteForRole(nextState.role), { replace: true });
-      return;
-    }
 
     setSubmitting(true);
     setError("");
@@ -65,32 +48,17 @@ export default function LoginPage() {
 
   return (
     <div className="auth-page">
-      <button className="auth-logo" onClick={() => navigate("/")}>re:store</button>
+      <button className="auth-logo" onClick={() => navigate("/")}>
+        re:store
+      </button>
 
       <main className="auth-card login-unified-card">
         <span className="auth-label">re:store 로그인</span>
         <h1>계정으로 로그인하세요.</h1>
         <p>
-          입력한 계정 정보에 따라 사장님 화면 또는 관리자 화면으로 자동 이동합니다.
+          입력한 계정 정보에 따라 사장님 화면 또는 관리자 화면으로 자동
+          이동합니다.
         </p>
-
-        <section className="test-accounts-grid">
-          {loginTestAccounts.map((account) => (
-            <article className="test-account-card compact" key={account.label}>
-              <div>
-                <span>{account.label} 계정으로 체험</span>
-                <small>{account.description}</small>
-              </div>
-              <dl>
-                <div><dt>{account.idLabel}</dt><dd>{account.id}</dd></div>
-                <div><dt>비밀번호</dt><dd>{account.password}</dd></div>
-              </dl>
-              <button type="button" onClick={() => fillAccount(account)}>
-                이 계정 입력
-              </button>
-            </article>
-          ))}
-        </section>
 
         <form onSubmit={handleLogin}>
           <label htmlFor="login-id">이메일</label>
@@ -124,7 +92,9 @@ export default function LoginPage() {
           {error && <div className="auth-error">{error}</div>}
 
           <div className="auth-helper">
-            <button type="button" onClick={() => navigate("/password-reset")}>비밀번호 재설정</button>
+            <button type="button" onClick={() => navigate("/password-reset")}>
+              비밀번호 재설정
+            </button>
           </div>
 
           <button className="auth-primary" type="submit" disabled={submitting}>

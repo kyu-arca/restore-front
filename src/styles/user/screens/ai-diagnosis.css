@@ -261,3 +261,122 @@
     flex-direction: column;
   }
 }
+
+/* AI diagnosis request: show product price at period selection */
+.diagnosis-period-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.diagnosis-period-option {
+  display: flex;
+  min-width: 0;
+  min-height: 142px;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid #ded5c9;
+  border-radius: 15px;
+  background: #fff;
+  color: #34271b;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease,
+    background 0.16s ease;
+}
+
+.diagnosis-period-option:hover {
+  border-color: #b89c78;
+  background: #fffaf3;
+  box-shadow: 0 8px 18px rgba(82, 57, 31, 0.08);
+  transform: translateY(-1px);
+}
+
+.diagnosis-period-option.active,
+.diagnosis-period-option[aria-pressed="true"] {
+  border-color: #79542e;
+  background: #79542e;
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(93, 64, 55, 0.2);
+}
+
+.diagnosis-period-option-label {
+  color: #887665;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.diagnosis-period-option strong {
+  color: inherit;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.diagnosis-period-option b {
+  margin-top: 1px;
+  color: #79542e;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.diagnosis-period-option small {
+  margin-top: auto;
+  color: #8b7d70;
+  font-size: 11px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.diagnosis-period-option.active .diagnosis-period-option-label,
+.diagnosis-period-option.active small,
+.diagnosis-period-option[aria-pressed="true"] .diagnosis-period-option-label,
+.diagnosis-period-option[aria-pressed="true"] small {
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.diagnosis-period-option.active b,
+.diagnosis-period-option[aria-pressed="true"] b {
+  color: #fff;
+}
+
+.diagnosis-request-single-card .diagnosis-period-selection-summary {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.diagnosis-period-price-summary {
+  border-color: rgba(121, 84, 46, 0.3) !important;
+  background: #fff8ee !important;
+}
+
+.diagnosis-period-price-summary b {
+  color: #79542e !important;
+  font-size: 17px !important;
+}
+
+@media (max-width: 980px) {
+  .diagnosis-period-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .diagnosis-request-single-card .diagnosis-period-selection-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .diagnosis-period-options,
+  .diagnosis-request-single-card .diagnosis-period-selection-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .diagnosis-period-option {
+    min-height: 118px;
+  }
+}

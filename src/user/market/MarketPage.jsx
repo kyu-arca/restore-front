@@ -48,6 +48,7 @@ export default function MarketScreen({ ctx }) {
   const navigate = useNavigate();
   const businessId = getBusinessId(activeBusiness);
   const marketPeriodRef = useRef(marketPeriod);
+  const analysisInFlightRef = useRef(false);
   const [loadingBusinessId, setLoadingBusinessId] = useState(null);
   const [errorState, setErrorState] = useState({
     businessId: null,
@@ -171,6 +172,8 @@ export default function MarketScreen({ ctx }) {
   if (page !== "market") return null;
 
   const createAnalysis = async () => {
+    if (analysisInFlightRef.current) return;
+
     if (!canUseMarketApi()) {
       setErrorState({
         businessId,
@@ -198,6 +201,7 @@ export default function MarketScreen({ ctx }) {
       return;
     }
 
+    analysisInFlightRef.current = true;
     setLoadingBusinessId(businessId);
     setErrorState({ businessId, message: "" });
 
@@ -227,6 +231,7 @@ export default function MarketScreen({ ctx }) {
       });
       showMessage?.("상권분석 요청에 실패했습니다.");
     } finally {
+      analysisInFlightRef.current = false;
       setLoadingBusinessId((currentBusinessId) =>
         currentBusinessId === businessId ? null : currentBusinessId,
       );

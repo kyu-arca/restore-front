@@ -1,5 +1,4 @@
 import {
-  buildFallbackChecklist,
   defaultChecklistWeekdays,
   planCalendarDays,
   planTwoWeekPeriods,
@@ -76,15 +75,6 @@ export function getActionPlanSummary(payload, fallbackSummary) {
     : { total: 0, completed: 0, progress: 0 };
 }
 
-function getTrackingMetrics(plan = {}) {
-  const seed = plan.trackingSeedJson || {};
-  return Array.isArray(seed.trackingMetrics)
-    ? seed.trackingMetrics
-    : Array.isArray(seed.tracking_metrics)
-      ? seed.tracking_metrics
-      : [];
-}
-
 export function buildDailyRoutinesForPlan(plan = {}, trackingSeed = {}) {
   const actionPlan = trackingSeed.actionPlan || trackingSeed.action_plan || {};
   const source =
@@ -124,42 +114,11 @@ export function buildDailyRoutinesForPlan(plan = {}, trackingSeed = {}) {
     });
   }
 
-  const selectedProblem = trackingSeed.selectedProblem || "선정된 문제";
-  const metrics = getTrackingMetrics(plan);
-  const mainMetric =
-    metrics[0]?.metric_name || metrics[0]?.metricName || "주요 변화";
-
-  return [
-    {
-      title: "마감 전 기록",
-      content: `${selectedProblem}와 관련된 판매량, 남은 수량, 폐기 또는 손실 금액을 마감 전에 간단히 기록합니다.`,
-      reason:
-        "매일 같은 기준으로 기록해야 실행 전후 변화를 비교할 수 있습니다.",
-      isFallback: true,
-    },
-    {
-      title: "다음 영업일 준비량 조정",
-      content:
-        "오늘 기록한 판매량과 남은 수량을 보고 다음 영업일의 준비량이나 발주량을 한 번 조정합니다.",
-      reason:
-        "판매 기회를 놓치지 않으면서 과다 준비를 줄이기 위한 기본 루틴입니다.",
-      isFallback: true,
-    },
-    {
-      title: "변화 확인",
-      content: `${mainMetric}이 계획한 방향으로 움직이는지 하루 단위로 짧게 확인합니다.`,
-      reason:
-        "주차별 실행계획이 실제 운영 변화로 이어지는지 빠르게 확인하기 위함입니다.",
-      isFallback: true,
-    },
-  ];
+  return [];
 }
 
 export function normalizeChecklistForDisplay(task, closedDays = []) {
-  const baseChecklist =
-    Array.isArray(task?.checklist) && task.checklist.length > 0
-      ? task.checklist
-      : buildFallbackChecklist(task);
+  const baseChecklist = Array.isArray(task?.checklist) ? task.checklist : [];
 
   return baseChecklist
     .map((item, index) => {
@@ -172,7 +131,7 @@ export function normalizeChecklistForDisplay(task, closedDays = []) {
         id: item?.id || `${task?.id || "TASK"}-${index + 1}`,
         dayOfWeek,
         label: item?.label || `${dayOfWeek}요일`,
-        content: item?.content || String(item || "확인할 내용을 기록합니다."),
+        content: item?.content || String(item || ""),
         isCompleted: Boolean(item?.isCompleted),
       };
     })
