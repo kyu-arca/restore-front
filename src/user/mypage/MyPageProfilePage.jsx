@@ -1,22 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@/auth/auth-context";
 import { normalizePhoneNumber } from "../../common/format";
-import { writeStorage } from "../../common/storage";
 import mypageApi, { canUseMypageApi } from "./mypageApi";
 import { mypageStatusMessage } from "./mypageUiData";
 
-const MOCK_ACCOUNT_PASSWORD = "1234";
-const RESERVED_NICKNAMES = new Set([
-  "관리자",
-  "admin",
-  "운영자",
-  "restore",
-  "re:store",
-]);
 const SOCIAL_PROVIDERS = [
   {
     provider: "KAKAO",
-    mockName: "Kakao",
     logo: "카카오",
     cssProvider: "Kakao",
     title: "카카오 로그인",
@@ -24,7 +14,6 @@ const SOCIAL_PROVIDERS = [
   },
   {
     provider: "NAVER",
-    mockName: "Naver",
     logo: "NAVER",
     cssProvider: "Naver",
     title: "네이버 로그인",
@@ -51,7 +40,7 @@ function toSocialAccountList(connections = []) {
 export default function AccountProfileScreen({ ctx }) {
   const auth = useAuth();
   const { Screen, account, setAccount, showMessage, page, go } = ctx;
-  const apiEnabled = canUseMypageApi() && !auth.isMock;
+  const apiEnabled = canUseMypageApi();
 
   const [verified, setVerified] = useState(false);
   const [verifyPassword, setVerifyPassword] = useState("");
@@ -148,18 +137,6 @@ export default function AccountProfileScreen({ ctx }) {
       return;
     }
 
-    if (auth.isMock) {
-      if (normalized !== MOCK_ACCOUNT_PASSWORD) {
-        setVerifyError("mock 계정은 1234로 확인할 수 있습니다.");
-        return;
-      }
-
-      setVerified(true);
-      setVerifyPassword("");
-      setVerifyError("");
-      return;
-    }
-
     const email = auth.member?.email || account.email;
     if (!email || !apiEnabled) {
       setVerifyError(
@@ -210,11 +187,8 @@ export default function AccountProfileScreen({ ctx }) {
       }
       return;
     }
-    if (RESERVED_NICKNAMES.has(nickname.toLowerCase())) {
-      setNicknameCheck("taken");
-      return;
-    }
-    setNicknameCheck("checked");
+    setNicknameCheck("error");
+    setSaveStatus("닉네임 중복 확인 기능을 현재 사용할 수 없습니다.");
   };
 
   const handlePhoneVerify = () => {
@@ -234,6 +208,11 @@ export default function AccountProfileScreen({ ctx }) {
     const marketingConsentChanged =
       nextMarketingConsent !== currentMarketingConsent;
 
+    if (!apiEnabled) {
+      setSaveStatus("개인정보 수정 기능을 현재 사용할 수 없습니다.");
+      return;
+    }
+
     if (nicknameChanged && nicknameCheck !== "checked") {
       setSaveStatus("닉네임 중복 확인을 먼저 진행해 주세요.");
       return;
@@ -248,57 +227,50 @@ export default function AccountProfileScreen({ ctx }) {
     setSaveStatus("");
 
     try {
-      if (apiEnabled) {
-        let updatedMember = null;
-        if (nicknameChanged) {
-          updatedMember = await mypageApi.updateNickname(nextNickname);
-        }
-        if (phoneChanged) {
-          updatedMember = await mypageApi.updatePhoneNumber(
-            nextPhoneNumber || null,
-          );
-        }
-        if (marketingConsentChanged) {
-          updatedMember =
-            await mypageApi.updateMarketingConsent(nextMarketingConsent);
-        }
-        let refreshedMember = null;
-        try {
-          refreshedMember = await auth.refreshMember?.();
-        } catch {
-          refreshedMember = null;
-        }
+      let updatedMember = null;
+      if (nicknameChanged) {
+        updatedMember = await mypageApi.updateNickname(nextNickname);
+      }
+      if (phoneChanged) {
+        updatedMember = await mypageApi.updatePhoneNumber(
+          nextPhoneNumber || null,
+        );
+      }
+      if (marketingConsentChanged) {
+        updatedMember =
+          await mypageApi.updateMarketingConsent(nextMarketingConsent);
+      }
+      let refreshedMember = null;
+      try {
+        refreshedMember = await auth.refreshMember?.();
+      } catch {
+        refreshedMember = null;
+      }
 
-        const nextMember = refreshedMember || updatedMember || {};
-        const updatedNickname = nextMember.nickname || nextNickname;
-        const updatedPhoneNumber =
-          nextMember.phone || nextMember.phoneNumber || nextPhoneNumber;
-        const updatedMarketingConsent =
-          nextMember.marketingConsent ?? nextMarketingConsent;
-        setAccount((prev) => ({
-          ...prev,
-          email: nextMember.email || prev.email,
-          name: nextMember.name || prev.name,
+      const nextMember = refreshedMember || updatedMember || {};
+      const updatedNickname = nextMember.nickname || nextNickname;
+      const updatedPhoneNumber =
+        nextMember.phone || nextMember.phoneNumber || nextPhoneNumber;
+      const updatedMarketingConsent =
+        nextMember.marketingConsent ?? nextMarketingConsent;
+      setAccount((prev) => ({
+        ...prev,
+        email: nextMember.email || prev.email,
+        name: nextMember.name || prev.name,
+        nickname: updatedNickname,
+        phone: updatedPhoneNumber || "",
+        marketingConsent: updatedMarketingConsent,
+      }));
+      setCurrentNickname(updatedNickname);
+      setCurrentPhoneNumber(normalizePhoneNumber(updatedPhoneNumber));
+      setCurrentMarketingConsent(Boolean(updatedMarketingConsent));
+      if (!refreshedMember) {
+        auth.updateMember?.({
+          ...(updatedMember || {}),
           nickname: updatedNickname,
           phone: updatedPhoneNumber || "",
           marketingConsent: updatedMarketingConsent,
-        }));
-        setCurrentNickname(updatedNickname);
-        setCurrentPhoneNumber(normalizePhoneNumber(updatedPhoneNumber));
-        setCurrentMarketingConsent(Boolean(updatedMarketingConsent));
-        if (!refreshedMember) {
-          auth.updateMember?.({
-            ...(updatedMember || {}),
-            nickname: updatedNickname,
-            phone: updatedPhoneNumber || "",
-            marketingConsent: updatedMarketingConsent,
-          });
-        }
-        writeStorage("restore-nickname", updatedNickname);
-      } else {
-        writeStorage("restore-nickname", nextNickname || "리본사장");
-        setCurrentPhoneNumber(nextPhoneNumber);
-        setCurrentMarketingConsent(nextMarketingConsent);
+        });
       }
       setNicknameCheck("checked");
       setPhoneCheck("verified");
@@ -375,16 +347,19 @@ export default function AccountProfileScreen({ ctx }) {
       return;
     }
 
+    if (!apiEnabled) {
+      setPasswordError("비밀번호 변경 기능을 현재 사용할 수 없습니다.");
+      return;
+    }
+
     setChangingPassword(true);
 
     try {
-      if (apiEnabled) {
-        await mypageApi.changePassword(
-          passwordForm.current,
-          passwordForm.next,
-          passwordForm.confirm,
-        );
-      }
+      await mypageApi.changePassword(
+        passwordForm.current,
+        passwordForm.next,
+        passwordForm.confirm,
+      );
       setPasswordForm({ current: "", next: "", confirm: "" });
       showMessage?.("비밀번호가 변경되었습니다.");
     } catch {
@@ -406,17 +381,7 @@ export default function AccountProfileScreen({ ctx }) {
     );
 
     if (!apiEnabled) {
-      const currentConnections = account.socialConnections || [];
-      const nextConnections = connected
-        ? currentConnections.filter(
-            (item) => normalizeSocialProvider(item) !== normalizedProvider,
-          )
-        : [...currentConnections, providerInfo.mockName];
-      setSocialAccounts(toSocialAccountList(nextConnections));
-      setAccount((prev) => ({
-        ...prev,
-        socialConnections: nextConnections,
-      }));
+      setSocialMessage("소셜 계정 연동 기능을 현재 사용할 수 없습니다.");
       return;
     }
 
@@ -539,269 +504,273 @@ export default function AccountProfileScreen({ ctx }) {
             {activeTab === "profile" && (
               <div className="account-profile-stack">
                 {!profileEditing && (
-                <section className="account-sketch-card">
-                  <div className="account-card-heading">
-                    <span
-                      className="material-symbols-rounded"
-                      aria-hidden="true"
-                    >
-                      person_search
-                    </span>
-                    <div>
-                      <h3>현재 개인정보 조회</h3>
-                      <p>
-                        회원 가입 시 등록된 기본 정보입니다. 이름과 이메일은
-                        본인 확인 정보로 사용됩니다.
-                      </p>
-                    </div>
-                  </div>
-                  <div
-                    className="account-profile-image-row"
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "16px",
-                      marginBottom: "18px",
-                    }}
-                  >
-                    <label
-                      className="account-profile-avatar-button"
-                      aria-label="프로필 이미지 변경"
-                      style={{
-                        width: "72px",
-                        height: "72px",
-                        borderRadius: "999px",
-                        overflow: "hidden",
-                        background: "#f3f6f1",
-                        border: "1px solid #dce4da",
-                        display: "grid",
-                        placeItems: "center",
-                        flex: "0 0 auto",
-                        cursor: uploadingProfileImage ? "default" : "pointer",
-                        opacity: uploadingProfileImage ? 0.6 : 1,
-                      }}
-                    >
-                      {account.profileImageUrl ? (
-                        <img
-                          alt="프로필 이미지"
-                          src={account.profileImageUrl}
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            objectFit: "cover",
-                          }}
-                        />
-                      ) : (
-                        <span
-                          className="material-symbols-rounded"
-                          aria-hidden="true"
-                          style={{ fontSize: "42px", color: "#7f8d83" }}
-                        >
-                          person
-                        </span>
-                      )}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleProfileImageChange}
-                        disabled={uploadingProfileImage}
-                        hidden
-                      />
-                    </label>
-                    <div style={{ display: "grid", gap: "8px" }}>
-                      <b>프로필 이미지</b>
-                      {profileImageStatus && (
-                        <p className="account-form-message save">
-                          {profileImageStatus}
+                  <section className="account-sketch-card">
+                    <div className="account-card-heading">
+                      <span
+                        className="material-symbols-rounded"
+                        aria-hidden="true"
+                      >
+                        person_search
+                      </span>
+                      <div>
+                        <h3>현재 개인정보 조회</h3>
+                        <p>
+                          회원 가입 시 등록된 기본 정보입니다. 이름과 이메일은
+                          본인 확인 정보로 사용됩니다.
                         </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="account-info-grid">
-                    {profileFields.map((item) => (
-                      <div className="account-info-item" key={item.label}>
-                        <small>{item.label}</small>
-                        <b>{item.value}</b>
-                        <span>
-                          {item.title}
-                          {item.lock ? " · 고정" : " · 수정 가능"}
-                        </span>
                       </div>
-                    ))}
-                  </div>
-                  <div className="account-form-actions">
-                    <button
-                      className="account-dark-button"
-                      type="button"
-                      onClick={() => {
-                        setSaveStatus("");
-                        setProfileEditing(true);
+                    </div>
+                    <div
+                      className="account-profile-image-row"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "16px",
+                        marginBottom: "18px",
                       }}
                     >
-                      수정하기
-                    </button>
-                  </div>
-                </section>
+                      <label
+                        className="account-profile-avatar-button"
+                        aria-label="프로필 이미지 변경"
+                        style={{
+                          width: "72px",
+                          height: "72px",
+                          borderRadius: "999px",
+                          overflow: "hidden",
+                          background: "#f3f6f1",
+                          border: "1px solid #dce4da",
+                          display: "grid",
+                          placeItems: "center",
+                          flex: "0 0 auto",
+                          cursor: uploadingProfileImage ? "default" : "pointer",
+                          opacity: uploadingProfileImage ? 0.6 : 1,
+                        }}
+                      >
+                        {account.profileImageUrl ? (
+                          <img
+                            alt="프로필 이미지"
+                            src={account.profileImageUrl}
+                            style={{
+                              width: "100%",
+                              height: "100%",
+                              objectFit: "cover",
+                            }}
+                          />
+                        ) : (
+                          <span
+                            className="material-symbols-rounded"
+                            aria-hidden="true"
+                            style={{ fontSize: "42px", color: "#7f8d83" }}
+                          >
+                            person
+                          </span>
+                        )}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleProfileImageChange}
+                          disabled={uploadingProfileImage}
+                          hidden
+                        />
+                      </label>
+                      <div style={{ display: "grid", gap: "8px" }}>
+                        <b>프로필 이미지</b>
+                        {profileImageStatus && (
+                          <p className="account-form-message save">
+                            {profileImageStatus}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="account-info-grid">
+                      {profileFields.map((item) => (
+                        <div className="account-info-item" key={item.label}>
+                          <small>{item.label}</small>
+                          <b>{item.value}</b>
+                          <span>
+                            {item.title}
+                            {item.lock ? " · 고정" : " · 수정 가능"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="account-form-actions">
+                      <button
+                        className="account-dark-button"
+                        type="button"
+                        onClick={() => {
+                          setSaveStatus("");
+                          setProfileEditing(true);
+                        }}
+                      >
+                        수정하기
+                      </button>
+                    </div>
+                  </section>
                 )}
 
                 {profileEditing && (
-                <section className="account-sketch-card">
-                  <div className="account-card-heading">
-                    <span
-                      className="material-symbols-rounded"
-                      aria-hidden="true"
-                    >
-                      edit_square
-                    </span>
-                    <div>
-                      <h3>개인정보 수정하기</h3>
-                      <p>
-                        닉네임과 연락처는 이 화면에서 바로 수정할 수 있습니다.
-                      </p>
-                    </div>
-                  </div>
-
-                  <form
-                    onSubmit={handleProfileSave}
-                    className="account-edit-form"
-                  >
-                    <div className="account-form-grid">
-                      <div className="account-field-block readonly">
-                        <label className="account-field-label">이름</label>
-                        <div className="account-readonly-field">
-                          <span>{account.name}</span>
-                          <em>본인확인 정보</em>
-                        </div>
-                      </div>
-                      <div className="account-field-block readonly">
-                        <label className="account-field-label">이메일</label>
-                        <div className="account-readonly-field">
-                          <span>{account.email}</span>
-                          <em>로그인 계정</em>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="account-field-block">
-                      <label
-                        className="account-field-label"
-                        htmlFor="account-nickname"
+                  <section className="account-sketch-card">
+                    <div className="account-card-heading">
+                      <span
+                        className="material-symbols-rounded"
+                        aria-hidden="true"
                       >
-                        닉네임
-                      </label>
-                      <div className="account-inline-field">
-                        <input
-                          id="account-nickname"
-                          value={account.nickname}
-                          maxLength={12}
-                          onChange={(event) =>
-                            updateAccountField("nickname", event.target.value)
-                          }
-                          placeholder="닉네임을 입력하세요"
-                        />
-                        <button
-                          className="account-stationery-button"
-                          type="button"
-                          onClick={handleNicknameCheck}
-                        >
-                          중복 확인
-                        </button>
-                      </div>
-                      <p className={`account-form-message ${nicknameCheck}`}>
-                        {statusMessage[nicknameCheck]}
-                      </p>
-                    </div>
-
-                    <div className="account-field-block">
-                      <label
-                        className="account-field-label"
-                        htmlFor="account-phone"
-                      >
-                        연락처
-                      </label>
-                      <div className="account-inline-field">
-                        <input
-                          id="account-phone"
-                          value={account.phone || ""}
-                          onChange={(event) =>
-                            updateAccountField("phone", event.target.value)
-                          }
-                          placeholder="010-0000-0000"
-                        />
-                        <button
-                          className="account-stationery-button"
-                          type="button"
-                          onClick={handlePhoneVerify}
-                        >
-                          형식 확인
-                        </button>
-                      </div>
-                      <p className={`account-form-message ${phoneCheck}`}>
-                        {phoneCheck === "error"
-                          ? "연락처 형식을 확인해 주세요."
-                          : statusMessage[phoneCheck]}
-                      </p>
-                    </div>
-
-                    <div className="account-consent-row">
+                        edit_square
+                      </span>
                       <div>
-                        <b>혜택 및 이벤트 알림 수신 동의</b>
-                        <small>
-                          신규 기능, 정부 지원 혜택, 이벤트 안내를 선택적으로
-                          받습니다.
-                        </small>
-                      </div>
-                      <div className="account-consent-actions">
-                        <button
-                          className="account-soft-button compact"
-                          type="button"
-                          onClick={() => setConsentDetailOpen(true)}
-                          aria-haspopup="dialog"
-                        >
-                          상세보기
-                        </button>
-                        <label className="account-switch">
-                          <input
-                            type="checkbox"
-                            checked={account.marketingConsent}
-                            onChange={(event) =>
-                              updateAccountField(
-                                "marketingConsent",
-                                event.target.checked,
-                              )
-                            }
-                          />
-                          <span>
-                            {account.marketingConsent ? "수신함" : "수신 안 함"}
-                          </span>
-                        </label>
+                        <h3>개인정보 수정하기</h3>
+                        <p>
+                          닉네임과 연락처는 이 화면에서 바로 수정할 수 있습니다.
+                        </p>
                       </div>
                     </div>
 
-                    {saveStatus && (
-                      <p className="account-form-message save">{saveStatus}</p>
-                    )}
-                    <div className="account-form-actions">
-                      <button
-                        className="account-soft-button"
-                        type="button"
-                        onClick={() => {
-                          setProfileEditing(false);
-                          setSaveStatus("");
-                        }}
-                      >
-                        취소
-                      </button>
-                      <button
-                        className="account-dark-button"
-                        type="submit"
-                        disabled={savingProfile}
-                      >
-                        {savingProfile ? "저장 중" : "저장하기"}
-                      </button>
-                    </div>
-                  </form>
-                </section>
+                    <form
+                      onSubmit={handleProfileSave}
+                      className="account-edit-form"
+                    >
+                      <div className="account-form-grid">
+                        <div className="account-field-block readonly">
+                          <label className="account-field-label">이름</label>
+                          <div className="account-readonly-field">
+                            <span>{account.name}</span>
+                            <em>본인확인 정보</em>
+                          </div>
+                        </div>
+                        <div className="account-field-block readonly">
+                          <label className="account-field-label">이메일</label>
+                          <div className="account-readonly-field">
+                            <span>{account.email}</span>
+                            <em>로그인 계정</em>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="account-field-block">
+                        <label
+                          className="account-field-label"
+                          htmlFor="account-nickname"
+                        >
+                          닉네임
+                        </label>
+                        <div className="account-inline-field">
+                          <input
+                            id="account-nickname"
+                            value={account.nickname}
+                            maxLength={12}
+                            onChange={(event) =>
+                              updateAccountField("nickname", event.target.value)
+                            }
+                            placeholder="닉네임을 입력하세요"
+                          />
+                          <button
+                            className="account-stationery-button"
+                            type="button"
+                            onClick={handleNicknameCheck}
+                          >
+                            중복 확인
+                          </button>
+                        </div>
+                        <p className={`account-form-message ${nicknameCheck}`}>
+                          {statusMessage[nicknameCheck]}
+                        </p>
+                      </div>
+
+                      <div className="account-field-block">
+                        <label
+                          className="account-field-label"
+                          htmlFor="account-phone"
+                        >
+                          연락처
+                        </label>
+                        <div className="account-inline-field">
+                          <input
+                            id="account-phone"
+                            value={account.phone || ""}
+                            onChange={(event) =>
+                              updateAccountField("phone", event.target.value)
+                            }
+                            placeholder="010-0000-0000"
+                          />
+                          <button
+                            className="account-stationery-button"
+                            type="button"
+                            onClick={handlePhoneVerify}
+                          >
+                            형식 확인
+                          </button>
+                        </div>
+                        <p className={`account-form-message ${phoneCheck}`}>
+                          {phoneCheck === "error"
+                            ? "연락처 형식을 확인해 주세요."
+                            : statusMessage[phoneCheck]}
+                        </p>
+                      </div>
+
+                      <div className="account-consent-row">
+                        <div>
+                          <b>혜택 및 이벤트 알림 수신 동의</b>
+                          <small>
+                            신규 기능, 정부 지원 혜택, 이벤트 안내를 선택적으로
+                            받습니다.
+                          </small>
+                        </div>
+                        <div className="account-consent-actions">
+                          <button
+                            className="account-soft-button compact"
+                            type="button"
+                            onClick={() => setConsentDetailOpen(true)}
+                            aria-haspopup="dialog"
+                          >
+                            상세보기
+                          </button>
+                          <label className="account-switch">
+                            <input
+                              type="checkbox"
+                              checked={account.marketingConsent}
+                              onChange={(event) =>
+                                updateAccountField(
+                                  "marketingConsent",
+                                  event.target.checked,
+                                )
+                              }
+                            />
+                            <span>
+                              {account.marketingConsent
+                                ? "수신함"
+                                : "수신 안 함"}
+                            </span>
+                          </label>
+                        </div>
+                      </div>
+
+                      {saveStatus && (
+                        <p className="account-form-message save">
+                          {saveStatus}
+                        </p>
+                      )}
+                      <div className="account-form-actions">
+                        <button
+                          className="account-soft-button"
+                          type="button"
+                          onClick={() => {
+                            setProfileEditing(false);
+                            setSaveStatus("");
+                          }}
+                        >
+                          취소
+                        </button>
+                        <button
+                          className="account-dark-button"
+                          type="submit"
+                          disabled={savingProfile}
+                        >
+                          {savingProfile ? "저장 중" : "저장하기"}
+                        </button>
+                      </div>
+                    </form>
+                  </section>
                 )}
                 <section className="account-social-stack">
                   <div className="account-card-heading">

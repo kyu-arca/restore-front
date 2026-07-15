@@ -5,11 +5,18 @@ import UserContextHelpPanel from "./UserContextHelpPanel";
 import UserLayoutModals from "./UserLayoutModals";
 import { getPageHelp } from "./pageHelp";
 
-export default function UserLayoutShell({ layout, modals, navItems, screenContext }) {
+export default function UserLayoutShell({
+  layout,
+  modals,
+  navItems,
+  screenContext,
+}) {
   const currentPageHelp = getPageHelp(layout.page);
 
   return (
-    <div className={`restore-app ${layout.sidebarOpen ? "sidebar-overlay-open" : ""} ${!layout.sidebarOpen && layout.sidebarHoverOpen ? "sidebar-hover-open" : ""}`.trim()}>
+    <div
+      className={`restore-app ${layout.sidebarOpen ? "sidebar-overlay-open" : ""} ${!layout.sidebarOpen && layout.sidebarHoverOpen ? "sidebar-hover-open" : ""}`.trim()}
+    >
       {!layout.sidebarOpen && (
         <div
           className="sidebar-hover-strip"
@@ -45,20 +52,16 @@ export default function UserLayoutShell({ layout, modals, navItems, screenContex
           notifications={layout.notifications}
           notices={layout.notices}
           openNotification={layout.openNotification}
-          ownerAccountsSeed={layout.ownerAccountsSeed}
           page={layout.page}
           profileMenuOpen={layout.profileMenuOpen}
           selectedBusinessId={layout.selectedBusinessId}
-          selectedOwnerId={layout.selectedOwnerId}
           selectBusiness={layout.selectBusiness}
           setBusinessSwitcherOpen={layout.setBusinessSwitcherOpen}
           setHelpPopupOpen={layout.setHelpPopupOpen}
           setNotificationOpen={layout.setNotificationOpen}
           setProfileMenuOpen={layout.setProfileMenuOpen}
           setSidebarOpen={layout.setSidebarOpen}
-          showAccountSwitcher={layout.showAccountSwitcher}
           sidebarOpen={layout.sidebarOpen}
-          switchOwnerAccount={layout.switchOwnerAccount}
           unreadNotificationCount={layout.unreadNotificationCount}
         />
 
