@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { writeJsonStorage } from "../../common/storage";
 import { toContentArray } from "../../common/apiResponseMapper";
 import { readApiErrorMessage } from "../../common/apiErrorUtils";
@@ -6,6 +6,7 @@ import {
   createPerformanceTrackingRequest,
   getAvailablePerformancePlans,
   getPerformanceTrackingHistory,
+  getPerformanceTrackingRequestOptions,
 } from "./performanceApi";
 import { resolveBusinessId } from "../common/resolveBusinessId";
 import {
@@ -32,6 +33,8 @@ import {
   getTrackingStatusLabel,
   hasTrackedPeriod,
   normalizePerformanceCreateResponse,
+  normalizePerformanceRequestOptions,
+  resolvePerformancePriceQuote,
   valueOf,
 } from "./performanceApiMapper";
 
@@ -66,6 +69,17 @@ function monthCount(startMonth, endMonth) {
   return (endYear - startYear) * 12 + endValue - startValue + 1;
 }
 
+function formatPoint(value) {
+  if (
+    value === null ||
+    value === undefined ||
+    !Number.isFinite(Number(value))
+  ) {
+    return "-";
+  }
+  return `${Number(value).toLocaleString("ko-KR")}P`;
+}
+
 function resolveSelectableRange(candidate = {}) {
   const explicitStart = normalizeMonth(getSelectableStartMonth(candidate));
   const explicitEnd = normalizeMonth(getSelectableEndMonth(candidate));
@@ -88,19 +102,24 @@ function addMonths(monthValue, amount) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function resolveDefaultTrackingRange(candidate = {}) {
+function resolveDefaultTrackingRange(candidate = {}, maxMonths = 12) {
   const { minMonth, maxMonth } = resolveSelectableRange(candidate);
   if (!minMonth || !maxMonth) return { startMonth: "", endMonth: "" };
 
-  if (!hasTrackedPeriod(candidate, minMonth, maxMonth)) {
-    return { startMonth: minMonth, endMonth: maxMonth };
+  const cappedEndMonth =
+    monthCount(minMonth, maxMonth) > maxMonths
+      ? addMonths(minMonth, maxMonths - 1)
+      : maxMonth;
+
+  if (!hasTrackedPeriod(candidate, minMonth, cappedEndMonth)) {
+    return { startMonth: minMonth, endMonth: cappedEndMonth };
   }
   if (!hasTrackedPeriod(candidate, maxMonth, maxMonth)) {
     return { startMonth: maxMonth, endMonth: maxMonth };
   }
 
   for (
-    let endMonth = maxMonth;
+    let endMonth = cappedEndMonth;
     endMonth >= minMonth;
     endMonth = addMonths(endMonth, -1)
   ) {
@@ -115,10 +134,15 @@ function resolveDefaultTrackingRange(candidate = {}) {
     }
   }
 
-  return { startMonth: minMonth, endMonth: maxMonth };
+  return { startMonth: minMonth, endMonth: cappedEndMonth };
 }
 
-function validateSelectedPeriod(candidate, startMonth, endMonth) {
+function validateSelectedPeriod(
+  candidate,
+  startMonth,
+  endMonth,
+  maxMonths = 12,
+) {
   if (!startMonth || !endMonth)
     return "성과를 확인할 시작 월과 종료 월을 선택해 주세요.";
   if (startMonth > endMonth) return "종료 월은 시작 월보다 빠를 수 없습니다.";
@@ -129,6 +153,10 @@ function validateSelectedPeriod(candidate, startMonth, endMonth) {
   }
   if (maxMonth && endMonth > maxMonth) {
     return `성과 확인 종료 월은 ${maxMonth}까지 선택할 수 있습니다.`;
+  }
+  const selectedMonths = monthCount(startMonth, endMonth);
+  if (selectedMonths > maxMonths) {
+    return `성과 확인 기간은 최대 ${maxMonths}개월까지 선택할 수 있습니다.`;
   }
   if (hasTrackedPeriod(candidate, startMonth, endMonth)) {
     return "같은 기간의 성과 확인 결과가 이미 있습니다. 다른 기간을 선택해 주세요.";
@@ -153,7 +181,10 @@ export default function PerformancePage({ ctx }) {
   const [trackingStartMonth, setTrackingStartMonth] = useState("");
   const [trackingEndMonth, setTrackingEndMonth] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitInFlightRef = useRef(false);
   const [isLoadingPlans, setIsLoadingPlans] = useState(false);
+  const [requestOptions, setRequestOptions] = useState(null);
+  const [isLoadingRequestOptions, setIsLoadingRequestOptions] = useState(false);
 
   const selectedPlan = useMemo(
     () =>
@@ -170,12 +201,42 @@ export default function PerformancePage({ ctx }) {
             previewPlan,
             trackingStartMonth,
             trackingEndMonth,
+            requestOptions?.maxMonths || 12,
           )
         : "",
-    [previewPlan, trackingEndMonth, trackingStartMonth],
+    [
+      previewPlan,
+      requestOptions?.maxMonths,
+      trackingEndMonth,
+      trackingStartMonth,
+    ],
   );
 
   const businessId = normalizeBusinessId(selectedBusinessId);
+  const selectedMonths = monthCount(trackingStartMonth, trackingEndMonth);
+  const selectedQuote = resolvePerformancePriceQuote(
+    requestOptions?.products || [],
+    selectedMonths,
+  );
+  const pointBalanceValue = requestOptions?.pointBalance;
+  const pointBalance = Number(pointBalanceValue);
+  const hasPointBalance =
+    pointBalanceValue !== null &&
+    pointBalanceValue !== undefined &&
+    Number.isFinite(pointBalance);
+  const pointCost = Number(selectedQuote?.price);
+  const hasPointCost = Number.isFinite(pointCost) && pointCost > 0;
+  const remainingPoints =
+    hasPointBalance && hasPointCost ? pointBalance - pointCost : null;
+  const insufficientPoints =
+    hasPointBalance && hasPointCost && remainingPoints < 0;
+  const pricingError = !requestOptions
+    ? "성과 확인 가격 정보를 불러오고 있습니다."
+    : !selectedQuote && selectedMonths > 0
+      ? "선택한 기간에 적용할 성과분석 상품을 찾을 수 없습니다."
+      : insufficientPoints
+        ? "보유 Point가 부족합니다. Point 충전 후 다시 시도해 주세요."
+        : "";
 
   useEffect(() => {
     if (page !== "performance" || !businessId) return undefined;
@@ -184,6 +245,27 @@ export default function PerformancePage({ ctx }) {
     const timer = window.setTimeout(() => {
       if (stopped) return;
       setIsLoadingPlans(true);
+      setIsLoadingRequestOptions(true);
+
+      getPerformanceTrackingRequestOptions()
+        .then((response) => {
+          if (stopped) return;
+          setRequestOptions(normalizePerformanceRequestOptions(response));
+        })
+        .catch((error) => {
+          if (stopped) return;
+          console.error(
+            "[re:store] performance request options fetch failed",
+            error,
+          );
+          setRequestOptions(null);
+          showMessage(
+            "성과 확인 가격과 보유 Point를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+          );
+        })
+        .finally(() => {
+          if (!stopped) setIsLoadingRequestOptions(false);
+        });
 
       getAvailablePerformancePlans(businessId)
         .then((response) => {
@@ -247,7 +329,10 @@ export default function PerformancePage({ ctx }) {
   };
 
   const openTrackingPreview = (candidate) => {
-    const { startMonth, endMonth } = resolveDefaultTrackingRange(candidate);
+    const { startMonth, endMonth } = resolveDefaultTrackingRange(
+      candidate,
+      requestOptions?.maxMonths || 12,
+    );
     setTrackingStartMonth(startMonth);
     setTrackingEndMonth(endMonth);
     setPreviewPlan(candidate);
@@ -262,15 +347,20 @@ export default function PerformancePage({ ctx }) {
 
   const requestTracking = async () => {
     const targetPlan = previewPlan || selectedPlan;
-    if (!targetPlan || isSubmitting) return;
+    if (!targetPlan || submitInFlightRef.current || isSubmitting) return;
 
     const validationMessage = validateSelectedPeriod(
       targetPlan,
       trackingStartMonth,
       trackingEndMonth,
+      requestOptions?.maxMonths || 12,
     );
     if (validationMessage) {
       showMessage(validationMessage);
+      return;
+    }
+    if (pricingError) {
+      showMessage(pricingError);
       return;
     }
 
@@ -285,6 +375,7 @@ export default function PerformancePage({ ctx }) {
       endDate: monthToEndDate(trackingEndMonth),
     };
 
+    submitInFlightRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -294,6 +385,15 @@ export default function PerformancePage({ ctx }) {
       if (!job.performanceTrackingId) {
         throw new Error(
           "성과 확인 요청 응답에 performanceTrackingId가 없습니다.",
+        );
+      }
+
+      const responseRemainingPoints = Number(job.remainingPoints);
+      if (Number.isFinite(responseRemainingPoints)) {
+        setRequestOptions((previous) =>
+          previous
+            ? { ...previous, pointBalance: responseRemainingPoints }
+            : previous,
         );
       }
 
@@ -309,6 +409,7 @@ export default function PerformancePage({ ctx }) {
       );
       showMessage(message);
     } finally {
+      submitInFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -347,6 +448,11 @@ export default function PerformancePage({ ctx }) {
             <small>확인 기간</small>
             <b>월 범위 직접 선택</b>
             <span>현재 진행 중인 달은 제외</span>
+          </article>
+          <article>
+            <small>이용 요금</small>
+            <b>기간별 4,900P부터</b>
+            <span>선택 개월 수에 따라 자동 계산</span>
           </article>
           <article>
             <small>최근 결과</small>
@@ -674,6 +780,68 @@ export default function PerformancePage({ ctx }) {
                 )}
               </section>
 
+              <section className="performance-pricing-card">
+                <div className="performance-pricing-heading">
+                  <div>
+                    <small>성과분석 가격</small>
+                    <h3>선택한 개월 수에 맞는 요금이 자동 적용됩니다.</h3>
+                  </div>
+                  <span className="tag">
+                    {isLoadingRequestOptions
+                      ? "가격 확인 중"
+                      : "실행계획 1건 기준"}
+                  </span>
+                </div>
+                <div className="performance-price-product-grid">
+                  {(requestOptions?.products || []).map((product) => {
+                    const active =
+                      selectedQuote?.productCode === product.productCode;
+                    return (
+                      <article
+                        className={`performance-price-product${active ? " active" : ""}`}
+                        key={product.productCode || product.productName}
+                      >
+                        <small>
+                          {product.coverageLabel || product.periodLabel}
+                        </small>
+                        <b>{product.productName}</b>
+                        <strong>{formatPoint(product.price)}</strong>
+                        <span>{product.description}</span>
+                      </article>
+                    );
+                  })}
+                </div>
+                <div className="performance-selected-price-summary">
+                  <span>
+                    <small>선택 기간</small>
+                    <b>{selectedMonths || 0}개월</b>
+                  </span>
+                  <span>
+                    <small>적용 상품</small>
+                    <b>{selectedQuote?.productName || "기간 선택 필요"}</b>
+                  </span>
+                  <span>
+                    <small>보유 Point</small>
+                    <b>{formatPoint(requestOptions?.pointBalance)}</b>
+                  </span>
+                  <span>
+                    <small>차감 예정</small>
+                    <b>{formatPoint(selectedQuote?.price)}</b>
+                  </span>
+                  <span className={insufficientPoints ? "danger" : ""}>
+                    <small>차감 후 예상</small>
+                    <b>{formatPoint(remainingPoints)}</b>
+                  </span>
+                </div>
+                <p className="performance-price-rule-note">
+                  2개월은 기본 성과분석, 4~5개월은 심화 성과분석, 7~11개월은
+                  장기 성과분석 요금이 적용됩니다.
+                </p>
+                {pricingError && !isLoadingRequestOptions && (
+                  <p className="form-error-message">{pricingError}</p>
+                )}
+              </section>
+
               <div className="performance-preview-grid">
                 <article>
                   <small>선택한 실행계획</small>
@@ -711,6 +879,13 @@ export default function PerformancePage({ ctx }) {
                     {trackingStartMonth || "-"} ~ {trackingEndMonth || "-"}
                   </b>
                   <span>동일 기간 중복 요청은 제한됩니다.</span>
+                </article>
+                <article>
+                  <small>성과 확인 요금</small>
+                  <b>{formatPoint(selectedQuote?.price)}</b>
+                  <span>
+                    {selectedQuote?.productName || "기간을 선택해 주세요."}
+                  </span>
                 </article>
               </div>
 
@@ -766,10 +941,19 @@ export default function PerformancePage({ ctx }) {
               <button
                 className="primary"
                 type="button"
-                disabled={isSubmitting || Boolean(selectedPeriodError)}
+                disabled={
+                  isSubmitting ||
+                  isLoadingRequestOptions ||
+                  Boolean(selectedPeriodError) ||
+                  Boolean(pricingError)
+                }
                 onClick={requestTracking}
               >
-                {isSubmitting ? "요청 접수 중..." : "선택한 기간으로 성과 확인"}
+                {isSubmitting
+                  ? "요청 접수 중..."
+                  : hasPointCost
+                    ? `${formatPoint(pointCost)}로 성과 확인`
+                    : "선택한 기간으로 성과 확인"}
               </button>
             </div>
           </section>

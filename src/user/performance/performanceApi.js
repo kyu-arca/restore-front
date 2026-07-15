@@ -14,6 +14,11 @@ function assertPerformanceApiAvailable() {
   }
 }
 
+export async function getPerformanceTrackingRequestOptions() {
+  assertPerformanceApiAvailable();
+  return apiClient.get(`${PERFORMANCE_TRACKING_REQUEST_PATH}/request-options`);
+}
+
 export async function createPerformanceTrackingRequest(payload) {
   assertPerformanceApiAvailable();
   return apiClient.post(PERFORMANCE_TRACKING_REQUEST_PATH, payload);
@@ -21,7 +26,9 @@ export async function createPerformanceTrackingRequest(payload) {
 
 export async function getPerformanceTrackingStatus(performanceTrackingId) {
   assertPerformanceApiAvailable();
-  return apiClient.get(`${PERFORMANCE_TRACKING_REQUEST_PATH}/${performanceTrackingId}/status`);
+  return apiClient.get(
+    `${PERFORMANCE_TRACKING_REQUEST_PATH}/${performanceTrackingId}/status`,
+  );
 }
 
 export async function getAvailablePerformancePlans(businessId) {
@@ -40,7 +47,9 @@ export async function getPerformanceTrackingHistory(businessId) {
 
 export async function getPerformanceTrackingResult(performanceTrackingId) {
   assertPerformanceApiAvailable();
-  return apiClient.get(`${PERFORMANCE_TRACKING_REQUEST_PATH}/${performanceTrackingId}`);
+  return apiClient.get(
+    `${PERFORMANCE_TRACKING_REQUEST_PATH}/${performanceTrackingId}`,
+  );
 }
 
 export const performanceApi = createResourceApi(BASE_PATH);
@@ -49,6 +58,7 @@ export const performanceApiPaths = {
   planCandidates: `${PERFORMANCE_TRACKING_REQUEST_PATH}/available-plans?businessId={businessId}`,
   requestPreview: "/user/performance/preview",
   requestTracking: "/user/performance/request",
+  requestOptions: `${PERFORMANCE_TRACKING_REQUEST_PATH}/request-options`,
   requestTrackingJob: PERFORMANCE_TRACKING_REQUEST_PATH,
   trackingStatus: `${PERFORMANCE_TRACKING_REQUEST_PATH}/{performanceTrackingId}/status`,
   results: `${PERFORMANCE_TRACKING_REQUEST_PATH}?businessId={businessId}`,
