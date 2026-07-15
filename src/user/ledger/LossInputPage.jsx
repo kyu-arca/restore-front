@@ -132,33 +132,35 @@ export default function LossInputScreen({ ctx }) {
     fetchLossInputData();
   }, [page, businessId, showMessage, updateLossCategories]);
 
-  useEffect(() => {
-    if (!selectedProductIngredient) {
-      setProductIngredientUnit("");
-      return;
-    }
+  const selectProductIngredient = (ingredientId) => {
+    const ingredient = currentIngredients.find(
+      (item) => String(getIngredientId(item)) === String(ingredientId),
+    );
+    setProductIngredientId(ingredientId);
     setProductIngredientUnit(
-      selectedProductIngredient.baseUnit || selectedProductIngredient.unit || "개",
+      ingredient ? ingredient.baseUnit || ingredient.unit || "개" : "",
     );
-  }, [selectedProductIngredient]);
+  };
 
-  useEffect(() => {
-    if (!selectedStandaloneIngredient) {
-      setStandaloneUnit("");
-      return;
-    }
-    setStandaloneUnit(
-      selectedStandaloneIngredient.baseUnit || selectedStandaloneIngredient.unit || "개",
+  const selectStandaloneIngredient = (ingredientId) => {
+    const ingredient = allIngredients.find(
+      (item) => String(getIngredientId(item)) === String(ingredientId),
     );
-  }, [selectedStandaloneIngredient]);
+    setStandaloneIngredientId(ingredientId);
+    setStandaloneUnit(
+      ingredient ? ingredient.baseUnit || ingredient.unit || "개" : "",
+    );
+  };
 
   const selectMode = (mode) => {
     setLossMode(mode);
     if (mode === "product") {
       setStandaloneIngredientId("");
+      setStandaloneUnit("");
       setStandaloneQuantity(1);
     } else {
       setProductIngredientId("");
+      setProductIngredientUnit("");
       setProductIngredientQuantity(1);
     }
   };
@@ -307,13 +309,13 @@ export default function LossInputScreen({ ctx }) {
               <div className="input-grid-two-column">
                 <div className="form-control-group">
                   <label>상품</label>
-                  <select value={selectedProductId} onChange={(event) => { setSelectedProductId(event.target.value); setProductIngredientId(""); }}>
+                  <select value={selectedProductId} onChange={(event) => { setSelectedProductId(event.target.value); setProductIngredientId(""); setProductIngredientUnit(""); }}>
                     {products.map((product) => <option key={product.id} value={product.id}>{product.productName}</option>)}
                   </select>
                 </div>
                 <div className="form-control-group">
                   <label>상품의 재료 (선택)</label>
-                  <select value={productIngredientId} onChange={(event) => setProductIngredientId(event.target.value)}>
+                  <select value={productIngredientId} onChange={(event) => selectProductIngredient(event.target.value)}>
                     <option value="">선택 안 함 (상품 전체 손실)</option>
                     {currentIngredients.map((ingredient) => (
                       <option key={getIngredientId(ingredient)} value={getIngredientId(ingredient)}>{ingredient.ingredientName}</option>
@@ -339,7 +341,7 @@ export default function LossInputScreen({ ctx }) {
             </div>
             <fieldset disabled={lossMode !== "ingredient"}>
               <div className="input-grid-two-column">
-                <div className="form-control-group"><label>재료</label><select value={standaloneIngredientId} onChange={(event) => setStandaloneIngredientId(event.target.value)}><option value="">재료를 선택해주세요</option>{allIngredients.map((ingredient) => <option key={getIngredientId(ingredient)} value={getIngredientId(ingredient)}>{ingredient.ingredientName}</option>)}</select></div>
+                <div className="form-control-group"><label>재료</label><select value={standaloneIngredientId} onChange={(event) => selectStandaloneIngredient(event.target.value)}><option value="">재료를 선택해주세요</option>{allIngredients.map((ingredient) => <option key={getIngredientId(ingredient)} value={getIngredientId(ingredient)}>{ingredient.ingredientName}</option>)}</select></div>
                 <div className="quantity-row compact">
                   <div className="form-control-group"><label>재료 손실 수량</label><input type="number" min="0.001" step="0.001" value={standaloneQuantity} onChange={(event) => setStandaloneQuantity(event.target.value)} /></div>
                   <div className="form-control-group"><label>단위</label><select value={standaloneUnit} onChange={(event) => setStandaloneUnit(event.target.value)} disabled={!standaloneIngredientId}>{unitOptions(selectedStandaloneIngredient?.baseUnit).map((unit) => <option key={unit}>{unit}</option>)}</select></div>

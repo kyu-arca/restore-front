@@ -1,7 +1,6 @@
 ﻿import { businessListSeed } from "../business/businessMockData";
 import { actionPlanMockByBusinessId, recommendedTasksSeed, planResultById } from "../actionPlan/actionPlanMockData";
 import { aiDiagnosisMockByBusinessId } from "../aiDiagnosis/aiDiagnosisMockData";
-import { dashboardMockByBusinessId, dashboardWeeklyTasks } from "../dashboard/dashboardMockData";
 import { ledgerMockByBusinessId } from "../ledger/ledgerMockData";
 import { productMockByBusinessId, productsSeed } from "../product/productMockData";
 import { disposalMockByBusinessId, wasteHistorySeed } from "../disposal/disposalMockData";
@@ -20,7 +19,6 @@ export function getOwnerWorkspaceDataset(businessId = "BIZ-001") {
   const id = businessIds.includes(businessId) ? businessId : "BIZ-001";
   const actionPlan = actionPlanMockByBusinessId[id] || actionPlanMockByBusinessId["BIZ-001"] || {};
   const aiDiagnosis = aiDiagnosisMockByBusinessId[id] || aiDiagnosisMockByBusinessId["BIZ-001"] || {};
-  const dashboard = dashboardMockByBusinessId[id] || dashboardMockByBusinessId["BIZ-001"] || {};
   const ledger = ledgerMockByBusinessId[id] || ledgerMockByBusinessId["BIZ-001"] || {};
   const product = productMockByBusinessId[id] || productMockByBusinessId["BIZ-001"] || {};
   const disposal = disposalMockByBusinessId[id] || disposalMockByBusinessId["BIZ-001"] || {};
@@ -36,12 +34,10 @@ export function getOwnerWorkspaceDataset(businessId = "BIZ-001") {
     },
     planOverview: actionPlan.planOverview,
     recommendedTasks: actionPlan.recommendedTasks || recommendedTasksSeed,
-    dashboardWeeklyTasks: dashboard.dashboardWeeklyTasks || dashboardWeeklyTasks,
     planHistory: actionPlan.planHistory || [],
     planResult: actionPlan.planResult || planResultById.current,
     diagnosisSummary: aiDiagnosis.diagnosisSummary,
     diagnosisHistory: aiDiagnosis.diagnosisHistory || [],
-    dashboardSummary: dashboard.dashboardSummary || {},
     ledgerEntries: ledger.ledgerEntries || [],
     products: product.products || productsSeed,
     wasteHistory: disposal.wasteHistory || wasteHistorySeed,
