@@ -185,6 +185,14 @@ export function normalizePerformanceCreateResponse(response = {}) {
     step: response.step || "COLLECTING_DATA",
     message: response.message || "성과 확인 요청이 접수되었습니다.",
     createdAt: response.createdAt || new Date().toISOString(),
+    productName: valueOf(response, "productName", "product_name") || "성과분석",
+    selectedMonths: Number(
+      valueOf(response, "selectedMonths", "selected_months") || 0,
+    ),
+    chargedPoints: Number(
+      valueOf(response, "pointCost", "point_cost", "chargedPoints") || 0,
+    ),
+    remainingPoints: valueOf(response, "remainingPoints", "remaining_points"),
   };
 }
 
@@ -299,4 +307,54 @@ export function hasValidPerformanceResult(response) {
 
   const plan = candidate.plan || candidate.actionPlan || candidate.action_plan;
   return Boolean(plan && typeof plan === "object" && Object.keys(plan).length);
+}
+
+export function normalizePerformanceRequestOptions(response = {}) {
+  const products = Array.isArray(response.products)
+    ? response.products
+        .map((product) => ({
+          productCode: valueOf(product, "productCode", "product_code") || "",
+          productName:
+            valueOf(product, "productName", "product_name") || "성과분석",
+          periodLabel: valueOf(product, "periodLabel", "period_label") || "",
+          minMonths: Number(
+            valueOf(product, "minMonths", "min_months") ||
+              valueOf(product, "months") ||
+              0,
+          ),
+          months: Number(valueOf(product, "months") || 0),
+          coverageLabel:
+            valueOf(product, "coverageLabel", "coverage_label") || "",
+          price: Number(valueOf(product, "price") || 0),
+          description: valueOf(product, "description") || "",
+        }))
+        .filter((product) => product.months > 0 && product.price > 0)
+        .sort((left, right) => left.months - right.months)
+    : [];
+
+  const pointBalanceValue = valueOf(response, "pointBalance", "point_balance");
+  return {
+    pointBalance:
+      pointBalanceValue === undefined || pointBalanceValue === null
+        ? null
+        : Number(pointBalanceValue),
+    maxMonths: Number(valueOf(response, "maxMonths", "max_months") || 12),
+    products,
+  };
+}
+
+export function resolvePerformancePriceQuote(
+  products = [],
+  selectedMonths = 0,
+) {
+  const months = Number(selectedMonths || 0);
+  if (!Number.isFinite(months) || months < 1) return null;
+
+  return (
+    products.find((product) => {
+      const minMonths = Number(product.minMonths || product.months || 0);
+      const maxMonths = Number(product.months || 0);
+      return months >= minMonths && months <= maxMonths;
+    }) || null
+  );
 }

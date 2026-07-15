@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/auth/auth-context";
-import {
-  defaultInquiries,
-  ensureSharedContent,
-  readStoredList,
-  writeStoredList,
-} from "../landing/sharedContent";
 import "../styles/admin/AdminPage.css";
 import AdminPointPage from "./point/AdminPointPage";
 import adminReportApi, { canUseAdminReportApi } from "./report/adminReportApi";
@@ -23,13 +17,7 @@ import {
   Toolbar,
 } from "./common/AdminPageComponents";
 
-import {
-  memberSeed,
-  businessSeed,
-  diagnosisSeed,
-  menuItems,
-  adminBoardReportItems,
-} from "./common/adminPageMockData";
+import { menuItems } from "./common/adminPageUiData";
 import AdminNoticePage from "./notice/AdminNoticesPage";
 import AdminBenefitsPage from "./benefit/AdminBenefitsPage";
 import AdminMarketDataPage from "./market/AdminMarketDataPage";
@@ -73,7 +61,11 @@ const INQUIRY_STATUS_LABELS = {
   COMPLETED: "답변 완료",
 };
 
-const BOARD_TYPE_TO_TAB = { FREE: "free", TRADE: "trade", COLLABORATION: "collab" };
+const BOARD_TYPE_TO_TAB = {
+  FREE: "free",
+  TRADE: "trade",
+  COLLABORATION: "collab",
+};
 
 const REPORT_STATUS_LABELS = {
   PENDING: "검토 필요",
@@ -268,31 +260,18 @@ function formatManwon(value) {
 }
 
 export default function AdminPage() {
-  ensureSharedContent();
   const navigate = useNavigate();
   const location = useLocation();
   const auth = useAuth();
   const page = getAdminPageFromPath(location.pathname) || "dashboard";
   const adminApiEnabled =
-    canUseAdminApi() &&
-    auth.isAuthenticated &&
-    auth.hasRole("admin") &&
-    !auth.isMock;
+    canUseAdminApi() && auth.isAuthenticated && auth.hasRole("admin");
   const inquiryApiEnabled =
-    canUseAdminInquiryApi() &&
-    auth.isAuthenticated &&
-    auth.hasRole("admin") &&
-    !auth.isMock;
+    canUseAdminInquiryApi() && auth.isAuthenticated && auth.hasRole("admin");
   const contentApiEnabled =
-    canUseAdminContentApi() &&
-    auth.isAuthenticated &&
-    auth.hasRole("admin") &&
-    !auth.isMock;
+    canUseAdminContentApi() && auth.isAuthenticated && auth.hasRole("admin");
   const reportApiEnabled =
-    canUseAdminReportApi() &&
-    auth.isAuthenticated &&
-    auth.hasRole("admin") &&
-    !auth.isMock;
+    canUseAdminReportApi() && auth.isAuthenticated && auth.hasRole("admin");
   const [query, setQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberBusinessId, setSelectedMemberBusinessId] =
@@ -302,18 +281,12 @@ export default function AdminPage() {
   const [faqs, setFaqs] = useState([]);
   const [benefits, setBenefits] = useState([]);
   const [adminDashboard, setAdminDashboard] = useState(null);
-  const [adminMembers, setAdminMembers] = useState(memberSeed);
-  const [adminBusinesses, setAdminBusinesses] = useState(businessSeed);
-  const [inquiries, setInquiries] = useState(() =>
-    inquiryApiEnabled
-      ? []
-      : readStoredList("restore-inquiries", defaultInquiries),
-  );
+  const [adminMembers, setAdminMembers] = useState([]);
+  const [adminBusinesses, setAdminBusinesses] = useState([]);
+  const [inquiries, setInquiries] = useState([]);
   const [contentModal, setContentModal] = useState(null);
   const [selectedInquiry, setSelectedInquiry] = useState(null);
-  const [boardItems, setBoardItems] = useState(() =>
-    reportApiEnabled ? [] : adminBoardReportItems,
-  );
+  const [boardItems, setBoardItems] = useState([]);
   const [reportPage, setReportPage] = useState(1);
   const [reportStatusFilter, setReportStatusFilter] = useState("all");
   const [reportPageInfo, setReportPageInfo] = useState(EMPTY_PAGE_INFO);
@@ -386,14 +359,14 @@ export default function AdminPage() {
         setAdminBusinesses(
           Array.isArray(businesses)
             ? businesses.map(toAdminBusinessViewModel)
-            : businessSeed,
+            : [],
         );
       })
       .catch((error) => {
         if (!active) return;
         console.warn("[re:store] failed to load admin data", error);
         setAdminDashboard(null);
-        setAdminBusinesses(businessSeed);
+        setAdminBusinesses([]);
       });
 
     return () => {
@@ -425,7 +398,7 @@ export default function AdminPage() {
       })
       .catch(() => {
         if (!ignore) {
-          setAdminMembers(memberSeed);
+          setAdminMembers([]);
           setMemberPageInfo(EMPTY_PAGE_INFO);
         }
       });
@@ -671,12 +644,7 @@ export default function AdminPage() {
       }
       return;
     }
-    const next = inquiries.map((item) =>
-      item.id === id ? { ...item, status, answer } : item,
-    );
-    setInquiries(next);
-    writeStoredList("restore-inquiries", next);
-    setSelectedInquiry(null);
+    alert("문의 답변 기능을 현재 사용할 수 없습니다.");
   };
 
   const maskEmail = (email = "") => {
@@ -697,13 +665,7 @@ export default function AdminPage() {
 
   const updateReportAction = async (id, status, actionType, actionMemo) => {
     if (!reportApiEnabled) {
-      setBoardItems((items) =>
-        items.map((item) =>
-          item.id === id
-            ? { ...item, status: REPORT_STATUS_LABELS[status] || status, action: actionMemo }
-            : item,
-        ),
-      );
+      alert("신고 처리 기능을 현재 사용할 수 없습니다.");
       return;
     }
     try {
@@ -725,7 +687,7 @@ export default function AdminPage() {
       const statusCode =
         error?.response?.status ??
         (typeof error?.message === "string" &&
-          error.message.match(/status code (\d+)/)?.[1]
+        error.message.match(/status code (\d+)/)?.[1]
           ? Number(error.message.match(/status code (\d+)/)[1])
           : null);
       if (statusCode === 409) {
@@ -779,18 +741,18 @@ export default function AdminPage() {
               value={
                 adminDashboard
                   ? `${adminDashboard.totalMembers.toLocaleString()}명`
-                  : "1,248명"
+                  : "-"
               }
-              note={adminDashboard ? "현재 활성 계정" : "이번 달 +84명"}
+              note={adminDashboard ? "현재 활성 계정" : "조회할 수 없음"}
             />
             <Kpi
               label="등록 사업장"
               value={
                 adminDashboard
                   ? `${adminDashboard.totalBusinesses.toLocaleString()}개`
-                  : "1,536개"
+                  : "-"
               }
-              note={adminDashboard ? "삭제 제외" : "운영 중 1,492개"}
+              note={adminDashboard ? "삭제 제외" : "조회할 수 없음"}
             />
             <Kpi
               label="누적 충전"
@@ -1058,22 +1020,7 @@ export default function AdminPage() {
                 "AI 점수",
                 "프롬프트",
               ]}
-              rows={diagnosisSeed
-                .filter(
-                  (item) =>
-                    !query ||
-                    item.business.includes(query) ||
-                    item.owner.includes(query),
-                )
-                .map((item) => [
-                  item.id,
-                  item.createdAt,
-                  item.business,
-                  item.owner,
-                  item.purpose,
-                  `${item.score}점`,
-                  item.version,
-                ])}
+              rows={[]}
             />
           </Panel>
         </>
@@ -1304,9 +1251,7 @@ export default function AdminPage() {
                     >
                       {item.title}
                     </button>
-                    <small>
-                      {item.createdAt || "2026.06.11"}
-                    </small>
+                    <small>{item.createdAt || "2026.06.11"}</small>
                   </div>
                   <p>
                     <b>신고자</b>
@@ -1317,26 +1262,40 @@ export default function AdminPage() {
                     <b>신고 사유</b>
                     {item.reason || "확인 필요"}
                   </p>
-                  <em className={`admin-status ${item.status}`}>{item.status}</em>
+                  <em className={`admin-status ${item.status}`}>
+                    {item.status}
+                  </em>
                   {item.status === "검토 필요" ? (
                     <div className="admin-report-actions">
                       <button
                         onClick={() =>
-                          updateReportAction(item.id, "RESOLVED", "DELETE", "삭제 처리")
+                          updateReportAction(
+                            item.id,
+                            "RESOLVED",
+                            "DELETE",
+                            "삭제 처리",
+                          )
                         }
                       >
                         삭제
                       </button>
                       <button
                         onClick={() =>
-                          updateReportAction(item.id, "REJECTED", "REJECT", "반려")
+                          updateReportAction(
+                            item.id,
+                            "REJECTED",
+                            "REJECT",
+                            "반려",
+                          )
                         }
                       >
                         반려
                       </button>
                     </div>
                   ) : (
-                    <span className="admin-report-processed-note">처리 완료</span>
+                    <span className="admin-report-processed-note">
+                      처리 완료
+                    </span>
                   )}
                   <strong>{item.action || "미조치"}</strong>
                 </article>
@@ -1356,9 +1315,13 @@ export default function AdminPage() {
                 </span>
                 <button
                   type="button"
-                  disabled={reportPageInfo.last || reportPageInfo.totalElements === 0}
+                  disabled={
+                    reportPageInfo.last || reportPageInfo.totalElements === 0
+                  }
                   onClick={() =>
-                    setReportPage((prev) => Math.min(prev + 1, reportPageInfo.totalPages))
+                    setReportPage((prev) =>
+                      Math.min(prev + 1, reportPageInfo.totalPages),
+                    )
                   }
                 >
                   다음

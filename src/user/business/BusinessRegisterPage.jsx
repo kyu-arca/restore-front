@@ -38,7 +38,6 @@ export default function BusinessRegisterScreen({ ctx }) {
     setNewBusinessForm,
     setBusinessVerification,
     verifyBusinessRegistration,
-    businesses = [],
     setBusinesses,
     setSelectedBusinessId,
     refreshBusinesses,
@@ -115,37 +114,25 @@ export default function BusinessRegisterScreen({ ctx }) {
       showMessage("국세청 사업자 확인을 먼저 완료하세요.");
       return;
     }
+    if (!canUseBusinessApi()) {
+      showMessage("사업장 등록 기능을 현재 사용할 수 없습니다.");
+      return;
+    }
 
     setSaving(true);
     try {
-      if (canUseBusinessApi()) {
-        const createdBusiness = await businessApi.create({
-          ...newBusinessForm,
-          registrationNumber,
+      const createdBusiness = await businessApi.create({
+        ...newBusinessForm,
+        registrationNumber,
+      });
+      if (refreshBusinesses) {
+        await refreshBusinesses(createdBusiness.id, {
+          resetScopedState: true,
         });
-        if (refreshBusinesses) {
-          await refreshBusinesses(createdBusiness.id, {
-            resetScopedState: true,
-          });
-        } else {
-          setBusinesses((prev) => [...prev, createdBusiness]);
-          setSelectedBusinessId(createdBusiness.id);
-        }
       } else {
-        const normalizedIndustry = normalizeBusinessIndustry(newBusinessForm);
-        const newBusiness = {
-          id: `BIZ-${String(businesses.length + 1).padStart(3, "0")}`,
-          ...newBusinessForm,
-          registrationNumber,
-          ...normalizedIndustry,
-          employeeCount: Number(newBusinessForm.employeeCount || 0),
-          status: "운영 중",
-          representative: false,
-        };
-        setBusinesses((prev) => [...prev, newBusiness]);
-        setSelectedBusinessId(newBusiness.id);
+        setBusinesses((prev) => [...prev, createdBusiness]);
+        setSelectedBusinessId(createdBusiness.id);
       }
-
       resetNewBusinessForm();
       setBusinessVerification({ status: "idle", result: null });
       showMessage("사업장이 등록되었습니다.");

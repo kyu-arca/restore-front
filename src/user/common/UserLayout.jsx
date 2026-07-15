@@ -6,29 +6,12 @@ import {
   marketQuarterOptions,
   publicApiCatalog,
 } from "./publicApiCatalog";
-import { accountProfile } from "../mypage/mypageMockData";
-import {
-  ownerAccountsSeed,
-  business,
-  businessListSeed,
-} from "../business/businessMockData";
 import businessApi, {
   canUseBusinessApi,
   normalizeRegistrationNumber,
 } from "../business/businessApi";
 import { createEmptyBusinessForm } from "../business/businessFormDefaults";
-import {
-  adminBusinessesSeed,
-  adminMembersSeed,
-} from "../../admin/common/adminMockData";
-import { benefitsSeed } from "../../landing/benefit/benefitMockData";
-import { noticesSeed } from "../../landing/notice/noticeMockData";
-import {
-  planHistory,
-  recommendedTasksSeed,
-} from "../actionPlan/actionPlanMockData";
-import { productsSeed } from "../product/productMockData";
-import { wasteHistorySeed } from "../disposal/disposalMockData";
+import disposalApi, { canUseDisposalApi } from "../disposal/disposalApi";
 import {
   formatKoreanCurrency,
   signedPercent,
@@ -82,11 +65,7 @@ import {
 } from "../aiDiagnosis/diagnosisStorage";
 import { PERFORMANCE_JOB_STORAGE_KEY } from "../performance/performanceConstants";
 import UserLayoutShell from "./UserLayoutShell";
-import {
-  clearAuthSession,
-  setSelectedAccount,
-  setSelectedBusinessId as storeSelectedBusinessId,
-} from "../../common/authSession";
+import { setSelectedBusinessId as storeSelectedBusinessId } from "../../common/authSession";
 import { getAppPathForPage } from "../../common/internalRoutes";
 import {
   readJsonStorage,
@@ -112,14 +91,9 @@ import {
 } from "../notification/notificationState";
 import { getApiUrl } from "../../common/apiClient";
 import {
-  defaultExpenseCategories,
-  defaultProductCategories,
-  defaultProductIngredients,
-  defaultWasteReasons,
   ledgerPeriodRanges,
   ownerWorkspaceNavItems,
 } from "./ownerWorkspaceConstants";
-import { getOwnerWorkspaceDataset } from "./ownerWorkspaceMockData";
 
 const UNREGISTERED_BUSINESS = {
   id: "",
@@ -222,7 +196,6 @@ function clearBusinessScopedWorkflowStorage() {
  * 사용 방법
  * 1) React 프로젝트의 src/App.jsx 내용을 이 파일 내용으로 교체
  * 2) CSS가 없다면 아래 스타일을 src/App.css에 붙여 넣거나, 기존 CSS에 맞춰 조정
- * 3) 화면 점검을 위한 샘플 데이터로 동작
  */
 
 export default function UserLayout() {
@@ -230,18 +203,12 @@ export default function UserLayout() {
   const isUser = auth.hasRole("user");
   const location = useLocation();
   const navigate = useNavigate();
-  const initialSession = {
-    accountId:
-      (isUser && auth.member?.memberId) || readStorage("restore-account-id"),
-    businessId: readStorage("restore-business-id"),
-    nickname: auth.member?.nickname || readStorage("restore-nickname"),
-  };
+  const initialBusinessIdFromStorage = readStorage("restore-business-id");
   const shouldUseBusinessApi =
-    auth.isAuthenticated && !auth.isMock && isUser && canUseBusinessApi();
-  const shouldUseMockDataset = auth.isMock || !auth.isAuthenticated || !isUser;
+    auth.isAuthenticated && isUser && canUseBusinessApi();
   const [page, setPage] = useState(() =>
     getInitialUserPage(location.pathname, consumeRequestedPage, {
-      allowLegacyPlan: shouldUseMockDataset,
+      allowLegacyPlan: false,
     }),
   );
   const [pageParams, setPageParams] = useState({});
@@ -249,25 +216,11 @@ export default function UserLayout() {
     shouldUseBusinessApi && Array.isArray(auth.member?.businesses)
       ? auth.member.businesses
       : [];
-  const initialOwnerId = shouldUseMockDataset
-    ? initialSession.accountId || ownerAccountsSeed[0].id
-    : initialSession.accountId || "";
-  const initialOwner = shouldUseMockDataset
-    ? ownerAccountsSeed.find((item) => item.id === initialOwnerId) ||
-      ownerAccountsSeed[0]
-    : {};
   const initialBusinessId = shouldUseBusinessApi
-    ? resolveBusinessSelection(memberBusinesses, initialSession.businessId)
-    : shouldUseMockDataset &&
-        initialOwner.businessIds.includes(initialSession.businessId)
-      ? initialSession.businessId
-      : shouldUseMockDataset
-        ? initialOwner.defaultBusinessId
-        : "";
+    ? resolveBusinessSelection(memberBusinesses, initialBusinessIdFromStorage)
+    : "";
   const initialWorkflow = getInitialWorkflow(initialBusinessId);
-  const initialDataset = shouldUseMockDataset
-    ? getOwnerWorkspaceDataset(initialBusinessId)
-    : EMPTY_OWNER_WORKSPACE_DATASET;
+  const initialDataset = EMPTY_OWNER_WORKSPACE_DATASET;
 
   const [diagnosisReady, setDiagnosisReady] = useState(
     Boolean(initialWorkflow.diagnosisReady),
@@ -329,42 +282,23 @@ export default function UserLayout() {
     initialWorkflow.completedTaskIds || [],
   );
   const [checklistCompletionMap, setChecklistCompletionMap] = useState({});
-  const [selectedOwnerId, setSelectedOwnerId] = useState(() => initialOwnerId);
   const [account, setAccount] = useState(() => ({
-    ...(shouldUseMockDataset ? initialOwner : {}),
-    id: auth.member?.memberId || (shouldUseMockDataset ? initialOwner.id : ""),
-    email:
-      auth.member?.email || (shouldUseMockDataset ? initialOwner.email : ""),
-    name: auth.member?.name || (shouldUseMockDataset ? initialOwner.name : ""),
-    nickname:
-      initialSession.nickname ||
-      (shouldUseMockDataset ? initialOwner.nickname : ""),
-    phone:
-      auth.member?.phone ||
-      auth.member?.phoneNumber ||
-      (shouldUseMockDataset ? initialOwner.phone : ""),
-    marketingConsent:
-      auth.member?.marketingConsent ??
-      (shouldUseMockDataset ? initialOwner.marketingConsent : false),
+    id: auth.member?.memberId || auth.member?.id || "",
+    email: auth.member?.email || "",
+    name: auth.member?.name || "",
+    nickname: auth.member?.nickname || "",
+    phone: auth.member?.phone || auth.member?.phoneNumber || "",
+    marketingConsent: auth.member?.marketingConsent ?? false,
     profileImageKey: auth.member?.profileImageKey || "",
-    profileImageUrl: resolveProfileImageUrl(
-      auth.member?.profileImageUrl ||
-        (shouldUseMockDataset ? initialOwner.profileImageUrl : ""),
-    ),
+    profileImageUrl: resolveProfileImageUrl(auth.member?.profileImageUrl),
   }));
   const authProfileImageUrl = resolveProfileImageUrl(
     auth.member?.profileImageUrl,
   );
-  const viewAccount =
-    auth.isAuthenticated && !auth.isMock
-      ? { ...account, profileImageUrl: authProfileImageUrl }
-      : account;
+  const viewAccount = { ...account, profileImageUrl: authProfileImageUrl };
   const [businesses, setBusinesses] = useState(() => {
     if (shouldUseBusinessApi) return memberBusinesses;
-    if (!shouldUseMockDataset) return [];
-    return businessListSeed.filter((item) =>
-      initialOwner.businessIds.includes(item.id),
-    );
+    return [];
   });
   const [selectedBusinessId, setSelectedBusinessId] = useState(
     () => initialBusinessId,
@@ -383,9 +317,8 @@ export default function UserLayout() {
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
   const shouldUseNotificationApi =
-    auth.isAuthenticated && !auth.isMock && isUser && canUseNotificationApi();
-  const shouldUsePointApi =
-    auth.isAuthenticated && !auth.isMock && isUser && canUsePointApi();
+    auth.isAuthenticated && isUser && canUseNotificationApi();
+  const shouldUsePointApi = auth.isAuthenticated && isUser && canUsePointApi();
   const [notifications, setNotifications] = useState([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const [diagnosisPeriod, setDiagnosisPeriod] = useState("최근 3개월");
@@ -409,44 +342,15 @@ export default function UserLayout() {
   const [newBusinessForm, setNewBusinessForm] = useState(() =>
     createEmptyBusinessForm(),
   );
-  const [adminLoggedIn, setAdminLoggedIn] = useState(false);
-  const [selectedAdminMember, setSelectedAdminMember] = useState(
-    adminMembersSeed[0],
-  );
-  const [selectedAdminBusiness, setSelectedAdminBusiness] = useState(
-    adminBusinessesSeed[0],
-  );
-  const [notices, setNotices] = useState(
-    shouldUseMockDataset ? noticesSeed : [],
-  );
-  const [benefits, setBenefits] = useState(
-    shouldUseMockDataset ? benefitsSeed : [],
-  );
-  const [products, setProducts] = useState(() =>
-    shouldUseMockDataset ? initialDataset.products || productsSeed : [],
-  );
-  const [selectedProductId, setSelectedProductId] = useState(
-    shouldUseMockDataset ? "PROD-001" : null,
-  );
-  const [wasteHistory, setWasteHistory] = useState(() =>
-    shouldUseMockDataset ? initialDataset.wasteHistory || wasteHistorySeed : [],
-  );
+  const [notices, setNotices] = useState([]);
+  const [benefits, setBenefits] = useState([]);
+  const [products, setProducts] = useState([]);
+  const [selectedProductId, setSelectedProductId] = useState(null);
+  const [wasteHistory, setWasteHistory] = useState([]);
   const [targetMarginRate, setTargetMarginRate] = useState(65);
-  const [productCategories, setProductCategories] = useState(() =>
-    shouldUseMockDataset
-      ? initialDataset.productCategories || defaultProductCategories
-      : [],
-  );
-  const [productIngredients, setProductIngredients] = useState(() =>
-    shouldUseMockDataset
-      ? initialDataset.productIngredients || defaultProductIngredients
-      : [],
-  );
-  const [expenseCategories, setExpenseCategories] = useState(() =>
-    shouldUseMockDataset
-      ? initialDataset.expenseCategories || defaultExpenseCategories
-      : [],
-  );
+  const [productCategories, setProductCategories] = useState([]);
+  const [productIngredients, setProductIngredients] = useState([]);
+  const [expenseCategories, setExpenseCategories] = useState([]);
   const [productModal, setProductModal] = useState({
     open: false,
     mode: "create",
@@ -458,11 +362,7 @@ export default function UserLayout() {
   const [productCategoryFilter, setProductCategoryFilter] = useState("전체");
   const [productStatusFilter, setProductStatusFilter] = useState("전체");
   const [productPage, setProductPage] = useState(1);
-  const [wasteReasons, setWasteReasons] = useState(() =>
-    shouldUseMockDataset
-      ? initialDataset.wasteReasons || defaultWasteReasons
-      : [],
-  );
+  const [wasteReasons, setWasteReasons] = useState([]);
   const [wasteModal, setWasteModal] = useState({
     open: false,
     mode: "create",
@@ -480,24 +380,18 @@ export default function UserLayout() {
   const [wastePage, setWastePage] = useState(1);
   const [termsTab, setTermsTab] = useState("terms");
   const [savedDiagnosisIds, setSavedDiagnosisIds] = useState([]);
-  const [ledgerEntries, setLedgerEntries] = useState(() =>
-    shouldUseMockDataset ? initialDataset.ledgerEntries || [] : [],
-  );
+  const [ledgerEntries, setLedgerEntries] = useState([]);
   const [uploadedFile, setUploadedFile] = useState(null);
   const [parsedSalesData, setParsedSalesData] = useState([]);
-  const [selectedLedgerId, setSelectedLedgerId] = useState(
-    shouldUseMockDataset ? "LED-001" : null,
-  );
+  const [selectedLedgerId, setSelectedLedgerId] = useState(null);
   const [ledgerTab, setLedgerTab] = useState("매출");
   const [ledgerViewMode, setLedgerViewMode] = useState("월");
   const [ledgerPeriod, setLedgerPeriod] = useState(() => ({
     ...ledgerPeriodRanges["월"],
   }));
-  const [selectedPlanHistoryId, setSelectedPlanHistoryId] = useState(
-    shouldUseMockDataset ? "PLAN-001" : "",
-  );
+  const [selectedPlanHistoryId, setSelectedPlanHistoryId] = useState("");
   const [selectedPerformanceResultId, setSelectedPerformanceResultId] =
-    useState(shouldUseMockDataset ? "TRK-001" : "");
+    useState("");
   const [currentPerformanceJob, setCurrentPerformanceJob] = useState(() =>
     readJsonStorage("restore-current-performance-job", null),
   );
@@ -507,10 +401,8 @@ export default function UserLayout() {
   const activeBusiness =
     businesses.find((item) => sameBusinessId(item.id, selectedBusinessId)) ||
     businesses[0] ||
-    (shouldUseMockDataset ? business : UNREGISTERED_BUSINESS);
-  const activeBusinessData = shouldUseMockDataset
-    ? getOwnerWorkspaceDataset(activeBusiness?.id)
-    : EMPTY_OWNER_WORKSPACE_DATASET;
+    UNREGISTERED_BUSINESS;
+  const activeBusinessData = EMPTY_OWNER_WORKSPACE_DATASET;
   const activeDiagnosisSummary = activeBusinessData.diagnosisSummary || null;
   const activeDiagnosisHistory = activeBusinessData.diagnosisHistory || [];
 
@@ -519,7 +411,7 @@ export default function UserLayout() {
   }, []);
 
   useUserRouteSync({
-    allowLegacyPlan: shouldUseMockDataset,
+    allowLegacyPlan: false,
     location,
     navigate,
     page,
@@ -657,6 +549,40 @@ export default function UserLayout() {
   }, [auth.member?.memberId, resetBusinessScopedState, shouldUseBusinessApi]);
 
   useEffect(() => {
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      if (!selectedBusinessId || !canUseDisposalApi()) {
+        setWasteHistory([]);
+        setWasteReasons([]);
+        return;
+      }
+
+      disposalApi
+        .list({ businessId: selectedBusinessId })
+        .then((response) => {
+          if (!active) return;
+          const items = Array.isArray(response)
+            ? response
+            : Array.isArray(response?.items)
+              ? response.items
+              : [];
+          setWasteHistory(items);
+          setWasteReasons([]);
+        })
+        .catch(() => {
+          if (!active) return;
+          setWasteHistory([]);
+          setWasteReasons([]);
+        });
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [selectedBusinessId]);
+
+  useEffect(() => {
     const openCurrentPageHelp = (event) => {
       const anchor = event.detail?.anchor;
       if (anchor && typeof window !== "undefined") {
@@ -687,25 +613,18 @@ export default function UserLayout() {
     selectedHistoryDiagnosis,
   });
 
-  const activeRecommendedTasks =
-    activeBusinessData.recommendedTasks ||
-    (shouldUseMockDataset ? recommendedTasksSeed : []);
-  const activePlanHistory =
-    activeBusinessData.planHistory || (shouldUseMockDataset ? planHistory : []);
+  const activeRecommendedTasks = activeBusinessData.recommendedTasks || [];
+  const activePlanHistory = activeBusinessData.planHistory || [];
   const activePlanOverview = activeBusinessData.planOverview || {
-    title: shouldUseMockDataset
-      ? "매출 회복 집중 실행 계획"
-      : "아직 생성된 실행 계획이 없습니다.",
-    goal: shouldUseMockDataset
-      ? "진단에서 확인한 손실·지출 기준을 4주 동안 정리합니다."
-      : "AI 진단 후 실행 계획이 표시됩니다.",
+    title: "아직 생성된 실행 계획이 없습니다.",
+    goal: "AI 진단 후 실행 계획이 표시됩니다.",
   };
   const activeClosedDays =
     activeBusinessData.closedDays || activeBusiness?.closedDays || [];
   const selectedPlanHistory =
     activePlanHistory.find((item) => item.id === selectedPlanHistoryId) ||
     activePlanHistory[0] ||
-    (shouldUseMockDataset ? planHistory[0] : null);
+    null;
   const {
     assignedTasks,
     assignmentTaskGroup,
@@ -803,10 +722,7 @@ export default function UserLayout() {
 
   const go = (next, options = {}) => {
     const nextPage =
-      !shouldUseMockDataset &&
-      (next === "plan-assign" || next === "plan-preview")
-        ? "plan-detail"
-        : next;
+      next === "plan-assign" || next === "plan-preview" ? "plan-detail" : next;
     setPage(nextPage);
     navigate(getAppPathForPage(nextPage), options);
     closeTransientUi();
@@ -913,17 +829,7 @@ export default function UserLayout() {
       showMessage("개업일을 입력하세요.");
       return;
     }
-    let verificationResult = {
-      active: true,
-      businessStatus: "확인 완료",
-      checkedAt: "",
-      closingDate: "-",
-      matched: true,
-      taxType: "-",
-      valid: true,
-    };
-
-    if (!shouldUseMockDataset && !canUseBusinessApi()) {
+    if (!canUseBusinessApi()) {
       setBusinessVerification({ status: "error", result: null });
       showMessage(
         "사업자 상태 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.",
@@ -931,26 +837,25 @@ export default function UserLayout() {
       return;
     }
 
-    if (canUseBusinessApi()) {
-      try {
-        verificationResult = await businessApi.verifyRegistration({
-          ...newBusinessForm,
-          registrationNumber: normalized,
-        });
-        if (!verificationResult.valid) {
-          setBusinessVerification({ status: "error", result: null });
-          showMessage(
-            verificationResult.matched
-              ? "국세청 사업자 상태가 유효하지 않습니다."
-              : "사업자등록번호 상태를 확인할 수 없습니다.",
-          );
-          return;
-        }
-      } catch {
+    let verificationResult;
+    try {
+      verificationResult = await businessApi.verifyRegistration({
+        ...newBusinessForm,
+        registrationNumber: normalized,
+      });
+      if (!verificationResult.valid) {
         setBusinessVerification({ status: "error", result: null });
-        showMessage("국세청 사업자 확인에 실패했습니다.");
+        showMessage(
+          verificationResult.matched
+            ? "국세청 사업자 상태가 유효하지 않습니다."
+            : "사업자등록번호 상태를 확인할 수 없습니다.",
+        );
         return;
       }
+    } catch {
+      setBusinessVerification({ status: "error", result: null });
+      showMessage("국세청 사업자 확인에 실패했습니다.");
+      return;
     }
 
     setNewBusinessForm((prev) => ({ ...prev, registrationNumber: normalized }));
@@ -960,18 +865,11 @@ export default function UserLayout() {
     });
   };
 
-  const refreshMarketAnalysis = () => {
-    setMarketLoading(true);
-    window.setTimeout(() => {
-      setMarketLastQuery({ period: marketPeriod });
-      setMarketLoading(false);
-      showMessage(`${marketPeriod} 기준으로 상권 데이터를 다시 불러왔습니다.`);
-    }, 450);
-  };
+  const refreshMarketAnalysis = () =>
+    showMessage("상권 분석 새로고침은 상권 분석 화면에서 이용해 주세요.");
 
   const logout = () => {
     auth.logout().finally(() => {
-      clearAuthSession();
       window.location.href = "/";
     });
   };
@@ -1034,116 +932,16 @@ export default function UserLayout() {
     setLedgerPeriod(ledgerPeriodRanges[mode]);
   };
 
-  const applyBusinessDataset = (businessId) => {
-    if (!shouldUseMockDataset) {
-      resetBusinessScopedState();
-      return;
-    }
-
-    const dataset = getOwnerWorkspaceDataset(businessId);
-    const workflow = dataset.workflow || {};
-    const nextPlanConfig = dataset.planConfig || {
-      format: "4주 실행 체크리스트형",
-      periodStart: ledgerPeriodRanges["월"].start,
-      periodEnd: ledgerPeriodRanges["월"].end,
-      direction: "비용 및 손실 확인형",
-    };
-    const nextTasks = dataset.recommendedTasks || recommendedTasksSeed;
-    setProducts(dataset.products || productsSeed);
-    setWasteHistory(dataset.wasteHistory || wasteHistorySeed);
-    setLedgerEntries(dataset.ledgerEntries || []);
-    setUploadedFile(null);
-    setProductCategories(dataset.productCategories || defaultProductCategories);
-    setProductIngredients(
-      dataset.productIngredients || defaultProductIngredients,
-    );
-    setExpenseCategories(dataset.expenseCategories || defaultExpenseCategories);
-    setWasteReasons(dataset.wasteReasons || defaultWasteReasons);
-    if (!shouldUseNotificationApi) {
-      setNotifications([]);
-      setUnreadNotificationCount(0);
-    }
-    setSelectedProductId(dataset.products?.[0]?.id || null);
-    setSelectedLedgerId(dataset.ledgerEntries?.[0]?.id || null);
-    setSelectedHistoryDiagnosis(null);
-    setSelectedPlanHistoryId(dataset.planHistory?.[0]?.id || "PLAN-001");
-    setDiagnosisReady(Boolean(workflow.diagnosisReady));
-    setDiagnosisRequested(Boolean(workflow.diagnosisRequested));
-    setTasksGenerated(Boolean(workflow.tasksGenerated));
-    setSavedPlan(Boolean(workflow.savedPlan));
-    setPlanConfig(nextPlanConfig);
-    setGeneratedPlanConfig(
-      workflow.tasksGenerated || workflow.savedPlan
-        ? { ...nextPlanConfig }
-        : null,
-    );
-    setSelectedTaskIds(
-      workflow.selectedTaskIds ||
-        (workflow.savedPlan ? nextTasks.map((task) => task.id) : []),
-    );
-    setCompletedTaskIds(workflow.completedTaskIds || []);
-    setChecklistCompletionMap({});
-    setAssignments({});
-    setSavedDiagnosisIds(
-      workflow.diagnosisRequested
-        ? [dataset.diagnosisSummary?.id].filter(Boolean)
-        : [],
-    );
-    setProductPage(1);
-    setWastePage(1);
-  };
-
   const selectBusiness = (businessId) => {
     const next = businesses.find((item) => sameBusinessId(item.id, businessId));
     if (!next) return;
     setSelectedBusinessId(next.id);
     storeSelectedBusinessId(next.id);
     setBusinesses((prev) => markCurrentBusiness(prev, next.id));
-    if (shouldUseMockDataset) {
-      applyBusinessDataset(next.id);
-    } else {
-      clearBusinessScopedWorkflowStorage();
-      resetBusinessScopedState();
-    }
+    clearBusinessScopedWorkflowStorage();
+    resetBusinessScopedState();
     setBusinessSwitcherOpen(false);
     showMessage(`${next.name} 데이터로 전환했습니다.`);
-  };
-
-  const switchOwnerAccount = (ownerId) => {
-    if (!shouldUseMockDataset) return;
-
-    const nextOwner = ownerAccountsSeed.find((item) => item.id === ownerId);
-    if (!nextOwner) return;
-    const nextBusinesses = businessListSeed.filter((item) =>
-      nextOwner.businessIds.includes(item.id),
-    );
-    const nextBusinessId =
-      nextOwner.defaultBusinessId || nextBusinesses[0]?.id || "BIZ-001";
-    setSelectedOwnerId(nextOwner.id);
-    setAccount({ ...nextOwner });
-    setBusinesses(nextBusinesses);
-    setSelectedBusinessId(nextBusinessId);
-    setSelectedAccount({
-      accountId: nextOwner.id,
-      businessId: nextBusinessId,
-      nickname: nextOwner.nickname,
-      ownerEmail: nextOwner.email,
-    });
-    applyBusinessDataset(nextBusinessId);
-    setProfileMenuOpen(false);
-    setBusinessSwitcherOpen(false);
-    showMessage(`${nextOwner.nickname} 계정으로 전환했습니다.`);
-  };
-
-  const saveDiagnosisResult = () => {
-    if (savedDiagnosisIds.includes(activeDiagnosis.id)) {
-      showMessage("이미 저장된 진단 결과입니다.");
-      return;
-    }
-    setSavedDiagnosisIds((prev) => [...prev, activeDiagnosis.id]);
-    showMessage(
-      "진단 결과가 저장되었습니다. 진단 이력 조회에서 확인할 수 있습니다.",
-    );
   };
 
   const toggleTask = (taskId) => {
@@ -1151,19 +949,6 @@ export default function UserLayout() {
       prev.includes(taskId)
         ? prev.filter((id) => id !== taskId)
         : [...prev, taskId],
-    );
-  };
-
-  const generatePlanTasks = () => {
-    setGeneratedPlanConfig({ ...planConfig });
-    setTasksGenerated(true);
-    setSavedPlan(false);
-    setAssignments({});
-    setSelectedTaskIds(activeRecommendedTasks.map((task) => task.id));
-    setCompletedTaskIds([]);
-    setChecklistCompletionMap({});
-    showMessage(
-      `${activeBusiness.name} 실행 계획 후보가 생성되었습니다. 실제 수행할 항목만 선택해 주세요.`,
     );
   };
 
@@ -1285,7 +1070,6 @@ export default function UserLayout() {
     WeekSelectionWarnings,
     WeekTaskAccordions,
     account: viewAccount,
-    accountProfile,
     activeBusiness,
     activeBusinessData,
     activeClosedDays,
@@ -1293,18 +1077,13 @@ export default function UserLayout() {
     activeDiagnosis,
     activeMarketBenchmark,
     activeMarketGroup,
-    adminBusinessesSeed,
-    adminLoggedIn,
-    adminMembersSeed,
     assignedTasks,
     assignmentModal,
     assignmentTaskGroup,
     assignments,
     availableTasksForSelectedWeek,
     benefits,
-    benefitsSeed: shouldUseMockDataset ? benefitsSeed : [],
     business: activeBusiness,
-    businessListSeed: shouldUseMockDataset ? businessListSeed : [],
     businessSwitcherOpen,
     businessVerification,
     businesses,
@@ -1329,7 +1108,6 @@ export default function UserLayout() {
     filteredWasteHistory,
     formatKoreanCurrency,
     frontendApiContract,
-    generatePlanTasks,
     generatedPlanConfig,
     getPlanGroups,
     getRecommendedTaskGroups,
@@ -1379,7 +1157,6 @@ export default function UserLayout() {
     newBusinessForm,
     noticePopupOpen,
     notices,
-    noticesSeed: shouldUseMockDataset ? noticesSeed : [],
     notificationOpen,
     notificationApiEnabled: shouldUseNotificationApi,
     notifications,
@@ -1387,7 +1164,6 @@ export default function UserLayout() {
     openAssignmentModal,
     openMenu,
     openNotification,
-    ownerAccountsSeed: shouldUseMockDataset ? ownerAccountsSeed : [],
     page,
     pageParams,
     pointApiEnabled: shouldUsePointApi,
@@ -1406,7 +1182,7 @@ export default function UserLayout() {
     productPage,
     productStatusFilter,
     products,
-    productsSeed: shouldUseMockDataset ? productsSeed : [],
+    selectedBusinessId,
     profileMenuOpen,
     recommendedTasksSeed: activeRecommendedTasks,
     refreshBusinesses,
@@ -1414,18 +1190,12 @@ export default function UserLayout() {
     removeAssignment,
     requestConfirm,
     resetPlanGeneration,
-    saveDiagnosisResult,
     savedDiagnosisIds,
     savedPlan,
     selectBusiness,
-    switchOwnerAccount,
-    selectedOwnerId,
     currentPlanComplete,
     currentPlanProgress,
     currentPlanResult,
-    selectedAdminBusiness,
-    selectedAdminMember,
-    selectedBusinessId,
     selectedDiagnosisDetail,
     selectedHistoryDiagnosis,
     selectedLedgerId,
@@ -1437,7 +1207,6 @@ export default function UserLayout() {
     selectedTaskIds,
     selectedTasks,
     setAccount,
-    setAdminLoggedIn,
     setAssignmentModal,
     setAssignments,
     setBenefits,
@@ -1487,9 +1256,6 @@ export default function UserLayout() {
     setProfileMenuOpen,
     setSavedDiagnosisIds,
     setSavedPlan,
-    setSelectedOwnerId,
-    setSelectedAdminBusiness,
-    setSelectedAdminMember,
     setSelectedBusinessId,
     setSelectedDiagnosisDetail,
     setCurrentPerformanceJob,
@@ -1513,7 +1279,6 @@ export default function UserLayout() {
     setWasteReasons,
     setWasteStartDate,
     showMessage,
-    shouldUseMockDataset,
     sidebarOpen,
     signedPercent,
     signedPoint,
@@ -1532,7 +1297,6 @@ export default function UserLayout() {
     verifyBusinessRegistration,
     wasteEndDate,
     wasteHistory,
-    wasteHistorySeed: shouldUseMockDataset ? wasteHistorySeed : [],
     wasteKeyword,
     wasteModal,
     wastePage,
@@ -1579,13 +1343,11 @@ export default function UserLayout() {
     openMenu,
     openNotification,
     openSidebarPreview,
-    ownerAccountsSeed: shouldUseMockDataset ? ownerAccountsSeed : [],
     page,
     profileMenuOpen,
     savedPlan,
     selectBusiness,
     selectedBusinessId,
-    selectedOwnerId,
     setBusinessSwitcherOpen,
     setHelpPopupOpen,
     setNotificationOpen,
@@ -1594,8 +1356,7 @@ export default function UserLayout() {
     setSidebarOpen,
     sidebarHoverOpen,
     sidebarOpen,
-    showAccountSwitcher: shouldUseMockDataset,
-    switchOwnerAccount,
+    showAccountSwitcher: false,
     unreadNotificationCount,
   };
 
@@ -1613,6 +1374,7 @@ export default function UserLayout() {
     productIngredients,
     productModal,
     products,
+    selectedBusinessId,
     setAssignmentModal,
     setCategoryModalOpen,
     setConfirmDialog,

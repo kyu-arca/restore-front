@@ -6,7 +6,6 @@ import {
   normalizePhoneNumber,
   toLocalDate,
 } from "../../common/format";
-import { writeStorage } from "../../common/storage";
 import authApi from "./authApi";
 import {
   EMAIL_PATTERN,
@@ -479,9 +478,6 @@ export function useSignupForm() {
         gender: gender || null,
         marketingConsent,
       });
-      if (trimmedNickname) {
-        writeStorage("restore-nickname", trimmedNickname);
-      }
       navigate("/login");
     } catch {
       setError(

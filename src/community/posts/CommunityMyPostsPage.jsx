@@ -1,5 +1,5 @@
 import Pagination from "../common/Pagination";
-import { myPostTabs } from "../communityMockData";
+import { myPostTabs } from "../communityUiData";
 
 /* ── 서브탭 (작성글 내부) ── */
 const WRITTEN_SUBTABS = [
@@ -10,7 +10,11 @@ const WRITTEN_SUBTABS = [
 
 /* ── 게시판 유형 라벨 ── */
 function BoardLabel({ type }) {
-  const map = { free: ["자유", "board-label-free"], trade: ["거래", "board-label-trade"], collab: ["협업", "board-label-collab"] };
+  const map = {
+    free: ["자유", "board-label-free"],
+    trade: ["거래", "board-label-trade"],
+    collab: ["협업", "board-label-collab"],
+  };
   const [text, cls] = map[type] ?? ["기타", "board-label-free"];
   return <span className={`board-label ${cls}`}>{text}</span>;
 }
@@ -34,21 +38,37 @@ function FreePostsTable({ posts, onOpen }) {
       </thead>
       <tbody>
         {posts.length === 0 ? (
-          <tr><td colSpan={4} className="empty-message">작성한 자유게시판 글이 없습니다.</td></tr>
-        ) : posts.map((post) => (
-          <tr key={post.id} className="board-row" onClick={() => onOpen(post.id)} style={{ cursor: "pointer" }}>
-            <td className="col-title">
-              <BoardLabel type="free" />
-              <span className="board-row-title">
-                {post.title}
-                {post.commentCount > 0 && <span className="board-comment-count"> [{post.commentCount}]</span>}
-              </span>
+          <tr>
+            <td colSpan={4} className="empty-message">
+              작성한 자유게시판 글이 없습니다.
             </td>
-            <td className="col-date">{post.createdAt}</td>
-            <td className="col-views">{post.views ?? 0}</td>
-            <td className="col-status">{post.likes ?? 0}</td>
           </tr>
-        ))}
+        ) : (
+          posts.map((post) => (
+            <tr
+              key={post.id}
+              className="board-row"
+              onClick={() => onOpen(post.id)}
+              style={{ cursor: "pointer" }}
+            >
+              <td className="col-title">
+                <BoardLabel type="free" />
+                <span className="board-row-title">
+                  {post.title}
+                  {post.commentCount > 0 && (
+                    <span className="board-comment-count">
+                      {" "}
+                      [{post.commentCount}]
+                    </span>
+                  )}
+                </span>
+              </td>
+              <td className="col-date">{post.createdAt}</td>
+              <td className="col-views">{post.views ?? 0}</td>
+              <td className="col-status">{post.likes ?? 0}</td>
+            </tr>
+          ))
+        )}
       </tbody>
     </table>
   );
@@ -69,21 +89,32 @@ function OwnedPostsTable({ items, kind, onOpen }) {
       </thead>
       <tbody>
         {items.length === 0 ? (
-          <tr><td colSpan={kind === "trade" ? 5 : 4} className="empty-message">작성한 글이 없습니다.</td></tr>
-        ) : items.map((item) => (
-          <tr key={item.id} className="board-row" onClick={() => onOpen(item.id)} style={{ cursor: "pointer" }}>
-            <td className="col-title">
-              <BoardLabel type={kind} />
-              <span className="board-row-title">{item.title}</span>
-            </td>
-            {kind === "trade" && <td className="col-author">{item.item}</td>}
-            <td className="col-date">{item.createdAt || "어제"}</td>
-            <td className="col-views">{item.inquiries ?? 0}</td>
-            <td className="col-status">
-              <StatusBadge status={item.status} />
+          <tr>
+            <td colSpan={kind === "trade" ? 5 : 4} className="empty-message">
+              작성한 글이 없습니다.
             </td>
           </tr>
-        ))}
+        ) : (
+          items.map((item) => (
+            <tr
+              key={item.id}
+              className="board-row"
+              onClick={() => onOpen(item.id)}
+              style={{ cursor: "pointer" }}
+            >
+              <td className="col-title">
+                <BoardLabel type={kind} />
+                <span className="board-row-title">{item.title}</span>
+              </td>
+              {kind === "trade" && <td className="col-author">{item.item}</td>}
+              <td className="col-date">{item.createdAt || "어제"}</td>
+              <td className="col-views">{item.inquiries ?? 0}</td>
+              <td className="col-status">
+                <StatusBadge status={item.status} />
+              </td>
+            </tr>
+          ))
+        )}
       </tbody>
     </table>
   );
@@ -102,16 +133,27 @@ function MyCommentsTable({ comments, emptyMsg, onOpen }) {
       </thead>
       <tbody>
         {comments.length === 0 ? (
-          <tr><td colSpan={3} className="empty-message">{emptyMsg}</td></tr>
-        ) : comments.map((comment) => (
-          <tr key={comment.commentId} className="board-row" onClick={() => onOpen?.(comment.id)} style={{ cursor: "pointer" }}>
-            <td className="col-title">
-              <span className="board-row-title">{comment.text}</span>
+          <tr>
+            <td colSpan={3} className="empty-message">
+              {emptyMsg}
             </td>
-            <td className="col-date">{comment.createdAt}</td>
-            <td className="col-status">{comment.likes ?? 0}</td>
           </tr>
-        ))}
+        ) : (
+          comments.map((comment) => (
+            <tr
+              key={comment.commentId}
+              className="board-row"
+              onClick={() => onOpen?.(comment.id)}
+              style={{ cursor: "pointer" }}
+            >
+              <td className="col-title">
+                <span className="board-row-title">{comment.text}</span>
+              </td>
+              <td className="col-date">{comment.createdAt}</td>
+              <td className="col-status">{comment.likes ?? 0}</td>
+            </tr>
+          ))
+        )}
       </tbody>
     </table>
   );
@@ -132,25 +174,45 @@ function SimplePostTable({ posts, emptyMsg, onOpen, showBoardLabel = true }) {
       </thead>
       <tbody>
         {posts.length === 0 ? (
-          <tr><td colSpan={5} className="empty-message">{emptyMsg}</td></tr>
-        ) : posts.map((post) => (
-          <tr key={post.id} className="board-row" onClick={() => onOpen?.(post.id)} style={{ cursor: "pointer" }}>
-            <td className="col-title">
-              {showBoardLabel && <BoardLabel type={post.boardType ?? "free"} />}
-              {post.type && (
-                <span className={`community-tag community-tag-${post.type}`}>{post.type}</span>
-              )}
-              <span className="board-row-title">
-                {post.title}
-                {post.comments?.length > 0 && <span className="board-comment-count"> [{post.comments.length}]</span>}
-              </span>
+          <tr>
+            <td colSpan={5} className="empty-message">
+              {emptyMsg}
             </td>
-            <td className="col-author">{post.author}</td>
-            <td className="col-date">{post.createdAt || "어제"}</td>
-            <td className="col-views">{post.views ?? 0}</td>
-            <td className="col-status">{post.likes ?? 0}</td>
           </tr>
-        ))}
+        ) : (
+          posts.map((post) => (
+            <tr
+              key={post.id}
+              className="board-row"
+              onClick={() => onOpen?.(post.id)}
+              style={{ cursor: "pointer" }}
+            >
+              <td className="col-title">
+                {showBoardLabel && (
+                  <BoardLabel type={post.boardType ?? "free"} />
+                )}
+                {post.type && (
+                  <span className={`community-tag community-tag-${post.type}`}>
+                    {post.type}
+                  </span>
+                )}
+                <span className="board-row-title">
+                  {post.title}
+                  {post.comments?.length > 0 && (
+                    <span className="board-comment-count">
+                      {" "}
+                      [{post.comments.length}]
+                    </span>
+                  )}
+                </span>
+              </td>
+              <td className="col-author">{post.author}</td>
+              <td className="col-date">{post.createdAt || "어제"}</td>
+              <td className="col-views">{post.views ?? 0}</td>
+              <td className="col-status">{post.likes ?? 0}</td>
+            </tr>
+          ))
+        )}
       </tbody>
     </table>
   );
@@ -179,22 +241,39 @@ function SubTabs({ value, onChange }) {
    메인 컴포넌트
 ══════════════════════════════════════════ */
 export default function CommunityMyPostsPage({
-  myPostTab, setMyPostTab,
-  myPostsSubTab, setMyPostsSubTab,
-  myFreePosts, myTradePosts, myCollabPosts,
-  myFreePage, myFreeTotalPages, setMyFreePage,
-  myTradePage, myTradeTotalPages, setMyTradePage,
-  myCollabPage, myCollabTotalPages, setMyCollabPage,
-  openFreePost, openActivityPost, updateOwnedStatus, updateOwnedPost,
-  myComments = [], myCommentedPosts = [], myLikedPosts = [],
+  myPostTab,
+  setMyPostTab,
+  myPostsSubTab,
+  setMyPostsSubTab,
+  myFreePosts,
+  myTradePosts,
+  myCollabPosts,
+  myFreePage,
+  myFreeTotalPages,
+  setMyFreePage,
+  myTradePage,
+  myTradeTotalPages,
+  setMyTradePage,
+  myCollabPage,
+  myCollabTotalPages,
+  setMyCollabPage,
+  openFreePost,
+  openActivityPost,
+  myComments = [],
+  myCommentedPosts = [],
+  myLikedPosts = [],
 }) {
   return (
     <section className="my-posts-community card my-posts-v80">
-
       {/* 메인 탭 */}
       <div className="structure-tabs">
         {myPostTabs.map(([key, label]) => (
-          <button key={key} type="button" className={myPostTab === key ? "active" : ""} onClick={() => setMyPostTab(key)}>
+          <button
+            key={key}
+            type="button"
+            className={myPostTab === key ? "active" : ""}
+            onClick={() => setMyPostTab(key)}
+          >
             {label}
           </button>
         ))}
@@ -208,7 +287,11 @@ export default function CommunityMyPostsPage({
           {myPostsSubTab === "free" && (
             <>
               <FreePostsTable posts={myFreePosts} onOpen={openFreePost} />
-              <Pagination page={myFreePage} totalPages={myFreeTotalPages} onChange={setMyFreePage} />
+              <Pagination
+                page={myFreePage}
+                totalPages={myFreeTotalPages}
+                onChange={setMyFreePage}
+              />
             </>
           )}
 
@@ -219,7 +302,11 @@ export default function CommunityMyPostsPage({
                 kind="collab"
                 onOpen={(id) => openActivityPost({ id, boardType: "collab" })}
               />
-              <Pagination page={myCollabPage} totalPages={myCollabTotalPages} onChange={setMyCollabPage} />
+              <Pagination
+                page={myCollabPage}
+                totalPages={myCollabTotalPages}
+                onChange={setMyCollabPage}
+              />
             </>
           )}
 
@@ -230,7 +317,11 @@ export default function CommunityMyPostsPage({
                 kind="trade"
                 onOpen={(id) => openActivityPost({ id, boardType: "trade" })}
               />
-              <Pagination page={myTradePage} totalPages={myTradeTotalPages} onChange={setMyTradePage} />
+              <Pagination
+                page={myTradePage}
+                totalPages={myTradeTotalPages}
+                onChange={setMyTradePage}
+              />
             </>
           )}
         </>
@@ -250,7 +341,9 @@ export default function CommunityMyPostsPage({
         <SimplePostTable
           posts={myCommentedPosts}
           emptyMsg="댓글을 남긴 글이 없습니다."
-          onOpen={(id) => openActivityPost(myCommentedPosts.find((p) => p.id === id))}
+          onOpen={(id) =>
+            openActivityPost(myCommentedPosts.find((p) => p.id === id))
+          }
           showBoardLabel={false}
         />
       )}
@@ -260,10 +353,11 @@ export default function CommunityMyPostsPage({
         <SimplePostTable
           posts={myLikedPosts}
           emptyMsg="좋아요한 글이 없습니다."
-          onOpen={(id) => openActivityPost(myLikedPosts.find((p) => p.id === id))}
+          onOpen={(id) =>
+            openActivityPost(myLikedPosts.find((p) => p.id === id))
+          }
         />
       )}
-
     </section>
   );
 }

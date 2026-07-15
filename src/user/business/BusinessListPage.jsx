@@ -9,7 +9,6 @@ export default function BusinessListScreen({ ctx }) {
     selectBusiness,
     requestConfirm,
     refreshBusinesses,
-    setBusinesses,
     go,
     showMessage,
   } = ctx;
@@ -24,21 +23,16 @@ export default function BusinessListScreen({ ctx }) {
       confirmLabel: "삭제",
       tone: "danger",
       onConfirm: async () => {
+        if (!canUseBusinessApi() || !/^\d+$/.test(String(item.id))) {
+          showMessage("사업장 삭제 기능을 현재 사용할 수 없습니다.");
+          return;
+        }
         try {
-          if (canUseBusinessApi() && /^\d+$/.test(String(item.id))) {
-            await businessApi.remove(item.id);
-            await refreshBusinesses?.(
-              selectedBusinessId === item.id ? "" : selectedBusinessId,
-              { resetScopedState: selectedBusinessId === item.id },
-            );
-          } else {
-            const nextBusinesses = businesses.filter(
-              (biz) => biz.id !== item.id,
-            );
-            setBusinesses(nextBusinesses);
-            if (selectedBusinessId === item.id)
-              selectBusiness(nextBusinesses[0]?.id);
-          }
+          await businessApi.remove(item.id);
+          await refreshBusinesses?.(
+            selectedBusinessId === item.id ? "" : selectedBusinessId,
+            { resetScopedState: selectedBusinessId === item.id },
+          );
           showMessage("사업장이 삭제되었습니다.");
         } catch {
           showMessage("사업장 삭제에 실패했습니다.");

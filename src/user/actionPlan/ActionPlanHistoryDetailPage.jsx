@@ -299,9 +299,9 @@ export default function PlanHistoryDetailScreen({ ctx }) {
   const trackingSeed = plan.trackingSeedJson || {};
   const summary = getActionPlanSummary(payload, getPlanExecutionSummary);
   const dailyRoutines = buildDailyRoutinesForPlan(plan, trackingSeed);
-  const dailyRoutineIsFallback = dailyRoutines.every(
-    (routine) => routine.isFallback,
-  );
+  const dailyRoutineIsFallback =
+    dailyRoutines.length > 0 &&
+    dailyRoutines.every((routine) => routine.isFallback);
   const currentWeekNo = getCurrentPlanWeekNo(plan.startDate, plan.endDate);
   const currentWeekText = currentWeekNo
     ? `${currentWeekNo}주차 체크 가능`
@@ -405,6 +405,9 @@ export default function PlanHistoryDetailScreen({ ctx }) {
           </div>
         </div>
         <div className="seller-daily-routine-list">
+          {dailyRoutines.length === 0 && (
+            <p className="muted">등록된 일일 루틴이 없습니다.</p>
+          )}
           {dailyRoutines.map((routine, index) => (
             <article key={`${routine.title}-${index}`}>
               <span>{index + 1}</span>

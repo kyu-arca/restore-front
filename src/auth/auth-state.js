@@ -1,6 +1,5 @@
 export const UNAUTHENTICATED_STATE = {
   status: "unauthenticated",
-  isMock: false,
   member: null,
   role: null,
   roles: [],
@@ -23,12 +22,11 @@ export function getRouteForRole(role) {
   return "/login";
 }
 
-export function createAuthenticatedState(member, options = {}) {
-  const role = normalizeRole(options.role || member?.role);
+export function createAuthenticatedState(member) {
+  const role = normalizeRole(member?.role);
 
   return {
     status: "authenticated",
-    isMock: Boolean(options.isMock),
     member,
     role,
     roles: role ? [role] : [],
