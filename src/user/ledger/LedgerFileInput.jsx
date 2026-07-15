@@ -3,6 +3,8 @@ import { apiClient } from "../../common/apiClient.js";
 import "./LedgerSectionCommon.css";
 import { resolveSalesBusinessId } from "./salesInputApi.js";
 
+const EMPTY_MAPPED_DATA = [];
+
 const MAPPING_GRID_COLUMNS =
   "128px " +   // 주문일시 + 환불 버튼
   "150px " +   // 원본상품
@@ -116,7 +118,7 @@ const formatCompactOrderDateTime = (value) => {
 export default function SalesMappingReviewScreen({
   ctx,
   uploadedFile: uploadedFileProp,
-  initialMappedData = [],
+  initialMappedData = EMPTY_MAPPED_DATA,
   onSaveToLedger,
 }) {
   const {
@@ -208,7 +210,7 @@ useEffect(() => {
     }, 3000);
 
     return () => clearTimeout(timer);
-  }, [initialMappedData, parsedSalesData, showMessage]);
+  }, [initialMappedData, parsedSalesData]);
 
   const getRegisteredProductCategoryName = (product) =>
     product?.categoryName ??
