@@ -177,10 +177,12 @@ const getIngredientName = (ingredient) =>
 
 useEffect(() => {
   if (!businessId) {
-    setProductCategories([]);
-    setRegisteredProducts([]);
-    setProductIngredients([]);
-    return;
+    const timer = window.setTimeout(() => {
+      setProductCategories([]);
+      setRegisteredProducts([]);
+      setProductIngredients([]);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }
 
   const fetchProductReferenceData = async () => {

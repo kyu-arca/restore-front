@@ -22,11 +22,6 @@ import {
   adminMembersSeed,
 } from "../../admin/common/adminMockData";
 import { benefitsSeed } from "../../landing/benefit/benefitMockData";
-import {
-  dashboardMainOptionLabels,
-  dashboardQuickLinkOptions,
-  dashboardSummaryOptionLabels,
-} from "../dashboard/dashboardMockData";
 import { noticesSeed } from "../../landing/notice/noticeMockData";
 import {
   planHistory,
@@ -154,13 +149,11 @@ const EMPTY_OWNER_WORKSPACE_DATASET = {
   planConfig: null,
   planOverview: null,
   recommendedTasks: [],
-  dashboardWeeklyTasks: [],
   planHistory: [],
   planResult: {},
   planResultByPlanId: {},
   diagnosisSummary: null,
   diagnosisHistory: [],
-  dashboardSummary: {},
   ledgerEntries: [],
   products: [],
   wasteHistory: [],
@@ -395,24 +388,6 @@ export default function UserLayout() {
     auth.isAuthenticated && !auth.isMock && isUser && canUsePointApi();
   const [notifications, setNotifications] = useState([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
-  const [dashboardCustomizeOpen, setDashboardCustomizeOpen] = useState(false);
-  const [dashboardSummaryCards, setDashboardSummaryCards] = useState([
-    "todaySales",
-    "monthSales",
-    "monthExpense",
-    "remainingTasks",
-  ]);
-  const [dashboardWidgets, setDashboardWidgets] = useState([
-    "diagnosis",
-    "weeklyPlan",
-    "waste",
-  ]);
-  const [dashboardQuickLinks, setDashboardQuickLinks] = useState([
-    "diagnosis-start",
-    "plan-detail",
-    "market",
-    "ledger-sales",
-  ]);
   const [diagnosisPeriod, setDiagnosisPeriod] = useState("최근 3개월");
   const [diagnosisCustomPeriod, setDiagnosisCustomPeriod] = useState({
     start: "",
@@ -727,20 +702,6 @@ export default function UserLayout() {
   };
   const activeClosedDays =
     activeBusinessData.closedDays || activeBusiness?.closedDays || [];
-  const activeDashboardWeeklyTasks = savedPlan
-    ? activeBusinessData.dashboardWeeklyTasks ||
-      activeRecommendedTasks.map((task) => ({
-        id: task.id,
-        title: task.title,
-        priority: task.priority,
-        source: "AI 진단",
-        period: task.period,
-        checkpoint: task.expected,
-        checklist: task.checklist,
-        checklistProgress: task.checklistProgress,
-        status: task.status,
-      }))
-    : [];
   const selectedPlanHistory =
     activePlanHistory.find((item) => item.id === selectedPlanHistoryId) ||
     activePlanHistory[0] ||
@@ -752,11 +713,9 @@ export default function UserLayout() {
     currentPlanComplete,
     currentPlanProgress,
     currentPlanResult,
-    currentWeekTaskForSummary,
     getChecklistItemKey,
     getChecklistItemsByOpenDays,
     getTaskChecklistProgress,
-    remainingThisWeekTodos,
     selectedPlanResult,
     selectedTasks,
     unassignedTasks,
@@ -772,18 +731,6 @@ export default function UserLayout() {
     selectedPlanHistory,
     selectedTaskIds,
   });
-  const dashboardSummaryData = {
-    ...(activeBusinessData.dashboardSummary || {}),
-    remainingTasks: {
-      label: "이번 주 남은 할 일",
-      value: `${remainingThisWeekTodos}개`,
-      change: savedPlan
-        ? `${currentWeekTaskForSummary?.period || "현재 주차"} 체크리스트 기준`
-        : "계획 생성 후 표시",
-      tone: "none",
-    },
-  };
-
   const {
     activeBusinessPerformance,
     activeMarketBenchmark,
@@ -1026,24 +973,6 @@ export default function UserLayout() {
     auth.logout().finally(() => {
       clearAuthSession();
       window.location.href = "/";
-    });
-  };
-
-  const toggleLimitedDashboardSelection = (
-    setter,
-    key,
-    maxCount,
-    sectionLabel,
-  ) => {
-    setter((prev) => {
-      if (prev.includes(key)) return prev.filter((item) => item !== key);
-      if (prev.length >= maxCount) {
-        showMessage(
-          `${sectionLabel}은 최대 ${maxCount}개까지 설정할 수 있습니다.`,
-        );
-        return prev;
-      }
-      return [...prev, key];
     });
   };
 
@@ -1387,15 +1316,6 @@ export default function UserLayout() {
     consumeRequestedPage,
     currentDiagnosisJob,
     currentPerformanceJob,
-    dashboardCustomizeOpen,
-    dashboardMainOptionLabels,
-    dashboardQuickLinkOptions,
-    dashboardQuickLinks,
-    dashboardSummaryCards,
-    dashboardSummaryData,
-    dashboardSummaryOptionLabels,
-    dashboardWeeklyTasks: activeDashboardWeeklyTasks,
-    dashboardWidgets,
     diagnosisConcern,
     diagnosisCustomPeriod,
     diagnosisHistory: activeDiagnosisHistory,
@@ -1528,10 +1448,6 @@ export default function UserLayout() {
     setChatPopupOpen,
     setCompletedTaskIds,
     setCurrentDiagnosisJob,
-    setDashboardCustomizeOpen,
-    setDashboardQuickLinks,
-    setDashboardSummaryCards,
-    setDashboardWidgets,
     setDiagnosisConcern,
     setDiagnosisCustomPeriod,
     setDiagnosisPeriod,
@@ -1606,7 +1522,6 @@ export default function UserLayout() {
     termsTab,
     toggleComplete,
     toggleChecklistItem,
-    toggleLimitedDashboardSelection,
     toggleTask,
     uploadedFile,
     setUploadedFile,

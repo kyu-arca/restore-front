@@ -67,7 +67,7 @@ export default function SalesInputScreen({ ctx }) {
 
   const [addonProductId, setAddonProductId] = useState("");
   const [addonQuantity, setAddonQuantity] = useState(1);
-  const [addonUnitPrice, setAddonUnitPrice] = useState(0);
+  const [addonUnitPriceOverride, setAddonUnitPriceOverride] = useState(null);
   const [addonItems, setAddonItems] = useState([]);
   const [pendingOrders, setPendingOrders] = useState([]);
 
@@ -88,6 +88,8 @@ export default function SalesInputScreen({ ctx }) {
       ) ?? null,
     [products, addonProductId],
   );
+  const addonUnitPrice =
+    addonUnitPriceOverride ?? getProductPrice(selectedAddonProduct);
 
   const mainUnitPrice = getProductPrice(selectedProduct);
   const normalizedQuantity = Math.max(1, Number(quantity) || 1);
@@ -131,10 +133,13 @@ export default function SalesInputScreen({ ctx }) {
     const businessId = resolveSalesBusinessId(ctx);
 
     if (!businessId) {
-      setProducts([]);
-      setSelectedProductId("");
-      setAddonProductId("");
-      return;
+      const timer = window.setTimeout(() => {
+        setProducts([]);
+        setSelectedProductId("");
+        setAddonProductId("");
+        setAddonUnitPriceOverride(null);
+      }, 0);
+      return () => window.clearTimeout(timer);
     }
 
     const fetchProducts = async () => {
@@ -145,6 +150,7 @@ export default function SalesInputScreen({ ctx }) {
         const productList = getResponseData(response);
 
         setProducts(productList);
+        setAddonUnitPriceOverride(null);
 
         if (productList.length === 0) {
           setSelectedProductId("");
@@ -170,6 +176,7 @@ export default function SalesInputScreen({ ctx }) {
         setProducts([]);
         setSelectedProductId("");
         setAddonProductId("");
+        setAddonUnitPriceOverride(null);
         showMessage("상품 목록을 불러오지 못했습니다.");
       }
     };
@@ -184,13 +191,8 @@ export default function SalesInputScreen({ ctx }) {
   const handleAddonProductChange = (event) => {
     const productId = event.target.value;
     setAddonProductId(productId);
-    const product = products.find((item) => String(item.id) === String(productId));
-    setAddonUnitPrice(getProductPrice(product));
+    setAddonUnitPriceOverride(null);
   };
-
-  useEffect(() => {
-    setAddonUnitPrice(getProductPrice(selectedAddonProduct));
-  }, [selectedAddonProduct]);
 
   const handleAddOptionItem = () => {
     const trimmedName = optionName.trim();
@@ -243,7 +245,8 @@ export default function SalesInputScreen({ ctx }) {
       showMessage("판매 상품을 선택해주세요.");
       return;
     }
-    const itemId = `MAIN-${selectedProduct.id}-${Date.now()}-${Math.random()}`;
+    directEntrySeq.current += 1;
+    const itemId = `MAIN-${selectedProduct.id}-${directEntrySeq.current}`;
     setMainItems((current) => [
       ...current,
       {
@@ -756,7 +759,7 @@ export default function SalesInputScreen({ ctx }) {
               <div className="input-grid-two-column">
                 <div className="form-control-group">
                   <label>추가메뉴 적용 단가 (변경 가능)</label>
-                  <input type="number" min="0" value={addonUnitPrice} onChange={(event) => setAddonUnitPrice(Math.max(0, Number(event.target.value) || 0))} />
+                  <input type="number" min="0" value={addonUnitPrice} onChange={(event) => setAddonUnitPriceOverride(Math.max(0, Number(event.target.value) || 0))} />
                 </div>
 
                 <div className="form-control-group">

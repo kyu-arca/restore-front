@@ -854,6 +854,7 @@ export default function CommunityHomePage() {
   // ── 신고 ──
   const [searchParams] = useSearchParams();
 
+  /* eslint-disable react-hooks/set-state-in-effect -- 최초 진입 URL을 기존 화면 상태에 한 번만 반영합니다. */
   useEffect(() => {
     const tab = searchParams.get("tab");
     const postIdParam = searchParams.get("postId");
@@ -874,6 +875,7 @@ export default function CommunityHomePage() {
     // 최초 진입 시 한 번만 반영
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // FloatingChat은 이제 서버 데이터를 직접 관리합니다. 특정 방을 열어야 할 때만 openRoomId를 넘겨줍니다.
   const chatProps = {
