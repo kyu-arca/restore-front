@@ -33,7 +33,6 @@ import LossInputScreen from "../ledger/LossInputPage";
 // import LedgerDetailScreen from "../ledger/LedgerDetailPage";
 import LedgerFactorsDetailPage from "../ledger/LedgerFactorsDetail";
 import PointManagementScreen from "../point/PointManagementPage";
-import MyPostsScreen from "../../community/posts/MyPostsPage";
 // import ProductListScreen from "../product/ProductListPage";
 // import ProductRegisterScreen from "../product/ProductRegisterPage";
 // import ProductDetailScreen from "../product/ProductDetailPage";
@@ -44,15 +43,6 @@ import WasteListScreen from "../disposal/DisposalListPage";
 import WasteRegisterScreen from "../disposal/DisposalRegisterPage";
 import WasteStatsScreen from "../disposal/DisposalStatsPage";
 import NotificationListScreen from "../notification/NotificationListPage";
-import AdminLoginScreen from "../../admin/auth/AdminLoginPage";
-import AdminDashboardScreen from "../../admin/dashboard/AdminDashboardPage";
-import AdminMembersScreen from "../../admin/members/AdminMembersPage";
-import AdminMemberDetailScreen from "../../admin/members/AdminMemberDetailPage";
-import AdminBusinessesScreen from "../../admin/businesses/AdminBusinessesPage";
-import AdminBusinessDetailScreen from "../../admin/businesses/AdminBusinessDetailPage";
-import AdminDiagnosesScreen from "../../admin/diagnosis/AdminDiagnosesPage";
-import AdminNoticesScreen from "../../admin/notice/AdminNoticesPage";
-import AdminBenefitsScreen from "../../admin/benefit/AdminBenefitsPage";
 import SalesMappingReviewScreen from "../ledger/LedgerFileInput";
 
 export default function OwnerWorkspaceScreens({
@@ -217,7 +207,28 @@ export default function OwnerWorkspaceScreens({
         </Screen>
       );
     case "my-posts":
-      return <MyPostsScreen ctx={screenContext} />;
+      return (
+        <Screen
+          title="내가 작성한 글"
+          subtitle="커뮤니티 활동 내역에서 확인할 수 있습니다."
+        >
+          <section className="empty-state">
+            <h3>커뮤니티에서 확인해 주세요.</h3>
+            <p>
+              작성글, 댓글, 좋아요 내역은 커뮤니티의 활동 메뉴에서 제공합니다.
+            </p>
+            <button
+              type="button"
+              className="primary"
+              onClick={() => {
+                window.location.href = "/community";
+              }}
+            >
+              커뮤니티로 이동
+            </button>
+          </section>
+        </Screen>
+      );
     // case "product-list":
     //   return <ProductListScreen ctx={screenContext} />;
     // case "product-register":
@@ -239,30 +250,6 @@ export default function OwnerWorkspaceScreens({
       return <WasteRegisterScreen ctx={screenContext} />;
     case "waste-stats":
       return <WasteStatsScreen ctx={screenContext} />;
-
-    // 어드민 전용 페이지 라우팅 분기
-    case "admin-login":
-      return <AdminLoginScreen ctx={screenContext} />;
-    case "admin-dashboard":
-      return <AdminDashboardScreen ctx={screenContext} />;
-    case "admin-members":
-      return <AdminMembersScreen ctx={screenContext} />;
-    case "admin-member-detail":
-      return <AdminMemberDetailScreen ctx={screenContext} />;
-    case "admin-businesses":
-      return <AdminBusinessesScreen ctx={screenContext} />;
-    case "admin-business-detail":
-      return <AdminBusinessDetailScreen ctx={screenContext} />;
-    case "admin-diagnoses":
-      return <AdminDiagnosesScreen ctx={screenContext} />;
-
-    case "admin-notices":
-    case "notices":
-    case "adminNotices":
-      return <AdminNoticesScreen ctx={screenContext} />;
-
-    case "admin-benefits":
-      return <AdminBenefitsScreen ctx={screenContext} />;
 
     // 예외 처리 및 준비 중 화면
     case "ledger":

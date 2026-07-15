@@ -1,10 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { getAccessToken } from "../common/apiClient";
-import {
-  businessListSeed,
-  ownerAccountsSeed,
-} from "../user/business/businessMockData";
 import "../styles/community/CommunityPage.css";
 import "../styles/community/Community-layout.css";
 import "../styles/community/Community-board.css";
@@ -17,7 +13,7 @@ import { getAppPathForPage } from "../common/internalRoutes";
 import useCurrentBusiness from "../user/business/useCurrentBusiness";
 import { canUseNotificationApi } from "../user/notification/notificationApi";
 
-import { tabItems } from "./communityMockData";
+import { tabItems } from "./communityUiData";
 import { useBoardList, PAGE_SIZE } from "./hooks/useBoardList";
 import { useTradeDetail } from "./hooks/useTradeDetail";
 import { useCollabDetail } from "./hooks/useCollabDetail";
@@ -145,14 +141,6 @@ function getBusinessDistrict(business) {
   );
 }
 
-function getBusinessDong(business) {
-  const parts = getAddressParts(business?.address);
-  return (
-    parts.find((part) => /[가-힣A-Za-z0-9]+(동|읍|면|리)$/.test(part)) ||
-    getBusinessDistrict(business)
-  );
-}
-
 function PageLayout({ headerProps, appSidebarProps, chatProps, children }) {
   return (
     <div className="community-page community-flow-page v80">
@@ -170,19 +158,12 @@ function PageLayout({ headerProps, appSidebarProps, chatProps, children }) {
 
 export default function CommunityHomePage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const queryTab = searchParams.get("tab");
+  const queryPostId = Number(searchParams.get("postId"));
+  const initialPostId = Number.isFinite(queryPostId) ? queryPostId : null;
 
   // ── 현재 사용자 ──
-  const mockOwnerId =
-    readStorage("restore-account-id") || ownerAccountsSeed[0].id;
-  const mockOwner =
-    ownerAccountsSeed.find((o) => o.id === mockOwnerId) || ownerAccountsSeed[0];
-  const fallbackBusinesses = useMemo(
-    () =>
-      businessListSeed.filter((item) =>
-        mockOwner.businessIds.includes(item.id),
-      ),
-    [mockOwner.businessIds],
-  );
   const {
     auth,
     businesses: ownerBusinesses,
@@ -190,37 +171,14 @@ export default function CommunityHomePage() {
     isRealUser,
     selectBusiness,
     selectedBusinessId: effectiveSelectedBusinessId,
-  } = useCurrentBusiness({
-    fallbackBusinesses,
-    fallbackBusinessId: mockOwner.defaultBusinessId,
-  });
+  } = useCurrentBusiness();
   const loggedIn = auth.isAuthenticated;
-  const nickname =
-    auth.member?.nickname ||
-    readStorage("restore-nickname") ||
-    mockOwner.nickname;
-  const currentOwnerId =
-    auth.member?.memberId || auth.member?.id || mockOwner.id;
-  const currentBusinessName =
-    currentBusiness?.name ||
-    (isRealUser ? "등록된 사업장 없음" : mockOwner.community.mainBusiness);
-  const currentIndustry =
-    getBusinessIndustry(currentBusiness) ||
-    (isRealUser ? "업종 미등록" : mockOwner.community.industry);
-  const currentDistrict =
-    getBusinessDistrict(currentBusiness) ||
-    (isRealUser ? "지역 미등록" : mockOwner.community.district);
-  const currentDong =
-    getBusinessDong(currentBusiness) ||
-    (isRealUser ? currentDistrict : mockOwner.community.dong);
-  const headerBusiness =
-    currentBusiness ||
-    (isRealUser
-      ? null
-      : {
-          id: effectiveSelectedBusinessId || mockOwner.defaultBusinessId,
-          name: currentBusinessName,
-        });
+  const nickname = auth.member?.nickname || "사용자";
+  const currentOwnerId = auth.member?.memberId || auth.member?.id || null;
+  const currentBusinessName = currentBusiness?.name || "등록된 사업장 없음";
+  const currentIndustry = getBusinessIndustry(currentBusiness) || "업종 미등록";
+  const currentDistrict = getBusinessDistrict(currentBusiness) || "지역 미등록";
+  const headerBusiness = currentBusiness || null;
   const headerBusinesses =
     ownerBusinesses.length > 0
       ? ownerBusinesses
@@ -244,6 +202,9 @@ export default function CommunityHomePage() {
 
   // ── 탭 & 검색 상태 ──
   const [activeTab, setActiveTab] = useState(() => {
+    if (["free", "trade", "collab"].includes(queryTab) && initialPostId) {
+      return queryTab;
+    }
     const stored = readStorage("restore-community-tab");
     return tabItems.some(([key]) => key === stored) ? stored : "free";
   });
@@ -350,9 +311,15 @@ export default function CommunityHomePage() {
   );
 
   // ── 화면 모드 ──
-  const [freeDetailId, setFreeDetailId] = useState(null);
-  const [collabDetailId, setCollabDetailId] = useState(null);
-  const [tradeDetailId, setTradeDetailId] = useState(null);
+  const [freeDetailId, setFreeDetailId] = useState(
+    queryTab === "free" ? initialPostId : null,
+  );
+  const [collabDetailId, setCollabDetailId] = useState(
+    queryTab === "collab" ? initialPostId : null,
+  );
+  const [tradeDetailId, setTradeDetailId] = useState(
+    queryTab === "trade" ? initialPostId : null,
+  );
   const [freeEditId, setFreeEditId] = useState(null);
   const [collabEditId, setCollabEditId] = useState(null);
   const [tradeEditId, setTradeEditId] = useState(null);
@@ -754,16 +721,6 @@ export default function CommunityHomePage() {
     }
   };
 
-  // ── 수정 / 상태변경 ──
-  const updateOwnedStatus = (kind) => {
-    if (kind === "trade") setTradeRefreshKey((k) => k + 1);
-    if (kind === "collab") setCollabRefreshKey((k) => k + 1);
-  };
-  const updateOwnedPost = (kind) => {
-    if (kind === "trade") setTradeRefreshKey((k) => k + 1);
-    if (kind === "collab") setCollabRefreshKey((k) => k + 1);
-  };
-
   // ── 삭제 ──
   const handleDelete = async (id) => {
     if (!window.confirm("정말 삭제하시겠습니까?")) return;
@@ -848,33 +805,10 @@ export default function CommunityHomePage() {
     currentIndustry,
     currentDistrict,
     currentBusinessName,
-    joinedAt: auth.member?.joinedAt || auth.member?.createdAt || mockOwner.joinedAt,
+    joinedAt: auth.member?.joinedAt || auth.member?.createdAt || "",
   };
 
   // ── 신고 ──
-  const [searchParams] = useSearchParams();
-
-  useEffect(() => {
-    const tab = searchParams.get("tab");
-    const postIdParam = searchParams.get("postId");
-    if (!postIdParam) return;
-    const postId = Number(postIdParam);
-    if (!Number.isFinite(postId)) return;
-
-    if (tab === "trade") {
-      setActiveTab("trade");
-      setTradeDetailId(postId);
-    } else if (tab === "collab") {
-      setActiveTab("collab");
-      setCollabDetailId(postId);
-    } else {
-      setActiveTab("free");
-      setFreeDetailId(postId);
-    }
-    // 최초 진입 시 한 번만 반영
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   // FloatingChat은 이제 서버 데이터를 직접 관리합니다. 특정 방을 열어야 할 때만 openRoomId를 넘겨줍니다.
   const chatProps = {
     accessToken: getAccessToken(), // TODO: 실제 토큰 저장 위치 확인 후 필요시 수정
@@ -888,7 +822,10 @@ export default function CommunityHomePage() {
     return (
       <PageLayout
         {...layoutProps}
-        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: activeTab }}
+        appSidebarProps={{
+          ...appSidebarProps,
+          communitySelectedMenu: activeTab,
+        }}
       >
         <CommunityWritePage
           mode={writeMode}
@@ -907,7 +844,10 @@ export default function CommunityHomePage() {
     return (
       <PageLayout
         {...layoutProps}
-        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("free") }}
+        appSidebarProps={{
+          ...appSidebarProps,
+          communitySelectedMenu: getSidebarMenu("free"),
+        }}
       >
         {freeDetailLoading || !freeDetail ? (
           <div className="community-loading">불러오는 중...</div>
@@ -944,7 +884,10 @@ export default function CommunityHomePage() {
     return (
       <PageLayout
         {...layoutProps}
-        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("free") }}
+        appSidebarProps={{
+          ...appSidebarProps,
+          communitySelectedMenu: getSidebarMenu("free"),
+        }}
       >
         {freeDetailLoading || !freeDetail ? (
           <div className="community-loading">불러오는 중...</div>
@@ -981,7 +924,10 @@ export default function CommunityHomePage() {
     return (
       <PageLayout
         {...layoutProps}
-        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("collab") }}
+        appSidebarProps={{
+          ...appSidebarProps,
+          communitySelectedMenu: getSidebarMenu("collab"),
+        }}
       >
         {collabDetailLoading || !collabDetail ? (
           <div className="community-loading">불러오는 중...</div>
@@ -1007,7 +953,10 @@ export default function CommunityHomePage() {
     return (
       <PageLayout
         {...layoutProps}
-        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("collab") }}
+        appSidebarProps={{
+          ...appSidebarProps,
+          communitySelectedMenu: getSidebarMenu("collab"),
+        }}
       >
         {collabDetailLoading || !collabDetail ? (
           <div className="community-loading">불러오는 중...</div>
@@ -1046,7 +995,10 @@ export default function CommunityHomePage() {
     return (
       <PageLayout
         {...layoutProps}
-        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("trade") }}
+        appSidebarProps={{
+          ...appSidebarProps,
+          communitySelectedMenu: getSidebarMenu("trade"),
+        }}
       >
         {tradeDetailLoading || !tradeDetail ? (
           <div className="community-loading">불러오는 중...</div>
@@ -1072,7 +1024,10 @@ export default function CommunityHomePage() {
     return (
       <PageLayout
         {...layoutProps}
-        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("trade") }}
+        appSidebarProps={{
+          ...appSidebarProps,
+          communitySelectedMenu: getSidebarMenu("trade"),
+        }}
       >
         {tradeDetailLoading || !tradeDetail ? (
           <div className="community-loading">불러오는 중...</div>
@@ -1327,8 +1282,6 @@ export default function CommunityHomePage() {
                 setMyCollabPage={myCollabList.setPage}
                 openFreePost={(id) => setFreeDetailId(id)}
                 openActivityPost={openActivityPost}
-                updateOwnedStatus={updateOwnedStatus}
-                updateOwnedPost={updateOwnedPost}
                 myComments={myComments}
                 myCommentedPosts={myCommentedPosts}
                 myLikedPosts={myLikedPosts}
