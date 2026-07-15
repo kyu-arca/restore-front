@@ -3,12 +3,6 @@ export const dashboardMainSlotWeights = {
   tracking: 2,
 };
 
-export const dashboardFallbackRoutines = [
-  "아침 시간대 주문건수를 기록합니다.",
-  "추천 메뉴 판매수량을 확인합니다.",
-  "적용 채널과 변경 여부를 남깁니다.",
-];
-
 export const dashboardSummaryIconMap = {
   todaySales: "trending_up",
   monthSales: "bar_chart",
@@ -20,21 +14,34 @@ export const dashboardSummaryIconMap = {
   diagnosisScore: "star",
 };
 
-export const dashboardStaticRows = {
-  cashflow: [["매출", "38,450,000원"], ["지출", "27,890,000원"]],
-  topProducts: [["1위", "아메리카노 · 8,640,000원"], ["2위", "카페라떼 · 6,320,000원"], ["3위", "바닐라 크림 라떼 · 4,180,000원"]],
-};
-
-export const dashboardCashflowTrend = [
-  { label: "1주", value: 820 },
-  { label: "2주", value: 940 },
-  { label: "3주", value: 880 },
-  { label: "4주", value: 1056 },
+export const dashboardSummaryOptionLabels = [
+  ["todaySales", "오늘 매출"],
+  ["monthSales", "이번 달 매출"],
+  ["monthExpense", "이번 달 지출"],
+  ["monthProfit", "이번 달 순이익"],
+  ["averageDailySales", "일 평균 매출"],
+  ["remainingTasks", "이번 주 남은 할 일"],
+  ["wasteAmount", "이번 달 손실 금액"],
+  ["diagnosisScore", "최근 진단 점수"],
 ];
 
-export const dashboardTrackingTrend = [
-  { label: "3월", value: 42 },
-  { label: "4월", value: 55 },
-  { label: "5월", value: 61 },
-  { label: "6월", value: 66 },
+export const dashboardMainOptionLabels = [
+  ["diagnosis", "최근 AI 진단"],
+  ["weeklyPlan", "이번 주 실행 계획"],
+  ["tracking", "이전 실행계획 성과 추적"],
+  ["cashflow", "이번 달 손익"],
+  ["waste", "손실 현황"],
+  ["topProducts", "판매 상위 상품"],
 ];
+
+export const dashboardQuickLinkOptions = [
+  ["diagnosis-start", "AI 진단 요청", "현재 경영 상태 분석"],
+  ["plan-generate", "실행 계획 생성", "진단 기반 실행 항목 만들기"],
+  ["plan-detail", "확정된 실행 조회", "확정된 계획 상세 확인"],
+  ["market", "상권 분석", "주변 상권과 비교"],
+  ["ledger-sales", "매출 입력·내역", "매출만 따로 입력하고 확인"],
+  ["ledger-expense", "지출 입력·내역", "지출만 따로 입력하고 확인"],
+  ["ledger-loss", "손실 입력·내역", "운영 손실을 장부에서 관리"],
+  ["product-list", "상품 관리", "가격·원가·마진 확인"],
+  ["integration-main", "POS 매출 파일 업로드", "엑셀·CSV로 장부 보완"],
+].map(([id, label, description]) => ({ id, label, description }));

@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import clsx from "clsx";
-import { AppIcon, MiniLineChart } from "../../atoms";
-import { dashboardCashflowTrend, dashboardFallbackRoutines, dashboardMainSlotWeights, dashboardStaticRows, dashboardSummaryIconMap, dashboardTrackingTrend } from "./dashboardUiData";
+import { AppIcon } from "../../atoms";
+import {
+  dashboardMainSlotWeights,
+  dashboardSummaryIconMap,
+} from "./dashboardUiData";
 
 const diagnosisPurposeLabels = {
   GENERAL: "전체",
@@ -13,7 +16,12 @@ const diagnosisPurposeLabels = {
 
 function formatDiagnosisPurpose(purpose) {
   if (Array.isArray(purpose)) {
-    return purpose.map((item) => diagnosisPurposeLabels[item] || item).filter(Boolean).join(", ") || "전체";
+    return (
+      purpose
+        .map((item) => diagnosisPurposeLabels[item] || item)
+        .filter(Boolean)
+        .join(", ") || "전체"
+    );
   }
   if (typeof purpose === "string" && purpose.trim()) {
     return diagnosisPurposeLabels[purpose] || purpose;
@@ -29,6 +37,8 @@ export default function DashboardScreen({ ctx }) {
     activeDiagnosis,
     currentPlanResult,
     dashboardCustomizeOpen,
+    dashboardApiData = {},
+    dashboardApiStatus = "idle",
     dashboardMainOptionLabels,
     dashboardSummaryCards = [],
     dashboardSummaryData = {},
@@ -54,16 +64,21 @@ export default function DashboardScreen({ ctx }) {
 
   const [dashboardDetailModal, setDashboardDetailModal] = useState(null);
 
-  const getDashboardMainSlotWeight = (key) => dashboardMainSlotWeights[key] || 1;
-  const getDashboardMainUsedSlots = (items = dashboardWidgets) => items.reduce((sum, key) => sum + getDashboardMainSlotWeight(key), 0);
+  const getDashboardMainSlotWeight = (key) =>
+    dashboardMainSlotWeights[key] || 1;
+  const getDashboardMainUsedSlots = (items = dashboardWidgets) =>
+    items.reduce((sum, key) => sum + getDashboardMainSlotWeight(key), 0);
   const dashboardMainUsedSlots = getDashboardMainUsedSlots();
   const toggleDashboardMainWidget = (key) => {
     setDashboardWidgets((prev) => {
       if (prev.includes(key)) return prev.filter((item) => item !== key);
 
-      const nextSlotCount = getDashboardMainUsedSlots(prev) + getDashboardMainSlotWeight(key);
+      const nextSlotCount =
+        getDashboardMainUsedSlots(prev) + getDashboardMainSlotWeight(key);
       if (nextSlotCount > 4) {
-        showMessage?.("메인 카드는 총 4칸까지 배치할 수 있습니다. 2칸 카드는 선택 개수도 2개로 계산됩니다.");
+        showMessage?.(
+          "메인 카드는 총 4칸까지 배치할 수 있습니다. 2칸 카드는 선택 개수도 2개로 계산됩니다.",
+        );
         return prev;
       }
 
@@ -71,23 +86,63 @@ export default function DashboardScreen({ ctx }) {
     });
   };
 
-  const getDashboardChecklistItems = (task) => typeof getChecklistItemsByOpenDays === "function" ? getChecklistItemsByOpenDays(task) : [];
-  const getDashboardProgress = (task) => typeof getTaskChecklistProgress === "function" ? getTaskChecklistProgress(task) : { total: 0, completed: 0, remaining: 0, isDone: false };
+  const getDashboardChecklistItems = (task) =>
+    typeof getChecklistItemsByOpenDays === "function"
+      ? getChecklistItemsByOpenDays(task)
+      : [];
+  const getDashboardProgress = (task) =>
+    typeof getTaskChecklistProgress === "function"
+      ? getTaskChecklistProgress(task)
+      : { total: 0, completed: 0, remaining: 0, isDone: false };
 
-  const dashboardCurrentTask = selectedTasks.find((task) => !getDashboardProgress(task).isDone) || selectedTasks[0] || dashboardWeeklyTasks[0];
-  const dashboardCurrentWeekNumber = dashboardCurrentTask?.period?.match(/\d+/)?.[0] || "1";
-  const dashboardRoutines = (dashboardCurrentTask?.dailyRoutines || dashboardCurrentTask?.routines || dashboardFallbackRoutines)
-    .map((routine) => typeof routine === "string" ? routine : routine.content);
+  const dashboardCurrentTask =
+    selectedTasks.find((task) => !getDashboardProgress(task).isDone) ||
+    selectedTasks[0] ||
+    dashboardWeeklyTasks[0];
+  const dashboardCurrentWeekNumber =
+    dashboardCurrentTask?.period?.match(/\d+/)?.[0] || "1";
+  const dashboardRoutines = (
+    dashboardCurrentTask?.dailyRoutines ||
+    dashboardCurrentTask?.routines ||
+    []
+  ).map((routine) => (typeof routine === "string" ? routine : routine.content));
   const dashboardChecklist = getDashboardChecklistItems(dashboardCurrentTask);
-  const dashboardTodayAction = dashboardCurrentTask?.todayAction || dashboardCurrentTask?.description || "이번 주 실행 항목이 정상적으로 유지되고 있는지 확인합니다.";
-  const dashboardCompletedChecklistCount = dashboardChecklist.slice(0, 4).filter((item) => item.isCompleted).length;
+  const dashboardTodayAction =
+    dashboardCurrentTask?.todayAction ||
+    dashboardCurrentTask?.description ||
+    "등록된 오늘 할 일이 없습니다.";
+  const dashboardCompletedChecklistCount = dashboardChecklist
+    .slice(0, 4)
+    .filter((item) => item.isCompleted).length;
 
-  const trackingStatus = currentPlanResult?.trackingStatus || currentPlanResult?.status || "일부 유지";
+  const trackingStatus =
+    currentPlanResult?.trackingStatus || currentPlanResult?.status || "";
+  const trackingTitle =
+    currentPlanResult?.trackingSummary?.title ||
+    currentPlanResult?.title ||
+    "성과 확인";
+  const trackingStartMonth = currentPlanResult?.trackingSummary?.planMonth;
+  const trackingEndMonth = currentPlanResult?.trackingSummary?.trackingEndMonth;
+  const monthProfit = dashboardSummaryData.monthProfit;
+  const monthSales = dashboardSummaryData.monthSales;
+  const monthExpense = dashboardSummaryData.monthExpense;
+  const wasteAmount = dashboardSummaryData.wasteAmount;
+  const topProducts = Array.isArray(dashboardApiData?.topProducts)
+    ? dashboardApiData.topProducts
+    : [];
+  const cashflowRows = [
+    ["매출", monthSales?.value],
+    ["지출", monthExpense?.value],
+  ].filter(
+    ([, value]) => value !== undefined && value !== null && value !== "",
+  );
 
-  const dashboardModalConfigs = useMemo(() => ({
+  const dashboardModalConfigs = {
     diagnosis: {
       eyebrow: diagnosisRequested ? "최근 AI 진단" : "AI 진단 전",
-      title: diagnosisRequested ? activeDiagnosis?.oneLine : "아직 생성된 AI 진단 결과가 없습니다.",
+      title: diagnosisRequested
+        ? activeDiagnosis?.oneLine
+        : "아직 생성된 AI 진단 결과가 없습니다.",
       description: diagnosisRequested
         ? "진단 결과와 확인 포인트를 자세히 확인할 수 있습니다. 데이터 기준으로 확인 가능한 내용만 보여줍니다."
         : "AI 진단을 요청하면 진단 점수, 확인 포인트, 실행 계획으로 넘길 항목이 표시됩니다.",
@@ -101,20 +156,32 @@ export default function DashboardScreen({ ctx }) {
           go("diagnosis-start");
         }
       },
-      rows: diagnosisRequested ? [
-        ["진단 기간", activeDiagnosis?.period || "-"],
-        ["진단 목적", formatDiagnosisPurpose(activeDiagnosis?.purpose)],
-        ["상태", activeDiagnosis?.status || activeDiagnosis?.grade || "확인 필요"],
-        ["점수", `${activeDiagnosis?.score || "-"}점`],
-      ] : [],
+      rows: diagnosisRequested
+        ? [
+            ["진단 기간", activeDiagnosis?.period || "-"],
+            ["진단 목적", formatDiagnosisPurpose(activeDiagnosis?.purpose)],
+            [
+              "상태",
+              activeDiagnosis?.status || activeDiagnosis?.grade || "확인 필요",
+            ],
+            ["점수", `${activeDiagnosis?.score || "-"}점`],
+          ]
+        : [],
     },
     weeklyPlan: {
       eyebrow: "이번 주 해야 할 일",
-      title: savedPlan && dashboardCurrentTask ? `${dashboardCurrentTask.period || `${dashboardCurrentWeekNumber}주차`} · ${dashboardCurrentTask.title}` : "아직 이번 주 해야 할 일이 없습니다.",
-      description: savedPlan && dashboardCurrentTask
-        ? "오늘 할 일, 매일 루틴, 이번 주 체크리스트를 자세히 확인합니다."
-        : "1차 AI 진단 결과를 저장한 뒤 실행 계획을 생성하면 이번 주 할 일이 표시됩니다.",
-      actionLabel: savedPlan && dashboardCurrentTask ? "실행 계획 전체 보기" : "실행 계획 생성하기",
+      title:
+        savedPlan && dashboardCurrentTask
+          ? `${dashboardCurrentTask.period || `${dashboardCurrentWeekNumber}주차`} · ${dashboardCurrentTask.title}`
+          : "아직 이번 주 해야 할 일이 없습니다.",
+      description:
+        savedPlan && dashboardCurrentTask
+          ? "오늘 할 일, 매일 루틴, 이번 주 체크리스트를 자세히 확인합니다."
+          : "1차 AI 진단 결과를 저장한 뒤 실행 계획을 생성하면 이번 주 할 일이 표시됩니다.",
+      actionLabel:
+        savedPlan && dashboardCurrentTask
+          ? "실행 계획 전체 보기"
+          : "실행 계획 생성하기",
       onAction: () => {
         setDashboardDetailModal(null);
         go(savedPlan && dashboardCurrentTask ? "plan-detail" : "plan-generate");
@@ -122,20 +189,22 @@ export default function DashboardScreen({ ctx }) {
     },
     cashflow: {
       eyebrow: "이번 달 손익",
-      title: "순이익 10,560,000원",
+      title: monthProfit?.value
+        ? `순이익 ${monthProfit.value}`
+        : "조회된 손익 정보가 없습니다.",
       description: "매출과 지출을 기준으로 이번 달 손익 흐름을 확인합니다.",
       actionLabel: "장부 요약 보기",
       onAction: () => {
         setDashboardDetailModal(null);
         go("ledger-main");
       },
-      rows: dashboardStaticRows.cashflow,
-      chartData: dashboardCashflowTrend,
+      rows: cashflowRows,
     },
     waste: {
       eyebrow: "이번 달 손실 현황",
-      title: "운영 손실 3건 · 41,900원",
-      description: "장부 손실 기준으로 지난달보다 8.4% 감소했습니다. 손실 원인은 상세 내역에서 확인합니다.",
+      title: wasteAmount?.value || "조회된 손실 정보가 없습니다.",
+      description:
+        wasteAmount?.change || "손실 원인은 장부의 손실 내역에서 확인합니다.",
       actionLabel: "손실 내역 보기",
       onAction: () => {
         setDashboardDetailModal(null);
@@ -144,38 +213,40 @@ export default function DashboardScreen({ ctx }) {
     },
     topProducts: {
       eyebrow: "판매 상위 상품",
-      title: "이번 달 TOP 3",
-      description: "장부 기준 판매액 상위 상품을 확인합니다. 상품별 마진과 재고는 상품 관리에서 이어서 확인합니다.",
+      title:
+        topProducts.length > 0
+          ? "이번 달 판매 상위 상품"
+          : "조회된 판매 상위 상품이 없습니다.",
+      description:
+        "장부 기준 판매액 상위 상품을 확인합니다. 상품별 마진과 재고는 상품 관리에서 이어서 확인합니다.",
       actionLabel: "상품 관리 보기",
       onAction: () => {
         setDashboardDetailModal(null);
         go("product-list");
       },
-      rows: dashboardStaticRows.topProducts,
+      rows: topProducts.map((item, index) => [
+        `${index + 1}위`,
+        [item.name || item.productName, item.value || item.salesAmount]
+          .filter(Boolean)
+          .join(" · "),
+      ]),
     },
     tracking: {
       eyebrow: "이전 실행계획 성과 추적 중",
-      title: `${currentPlanResult?.trackingSummary?.planMonth || "3월"} ${currentPlanResult?.trackingSummary?.title || currentPlanResult?.title || "실행 계획"}`,
-      description: `현재 상태: ${trackingStatus}. 여러 실행이 함께 진행되었을 수 있어 특정 계획의 단독 효과로 단정하지 않습니다.`,
-      chartData: dashboardTrackingTrend,
+      title: [trackingStartMonth, trackingTitle].filter(Boolean).join(" "),
+      description: [
+        trackingStatus ? `현재 상태: ${trackingStatus}.` : "",
+        "여러 실행이 함께 진행되었을 수 있어 특정 계획의 단독 효과로 단정하지 않습니다.",
+      ]
+        .filter(Boolean)
+        .join(" "),
       actionLabel: "성과 추적 보기",
       onAction: () => {
         setDashboardDetailModal(null);
         go("plan-result");
       },
     },
-  }), [
-    activeDiagnosis,
-    currentPlanResult,
-    dashboardCurrentTask,
-    dashboardCurrentWeekNumber,
-    diagnosisRequested,
-    go,
-    goLedger,
-    savedPlan,
-    setSelectedHistoryDiagnosis,
-    trackingStatus,
-  ]);
+  };
 
   const mainCards = [];
 
@@ -186,7 +257,9 @@ export default function DashboardScreen({ ctx }) {
       tone: "green",
       badge: diagnosisRequested ? `${activeDiagnosis?.score || "-"}점` : "대기",
       eyebrow: diagnosisRequested ? "최근 AI 진단" : "AI 진단 전",
-      title: diagnosisRequested ? activeDiagnosis?.oneLine : "아직 생성된 AI 진단 결과가 없습니다.",
+      title: diagnosisRequested
+        ? activeDiagnosis?.oneLine
+        : "아직 생성된 AI 진단 결과가 없습니다.",
       description: diagnosisRequested
         ? `${activeDiagnosis?.status || activeDiagnosis?.grade || "확인 필요"} · ${activeDiagnosis?.period || "최근 기간"} 기준`
         : "진단을 요청하면 확인 포인트와 실행 후보가 표시됩니다.",
@@ -200,48 +273,69 @@ export default function DashboardScreen({ ctx }) {
       icon: "event_note",
       tone: "brown",
       layout: "wide",
-      badge: savedPlan && dashboardCurrentTask ? `${dashboardCompletedChecklistCount}/${Math.max(1, dashboardChecklist.slice(0, 4).length)} 완료` : "대기",
+      badge:
+        savedPlan && dashboardCurrentTask
+          ? `${dashboardCompletedChecklistCount}/${Math.max(1, dashboardChecklist.slice(0, 4).length)} 완료`
+          : "대기",
       eyebrow: "이번 주 해야 할 일",
-      title: savedPlan && dashboardCurrentTask ? `${dashboardCurrentTask.period || `${dashboardCurrentWeekNumber}주차`} · ${dashboardCurrentTask.title}` : "아직 이번 주 해야 할 일이 없습니다.",
-      description: savedPlan && dashboardCurrentTask ? dashboardTodayAction : "AI 진단 후 실행 계획을 만들면 이번 주 할 일이 표시됩니다.",
+      title:
+        savedPlan && dashboardCurrentTask
+          ? `${dashboardCurrentTask.period || `${dashboardCurrentWeekNumber}주차`} · ${dashboardCurrentTask.title}`
+          : "아직 이번 주 해야 할 일이 없습니다.",
+      description:
+        savedPlan && dashboardCurrentTask
+          ? dashboardTodayAction
+          : "AI 진단 후 실행 계획을 만들면 이번 주 할 일이 표시됩니다.",
       onOpen: () => setDashboardDetailModal("weeklyPlan"),
     });
   }
 
-  if (dashboardWidgets.includes("cashflow")) {
+  if (
+    dashboardWidgets.includes("cashflow") &&
+    (monthProfit || monthSales || monthExpense)
+  ) {
     mainCards.push({
       key: "cashflow",
       icon: "account_balance_wallet",
       tone: "green",
-      badge: "+2.7%",
+      badge: monthProfit?.change || "손익",
       eyebrow: "이번 달 손익",
-      title: "순이익 10,560,000원",
-      description: "매출 38,450,000원 · 지출 27,890,000원",
+      title: monthProfit?.value || "순이익 확인 필요",
+      description: [
+        monthSales?.value && `매출 ${monthSales.value}`,
+        monthExpense?.value && `지출 ${monthExpense.value}`,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       onOpen: () => setDashboardDetailModal("cashflow"),
     });
   }
 
-  if (dashboardWidgets.includes("waste")) {
+  if (dashboardWidgets.includes("waste") && wasteAmount) {
     mainCards.push({
       key: "waste",
       icon: "warning",
       tone: "sand",
-      badge: "-8.4%",
+      badge: wasteAmount.change || "손실",
       eyebrow: "이번 달 손실 현황",
-      title: "운영 손실 3건 · 41,900원",
+      title: wasteAmount.value || "손실 금액 확인 필요",
       description: "손실 내역과 사유별 비중은 상세 팝업에서 확인합니다.",
       onOpen: () => setDashboardDetailModal("waste"),
     });
   }
 
-  if (dashboardWidgets.includes("topProducts")) {
+  if (dashboardWidgets.includes("topProducts") && topProducts.length > 0) {
     mainCards.push({
       key: "topProducts",
       icon: "sell",
       tone: "green",
-      badge: "TOP 3",
+      badge: `TOP ${Math.min(3, topProducts.length)}`,
       eyebrow: "판매 상위 상품",
-      title: "아메리카노 · 카페라떼 · 바닐라 크림 라떼",
+      title: topProducts
+        .slice(0, 3)
+        .map((item) => item.name || item.productName)
+        .filter(Boolean)
+        .join(" · "),
       description: "판매액 기준 상위 상품을 요약했습니다.",
       onOpen: () => setDashboardDetailModal("topProducts"),
     });
@@ -253,15 +347,20 @@ export default function DashboardScreen({ ctx }) {
       icon: "query_stats",
       tone: "green",
       layout: "wide",
-      badge: trackingStatus,
+      badge: trackingStatus || "상태 확인 필요",
       eyebrow: "이전 실행계획 성과 추적 중",
-      title: `${currentPlanResult.trackingSummary?.planMonth || "3월"} ${currentPlanResult.trackingSummary?.title || currentPlanResult.title || "실행 계획"}의 관련 지표를 ${currentPlanResult.trackingSummary?.trackingEndMonth || "6월"}까지 확인 중입니다.`,
-      description: "여러 실행이 함께 진행되었을 수 있어 특정 계획의 단독 효과로 단정하지 않습니다.",
+      title: trackingEndMonth
+        ? `${[trackingStartMonth, trackingTitle].filter(Boolean).join(" ")}의 관련 지표를 ${trackingEndMonth}까지 확인 중입니다.`
+        : `${trackingTitle}의 관련 지표를 확인 중입니다.`,
+      description:
+        "여러 실행이 함께 진행되었을 수 있어 특정 계획의 단독 효과로 단정하지 않습니다.",
       onOpen: () => setDashboardDetailModal("tracking"),
     });
   }
 
-  const activeModal = dashboardDetailModal ? dashboardModalConfigs[dashboardDetailModal] : null;
+  const activeModal = dashboardDetailModal
+    ? dashboardModalConfigs[dashboardDetailModal]
+    : null;
 
   return (
     <>
@@ -270,76 +369,188 @@ export default function DashboardScreen({ ctx }) {
           title="대시보드"
           subtitle="오늘의 운영 지표와 이번 주 실행 항목을 한눈에 확인합니다."
           className="dashboard-reference-screen dashboard-compact-cards-screen"
-          actions={<button className="ghost dashboard-customize-button stationery-dashboard-edit" onClick={() => setDashboardCustomizeOpen(true)}>편집</button>}
+          actions={
+            <button
+              className="ghost dashboard-customize-button stationery-dashboard-edit"
+              onClick={() => setDashboardCustomizeOpen(true)}
+            >
+              편집
+            </button>
+          }
         >
-          <div className="dashboard-kpis dashboard-summary-grid" style={{ "--summary-count": Math.max(1, dashboardSummaryCards.length) }}>
+          <div
+            className="dashboard-kpis dashboard-summary-grid"
+            style={{
+              "--summary-count": Math.max(1, dashboardSummaryCards.length),
+            }}
+          >
             {dashboardSummaryCards.map((key) => {
               const item = dashboardSummaryData[key];
               if (!item) return null;
               return (
-                <div className={clsx("mini-stat", "dashboard-summary-stat", item.tone)} key={key}>
+                <div
+                  className={clsx(
+                    "mini-stat",
+                    "dashboard-summary-stat",
+                    item.tone,
+                  )}
+                  key={key}
+                >
                   <div className="dashboard-summary-copy">
                     <small>{item.label}</small>
                     <b>{item.value}</b>
                     <span>{item.change}</span>
                   </div>
-                  <AppIcon name={dashboardSummaryIconMap[key] || "grid_view"} className={clsx("dashboard-summary-icon", item.tone || "none")} size={24} />
+                  <AppIcon
+                    name={dashboardSummaryIconMap[key] || "grid_view"}
+                    className={clsx(
+                      "dashboard-summary-icon",
+                      item.tone || "none",
+                    )}
+                    size={24}
+                  />
                 </div>
               );
             })}
           </div>
 
+          {dashboardSummaryCards.every((key) => !dashboardSummaryData[key]) && (
+            <section className="empty-state">
+              <h3>
+                {dashboardApiStatus === "loading"
+                  ? "대시보드를 불러오는 중입니다."
+                  : "표시할 대시보드 지표가 없습니다."}
+              </h3>
+              <p>
+                {dashboardApiStatus === "unavailable"
+                  ? "대시보드 API가 연결되지 않아 현재 이용할 수 없습니다."
+                  : "사업장 데이터가 준비되면 요약 지표가 표시됩니다."}
+              </p>
+            </section>
+          )}
+
           <div className="dashboard-widget-grid dashboard-main-2x2-grid">
             {mainCards.map((card) => (
-              <section className={clsx("card", "dashboard-widget-card", "dashboard-main-summary-card", `dashboard-card-${card.key}`, card.layout === "wide" ? "dashboard-card-wide" : "dashboard-card-compact", card.tone)} key={card.key}>
+              <section
+                className={clsx(
+                  "card",
+                  "dashboard-widget-card",
+                  "dashboard-main-summary-card",
+                  `dashboard-card-${card.key}`,
+                  card.layout === "wide"
+                    ? "dashboard-card-wide"
+                    : "dashboard-card-compact",
+                  card.tone,
+                )}
+                key={card.key}
+              >
                 <div className="dashboard-card-summary-top">
                   <div className="dashboard-card-label-group">
-                    <AppIcon name={card.icon} className={clsx("dashboard-card-icon", card.tone)} size={23} />
+                    <AppIcon
+                      name={card.icon}
+                      className={clsx("dashboard-card-icon", card.tone)}
+                      size={23}
+                    />
                     <small>{card.eyebrow}</small>
                   </div>
                   <div className="dashboard-card-meta-group">
-                    <span className="dashboard-card-meta-text">{card.description}</span>
+                    <span className="dashboard-card-meta-text">
+                      {card.description}
+                    </span>
                     <span className="dashboard-card-badge">{card.badge}</span>
                   </div>
                 </div>
                 <div className="dashboard-card-summary-body">
                   <h3>{card.title}</h3>
-                  {card.key === "weeklyPlan" && savedPlan && dashboardCurrentTask && dashboardChecklist.length > 0 && (
-                    <div className="dashboard-card-inline-checklist" aria-label="이번 주 체크리스트 바로 처리">
-                      {dashboardChecklist.slice(0, 4).map((item) => (
-                        <label key={item.id} className={clsx("dashboard-card-checklist-item", item.isCompleted && "is-done")}>
-                          <input type="checkbox" checked={item.isCompleted} onChange={() => toggleChecklistItem?.(dashboardCurrentTask.id, item.id)} aria-label={`${item.label} ${item.content}`} />
-                          <span className="dashboard-card-checklist-day">{item.label}</span>
-                          <span className="dashboard-card-checklist-text">{item.content}</span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
+                  {card.key === "weeklyPlan" &&
+                    savedPlan &&
+                    dashboardCurrentTask &&
+                    dashboardChecklist.length > 0 && (
+                      <div
+                        className="dashboard-card-inline-checklist"
+                        aria-label="이번 주 체크리스트 바로 처리"
+                      >
+                        {dashboardChecklist.slice(0, 4).map((item) => (
+                          <label
+                            key={item.id}
+                            className={clsx(
+                              "dashboard-card-checklist-item",
+                              item.isCompleted && "is-done",
+                            )}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={item.isCompleted}
+                              onChange={() =>
+                                toggleChecklistItem?.(
+                                  dashboardCurrentTask.id,
+                                  item.id,
+                                )
+                              }
+                              aria-label={`${item.label} ${item.content}`}
+                            />
+                            <span className="dashboard-card-checklist-day">
+                              {item.label}
+                            </span>
+                            <span className="dashboard-card-checklist-text">
+                              {item.content}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
                 </div>
-                <button className="ghost dashboard-card-detail-button" onClick={card.onOpen}>자세히 보기</button>
+                <button
+                  className="ghost dashboard-card-detail-button"
+                  onClick={card.onOpen}
+                >
+                  자세히 보기
+                </button>
               </section>
             ))}
           </div>
-
         </Screen>
       )}
 
       {dashboardCustomizeOpen && (
-        <div className="dashboard-detail-modal-backdrop dashboard-customize-modal-backdrop" role="presentation" onMouseDown={() => setDashboardCustomizeOpen(false)}>
-          <section className="dashboard-detail-modal-card dashboard-customize-modal-card" role="dialog" aria-modal="true" aria-labelledby="dashboard-customize-modal-title" onMouseDown={(event) => event.stopPropagation()}>
+        <div
+          className="dashboard-detail-modal-backdrop dashboard-customize-modal-backdrop"
+          role="presentation"
+          onMouseDown={() => setDashboardCustomizeOpen(false)}
+        >
+          <section
+            className="dashboard-detail-modal-card dashboard-customize-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dashboard-customize-modal-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
             <div className="dashboard-detail-modal-header dashboard-customize-modal-header">
               <div>
                 <small>화면 구성 설정</small>
-                <h2 id="dashboard-customize-modal-title">대시보드에 표시할 카드를 골라 주세요.</h2>
+                <h2 id="dashboard-customize-modal-title">
+                  대시보드에 표시할 카드를 골라 주세요.
+                </h2>
               </div>
-              <button className="dashboard-detail-modal-close dashboard-modal-x" onClick={() => setDashboardCustomizeOpen(false)} aria-label="닫기">×</button>
+              <button
+                className="dashboard-detail-modal-close dashboard-modal-x"
+                onClick={() => setDashboardCustomizeOpen(false)}
+                aria-label="닫기"
+              >
+                ×
+              </button>
             </div>
             <p className="dashboard-detail-modal-description dashboard-customize-modal-description">
-              요약 카드는 최대 4개까지 선택할 수 있습니다. 메인 카드는 총 4칸 기준이며, 넓은 카드는 2칸으로 계산됩니다.
+              요약 카드는 최대 4개까지 선택할 수 있습니다. 메인 카드는 총 4칸
+              기준이며, 넓은 카드는 2칸으로 계산됩니다.
             </p>
             <div className="dashboard-customize-slot-summary">
-              <span>요약 카드 <b>{dashboardSummaryCards.length}/4개</b></span>
-              <span>메인 카드 <b>{dashboardMainUsedSlots}/4칸</b></span>
+              <span>
+                요약 카드 <b>{dashboardSummaryCards.length}/4개</b>
+              </span>
+              <span>
+                메인 카드 <b>{dashboardMainUsedSlots}/4칸</b>
+              </span>
             </div>
             <div className="dashboard-customize-groups dashboard-customize-modal-groups">
               <DashboardOptionGroup
@@ -348,82 +559,169 @@ export default function DashboardScreen({ ctx }) {
                 maxCount={4}
                 selected={dashboardSummaryCards}
                 options={dashboardSummaryOptionLabels}
-                onToggle={(key) => toggleLimitedDashboardSelection(setDashboardSummaryCards, key, 4, "요약 카드")}
+                onToggle={(key) =>
+                  toggleLimitedDashboardSelection(
+                    setDashboardSummaryCards,
+                    key,
+                    4,
+                    "요약 카드",
+                  )
+                }
               />
               <section className="dashboard-option-group dashboard-main-slot-option-group">
                 <div className="dashboard-option-group-head">
-                  <div><b>메인 카드</b><small>카드 폭에 따라 1칸 또는 2칸으로 계산됩니다.</small></div>
+                  <div>
+                    <b>메인 카드</b>
+                    <small>카드 폭에 따라 1칸 또는 2칸으로 계산됩니다.</small>
+                  </div>
                   <span>{dashboardMainUsedSlots}/4칸</span>
                 </div>
                 <div className="dashboard-option-list dashboard-main-slot-option-list">
                   {dashboardMainOptionLabels.map(([key, label]) => {
                     const weight = getDashboardMainSlotWeight(key);
                     const selected = dashboardWidgets.includes(key);
-                    const disabled = !selected && dashboardMainUsedSlots + weight > 4;
+                    const disabled =
+                      !selected && dashboardMainUsedSlots + weight > 4;
                     return (
-                      <label key={key} className={clsx(selected && "selected", disabled && "disabled")}>
-                        <input type="checkbox" checked={selected} disabled={disabled} onChange={() => toggleDashboardMainWidget(key)} />
-                        <span className="dashboard-main-slot-label">{label}</span>
+                      <label
+                        key={key}
+                        className={clsx(
+                          selected && "selected",
+                          disabled && "disabled",
+                        )}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          disabled={disabled}
+                          onChange={() => toggleDashboardMainWidget(key)}
+                        />
+                        <span className="dashboard-main-slot-label">
+                          {label}
+                        </span>
                         <em>{weight}칸</em>
                       </label>
                     );
                   })}
                 </div>
-                <p className="dashboard-main-slot-guide">2칸 카드 2개를 선택하면 총 4칸으로 계산되어 추가 배치할 수 없습니다. 2칸 1개와 1칸 2개도 총 4칸입니다.</p>
+                <p className="dashboard-main-slot-guide">
+                  2칸 카드 2개를 선택하면 총 4칸으로 계산되어 추가 배치할 수
+                  없습니다. 2칸 1개와 1칸 2개도 총 4칸입니다.
+                </p>
               </section>
             </div>
             <div className="dashboard-detail-modal-actions dashboard-customize-modal-actions">
-              <button className="ghost" onClick={() => setDashboardCustomizeOpen(false)}>닫기</button>
-              <button className="primary" onClick={() => setDashboardCustomizeOpen(false)}>적용하기</button>
+              <button
+                className="ghost"
+                onClick={() => setDashboardCustomizeOpen(false)}
+              >
+                닫기
+              </button>
+              <button
+                className="primary"
+                onClick={() => setDashboardCustomizeOpen(false)}
+              >
+                적용하기
+              </button>
             </div>
           </section>
         </div>
       )}
 
       {activeModal && (
-        <div className="dashboard-detail-modal-backdrop" role="presentation" onMouseDown={() => setDashboardDetailModal(null)}>
-          <section className="dashboard-detail-modal-card" role="dialog" aria-modal="true" aria-labelledby="dashboard-detail-modal-title" onMouseDown={(event) => event.stopPropagation()}>
+        <div
+          className="dashboard-detail-modal-backdrop"
+          role="presentation"
+          onMouseDown={() => setDashboardDetailModal(null)}
+        >
+          <section
+            className="dashboard-detail-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="dashboard-detail-modal-title"
+            onMouseDown={(event) => event.stopPropagation()}
+          >
             <div className="dashboard-detail-modal-header">
               <div>
                 <small>{activeModal.eyebrow}</small>
                 <h2 id="dashboard-detail-modal-title">{activeModal.title}</h2>
               </div>
-              <button className="dashboard-detail-modal-close dashboard-modal-x" onClick={() => setDashboardDetailModal(null)} aria-label="닫기">×</button>
+              <button
+                className="dashboard-detail-modal-close dashboard-modal-x"
+                onClick={() => setDashboardDetailModal(null)}
+                aria-label="닫기"
+              >
+                ×
+              </button>
             </div>
-            <p className="dashboard-detail-modal-description">{activeModal.description}</p>
+            <p className="dashboard-detail-modal-description">
+              {activeModal.description}
+            </p>
 
-            {dashboardDetailModal === "weeklyPlan" && savedPlan && dashboardCurrentTask && (
-              <div className="dashboard-detail-modal-plan">
-                <div className="today-action-box">
-                  <small>오늘 할 일</small>
-                  <p>{dashboardTodayAction}</p>
-                </div>
-                <div className="dashboard-detail-modal-two-column">
-                  <div>
-                    <h4>매일 지켜야 할 루틴</h4>
-                    <ol>{dashboardRoutines.slice(0, 3).map((routine) => <li key={routine}>{routine}</li>)}</ol>
+            {dashboardDetailModal === "weeklyPlan" &&
+              savedPlan &&
+              dashboardCurrentTask && (
+                <div className="dashboard-detail-modal-plan">
+                  <div className="today-action-box">
+                    <small>오늘 할 일</small>
+                    <p>{dashboardTodayAction}</p>
                   </div>
-                  <div>
-                    <h4>이번 주 체크리스트</h4>
-                    <div className="visual-checklist-list structured-checklist-list">{dashboardChecklist.slice(0, 4).map((item) => (
-                      <label key={item.id} className={`structured-checklist-item ${item.isCompleted ? "checklist-item-done" : ""}`}>
-                        <input type="checkbox" checked={item.isCompleted} onChange={() => toggleChecklistItem?.(dashboardCurrentTask.id, item.id)} aria-label={`${item.label} ${item.content}`} />
-                        <span className="checklist-day-label">{item.label}</span>
-                        <span className="checklist-content-text">{item.content}</span>
-                      </label>
-                    ))}</div>
+                  <div className="dashboard-detail-modal-two-column">
+                    <div>
+                      <h4>매일 지켜야 할 루틴</h4>
+                      <ol>
+                        {dashboardRoutines.slice(0, 3).map((routine) => (
+                          <li key={routine}>{routine}</li>
+                        ))}
+                      </ol>
+                    </div>
+                    <div>
+                      <h4>이번 주 체크리스트</h4>
+                      <div className="visual-checklist-list structured-checklist-list">
+                        {dashboardChecklist.slice(0, 4).map((item) => (
+                          <label
+                            key={item.id}
+                            className={`structured-checklist-item ${item.isCompleted ? "checklist-item-done" : ""}`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={item.isCompleted}
+                              onChange={() =>
+                                toggleChecklistItem?.(
+                                  dashboardCurrentTask.id,
+                                  item.id,
+                                )
+                              }
+                              aria-label={`${item.label} ${item.content}`}
+                            />
+                            <span className="checklist-day-label">
+                              {item.label}
+                            </span>
+                            <span className="checklist-content-text">
+                              {item.content}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
+
+            {activeModal.rows?.length > 0 && (
+              <InfoTable rows={activeModal.rows} />
             )}
 
-            {activeModal.chartData?.length > 0 && <MiniLineChart data={activeModal.chartData} />}
-
-            {activeModal.rows?.length > 0 && <InfoTable rows={activeModal.rows} />}
-
             <div className="dashboard-detail-modal-actions">
-              <button className="ghost" onClick={() => setDashboardDetailModal(null)}>닫기</button>
-              <button className="primary" onClick={activeModal.onAction}>{activeModal.actionLabel}</button>
+              <button
+                className="ghost"
+                onClick={() => setDashboardDetailModal(null)}
+              >
+                닫기
+              </button>
+              <button className="primary" onClick={activeModal.onAction}>
+                {activeModal.actionLabel}
+              </button>
             </div>
           </section>
         </div>
