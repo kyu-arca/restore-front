@@ -3,14 +3,8 @@ import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import { useLocation, useNavigate } from "react-router";
 import PublicHeader from "../PublicHeader";
-import {
-  defaultInquiries,
-  ensureSharedContent,
-  readStoredList,
-  writeStoredList,
-} from "../sharedContent";
 import "../../styles/landing/SupportPage.css";
-import { supportMenu } from "./supportMockData";
+import { supportMenu } from "./supportUiData";
 import supportApi, { canUseSupportApi } from "./supportApi";
 import { useAuth } from "@/auth/auth-context";
 import apiClient from "@/common/apiClient";
@@ -76,7 +70,6 @@ function toInquiryViewModel(item, { loggedIn, nickname }) {
 }
 
 export default function SupportPage({ initialTab = "inquiry" }) {
-  ensureSharedContent();
   const navigate = useNavigate();
   const location = useLocation();
   const auth = useAuth();
@@ -88,19 +81,11 @@ export default function SupportPage({ initialTab = "inquiry" }) {
   const loggedIn = auth.isAuthenticated;
   const isAdmin = auth.hasRole("admin");
   const serverBacked = canUseSupportApi();
-  const nickname =
-    auth.member?.nickname ||
-    localStorage.getItem("restore-nickname") ||
-    "리본사장";
-  const memberEmail =
-    auth.member?.email ||
-    localStorage.getItem("restore-owner-email") ||
-    "kimsajang@restoreai.store";
+  const nickname = auth.member?.nickname || "사용자";
+  const memberEmail = auth.member?.email || "";
 
   const [supportSection, setSupportSection] = useState(normalizedInitialTab);
-  const [inquiries, setInquiries] = useState(() =>
-    serverBacked ? [] : readStoredList("restore-inquiries", defaultInquiries),
-  );
+  const [inquiries, setInquiries] = useState([]);
   const [faqs, setFaqs] = useState([]);
   const [faqMessage, setFaqMessage] = useState("FAQ를 불러오는 중입니다.");
   const [submissionMessage, setSubmissionMessage] = useState("");
@@ -156,34 +141,8 @@ export default function SupportPage({ initialTab = "inquiry" }) {
 
   const myInquiries = useMemo(() => {
     if (!loggedIn) return [];
-    const ownedInquiries = serverBacked
-      ? inquiries.filter((item) => item.member)
-      : inquiries.filter(
-          (item) =>
-            item.member &&
-            (item.writer === nickname || item.email === memberEmail),
-        );
-    if (serverBacked) return ownedInquiries;
-    return ownedInquiries.filter((item) => {
-      const text = `${item.type} ${item.title} ${item.content} ${item.answer || ""}`;
-      const matchesQuery =
-        !myInquiryQuery.trim() || text.includes(myInquiryQuery.trim());
-      const matchesStatus =
-        myInquiryStatus === "all" || item.status === myInquiryStatus;
-      const matchesType =
-        myInquiryType === "all" || item.type === myInquiryType;
-      return matchesQuery && matchesStatus && matchesType;
-    });
-  }, [
-    inquiries,
-    loggedIn,
-    memberEmail,
-    myInquiryQuery,
-    myInquiryStatus,
-    myInquiryType,
-    nickname,
-    serverBacked,
-  ]);
+    return inquiries.filter((item) => item.member);
+  }, [inquiries, loggedIn]);
 
   useEffect(() => {
     let ignore = false;
@@ -255,75 +214,46 @@ export default function SupportPage({ initialTab = "inquiry" }) {
       alert("이메일, 제목과 문의 내용을 모두 입력하세요.");
       return;
     }
-    setSubmitting(true);
-    if (serverBacked) {
-      try {
-        const created = await supportApi.createInquiry({
-          type: INQUIRY_TYPE_VALUES[formType] || "ETC",
-          title: form.title.trim(),
-          content: form.content.trim(),
-          email,
-        });
-        const newInquiry = toInquiryViewModel(created, { loggedIn, nickname });
-        if (loggedIn) {
-          setInquiries((prev) => [
-            newInquiry,
-            ...prev.filter((item) => item.id !== newInquiry.id),
-          ]);
-          setSupportSection("mine");
-        }
-        setForm((prev) => ({ ...prev, title: "", content: "" }));
-        setSubmissionMessage(
-          loggedIn
-            ? "문의가 접수되었습니다."
-            : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.",
-        );
-        alert(
-          loggedIn
-            ? "문의가 접수되었습니다."
-            : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.",
-        );
-      } catch {
-        setSubmissionMessage(
-          "문의 접수에 실패했습니다. 잠시 후 다시 시도해 주세요.",
-        );
-        alert("문의 접수에 실패했습니다. 잠시 후 다시 시도해 주세요.");
-      } finally {
-        setSubmitting(false);
-      }
+    if (!serverBacked) {
+      setSubmissionMessage("문의 접수 기능을 현재 사용할 수 없습니다.");
       return;
     }
-    const newInquiry = {
-      id: `INQ-${String(Date.now()).slice(-6)}`,
-      type: formType,
-      title: form.title.trim(),
-      content: form.content.trim(),
-      writer: loggedIn ? nickname : "비회원",
-      email,
-      member: loggedIn,
-      status: "접수",
-      createdAt: format(new Date(), "yyyy. MM. dd. HH:mm", { locale: ko }),
-      answer: "",
-    };
-    const next = [newInquiry, ...inquiries];
-    setInquiries(next);
-    writeStoredList("restore-inquiries", next);
 
-    setForm((prev) => ({ ...prev, title: "", content: "" }));
-    setSubmissionMessage(
-      loggedIn
-        ? "문의가 접수되었습니다."
-        : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.",
-    );
-    if (loggedIn) {
-      setSupportSection("mine");
+    setSubmitting(true);
+    try {
+      const created = await supportApi.createInquiry({
+        type: INQUIRY_TYPE_VALUES[formType] || "ETC",
+        title: form.title.trim(),
+        content: form.content.trim(),
+        email,
+      });
+      const newInquiry = toInquiryViewModel(created, { loggedIn, nickname });
+      if (loggedIn) {
+        setInquiries((prev) => [
+          newInquiry,
+          ...prev.filter((item) => item.id !== newInquiry.id),
+        ]);
+        setSupportSection("mine");
+      }
+      setForm((prev) => ({ ...prev, title: "", content: "" }));
+      setSubmissionMessage(
+        loggedIn
+          ? "문의가 접수되었습니다."
+          : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.",
+      );
+      alert(
+        loggedIn
+          ? "문의가 접수되었습니다."
+          : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.",
+      );
+    } catch {
+      setSubmissionMessage(
+        "문의 접수에 실패했습니다. 잠시 후 다시 시도해 주세요.",
+      );
+      alert("문의 접수에 실패했습니다. 잠시 후 다시 시도해 주세요.");
+    } finally {
+      setSubmitting(false);
     }
-    alert(
-      loggedIn
-        ? "문의가 접수되었습니다."
-        : "문의가 접수되었습니다. 입력한 이메일로 답변드리겠습니다.",
-    );
-    setSubmitting(false);
   };
 
   const activeMenu =

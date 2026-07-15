@@ -30,7 +30,7 @@ src/
 공통 UI                          → atoms/
 공통 API 요청                    → common/apiClient.js
 로그인/권한 상태                 → auth/
-mock 계정/사업장 선택값          → common/authSession.js
+선택 사업장 ID 저장              → common/authSession.js
 브라우저 저장소                  → common/storage.js
 CRUD API 공통 팩토리              → common/resourceApi.js
 메뉴/라우터 경로                 → config.js
@@ -39,8 +39,8 @@ CSS                              → styles/
 
 ## 백엔드 연결 기준
 
-각 화면 폴더 안에 `*Api.js`와 `*MockData.js`가 같이 있습니다.
-예를 들어 상품 관리를 DB와 연결할 때는 아래를 보면 됩니다.
+백엔드가 연결된 화면은 각 기능 폴더의 `*Api.js`를 통해 데이터를 조회합니다.
+예를 들어 상품 관리의 현재 연결 구조는 아래에서 확인할 수 있습니다.
 
 ```text
 user/product/ProductListPage.jsx
@@ -48,19 +48,20 @@ user/product/productMockData.js
 user/product/productApi.js
 ```
 
-API 연결 후 해당 화면에서 mock import를 제거하면 그 기능만 DB 데이터로 전환할 수 있습니다.
+API가 확인되지 않은 기능은 endpoint를 임의로 만들지 않고 빈 상태 또는 이용 불가 상태를 표시합니다.
 
 관리자 화면에서만 쓰는 테이블, 모달, 에디터 컴포넌트는 `admin/common/AdminPageComponents.jsx`에 모았습니다.
 `admin/AdminPage.jsx`는 관리자 화면 상태와 페이지 흐름만 담당합니다.
 
-## 현재 mock 유지 방식
+## runtime 데이터 기준
 
-아직 백엔드가 완전히 붙기 전이므로 화면 데이터는 `*MockData.js`와 일부 localStorage 기반 공유 데이터로 유지합니다.
-다만 직접 `localStorage`를 여러 화면에서 만지지 않도록 세션/저장소 접근은 아래 파일로 모았습니다.
+로그인, 사업장, 대시보드와 일반 CRUD 화면은 실제 API 응답만 runtime 데이터로 사용합니다.
+브라우저 저장소는 선택 사업장, 진행 중인 AI 작업 식별자처럼 새로고침 후 이어가기에 필요한 값에만 사용합니다.
+장부, 상품 관리, 정부지원, 공지사항은 팀 병합이 끝날 때까지 기존 데이터 구조를 유지합니다.
 
 ```text
-auth/                   # 로그인 상태, member, role, hasRole, mock 로그인 상태
-common/authSession.js   # mock 계정/사업장 선택값 저장
+auth/                   # 로그인 상태, member, role, hasRole
+common/authSession.js   # 선택 사업장 ID 저장
 landing/auth/authApi.js # 실제 로그인/로그아웃/내 정보 조회 API 래퍼
 common/storage.js       # localStorage read/write/remove 래퍼
 common/apiClient.js     # VITE_API_BASE_URL, query params, Authorization 헤더 처리
