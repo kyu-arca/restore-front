@@ -53,7 +53,6 @@ import AdminBusinessDetailScreen from "../../admin/businesses/AdminBusinessDetai
 import AdminDiagnosesScreen from "../../admin/diagnosis/AdminDiagnosesPage";
 import AdminNoticesScreen from "../../admin/notice/AdminNoticesPage";
 import AdminBenefitsScreen from "../../admin/benefit/AdminBenefitsPage";
-import AdminBoardScreen from "../../admin/community/AdminBoardPage";
 import SalesMappingReviewScreen from "../ledger/LedgerFileInput";
 
 export default function OwnerWorkspaceScreens({
@@ -264,8 +263,6 @@ export default function OwnerWorkspaceScreens({
 
     case "admin-benefits":
       return <AdminBenefitsScreen ctx={screenContext} />;
-    case "admin-board":
-      return <AdminBoardScreen ctx={screenContext} />;
 
     // 예외 처리 및 준비 중 화면
     case "ledger":

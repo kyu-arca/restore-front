@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import apiClient from "../../common/apiClient";
 import { resolveBusinessId } from "../common/resolveBusinessId";
 
+
 export default function ProductListScreen({ ctx }) {
   const {
     Screen,
@@ -43,19 +44,20 @@ export default function ProductListScreen({ ctx }) {
   const [newIngredientPrice, setNewIngredientPrice] = useState(0);
   const [newIngredientQuantity, setNewIngredientQuantity] = useState("");
   const [newIngredientUnit, setNewIngredientUnit] = useState("");
+  const [newIngredientStockCount, setNewIngredientStockCount] = useState(0);
+  const [editingIngredientId, setEditingIngredientId] = useState(null);
 
   const emptyForm = {
-    name: "",
-    category: "",
-    salePrice: 0,
-    costPrice: 0,
-    status: "판매 중",
-    ingredients: [],
+  name: "",
+  category: "",
+  salePrice: 0,
+  costPrice: 0,
+  status: "판매 중",
+  ingredients: [],
   };
 
   const [productForm, setProductForm] = useState(emptyForm);
-  const productFormCategory =
-    productForm.category || productCategories?.[0] || "";
+  const productFormCategory = productForm.category || productCategories?.[0] || "";
   const [newCategoryName, setNewCategoryName] = useState("");
   const [newIngredientName, setNewIngredientName] = useState("");
 
@@ -65,87 +67,94 @@ export default function ProductListScreen({ ctx }) {
     selectedBusinessId,
   );
   const unwrapList = (response) => {
-    if (Array.isArray(response)) return response;
-    if (Array.isArray(response?.data)) return response.data;
-    if (Array.isArray(response?.result)) return response.result;
-    if (Array.isArray(response?.content)) return response.content;
-    return [];
-  };
+  if (Array.isArray(response)) return response;
+  if (Array.isArray(response?.data)) return response.data;
+  if (Array.isArray(response?.result)) return response.result;
+  if (Array.isArray(response?.content)) return response.content;
+  return [];
+};
 
-  const normalizeIngredientFromServer = (ingredient) => ({
-    id: ingredient.id,
-    ingredientName: ingredient.ingredientName,
-    totalPrice: ingredient.totalPrice || 0,
-    quantity: ingredient.quantity || 0,
-    unit: ingredient.unit || "",
-    unitPrice: ingredient.unitPrice || 0,
-  });
+const normalizeIngredientFromServer = (ingredient) => ({
+  id: ingredient.id,
+  ingredientName: ingredient.ingredientName,
+  totalPrice: ingredient.totalPrice || 0,
+  quantity: ingredient.quantity || 0,
+  unit: ingredient.unit || "",
+  unitPrice: ingredient.unitPrice || 0,
+  stockCount: ingredient.stockCount || 0,
+  baseUnit: ingredient.baseUnit || "",
+});
 
   const normalizeSaleStatus = (status) => {
-    if (status === "ON_SALE") return "판매 중";
-    if (status === "STOPPED" || status === "OFF_SALE") return "판매 중지";
-    return status || "판매 중";
-  };
+  if (status === "ON_SALE") return "판매 중";
+  if (status === "STOPPED" || status === "OFF_SALE") return "판매 중지";
+  return status || "판매 중";
+};
 
-  const normalizeProductFromServer = (item) => ({
-    id: item.id,
-    name: item.productName,
-    category: item.categoryName,
-    categoryId: item.categoryId,
-    salePrice: item.price || 0,
-    costPrice: item.cost || 0,
-    marginRate: item.marginRate || 0,
-    status: normalizeSaleStatus(item.saleStatus),
-    ingredients: (item.ingredients ?? []).map((ingredient) => ({
+
+const normalizeProductFromServer = (item) => ({
+  id: item.id,
+  name: item.productName,
+  category: item.categoryName,
+  categoryId: item.categoryId,
+  salePrice: item.price || 0,
+  costPrice: item.cost || 0,
+  marginRate: item.marginRate || 0,
+  status: normalizeSaleStatus(item.saleStatus),
+  ingredients: (item.ingredients ?? []).map((ingredient) => ({
       id: ingredient.id,
+      ingredientId: ingredient.ingredientId,
       ingredientName: ingredient.ingredientName,
       totalPrice: ingredient.totalPrice || 0,
       quantity: ingredient.quantity || 0,
       unit: ingredient.unit || "",
       unitPrice: ingredient.unitPrice || 0,
+      baseUnit: ingredient.baseUnit || "",
     })),
+});
+
+const findCategoryIdByName = (categoryName) => {
+  const found = productCategories.find((category) => {
+    if (typeof category === "string") return category === categoryName;
+    return category.categoryName === categoryName || category.name === categoryName;
   });
 
-  const findCategoryIdByName = (categoryName) => {
-    const found = productCategories.find((category) => {
-      if (typeof category === "string") return category === categoryName;
-      return (
-        category.categoryName === categoryName || category.name === categoryName
-      );
-    });
+  return typeof found === "object" ? found.id : null;
+};
 
-    return typeof found === "object" ? found.id : null;
-  };
+const getCategoryName = (category) =>
+  typeof category === "string" ? category : category.categoryName || category.name;
 
-  const getCategoryName = (category) =>
-    typeof category === "string"
-      ? category
-      : category.categoryName || category.name;
+const getIngredientName = (ingredient) =>
+  typeof ingredient === "string" ? ingredient : ingredient.ingredientName || ingredient.name;
 
-  const getIngredientName = (ingredient) =>
-    typeof ingredient === "string"
-      ? ingredient
-      : ingredient.ingredientName || ingredient.name;
+const calculateRecipeCost = (ingredient) => {
+  const quantity = Number(ingredient.quantity) || 0;
+  const unit = String(ingredient.unit || "").toLowerCase();
+  const baseQuantity = unit === "l" || unit === "kg" ? quantity * 1000 : quantity;
+  return Math.round(baseQuantity * (Number(ingredient.unitPrice) || 0));
+};
 
-  const toServerSaleStatus = (status) => {
-    if (status === "판매 중") return "ON_SALE";
-    if (status === "판매 중지") return "OFF_SALE";
-    return status;
-  };
+const toServerSaleStatus = (status) => {
+  if (status === "판매 중") return "ON_SALE";
+  if (status === "판매 중지") return "OFF_SALE";
+  return status;
+};
 
-  const buildProductRequest = () => ({
+const buildProductRequest = () => ({
+  businessId,
+  categoryId: findCategoryIdByName(productFormCategory),
+  productName: productForm.name.trim(),
+  price: Number(productForm.salePrice) || 0,
+  cost: Number(productForm.costPrice) || 0,
+  saleStatus: toServerSaleStatus(productForm.status),
+  ingredient: productForm.ingredients.map((ingredient) => ({
     businessId,
-    categoryId: findCategoryIdByName(productFormCategory),
-    productName: productForm.name.trim(),
-    price: Number(productForm.salePrice) || 0,
-    saleStatus: toServerSaleStatus(productForm.status),
-    ingredient: productForm.ingredients.map((ingredient) => ({
-      ingredientName: ingredient.ingredientName,
-      totalPrice: ingredient.totalPrice,
-      quantity: ingredient.quantity,
-      unit: ingredient.unit,
-    })),
-  });
+    ingredientId: ingredient.ingredientId || ingredient.id,
+    quantity: Number(ingredient.quantity),
+    unit: ingredient.unit,
+  })) 
+});
 
   const recommendedCategories = useMemo(() => {
     const categoryId = activeBusiness?.category || activeBusiness?.category__id;
@@ -201,60 +210,53 @@ export default function ProductListScreen({ ctx }) {
     return true;
   });
 
+
   const fetchProductIngredients = async () => {
-    if (!businessId) return [];
+  if (!businessId) return [];
 
-    try {
-      const response = await apiClient.get(
-        `/product/ingredients?businessId=${businessId}`,
-      );
+  try {
+    const response = await apiClient.get(
+      `/product/ingredients?businessId=${businessId}`,
+    );
 
-      const ingredientList = unwrapList(response).map(
-        normalizeIngredientFromServer,
-      );
-      setProductIngredients(ingredientList);
+    const ingredientList = unwrapList(response).map(normalizeIngredientFromServer);
+    setProductIngredients(ingredientList);
 
-      return ingredientList;
-    } catch (error) {
-      console.error(error);
-      showMessage?.("재료 데이터를 불러오지 못했습니다.");
-      return [];
-    }
-  };
+    return ingredientList;
+  } catch (error) {
+    console.error(error);
+    showMessage?.("재료 데이터를 불러오지 못했습니다.");
+    return [];
+  }
+};
+
 
   // 상품 목록 불러오기
   useEffect(() => {
-    if (!businessId) return;
+  if (!businessId) return;
 
-    const fetchProducts = async () => {
-      try {
-        const productResponse = await apiClient.get(
-          `/product?businessId=${businessId}`,
-        );
-        const categoryResponse = await apiClient.get(
-          `/product/categories?businessId=${businessId}`,
-        );
-        const ingredientResponse = await apiClient.get(
-          `/product/ingredients?businessId=${businessId}`,
-        );
+  const fetchProducts = async () => {
+    try {
 
-        const productList = unwrapList(productResponse);
-        const categoryList = unwrapList(categoryResponse);
-        const ingredientList = unwrapList(ingredientResponse);
+      const productResponse = await apiClient.get(`/product?businessId=${businessId}`);
+      const categoryResponse = await apiClient.get(`/product/categories?businessId=${businessId}`);
+      const ingredientResponse = await apiClient.get(`/product/ingredients?businessId=${businessId}`);
 
-        setProducts(productList.map(normalizeProductFromServer));
-        setProductCategories(categoryList);
-        setProductIngredients(
-          ingredientList.map(normalizeIngredientFromServer),
-        );
-      } catch (error) {
-        console.error(error);
-        showMessage?.("상품 관리 데이터를 불러오지 못했습니다.");
-      }
-    };
+      const productList = unwrapList(productResponse);
+      const categoryList = unwrapList(categoryResponse);
+      const ingredientList = unwrapList(ingredientResponse);
 
-    fetchProducts();
-  }, [businessId]);
+      setProducts(productList.map(normalizeProductFromServer));
+      setProductCategories(categoryList);
+      setProductIngredients(ingredientList.map(normalizeIngredientFromServer));
+    } catch (error) {
+      console.error(error);
+      showMessage?.("상품 관리 데이터를 불러오지 못했습니다.");
+    }
+  };
+
+  fetchProducts();
+}, [businessId]);
 
   const pagedProducts = finalFilteredProducts.slice(
     (productPage - 1) * 10,
@@ -285,19 +287,19 @@ export default function ProductListScreen({ ctx }) {
         )
       : 0;
 
-  const openCreateEditor = () => {
-    const firstCategory = productCategories?.[0];
+const openCreateEditor = () => {
+  const firstCategory = productCategories?.[0];
 
-    setEditorMode("create");
-    setEditingProductId(null);
-    setProductForm({
-      ...emptyForm,
-      category: firstCategory ? getCategoryName(firstCategory) : "",
-    });
-    setEditorOpen(true);
-  };
+  setEditorMode("create");
+  setEditingProductId(null);
+  setProductForm({
+    ...emptyForm,
+    category: firstCategory ? getCategoryName(firstCategory) : "",
+  });
+  setEditorOpen(true);
+};
 
-  const openEditEditor = (product) => {
+  const openEditEditor = (product, availableIngredients = productIngredients) => {
     setEditorMode("edit");
     setEditingProductId(product.id);
     setProductForm({
@@ -306,14 +308,24 @@ export default function ProductListScreen({ ctx }) {
       salePrice: product.salePrice || 0,
       costPrice: product.costPrice || 0,
       status: product.status || "판매 중",
-      ingredients: (product.ingredients ?? []).map((ingredient) => ({
-        id: ingredient.id,
-        ingredientName: ingredient.ingredientName,
-        totalPrice: ingredient.totalPrice || 0,
-        quantity: ingredient.quantity || 0,
-        unit: ingredient.unit || "",
-        unitPrice: ingredient.unitPrice || 0,
-      })),
+      ingredients: (product.ingredients ?? []).map((ingredient) => {
+        const masterIngredient = availableIngredients.find((item) =>
+          (ingredient.ingredientId != null && String(item.id) === String(ingredient.ingredientId)) ||
+          getIngredientName(item) === getIngredientName(ingredient),
+        );
+
+        return {
+          ...masterIngredient,
+          id: masterIngredient?.id ?? ingredient.id,
+          ingredientId: masterIngredient?.id ?? ingredient.ingredientId ?? ingredient.id,
+          ingredientName: getIngredientName(masterIngredient || ingredient),
+          totalPrice: masterIngredient?.totalPrice ?? ingredient.totalPrice ?? 0,
+          quantity: ingredient.quantity || 0,
+          unit: ingredient.unit || "",
+          unitPrice: masterIngredient?.unitPrice ?? ingredient.unitPrice ?? 0,
+          baseUnit: masterIngredient?.baseUnit || ingredient.baseUnit || "",
+        };
+      }),
     });
     setEditorOpen(true);
   };
@@ -324,111 +336,119 @@ export default function ProductListScreen({ ctx }) {
     setProductForm(emptyForm);
   };
 
-  const saveProduct = async () => {
-    if (!productForm.name.trim()) {
-      showMessage?.("상품명을 입력해주세요.");
-      return;
-    }
+const saveProduct = async () => {
+  if (!productForm.name.trim()) {
+    showMessage?.("상품명을 입력해주세요.");
+    return;
+  }
 
-    if (!productFormCategory) {
-      showMessage?.("카테고리를 선택해주세요.");
-      return;
-    }
+  if (!productFormCategory) {
+    showMessage?.("카테고리를 선택해주세요.");
+    return;
+  }
 
-    const categoryId = findCategoryIdByName(productFormCategory);
+  if (productForm.ingredients.some((ingredient) =>
+    !Number.isFinite(Number(ingredient.quantity)) || Number(ingredient.quantity) <= 0 || !ingredient.unit
+  )) {
+    showMessage?.("모든 사용 재료의 사용량과 단위를 입력해주세요.");
+    return;
+  }
 
-    if (!categoryId) {
-      showMessage?.(
-        "카테고리를 찾을 수 없습니다. 저장된 카테고리를 확인해주세요.",
+  const categoryId = findCategoryIdByName(productFormCategory);
+
+  if (!categoryId) {
+    showMessage?.("카테고리를 찾을 수 없습니다. 저장된 카테고리를 확인해주세요.");
+    return;
+  }
+
+  const payload = buildProductRequest();
+
+  try {
+    const response =
+      editorMode === "create"
+        ? await apiClient.post("/product", payload)
+        : await apiClient.put(`/product/${editingProductId}`, payload);
+
+    const savedProduct = normalizeProductFromServer(response);
+
+    setProducts((prev) => {
+      if (editorMode === "create") {
+        return [...prev, savedProduct];
+      }
+
+      return prev.map((product) =>
+        product.id === editingProductId ? savedProduct : product,
       );
-      return;
-    }
-
-    const payload = buildProductRequest();
-
-    try {
-      const response =
-        editorMode === "create"
-          ? await apiClient.post("/product", payload)
-          : await apiClient.put(`/product/${editingProductId}`, payload);
-
-      const savedProduct = normalizeProductFromServer(response);
-
-      setProducts((prev) => {
-        if (editorMode === "create") {
-          return [...prev, savedProduct];
-        }
-
-        return prev.map((product) =>
-          product.id === editingProductId ? savedProduct : product,
-        );
-      });
-
-      showMessage?.(
-        editorMode === "create"
-          ? "상품이 등록되었습니다."
-          : "상품이 수정되었습니다.",
-      );
-      closeEditor();
-    } catch (error) {
-      console.error(error);
-      showMessage?.("상품 저장에 실패했습니다.");
-    }
-  };
-
-  const toggleProductStatus = async (product) => {
-    const nextStatus = product.status === "판매 중" ? "판매 중지" : "판매 중";
-
-    const categoryId =
-      product.categoryId || findCategoryIdByName(product.category);
-
-    const payload = {
-      businessId,
-      categoryId,
-      productName: product.name,
-      price: Number(product.salePrice) || 0,
-      saleStatus: toServerSaleStatus(nextStatus),
-      ingredient: (product.ingredients || []).map((ingredient) => ({
-        ingredientName: ingredient.ingredientName,
-        totalPrice: Number(ingredient.totalPrice) || 0,
-        quantity: Number(ingredient.quantity) || 0,
-        unit: ingredient.unit || "",
-      })),
-    };
-
-    try {
-      const response = await apiClient.put(`/product/${product.id}`, payload);
-
-      const updatedProduct = normalizeProductFromServer(response);
-
-      setProducts((prev) =>
-        prev.map((item) => (item.id === product.id ? updatedProduct : item)),
-      );
-    } catch (error) {
-      console.error(error);
-      showMessage?.("판매 상태 변경에 실패했습니다.");
-    }
-  };
-
-  const handleBulkDeleteClick = () => {
-    if (!isSelectMode) {
-      setIsSelectMode(true);
-      setSelectedProductIds([]);
-      return;
-    }
-
-    if (selectedProductIds.length === 0) {
-      setIsSelectMode(false);
-      return;
-    }
-
-    requestConfirm({
-      title: "선택 상품 일괄 삭제",
-      message: `선택하신 ${selectedProductIds.length}개의 상품을 정말로 일괄 삭제하시겠습니까?`,
-      confirmLabel: "일괄 삭제",
-      onConfirm: () => deleteProducts(selectedProductIds),
     });
+
+    showMessage?.(editorMode === "create" ? "상품이 등록되었습니다." : "상품이 수정되었습니다.");
+    closeEditor();
+  } catch (error) {
+    console.error(error);
+    showMessage?.("상품 저장에 실패했습니다.");
+  }
+};
+
+const toggleProductStatus = async (product) => {
+  const nextStatus =
+    product.status === "판매 중" ? "판매 중지" : "판매 중";
+
+  const categoryId =
+    product.categoryId || findCategoryIdByName(product.category);
+
+  const payload = {
+    businessId,
+    categoryId,
+    productName: product.name,
+    price: Number(product.salePrice) || 0,
+    cost: Number(product.costPrice) || 0,
+    saleStatus: toServerSaleStatus(nextStatus),
+    ingredient: (product.ingredients || []).map((ingredient) => ({
+      businessId,
+      ingredientId: ingredient.ingredientId,
+      quantity: Number(ingredient.quantity) || 0,
+      unit: ingredient.unit || "",
+    })),
   };
+
+  try {
+    const response = await apiClient.put(
+      `/product/${product.id}`,
+      payload,
+    );
+
+    const updatedProduct = normalizeProductFromServer(response);
+
+    setProducts((prev) =>
+      prev.map((item) =>
+        item.id === product.id ? updatedProduct : item,
+      ),
+    );
+  } catch (error) {
+    console.error(error);
+    showMessage?.("판매 상태 변경에 실패했습니다.");
+  }
+};
+
+const handleBulkDeleteClick = () => {
+  if (!isSelectMode) {
+    setIsSelectMode(true);
+    setSelectedProductIds([]);
+    return;
+  }
+
+  if (selectedProductIds.length === 0) {
+    setIsSelectMode(false);
+    return;
+  }
+
+  requestConfirm({
+    title: "선택 상품 일괄 삭제",
+    message: `선택하신 ${selectedProductIds.length}개의 상품을 정말로 일괄 삭제하시겠습니까?`,
+    confirmLabel: "일괄 삭제",
+    onConfirm: () => deleteProducts(selectedProductIds),
+  });
+};
 
   const handleResetFilters = () => {
     setProductCategoryFilter("전체");
@@ -438,208 +458,253 @@ export default function ProductListScreen({ ctx }) {
   };
 
   const addCategory = async () => {
-    const value = newCategoryName.trim();
+  const value = newCategoryName.trim();
 
-    if (!value) return;
+  if (!value) return;
 
-    const duplicated = productCategories.some(
-      (category) => getCategoryName(category) === value,
-    );
+  const duplicated = productCategories.some(
+    (category) => getCategoryName(category) === value,
+  );
 
-    if (duplicated) {
-      showMessage?.("이미 존재하는 카테고리입니다.");
-      return;
-    }
+  if (duplicated) {
+    showMessage?.("이미 존재하는 카테고리입니다.");
+    return;
+  }
 
-    if (!businessId) {
-      showMessage?.("사업장을 찾을 수 없습니다.");
-      return;
-    }
+  if (!businessId) {
+    showMessage?.("사업장을 찾을 수 없습니다.");
+    return;
+  }
 
-    try {
-      const response = await apiClient.post("/product/categories", {
-        businessId,
-        categoryName: value,
-      });
-
-      setProductCategories((prev) => [...prev, response]);
-      setNewCategoryName("");
-      showMessage?.("카테고리가 추가되었습니다.");
-    } catch (error) {
-      console.error(error);
-      showMessage?.("카테고리 추가에 실패했습니다.");
-    }
-  };
-
-  const deleteCategory = async (category) => {
-    const categoryName = getCategoryName(category);
-
-    const usingCategory = products.some(
-      (product) => product.category === categoryName,
-    );
-
-    if (usingCategory) {
-      showMessage?.("사용 중인 카테고리는 삭제할 수 없습니다.");
-      return;
-    }
-
-    if (!category?.id) {
-      showMessage?.("저장되지 않은 카테고리입니다.");
-      return;
-    }
-
-    try {
-      await apiClient.delete(`/product/categories/${category.id}`, {
-        searchParams: { businessId },
-      });
-
-      setProductCategories((prev) =>
-        prev.filter((item) => item.id !== category.id),
-      );
-
-      showMessage?.("카테고리가 삭제되었습니다.");
-    } catch (error) {
-      console.error(error);
-      showMessage?.("카테고리 삭제에 실패했습니다.");
-    }
-  };
-
-  const addIngredient = async () => {
-    const ingredientName = newIngredientName.trim();
-    const ingredientUnit = newIngredientUnit.trim();
-    const ingredientQuantity = Number(newIngredientQuantity);
-    const ingredientPrice = Number(newIngredientPrice);
-
-    if (!ingredientName) {
-      showMessage?.("재료명을 입력해주세요.");
-      return;
-    }
-
-    if (!Number.isFinite(ingredientPrice) || ingredientPrice < 0) {
-      showMessage?.("재료 가격은 0 이상의 숫자로 입력해주세요.");
-      return;
-    }
-
-    if (!Number.isFinite(ingredientQuantity) || ingredientQuantity <= 0) {
-      showMessage?.("재료 수량은 0보다 큰 숫자로 입력해주세요.");
-      return;
-    }
-
-    if (!ingredientUnit) {
-      showMessage?.("재료 단위를 입력해주세요. 예: kg, g, ml, L, 개");
-      return;
-    }
-
-    try {
-      const response = await apiClient.post("/product/ingredients", {
-        businessId,
-        ingredientName,
-        totalPrice: ingredientPrice,
-        quantity: ingredientQuantity,
-        unit: ingredientUnit,
-      });
-
-      const savedIngredient = normalizeIngredientFromServer(response);
-
-      setProductIngredients((prev) => [...prev, savedIngredient]);
-      setNewIngredientName("");
-      setNewIngredientPrice(0);
-      setNewIngredientQuantity("");
-      setNewIngredientUnit("");
-      showMessage?.("재료가 추가되었습니다.");
-    } catch (error) {
-      console.error(error);
-      showMessage?.("재료 추가에 실패했습니다.");
-    }
-  };
-
-  const deleteProducts = async (productIds) => {
-    try {
-      await Promise.all(
-        productIds.map((id) =>
-          apiClient.delete(`/product/${id}`, {
-            searchParams: { businessId },
-          }),
-        ),
-      );
-
-      setProducts((prev) =>
-        prev.filter((item) => !productIds.includes(item.id)),
-      );
-
-      setSelectedProductIds([]);
-      setIsSelectMode(false);
-
-      showMessage?.("상품이 삭제되었습니다.");
-    } catch (error) {
-      console.error(error);
-      showMessage?.("상품 삭제에 실패했습니다.");
-    }
-  };
-
-  const deleteIngredient = async (ingredient) => {
-    if (!ingredient?.id) return;
-
-    try {
-      await apiClient.delete(`/product/ingredients/${ingredient.id}`, {
-        searchParams: { businessId },
-      });
-
-      setProductIngredients((prev) =>
-        prev.filter((item) => item.id !== ingredient.id),
-      );
-
-      setProducts((prev) =>
-        prev.map((product) => ({
-          ...product,
-          ingredients:
-            product.ingredients?.filter((item) => item.id !== ingredient.id) ||
-            [],
-        })),
-      );
-
-      showMessage?.("재료가 삭제되었습니다.");
-    } catch (error) {
-      console.error(error);
-      showMessage?.("재료 삭제에 실패했습니다.");
-    }
-  };
-
-  const toggleIngredientInForm = (ingredient) => {
-    const ingredientName = getIngredientName(ingredient);
-
-    setProductForm((prev) => {
-      const exists = prev.ingredients.some(
-        (item) => getIngredientName(item) === ingredientName,
-      );
-
-      const nextIngredients = exists
-        ? prev.ingredients.filter(
-            (item) => getIngredientName(item) !== ingredientName,
-          )
-        : [...prev.ingredients, ingredient];
-
-      const nextCostPrice = nextIngredients.reduce(
-        (sum, item) => sum + Number(item.totalPrice || 0),
-        0,
-      );
-
-      return {
-        ...prev,
-        ingredients: nextIngredients,
-        costPrice: nextCostPrice,
-      };
+  try {
+    const response = await apiClient.post("/product/categories", {
+      businessId,
+      categoryName: value,
     });
-  };
+
+    setProductCategories((prev) => [...prev, response]);
+    setNewCategoryName("");
+    showMessage?.("카테고리가 추가되었습니다.");
+  } catch (error) {
+    console.error(error);
+    showMessage?.("카테고리 추가에 실패했습니다.");
+  }
+};
+
+ const deleteCategory = async (category) => {
+  const categoryName = getCategoryName(category);
+
+  const usingCategory = products.some(
+    (product) => product.category === categoryName,
+  );
+
+  if (usingCategory) {
+    showMessage?.("사용 중인 카테고리는 삭제할 수 없습니다.");
+    return;
+  }
+
+  if (!category?.id) {
+    showMessage?.("저장되지 않은 카테고리입니다.");
+    return;
+  }
+
+  try {
+    await apiClient.delete(`/product/categories/${category.id}`, {
+      searchParams: { businessId },
+    });
+
+    setProductCategories((prev) =>
+      prev.filter((item) => item.id !== category.id),
+    );
+
+    showMessage?.("카테고리가 삭제되었습니다.");
+  } catch (error) {
+    console.error(error);
+    showMessage?.("카테고리 삭제에 실패했습니다.");
+  }
+};
+
+        const addIngredient = async () => {
+          const ingredientName = newIngredientName.trim();
+          const ingredientUnit = newIngredientUnit.trim();
+          const ingredientQuantity = Number(newIngredientQuantity);
+          const ingredientPrice = Number(newIngredientPrice);
+          const ingredientStockCount = Number(newIngredientStockCount);
+
+          if (!ingredientName) {
+            showMessage?.("재료명을 입력해주세요.");
+            return;
+          }
+
+          if (!Number.isFinite(ingredientPrice) || ingredientPrice < 0) {
+            showMessage?.("재료 가격은 0 이상의 숫자로 입력해주세요.");
+            return;
+          }
+
+          if (!Number.isFinite(ingredientQuantity) || ingredientQuantity <= 0) {
+            showMessage?.("재료 수량은 0보다 큰 숫자로 입력해주세요.");
+            return;
+          }
+
+          if (!ingredientUnit) {
+            showMessage?.("재료 단위를 입력해주세요. 예: kg, g, ml, L, 개");
+            return;
+          }
+
+          if (!Number.isInteger(ingredientStockCount) || ingredientStockCount < 0) {
+            showMessage?.("재고 개수는 0 이상의 정수로 입력해주세요.");
+            return;
+          }
+
+          try {
+            const payload = {
+              businessId,
+              ingredientName,
+              totalPrice: ingredientPrice,
+              quantity: ingredientQuantity,
+              unit: ingredientUnit,
+              stockCount: ingredientStockCount,
+            };
+            const response = editingIngredientId
+              ? await apiClient.put(`/product/ingredients/${editingIngredientId}`, payload)
+              : await apiClient.post("/product/ingredients", payload);
+
+            const savedIngredient = normalizeIngredientFromServer(response);
+
+            setProductIngredients((prev) => editingIngredientId
+              ? prev.map((item) => item.id === editingIngredientId ? savedIngredient : item)
+              : [...prev, savedIngredient]);
+            if (editingIngredientId) {
+              const productResponse = await apiClient.get(`/product?businessId=${businessId}`);
+              setProducts(unwrapList(productResponse).map(normalizeProductFromServer));
+            }
+            setNewIngredientName("");
+            setNewIngredientPrice(0);
+            setNewIngredientQuantity("");
+            setNewIngredientUnit("");
+            setNewIngredientStockCount(0);
+            setEditingIngredientId(null);
+            showMessage?.(editingIngredientId ? "재료 가격과 상품 원가가 변경되었습니다." : "재료가 추가되었습니다.");
+          } catch (error) {
+            console.error(error);
+            showMessage?.("재료 추가에 실패했습니다.");
+          }
+        };
+
+        const editIngredient = (ingredient) => {
+          setEditingIngredientId(ingredient.id);
+          setNewIngredientName(ingredient.ingredientName || "");
+          setNewIngredientPrice(ingredient.totalPrice || 0);
+          setNewIngredientQuantity(ingredient.quantity || "");
+          setNewIngredientUnit(ingredient.unit || "");
+          setNewIngredientStockCount(ingredient.stockCount || 0);
+        };
+
+        const updateRecipeIngredient = (ingredientId, field, value) => {
+          setProductForm((prev) => {
+            const ingredients = prev.ingredients.map((item) =>
+              (item.ingredientId || item.id) === ingredientId
+                ? { ...item, [field]: value }
+                : item);
+            return {
+              ...prev,
+              ingredients,
+              costPrice: ingredients.reduce((sum, item) => sum + calculateRecipeCost(item), 0),
+            };
+          });
+        };
+
+        const deleteProducts = async (productIds) => {
+          try {
+            await Promise.all(
+              productIds.map((id) =>
+                apiClient.delete(`/product/${id}`, {
+                  searchParams: { businessId },
+                }),
+              ),
+            );
+
+            setProducts((prev) =>
+              prev.filter((item) => !productIds.includes(item.id)),
+            );
+
+            setSelectedProductIds([]);
+            setIsSelectMode(false);
+
+            showMessage?.("상품이 삭제되었습니다.");
+          } catch (error) {
+            console.error(error);
+            showMessage?.("상품 삭제에 실패했습니다.");
+          }
+        };
+
+        const deleteIngredient = async (ingredient) => {
+          if (!ingredient?.id) return;
+
+          try {
+            await apiClient.delete(`/product/ingredients/${ingredient.id}`, {
+              searchParams: { businessId },
+            });
+
+            setProductIngredients((prev) =>
+              prev.filter((item) => item.id !== ingredient.id),
+            );
+
+            setProducts((prev) =>
+              prev.map((product) => ({
+                ...product,
+                ingredients:
+                  product.ingredients?.filter((item) => item.id !== ingredient.id) || [],
+              })),
+            );
+
+            showMessage?.("재료가 삭제되었습니다.");
+          } catch (error) {
+            console.error(error);
+            showMessage?.("재료 삭제에 실패했습니다.");
+          }
+        };
+
+const toggleIngredientInForm = (ingredient) => {
+  const ingredientId = ingredient.ingredientId || ingredient.id;
+
+  setProductForm((prev) => {
+    const exists = prev.ingredients.some(
+      (item) => (item.ingredientId || item.id) === ingredientId,
+    );
+
+    const nextIngredients = exists
+      ? prev.ingredients.filter(
+          (item) => (item.ingredientId || item.id) !== ingredientId,
+        )
+      : [...prev.ingredients, {
+          ...ingredient,
+          ingredientId,
+          quantity: "",
+          unit: ingredient.baseUnit || ingredient.unit,
+        }];
+
+    const nextCostPrice = nextIngredients.reduce(
+      (sum, item) => sum + calculateRecipeCost(item),
+      0,
+    );
+
+    return {
+      ...prev,
+      ingredients: nextIngredients,
+      costPrice: nextCostPrice,
+    };
+  });
+};
 
   if (
-    page !== "product-list" &&
-    page !== "product-register" &&
-    page !== "product-detail" &&
-    page !== "product-category"
-  ) {
-    return null;
-  }
+  page !== "product-list" &&
+  page !== "product-register" &&
+  page !== "product-detail" &&
+  page !== "product-category"
+) {
+  return null;
+}
 
   return (
     <>
@@ -713,9 +778,9 @@ export default function ProductListScreen({ ctx }) {
               <button
                 className="custom-btn btn-ghost"
                 onClick={async () => {
-                  await fetchProductIngredients();
-                  setIngredientManageOpen(true);
-                }}
+                await fetchProductIngredients();
+                setIngredientManageOpen(true);
+              }}
                 disabled={isSelectMode}
               >
                 재료 관리
@@ -732,9 +797,9 @@ export default function ProductListScreen({ ctx }) {
               <button
                 className="custom-btn btn-primary-solid"
                 onClick={async () => {
-                  await fetchProductIngredients();
-                  openCreateEditor();
-                }}
+                    await fetchProductIngredients();
+                    openCreateEditor();
+                  }}
                 disabled={isSelectMode}
               >
                 상품 등록
@@ -767,10 +832,7 @@ export default function ProductListScreen({ ctx }) {
                 const categoryName = getCategoryName(category);
 
                 return (
-                  <option
-                    key={category.id || categoryName}
-                    value={categoryName}
-                  >
+                  <option key={category.id || categoryName} value={categoryName}>
                     {categoryName}
                   </option>
                 );
@@ -823,10 +885,7 @@ export default function ProductListScreen({ ctx }) {
               <option value="판매 중지">판매 중지</option>
             </select>
 
-            <button
-              className="custom-btn btn-filter-reset"
-              onClick={handleResetFilters}
-            >
+            <button className="custom-btn btn-filter-reset" onClick={handleResetFilters}>
               필터 초기화
             </button>
           </div>
@@ -880,14 +939,12 @@ export default function ProductListScreen({ ctx }) {
                         <div className="product-identity">
                           <strong className="item-title">{product.name}</strong>
 
-                          <span className="item-subtext">
-                            재료:{" "}
-                            {product.ingredients?.length
-                              ? product.ingredients
-                                  .map(getIngredientName)
-                                  .join(", ")
-                              : "등록된 재료 없음"}
-                          </span>
+                            <span className="item-subtext">
+                              재료:{" "}
+                                {product.ingredients?.length
+                                  ? product.ingredients.map(getIngredientName).join(", ")
+                                  : "등록된 재료 없음"}
+                            </span>
                         </div>
                       </div>
 
@@ -964,9 +1021,9 @@ export default function ProductListScreen({ ctx }) {
                           <button
                             className="custom-btn btn-small-ghost"
                             onClick={async () => {
-                              await fetchProductIngredients();
-                              openEditEditor(product);
-                            }}
+                            const ingredientList = await fetchProductIngredients();
+                            openEditEditor(product, ingredientList);
+                          }}
                           >
                             수정
                           </button>
@@ -994,19 +1051,18 @@ export default function ProductListScreen({ ctx }) {
           </div>
 
           <div className="pagination-buttons">
-            {Array.from(
-              { length: totalProductPages },
-              (_, index) => index + 1,
-            ).map((pageNumber) => (
-              <button
-                key={pageNumber}
-                type="button"
-                className={productPage === pageNumber ? "active" : ""}
-                onClick={() => setProductPage(pageNumber)}
-              >
-                {pageNumber}
-              </button>
-            ))}
+            {Array.from({ length: totalProductPages }, (_, index) => index + 1).map(
+              (pageNumber) => (
+                <button
+                  key={pageNumber}
+                  type="button"
+                  className={productPage === pageNumber ? "active" : ""}
+                  onClick={() => setProductPage(pageNumber)}
+                >
+                  {pageNumber}
+                </button>
+              ),
+            )}
           </div>
         </section>
       </Screen>
@@ -1045,18 +1101,15 @@ export default function ProductListScreen({ ctx }) {
                     }))
                   }
                 >
-                  {productCategories.map((category) => {
-                    const categoryName = getCategoryName(category);
+                 {productCategories.map((category) => {
+                      const categoryName = getCategoryName(category);
 
-                    return (
-                      <option
-                        key={category.id || categoryName}
-                        value={categoryName}
-                      >
-                        {categoryName}
-                      </option>
-                    );
-                  })}
+                      return (
+                        <option key={category.id || categoryName} value={categoryName}>
+                          {categoryName}
+                        </option>
+                      );
+                    })}
                 </select>
               </label>
 
@@ -1133,39 +1186,66 @@ export default function ProductListScreen({ ctx }) {
 
             <div className="product-ingredient-box">
               <h4>사용 재료</h4>
+              <p className="ingredient-help">
+                DB에 등록된 재료를 눌러 추가하거나 선택을 해제해 제거하세요. 선택한 재료에는 상품 1개를 만드는 데 필요한 사용량과 단위를 입력합니다.
+              </p>
               <div className="chip-row">
                 {productIngredients.map((ingredient) => {
-                  const ingredientName = getIngredientName(ingredient);
-                  const selected = productForm.ingredients.some(
-                    (item) =>
-                      getIngredientName(item) === getIngredientName(ingredient),
-                  );
+                      const ingredientName = getIngredientName(ingredient);
+                      const selected = productForm.ingredients.some((item) =>
+                        String(item.ingredientId || item.id) === String(ingredient.id) ||
+                        getIngredientName(item) === ingredientName,
+                      );
 
-                  return (
-                    <button
-                      key={ingredient.id || ingredientName}
-                      type="button"
-                      className={`chip-btn ${selected ? "selected" : ""}`}
-                      onClick={() => toggleIngredientInForm(ingredient)}
-                    >
-                      {ingredientName}
-                      {ingredient.totalPrice
-                        ? ` (${Number(ingredient.totalPrice).toLocaleString()}원)`
-                        : ""}
-                    </button>
-                  );
-                })}
+                      return (
+                        <button
+                          key={ingredient.id || ingredientName}
+                          type="button"
+                          className={`chip-btn ${selected ? "selected" : ""}`}
+                          onClick={() => toggleIngredientInForm(ingredient)}
+                        >
+                          {ingredientName}
+                          {ingredient.totalPrice ? ` (${Number(ingredient.totalPrice).toLocaleString()}원)` : ""}
+                        </button>
+                      );
+                    })}
+                {productIngredients.length === 0 && (
+                  <span className="empty-chip">등록된 재료가 없습니다. 먼저 재료 관리에서 재료를 등록해주세요.</span>
+                )}
               </div>
+              {productForm.ingredients.map((ingredient) => {
+                const ingredientId = ingredient.ingredientId || ingredient.id;
+                return (
+                  <div className="recipe-row" key={ingredientId}>
+                    <div className="recipe-name"><span>재료명</span><b>{getIngredientName(ingredient)}</b></div>
+                    <label><span>1개당 사용량</span><input
+                      type="number" min="0" step="any" value={ingredient.quantity}
+                      onChange={(e) => updateRecipeIngredient(ingredientId, "quantity", e.target.value)}
+                      placeholder="예: 20"
+                    /></label>
+                    <label><span>사용 단위</span><select
+                      value={ingredient.unit}
+                      onChange={(e) => updateRecipeIngredient(ingredientId, "unit", e.target.value)}
+                    >
+                      {(ingredient.baseUnit === "ml" || ["L", "ml"].includes(ingredient.unit)) && <>
+                        <option value="ml">ml</option><option value="L">L</option>
+                      </>}
+                      {(ingredient.baseUnit === "g" || ["kg", "g"].includes(ingredient.unit)) && <>
+                        <option value="g">g</option><option value="kg">kg</option>
+                      </>}
+                      {(ingredient.baseUnit === "개" || ingredient.unit === "개") && <option value="개">개</option>}
+                    </select></label>
+                    <button type="button" className="recipe-remove" onClick={() => toggleIngredientInForm(ingredient)}>제거</button>
+                  </div>
+                );
+              })}
             </div>
 
             <div className="product-panel-actions">
               <button className="custom-btn btn-ghost" onClick={closeEditor}>
                 취소
               </button>
-              <button
-                className="custom-btn btn-primary-solid"
-                onClick={saveProduct}
-              >
+              <button className="custom-btn btn-primary-solid" onClick={saveProduct}>
                 {editorMode === "create" ? "등록" : "수정 완료"}
               </button>
             </div>
@@ -1193,33 +1273,27 @@ export default function ProductListScreen({ ctx }) {
                 onChange={(e) => setNewCategoryName(e.target.value)}
                 placeholder="새 카테고리 입력"
               />
-              <button
-                className="custom-btn btn-primary-solid"
-                onClick={addCategory}
-              >
+              <button className="custom-btn btn-primary-solid" onClick={addCategory}>
                 추가
               </button>
             </div>
 
             <div className="manage-list">
               {productCategories.map((category) => {
-                const categoryName = getCategoryName(category);
+                  const categoryName = getCategoryName(category);
 
-                return (
-                  <div
-                    className="management-row"
-                    key={category.id || categoryName}
-                  >
-                    <b>{categoryName}</b>
-                    <button
-                      className="custom-btn btn-small-danger"
-                      onClick={() => deleteCategory(category)}
-                    >
-                      삭제
-                    </button>
-                  </div>
-                );
-              })}
+                  return (
+                    <div className="management-row" key={category.id || categoryName}>
+                      <b>{categoryName}</b>
+                      <button
+                        className="custom-btn btn-small-danger"
+                        onClick={() => deleteCategory(category)}
+                      >
+                        삭제
+                      </button>
+                    </div>
+                  );
+                })}
             </div>
           </div>
         </div>
@@ -1231,75 +1305,83 @@ export default function ProductListScreen({ ctx }) {
             <div className="product-panel-header">
               <h3> 전체 재료 관리</h3>
               <button
-                onClick={() => {
-                  setIngredientManageOpen(false);
-                  setIngredientTargetProduct(null);
-                  setNewIngredientName("");
-                  setNewIngredientPrice(0);
-                  setNewIngredientQuantity("");
-                  setNewIngredientUnit("");
-                }}
-              >
-                ×
-              </button>
-            </div>
+                    onClick={() => {
+                      setIngredientManageOpen(false);
+                      setIngredientTargetProduct(null);
+                      setNewIngredientName("");
+                      setNewIngredientPrice(0);
+                      setNewIngredientQuantity("");
+                      setNewIngredientUnit("");
+                      setNewIngredientStockCount(0);
+                      setEditingIngredientId(null);
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
 
             <div className="ingredient-add-grid">
-              <input
+              <label><span>재료명</span><small>구매한 재료의 이름</small><input
                 value={newIngredientName}
                 onChange={(e) => setNewIngredientName(e.target.value)}
-                placeholder="재료명"
-              />
-              <input
+                placeholder="예: 원두"
+              /></label>
+              <label><span>총 구매 가격</span><small>아래 구매 수량 전체의 가격</small><input
                 type="number"
                 min="0"
                 step="1"
                 value={newIngredientPrice}
                 onChange={(e) => setNewIngredientPrice(e.target.value)}
-                placeholder="총 구매 가격"
-              />
-              <input
+                placeholder="예: 30000"
+              /></label>
+              <label><span>구매 수량</span><small>한 묶음에 들어 있는 총량</small><input
                 type="number"
                 min="0"
                 step="any"
                 value={newIngredientQuantity}
                 onChange={(e) => setNewIngredientQuantity(e.target.value)}
-                placeholder="구매 수량"
-              />
-              <input
+                placeholder="예: 1"
+              /></label>
+              <label><span>구매 단위</span><small>kg, g, ml, L, 개 등</small><input
                 value={newIngredientUnit}
                 onChange={(e) => setNewIngredientUnit(e.target.value)}
-                placeholder="단위 예: kg, g, ml, L, 개"
-              />
-              <button
-                className="custom-btn btn-primary-solid"
-                onClick={addIngredient}
-              >
-                추가
+                placeholder="예: kg"
+              /></label>
+              <label><span>재고 개수</span><small>현재 보유 중인 묶음 개수</small><input
+                type="number"
+                min="0"
+                step="1"
+                value={newIngredientStockCount}
+                onChange={(e) => setNewIngredientStockCount(e.target.value)}
+                placeholder="예: 3"
+              /></label>
+              <button className="custom-btn btn-primary-solid" onClick={addIngredient}>
+                {editingIngredientId ? "변경" : "추가"}
               </button>
             </div>
 
-            <div className="manage-list">
-              {productIngredients.map((ingredient) => (
-                <div
-                  className="management-row"
-                  key={ingredient.id || ingredient.ingredientName}
-                >
-                  <b>{ingredient.ingredientName}</b>
-                  <span>
-                    {Number(ingredient.totalPrice || 0).toLocaleString()}원
-                    {ingredient.quantity
-                      ? ` / ${ingredient.quantity}${ingredient.unit || ""}`
-                      : ""}
-                  </span>
-                  <button
-                    className="custom-btn btn-small-danger"
-                    onClick={() => deleteIngredient(ingredient)}
-                  >
-                    삭제
-                  </button>
-                </div>
-              ))}
+            <div className="ingredient-list-divider" />
+            <h4 className="ingredient-list-title">등록된 재료</h4>
+                <div className="manage-list">
+                {productIngredients.map((ingredient) => (
+                  <div className="management-row" key={ingredient.id || ingredient.ingredientName}>
+                    <b>{ingredient.ingredientName}</b>
+                    <span>
+                      {Number(ingredient.totalPrice || 0).toLocaleString()}원
+                      {ingredient.quantity ? ` / ${ingredient.quantity}${ingredient.unit || ""}` : ""}
+                      {` × ${ingredient.stockCount || 0}개`}
+                    </span>
+                    <button className="custom-btn" onClick={() => editIngredient(ingredient)}>
+                      가격 변경
+                    </button>
+                    <button
+                      className="custom-btn btn-small-danger"
+                      onClick={() => deleteIngredient(ingredient)}
+                    >
+                      삭제
+                    </button>
+                  </div>
+                ))}
             </div>
           </div>
         </div>
@@ -1806,7 +1888,27 @@ export default function ProductListScreen({ ctx }) {
 
         .product-ingredient-box {
           margin-top: 18px;
+          padding-top: 18px;
+          border-top: 1px solid #e8e1d6;
         }
+
+        .recipe-row {
+          display: grid;
+          grid-template-columns: minmax(120px, 1fr) minmax(140px, 1fr) minmax(110px, .7fr) auto;
+          gap: 12px;
+          align-items: end;
+          margin-top: 10px;
+          padding: 14px;
+          border: 1px solid #eee7dc;
+          border-radius: 10px;
+          background: #fcfbf8;
+        }
+
+        .ingredient-help { margin: -4px 0 12px; color: #81756e; font-size: 13px; line-height: 1.5; }
+        .recipe-row label, .recipe-name { display: flex; flex-direction: column; gap: 6px; }
+        .recipe-row label > span, .recipe-name > span { color: #81756e; font-size: 12px; font-weight: 700; }
+        .recipe-row input, .recipe-row select { width: 100%; height: 40px; box-sizing: border-box; }
+        .recipe-remove { height: 40px; padding: 0 12px; border: 1px solid #e2b8b5; border-radius: 7px; background: #fff; color: #b64b45; cursor: pointer; }
 
         .product-ingredient-box h4 {
           margin: 0 0 10px 0;
@@ -1856,11 +1958,17 @@ export default function ProductListScreen({ ctx }) {
 
         .ingredient-add-grid {
           display: grid;
-          grid-template-columns: 1.4fr 1fr 0.8fr 1fr auto;
-          gap: 8px;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 16px;
           margin: 16px 0;
-          align-items: center;
+          align-items: end;
         }
+
+        .ingredient-add-grid label { display: flex; flex-direction: column; gap: 5px; color: #4a3b32; font-size: 13px; font-weight: 700; }
+        .ingredient-add-grid label small { min-height: 18px; color: #948983; font-size: 11px; font-weight: 400; }
+        .ingredient-add-grid .custom-btn { grid-column: 1 / -1; justify-self: flex-end; min-width: 100px; }
+        .ingredient-list-divider { height: 1px; background: #e8e1d6; margin: 22px 0 16px; }
+        .ingredient-list-title { margin: 0 0 12px; color: #4a3b32; }
 
         .ingredient-add-grid input {
           width: 100%;
@@ -1883,6 +1991,7 @@ export default function ProductListScreen({ ctx }) {
           .ingredient-add-grid .custom-btn {
             grid-column: 1 / -1;
           }
+          .recipe-row { grid-template-columns: 1fr 1fr; }
         }
 
         .inline-add-row input {

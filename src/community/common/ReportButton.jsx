@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { createReport } from "./reportApi";
 
 const REPORT_REASON_OPTIONS = [
@@ -40,57 +41,47 @@ export default function ReportButton({ label = "신고", targetType, targetId })
 
   return (
     <>
-      <button
-        type="button"
-        className="community-report-button"
-        onClick={handleOpen}
-      >
+      <button type="button" className="community-report-button" onClick={handleOpen}>
         {label}
       </button>
 
-      {open && (
-        <div className="report-modal-overlay" onClick={() => setOpen(false)}>
-          <div className="report-modal" onClick={(e) => e.stopPropagation()}>
-            <h3 className="report-modal-title">신고하기</h3>
-            <p className="report-modal-desc">신고 사유를 선택해주세요.</p>
+      {open &&
+        createPortal(
+          <div className="report-modal-overlay" onClick={() => setOpen(false)}>
+            <div className="report-modal" onClick={(e) => e.stopPropagation()}>
+              <h3 className="report-modal-title">신고하기</h3>
+              <p className="report-modal-desc">신고 사유를 선택해주세요.</p>
 
-            <form onSubmit={handleSubmit}>
-              <div className="report-reason-list">
-                {REPORT_REASON_OPTIONS.map(([value, text]) => (
-                  <label key={value} className="report-reason-item">
-                    <input
-                      type="radio"
-                      name="reportReason"
-                      value={value}
-                      checked={reason === value}
-                      onChange={() => setReason(value)}
-                      className="report-reason-radio"
-                    />
-                    <span className="report-reason-text">{text}</span>
-                  </label>
-                ))}
-              </div>
+              <form onSubmit={handleSubmit}>
+                <div className="report-reason-list">
+                  {REPORT_REASON_OPTIONS.map(([value, text]) => (
+                    <label key={value} className="report-reason-item">
+                      <input
+                        type="radio"
+                        name="reportReason"
+                        value={value}
+                        checked={reason === value}
+                        onChange={() => setReason(value)}
+                        className="report-reason-radio"
+                      />
+                      <span className="report-reason-text">{text}</span>
+                    </label>
+                  ))}
+                </div>
 
-              <div className="report-modal-actions">
-                <button
-                  type="button"
-                  className="report-cancel-btn"
-                  onClick={() => setOpen(false)}
-                >
-                  취소
-                </button>
-                <button
-                  type="submit"
-                  className="report-submit-btn"
-                  disabled={submitting}
-                >
-                  {submitting ? "제출 중..." : "제출"}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+                <div className="report-modal-actions">
+                  <button type="button" className="report-cancel-btn" onClick={() => setOpen(false)}>
+                    취소
+                  </button>
+                  <button type="submit" className="report-submit-btn" disabled={submitting}>
+                    {submitting ? "제출 중..." : "제출"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

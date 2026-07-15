@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { getAccessToken } from "../common/apiClient";
 import {
   businessListSeed,
@@ -62,7 +62,6 @@ import {
 } from "./chat/chatApi";
 
 import CommunityHeader from "./common/CommunityHeader";
-import UserSidebar from "../user/common/UserSidebar";
 import CommunitySidebar from "./common/CommunitySidebar";
 import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
 import CommunityApplicationPage from "./posts/CommunityApplicationPage";
@@ -99,16 +98,19 @@ function AppSidebarShell({ sidebarProps }) {
           onMouseLeave={sidebarProps.closeSidebarPreview}
         />
       )}
-      <UserSidebar
-        page="community"
+      <CommunitySidebar
+        selectedMenu={sidebarProps.communitySelectedMenu}
+        setSelectedMenu={sidebarProps.onSelectCommunityMenu}
         openMenu={sidebarProps.openMenu}
         setOpenMenu={sidebarProps.setOpenMenu}
-        go={sidebarProps.go}
-        goLedger={sidebarProps.goLedger}
-        currentPlanResult={null}
         sidebarOpen={sidebarProps.sidebarOpen}
         onSidebarHoverEnter={sidebarProps.openSidebarPreview}
         onSidebarHoverLeave={sidebarProps.closeSidebarPreview}
+        nickname={sidebarProps.nickname}
+        currentIndustry={sidebarProps.currentIndustry}
+        currentDistrict={sidebarProps.currentDistrict}
+        currentBusinessName={sidebarProps.currentBusinessName}
+        joinedAt={sidebarProps.joinedAt}
       />
     </div>
   );
@@ -151,21 +153,13 @@ function getBusinessDong(business) {
   );
 }
 
-function PageLayout({
-  headerProps,
-  appSidebarProps,
-  sidebarProps,
-  chatProps,
-  sidebarMenu,
-  children,
-}) {
+function PageLayout({ headerProps, appSidebarProps, chatProps, children }) {
   return (
     <div className="community-page community-flow-page v80">
       <AppSidebarShell sidebarProps={appSidebarProps} />
       <CommunityHeader {...headerProps} />
       <div className="community-center-wrap">
         <div className="community-layout">
-          <CommunitySidebar {...sidebarProps} selectedMenu={sidebarMenu} />
           <main className="community-main">{children}</main>
         </div>
       </div>
@@ -237,15 +231,9 @@ export default function CommunityHomePage() {
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
   const [openMenu, setOpenMenu] = useState({
-    business: false,
-    ledger: false,
-    inventory: false,
-    diagnosisPlan: false,
-    performance: false,
-    market: false,
-    diagnosis: false,
-    plan: false,
-    support: false,
+    communityBoard: true,
+    communityActivity: false,
+    communityApplications: false,
   });
   useEffect(() => {
     return () => {
@@ -845,15 +833,6 @@ export default function CommunityHomePage() {
     setSidebarOpen,
     sidebarOpen,
   };
-  const sidebarProps = {
-    setSelectedMenu: changeTab,
-    nickname,
-    currentIndustry,
-    currentDistrict,
-    currentBusinessName,
-    joinedAt:
-      auth.member?.joinedAt || auth.member?.createdAt || mockOwner.joinedAt,
-  };
   const appSidebarProps = {
     closeSidebarPreview,
     go: goApp,
@@ -863,7 +842,38 @@ export default function CommunityHomePage() {
     setOpenMenu,
     sidebarHoverOpen,
     sidebarOpen,
+    communitySelectedMenu: activeTab,
+    onSelectCommunityMenu: changeTab,
+    nickname,
+    currentIndustry,
+    currentDistrict,
+    currentBusinessName,
+    joinedAt: auth.member?.joinedAt || auth.member?.createdAt || mockOwner.joinedAt,
   };
+
+  // ── 신고 ──
+  const [searchParams] = useSearchParams();
+
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    const postIdParam = searchParams.get("postId");
+    if (!postIdParam) return;
+    const postId = Number(postIdParam);
+    if (!Number.isFinite(postId)) return;
+
+    if (tab === "trade") {
+      setActiveTab("trade");
+      setTradeDetailId(postId);
+    } else if (tab === "collab") {
+      setActiveTab("collab");
+      setCollabDetailId(postId);
+    } else {
+      setActiveTab("free");
+      setFreeDetailId(postId);
+    }
+    // 최초 진입 시 한 번만 반영
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // FloatingChat은 이제 서버 데이터를 직접 관리합니다. 특정 방을 열어야 할 때만 openRoomId를 넘겨줍니다.
   const chatProps = {
@@ -872,11 +882,14 @@ export default function CommunityHomePage() {
     openRoomId: openChatRoomId,
   };
 
-  const layoutProps = { headerProps, appSidebarProps, sidebarProps, chatProps };
+  const layoutProps = { headerProps, appSidebarProps, chatProps };
 
   if (writeMode) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={activeTab}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: activeTab }}
+      >
         <CommunityWritePage
           mode={writeMode}
           nickname={nickname}
@@ -892,7 +905,10 @@ export default function CommunityHomePage() {
 
   if (freeEditId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("free")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("free") }}
+      >
         {freeDetailLoading || !freeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -926,7 +942,10 @@ export default function CommunityHomePage() {
 
   if (freeDetailId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("free")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("free") }}
+      >
         {freeDetailLoading || !freeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -960,7 +979,10 @@ export default function CommunityHomePage() {
 
   if (collabEditId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("collab")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("collab") }}
+      >
         {collabDetailLoading || !collabDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -983,7 +1005,10 @@ export default function CommunityHomePage() {
 
   if (collabDetailId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("collab")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("collab") }}
+      >
         {collabDetailLoading || !collabDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -1019,7 +1044,10 @@ export default function CommunityHomePage() {
 
   if (tradeEditId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("trade")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("trade") }}
+      >
         {tradeDetailLoading || !tradeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -1042,7 +1070,10 @@ export default function CommunityHomePage() {
 
   if (tradeDetailId) {
     return (
-      <PageLayout {...layoutProps} sidebarMenu={getSidebarMenu("trade")}>
+      <PageLayout
+        {...layoutProps}
+        appSidebarProps={{ ...appSidebarProps, communitySelectedMenu: getSidebarMenu("trade") }}
+      >
         {tradeDetailLoading || !tradeDetail ? (
           <div className="community-loading">불러오는 중...</div>
         ) : (
@@ -1091,7 +1122,6 @@ export default function CommunityHomePage() {
       <CommunityHeader {...headerProps} />
       <div className="community-center-wrap">
         <div className="community-layout">
-          <CommunitySidebar {...sidebarProps} selectedMenu={activeTab} />
           <main className="community-main">
             {![
               "applications",

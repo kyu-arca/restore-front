@@ -26,7 +26,8 @@ function RoleProtectedRoute({ role, children }) {
   if (auth.status === "checking") return null;
 
   if (!auth.isAuthenticated || !auth.hasRole(role)) {
-    return <Navigate to="/login" replace />;
+    if(!auth.hasRole("admin"))
+      return <Navigate to="/login" replace />;
   }
 
   return children;

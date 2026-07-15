@@ -9,6 +9,7 @@ import {
 } from "../landing/sharedContent";
 import "../styles/admin/AdminPage.css";
 import AdminPointPage from "./point/AdminPointPage";
+import adminReportApi, { canUseAdminReportApi } from "./report/adminReportApi";
 import {
   getAdminPageFromPath,
   getAdminPathForPage,
@@ -72,6 +73,22 @@ const INQUIRY_STATUS_LABELS = {
   COMPLETED: "답변 완료",
 };
 
+const BOARD_TYPE_TO_TAB = { FREE: "free", TRADE: "trade", COLLABORATION: "collab" };
+
+const REPORT_STATUS_LABELS = {
+  PENDING: "검토 필요",
+  RESOLVED: "처리 완료",
+  REJECTED: "반려",
+};
+
+const REPORT_REASON_LABELS = {
+  SPAM: "광고/도배",
+  ABUSE: "욕설/비방",
+  INAPPROPRIATE: "부적절한 내용",
+  FALSE_INFO: "허위 정보",
+  ETC: "기타",
+};
+
 const INQUIRY_STATUS_VALUES = Object.entries(INQUIRY_STATUS_LABELS).reduce(
   (values, [value, label]) => ({ ...values, [label]: value }),
   {},
@@ -103,6 +120,26 @@ function toAdminInquiryViewModel(item) {
     createdAt: formatInquiryDate(item.createdAt),
     answeredAt: formatInquiryDate(item.answeredAt),
     answer: item.answer || "",
+  };
+}
+
+function toAdminReportViewModel(item) {
+  return {
+    id: item.reportId,
+    targetType: item.reportType === "POST" ? "게시글" : "댓글",
+    title:
+      item.reportType === "POST"
+        ? item.postTitle || "(삭제된 게시글)"
+        : item.commentContent || "(삭제된 댓글)",
+    reporter: item.reporterNickname,
+    targetMember: item.targetMemberNickname,
+    reason: REPORT_REASON_LABELS[item.reason] || item.reason,
+    createdAt: formatInquiryDate(item.createdAt),
+    status: REPORT_STATUS_LABELS[item.status] || item.status,
+    rawStatus: item.status,
+    action: item.actionMemo || item.actionType || "미조치",
+    linkedPostId: item.linkedPostId,
+    boardTab: BOARD_TYPE_TO_TAB[item.boardType] || "free",
   };
 }
 
@@ -152,6 +189,13 @@ function toAdminBenefitViewModel(item) {
   };
 }
 
+function toUtcInstant(date, endOfDay = false) {
+  if (!date) return null;
+
+  const time = endOfDay ? "23:59:59" : "00:00:00";
+  return new Date(`${date}T${time}+09:00`).toISOString();
+}
+
 function toBenefitPayload(form) {
   const [sido = "전국", sigungu = "전체"] = String(form.region || "전국").split(
     " ",
@@ -166,8 +210,8 @@ function toBenefitPayload(form) {
     content: form.summary,
     sido,
     sigungu,
-    startAt: periodParts[0] ? `${periodParts[0]}T00:00:00+09:00` : null,
-    endAt: periodParts[1] ? `${periodParts[1]}T23:59:59+09:00` : null,
+    startAt: toUtcInstant(periodParts[0]),
+    endAt: toUtcInstant(periodParts[1], true),
     url: form.url || null,
   };
 }
@@ -244,6 +288,11 @@ export default function AdminPage() {
     auth.isAuthenticated &&
     auth.hasRole("admin") &&
     !auth.isMock;
+  const reportApiEnabled =
+    canUseAdminReportApi() &&
+    auth.isAuthenticated &&
+    auth.hasRole("admin") &&
+    !auth.isMock;
   const [query, setQuery] = useState("");
   const [selectedMember, setSelectedMember] = useState(null);
   const [selectedMemberBusinessId, setSelectedMemberBusinessId] =
@@ -262,7 +311,12 @@ export default function AdminPage() {
   );
   const [contentModal, setContentModal] = useState(null);
   const [selectedInquiry, setSelectedInquiry] = useState(null);
-  const [boardItems, setBoardItems] = useState(adminBoardReportItems);
+  const [boardItems, setBoardItems] = useState(() =>
+    reportApiEnabled ? [] : adminBoardReportItems,
+  );
+  const [reportPage, setReportPage] = useState(1);
+  const [reportStatusFilter, setReportStatusFilter] = useState("all");
+  const [reportPageInfo, setReportPageInfo] = useState(EMPTY_PAGE_INFO);
   const [memberPage, setMemberPage] = useState(1);
   const [memberStatus, setMemberStatus] = useState("all");
   const [memberPageInfo, setMemberPageInfo] = useState(EMPTY_PAGE_INFO);
@@ -455,6 +509,37 @@ export default function AdminPage() {
     };
   }, [contentApiEnabled]);
 
+  useEffect(() => {
+    if (!reportApiEnabled || page !== "board") return undefined;
+    let ignore = false;
+    adminReportApi
+      .listPage({
+        page: reportPage,
+        size: ADMIN_PAGE_SIZE,
+        status: reportStatusFilter === "all" ? undefined : reportStatusFilter,
+      })
+      .then((result) => {
+        if (!ignore) {
+          setBoardItems(
+            Array.isArray(result.items)
+              ? result.items.map(toAdminReportViewModel)
+              : [],
+          );
+          setReportPageInfo(result.pageInfo || EMPTY_PAGE_INFO);
+        }
+      })
+      .catch((error) => {
+        if (!ignore) {
+          console.error("신고 목록 조회 실패", error);
+          setBoardItems([]);
+          setReportPageInfo(EMPTY_PAGE_INFO);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [reportApiEnabled, reportPage, reportStatusFilter, page]);
+
   const goAdmin = (next, options = {}) => {
     setQuery("");
     navigate(getAdminPathForPage(next), options);
@@ -610,12 +695,53 @@ export default function AdminPage() {
     return "-";
   };
 
-  const updateReportAction = (id, status, action) => {
-    setBoardItems((items) =>
-      items.map((item) =>
-        item.id === id ? { ...item, status, action } : item,
-      ),
-    );
+  const updateReportAction = async (id, status, actionType, actionMemo) => {
+    if (!reportApiEnabled) {
+      setBoardItems((items) =>
+        items.map((item) =>
+          item.id === id
+            ? { ...item, status: REPORT_STATUS_LABELS[status] || status, action: actionMemo }
+            : item,
+        ),
+      );
+      return;
+    }
+    try {
+      await adminReportApi.process(id, { status, actionType, actionMemo });
+      setBoardItems((items) =>
+        items.map((item) =>
+          item.id === id
+            ? {
+                ...item,
+                status: REPORT_STATUS_LABELS[status] || status,
+                rawStatus: status,
+                action: actionMemo,
+              }
+            : item,
+        ),
+      );
+    } catch (error) {
+      console.error("신고 처리 실패", error);
+      const statusCode =
+        error?.response?.status ??
+        (typeof error?.message === "string" &&
+          error.message.match(/status code (\d+)/)?.[1]
+          ? Number(error.message.match(/status code (\d+)/)[1])
+          : null);
+      if (statusCode === 409) {
+        alert("이미 처리된 신고입니다.");
+      } else {
+        alert("신고 처리에 실패했습니다.");
+      }
+    }
+  };
+
+  const goToCommunityPost = (item) => {
+    if (!item.linkedPostId) {
+      alert("삭제되었거나 연결된 게시글을 찾을 수 없습니다.");
+      return;
+    }
+    navigate(`/community?tab=${item.boardTab}&postId=${item.linkedPostId}`);
   };
 
   const modals = (
@@ -1129,13 +1255,13 @@ export default function AdminPage() {
           <section className="admin-kpis report-summary">
             <Kpi
               label="검토 필요"
-              value={`${boardItems.filter((item) => item.status !== "처리 완료").length}건`}
+              value={`${boardItems.filter((item) => item.status !== "처리 완료" && item.status !== "반려").length}건`}
               note="관리자 조치 필요"
             />
             <Kpi
-              label="중복 신고"
-              value={`${boardItems.filter((item) => item.reports > 1).length}건`}
-              note="동일 대상 반복 신고"
+              label="반려"
+              value={`${boardItems.filter((item) => item.status === "반려").length}건`}
+              note="검토 후 반려됨"
             />
             <Kpi
               label="처리 완료"
@@ -1143,67 +1269,102 @@ export default function AdminPage() {
               note="조치 완료"
             />
           </section>
-          <Panel title="게시글/댓글 신고 목록">
+          <Panel
+            title={`게시글/댓글 신고 목록 ${
+              reportApiEnabled && page === "board"
+                ? reportPageInfo.totalElements
+                : boardItems.length
+            }건`}
+            action={
+              <select
+                className="admin-report-filter"
+                value={reportStatusFilter}
+                onChange={(event) => {
+                  setReportStatusFilter(event.target.value);
+                  setReportPage(1);
+                }}
+              >
+                <option value="all">전체 상태</option>
+                <option value="PENDING">검토 필요</option>
+                <option value="RESOLVED">처리 완료</option>
+                <option value="REJECTED">반려</option>
+              </select>
+            }
+          >
             <div className="admin-report-list">
               {boardItems.map((item) => (
                 <article key={item.id}>
                   <div>
-                    <span>
-                      {item.targetType ||
-                        (item.id.startsWith("COMMENT") ? "댓글" : "게시글")}
-                    </span>
-                    <b>{item.title}</b>
+                    <span>{item.targetType}</span>
+                    <button
+                      type="button"
+                      className="admin-report-title-link"
+                      onClick={() => goToCommunityPost(item)}
+                      disabled={!item.linkedPostId}
+                    >
+                      {item.title}
+                    </button>
                     <small>
-                      {item.id} · 신고 {item.reports}건 ·{" "}
                       {item.createdAt || "2026.06.11"}
                     </small>
                   </div>
                   <p>
                     <b>신고자</b>
                     {item.reporter || "-"}
+                    {item.targetMember ? ` → ${item.targetMember}` : ""}
                   </p>
                   <p>
                     <b>신고 사유</b>
                     {item.reason || "확인 필요"}
                   </p>
-                  <em className={`admin-status ${item.status}`}>
-                    {item.status}
-                  </em>
-                  <div className="admin-report-actions">
-                    <button
-                      onClick={() =>
-                        updateReportAction(item.id, "처리 완료", "숨김 처리")
-                      }
-                    >
-                      숨김
-                    </button>
-                    <button
-                      onClick={() =>
-                        updateReportAction(item.id, "처리 완료", "삭제 처리")
-                      }
-                    >
-                      삭제
-                    </button>
-                    <button
-                      onClick={() =>
-                        updateReportAction(item.id, "처리 완료", "반려")
-                      }
-                    >
-                      반려
-                    </button>
-                    <button
-                      className="danger"
-                      onClick={() =>
-                        updateReportAction(item.id, "처리 완료", "사용자 제재")
-                      }
-                    >
-                      제재
-                    </button>
-                  </div>
+                  <em className={`admin-status ${item.status}`}>{item.status}</em>
+                  {item.status === "검토 필요" ? (
+                    <div className="admin-report-actions">
+                      <button
+                        onClick={() =>
+                          updateReportAction(item.id, "RESOLVED", "DELETE", "삭제 처리")
+                        }
+                      >
+                        삭제
+                      </button>
+                      <button
+                        onClick={() =>
+                          updateReportAction(item.id, "REJECTED", "REJECT", "반려")
+                        }
+                      >
+                        반려
+                      </button>
+                    </div>
+                  ) : (
+                    <span className="admin-report-processed-note">처리 완료</span>
+                  )}
                   <strong>{item.action || "미조치"}</strong>
                 </article>
               ))}
             </div>
+            {reportApiEnabled && page === "board" && (
+              <div className="admin-pagination">
+                <button
+                  type="button"
+                  disabled={reportPageInfo.first}
+                  onClick={() => setReportPage((prev) => Math.max(prev - 1, 1))}
+                >
+                  이전
+                </button>
+                <span>
+                  {reportPageInfo.page} / {reportPageInfo.totalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={reportPageInfo.last || reportPageInfo.totalElements === 0}
+                  onClick={() =>
+                    setReportPage((prev) => Math.min(prev + 1, reportPageInfo.totalPages))
+                  }
+                >
+                  다음
+                </button>
+              </div>
+            )}
           </Panel>
         </>
       )}
