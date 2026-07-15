@@ -97,9 +97,9 @@ function ApiPlanDetail({
     plan.endDate,
   );
   const dailyRoutines = buildDailyRoutinesForPlan(plan, trackingSeed);
-  const dailyRoutineIsFallback = dailyRoutines.every(
-    (routine) => routine.isFallback,
-  );
+  const dailyRoutineIsFallback =
+    dailyRoutines.length > 0 &&
+    dailyRoutines.every((routine) => routine.isFallback);
   const planStorageId =
     normalizedPayload.storageId ||
     `${normalizedPayload.diagnosisId || "DIAG"}-${plan.planName || "PLAN"}`;
@@ -222,6 +222,9 @@ function ApiPlanDetail({
           </div>
         </div>
         <div className="seller-daily-routine-list">
+          {dailyRoutines.length === 0 && (
+            <p className="muted">등록된 일일 루틴이 없습니다.</p>
+          )}
           {dailyRoutines.map((routine, index) => (
             <article key={`${routine.title}-${index}`}>
               <span>{index + 1}</span>
