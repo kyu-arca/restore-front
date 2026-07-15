@@ -61,6 +61,24 @@ export default function usePlanChecklistState({
     [activeRecommendedTasks, selectedTaskIds],
   );
 
+  const selectedTasksForSummary = activeRecommendedTasks.filter((task) =>
+    selectedTaskIds.includes(task.id),
+  );
+  const currentWeekTaskForSummary =
+    selectedTasksForSummary.find(
+      (task) => !getTaskChecklistProgress(task).isDone,
+    ) || selectedTasksForSummary[0];
+  const currentWeekChecklistForSummary =
+    savedPlan && currentWeekTaskForSummary
+      ? getChecklistItemsByOpenDays(currentWeekTaskForSummary)
+      : [];
+  const remainingThisWeekTodos =
+    savedPlan && currentWeekTaskForSummary
+      ? currentWeekChecklistForSummary
+          .slice(0, 4)
+          .filter((item) => !item.isCompleted).length
+      : 0;
+
   const unassignedTasks = selectedTasks.filter((task) => !assignments[task.id]);
   const assignedTasks = selectedTasks.filter((task) => assignments[task.id]);
 
@@ -113,9 +131,11 @@ export default function usePlanChecklistState({
     currentPlanComplete,
     currentPlanProgress,
     currentPlanResult,
+    currentWeekTaskForSummary,
     getChecklistItemKey,
     getChecklistItemsByOpenDays,
     getTaskChecklistProgress,
+    remainingThisWeekTodos,
     selectedPlanResult,
     selectedTasks,
     unassignedTasks,

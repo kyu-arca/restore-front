@@ -30,6 +30,12 @@ export function createPointApi(client = apiClient) {
         params: toSpringPageParams(params),
       }),
     );
+  const getAiUsagesPage = async (params = {}) =>
+    normalizePageResponse(
+      await client.get(`${BASE_PATH}/ai-usages`, {
+        params: toSpringPageParams(params),
+      }),
+    );
   const getPaymentsPage = async (params = {}) =>
     normalizePageResponse(
       await client.get(`${BASE_PATH}/payments`, {
@@ -39,6 +45,8 @@ export function createPointApi(client = apiClient) {
 
   return {
     getBalance: () => client.get(`${BASE_PATH}/balance`),
+    getAiUsagesPage,
+    getAiUsages: async (params = {}) => (await getAiUsagesPage(params)).items,
     getHistoriesPage,
     getHistories: async (params = {}) => (await getHistoriesPage(params)).items,
     getPaymentsPage,
