@@ -33,6 +33,7 @@ function toFreeDetailItem(res) {
     content: res.content,
     author: res.authorNickname,
     business: res.authorBusinessName,
+    place: getDong(res.authorRegion),
     district: getDistrict(res.authorRegion),
     createdAt: formatRelativeDate(res.createdAt),
     views: res.viewCount ?? 0,

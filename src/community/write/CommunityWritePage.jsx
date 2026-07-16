@@ -4,7 +4,14 @@ import FreeWriteForm from "./forms/FreeWriteForm";
 import CollaborationWriteForm from "./forms/CollaborationWriteForm";
 import TradeWriteForm from "./forms/TradeWriteForm";
 
+const tagOptions = {
+  free: ["일상", "질문", "정보공유", "후기"],
+  collab: ["공동마케팅", "공동상품", "공동행사"],
+  trade: ["요청", "제공"],
+};
+
 export default function CommunityWritePage({
+  mode,
   nickname,
   currentBusinessName,
   currentDistrict,
@@ -15,8 +22,8 @@ export default function CommunityWritePage({
 
   const [form, setForm] = useState({
     // 공통
-    category: "free",
-    type: "일상",
+    category: mode || "free",
+    type: tagOptions[mode || "free"]?.[0] || "일상",
     title: "",
     content: "",
 
@@ -34,26 +41,6 @@ export default function CommunityWritePage({
     price: "",
     images: [],
   });
-
-  const tagOptions = {
-    free: [
-      "일상",
-      "질문",
-      "정보공유",
-      "후기",
-    ],
-
-    collab: [
-      "공동마케팅",
-      "공동상품",
-      "공동행사",
-    ],
-
-    trade: [
-      "요청",
-      "제공",
-    ],
-  };
 
   const update = (key, value) => {
     setForm((prev) => ({

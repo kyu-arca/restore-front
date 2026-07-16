@@ -61,6 +61,8 @@ export default function CommunitySidebar({
         </div>
       </div>
 
+      <hr className="sidebar-divider" />
+
       <nav className="sidebar-nav">
         <SidebarGroup
           icon="forum"
@@ -74,7 +76,7 @@ export default function CommunitySidebar({
             }))
           }
         >
-          {boardMenus.map(({ key, label }) => (
+          {boardMenus.map(({ key, label }) => ( 
             <SidebarSubItem
               key={key}
               active={selectedMenu === key}
