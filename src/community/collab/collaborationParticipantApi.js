@@ -13,8 +13,8 @@ export const cancelCollaborationApplication = (applicationId) =>
 export const decideCollaborationApplication = (applicationId, decision) =>
   communityApi.post("/collaboration-participants/decide", { applicationId, decision });
 
-export const getSentApplications = (page = 0, size = 10) =>
-  communityApi.get("/collaboration-participants/sent", { params: { page, size } });
+export const getSentApplications = (businessId, page = 0, size = 10) =>
+  communityApi.get("/collaboration-participants/sent", { params: { businessId, page, size } });
 
-export const getReceivedApplications = (page = 0, size = 10) =>
-  communityApi.get("/collaboration-participants/received", { params: { page, size } });
+export const getReceivedApplications = (businessId, page = 0, size = 10) =>
+  communityApi.get("/collaboration-participants/received", { params: { businessId, page, size } });
