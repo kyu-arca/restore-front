@@ -219,54 +219,26 @@ const pagedExpenseEntries = groupedExpenseEntries.slice(
 
   return (
     <>
-      <section className="card ledger-filter-bar unified-filter-row compact-filter-layout">
-        <div className="filter-date-field-wrapper">
-          <DateField value={startDate} onChange={setStartDate} placeholder="조회 시작일" />
-        </div>
-        <span className="filter-separator">~</span>
-        <div className="filter-date-field-wrapper">
-          <DateField value={endDate} min={startDate} onChange={setEndDate} placeholder="조회 종료일" />
-        </div>
-        <button className="primary filter-btn fixed-wide-btn" onClick={fetchExpenseData} disabled={loading}>
-          {loading ? "조회 중" : "검색"}
-        </button>
-        <button className="btn-unified btn-brown-primary" onClick={() => go("expense-input")}>
-          지출 입력
-        </button>
-      </section>
-
-      <section className="dashboard-kpis sales-kpi-grid">
-        <div className="sales-kpi-card total">
-          <span>기간 총 지출</span>
-          <strong>{formatLedgerWon(statistics?.totalExpense)}</strong>
+      <section className="ledger-filter-summary-row expense-filter-summary-row">
+        <div className="card ledger-filter-bar unified-filter-row compact-filter-layout">
+          <div className="filter-date-field-wrapper">
+            <DateField value={startDate} onChange={setStartDate} placeholder="조회 시작일" />
+          </div>
+          <span className="filter-separator">~</span>
+          <div className="filter-date-field-wrapper">
+            <DateField value={endDate} min={startDate} onChange={setEndDate} placeholder="조회 종료일" />
+          </div>
+          <button className="primary filter-btn fixed-wide-btn" onClick={fetchExpenseData} disabled={loading}>{loading ? "조회 중" : "검색"}</button>
+          <button className="btn-unified btn-brown-primary" onClick={() => go("expense-input")}>지출 입력</button>
         </div>
 
-        <div className="sales-kpi-card count">
-          <span>지출 건수</span>
-          <strong>{statistics?.totalExpenseCount || 0}건</strong>
-        </div>
-
-        <div className="sales-kpi-card average">
-          <span>평균 지출</span>
-          <strong>{formatLedgerWon(statistics?.averageExpense)}</strong>
-        </div>
-
-        <div className="sales-kpi-card high">
-          <span className="kpi-title">
-            최대 지출
-            <small className="high-green">{statistics?.maxExpenseDate || "-"} · {getExpenseCategoryName(maxExpenseItem)}</small>
-          </span>
-          <strong>{formatLedgerWon(statistics?.maxExpense)}</strong>
-        </div>
-
-        <div className="sales-kpi-card low">
-          <span className="kpi-title">
-            최소 지출
-            <small className="low-red">{statistics?.minExpenseDate || "-"} · {getExpenseCategoryName(minExpenseItem)}</small>
-          </span>
-          <strong>{formatLedgerWon(statistics?.minExpense)}</strong>
-        </div>
+        <section className="compact-ledger-summary" aria-label="지출 요약">
+          <div><span>기간 총 지출</span><strong>{formatLedgerWon(statistics?.totalExpense)}</strong></div>
+          <div><span>지출 건수</span><strong>{statistics?.totalExpenseCount || 0}건</strong></div>
+          <div className="metric-high metric-detail-link" role="button" tabIndex={0} onClick={() => maxExpenseItem && openExpenseFactorDetail(maxExpenseItem)} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && maxExpenseItem) { event.preventDefault(); openExpenseFactorDetail(maxExpenseItem); } }}><span>최대 지출</span><strong>{formatLedgerWon(statistics?.maxExpense)}</strong><small>{statistics?.maxExpenseDate || "-"} · {getExpenseCategoryName(maxExpenseItem)} · 상세 보기</small></div>
+          <div className="metric-low metric-detail-link" role="button" tabIndex={0} onClick={() => minExpenseItem && openExpenseFactorDetail(minExpenseItem)} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && minExpenseItem) { event.preventDefault(); openExpenseFactorDetail(minExpenseItem); } }}><span>최소 지출</span><strong>{formatLedgerWon(statistics?.minExpense)}</strong><small>{statistics?.minExpenseDate || "-"} · {getExpenseCategoryName(minExpenseItem)} · 상세 보기</small></div>
         </section>
+      </section>
 
       <section className="card summary-chart-card split-bottom-card">
         <div className="section-heading-row simple">
@@ -283,7 +255,7 @@ const pagedExpenseEntries = groupedExpenseEntries.slice(
         </div>
       </section>
 
-      <section className="card ledger-entry-card">
+      <section className="card ledger-entry-card expense-ledger-entry-card">
         <div className="section-heading-row ledger-list-heading">
           <div>
             <h3>지출 내역</h3>
@@ -292,13 +264,16 @@ const pagedExpenseEntries = groupedExpenseEntries.slice(
         </div>
 
         <div className="responsive-data-table">
-          <div className="data-row ledger-transaction-row data-head">
+          <div className="data-row ledger-transaction-row expense-ledger-row data-head">
             <span className="cell-center">날짜</span>
-            <span className="cell-center">구분</span>
             <span className="cell-center">항목</span>
-            <span className="cell-center">금액</span>
-            <span className="cell-left">상세 메모</span>
-            <span className="cell-center">관리</span>
+            <span className="cell-center">전체 건수</span>
+            <span className="cell-center expense-fixed-column">고정 건수</span>
+            <span className="cell-center expense-fixed-column">고정 가격</span>
+            <span className="cell-center expense-variable-column">변동 건수</span>
+            <span className="cell-center expense-variable-column">변동 가격</span>
+            <span className="cell-center">총 지출액</span>
+            <span className="cell-center">상세</span>
           </div>
 
                   {groupedExpenseEntries.length === 0 ? (
@@ -316,27 +291,47 @@ const pagedExpenseEntries = groupedExpenseEntries.slice(
               ...new Set(rows.map((item) => item.categoryName || item.expenseCategory || item.category || "기타")),
             ];
             const categories = `${categoryList.slice(0, 2).join(", ")}${
-              categoryList.length > 2 ? ", …" : ""
+              categoryList.length > 2 ? ` 외 ${categoryList.length - 2}개` : ""
             }`;
+            const typeSummaries = ["고정", "변동"]
+              .map((type) => {
+                const matchedRows = rows.filter((item) => {
+                  const expenseType = item.expenseType || item.type || "";
+                  return String(expenseType).includes(type);
+                });
+
+                return {
+                  type,
+                  count: matchedRows.length,
+                  amount: matchedRows.reduce(
+                    (sum, item) => sum + Number(item.amount || item.expenseAmount || 0),
+                    0
+                  ),
+                };
+              });
+            const fixedSummary = typeSummaries.find((summary) => summary.type === "고정");
+            const variableSummary = typeSummaries.find((summary) => summary.type === "변동");
 
             return (
-              <div className="data-row ledger-transaction-row" key={date}>
+              <div className="data-row ledger-transaction-row expense-ledger-row" key={date}>
                 <span className="cell-center text-muted">{date}</span>
-
-                <span className="cell-center">
-                  <b className="ledger-type expense">지출</b>
-                </span>
 
                 <span className="cell-center text-dark font-medium">
                   {categories}
                 </span>
 
-                <span className="cell-center font-bold negative-text">
-                  -{formatLedgerWon(totalAmount)}
+                <span className="cell-center">{rows.length}건</span>
+                <span className="cell-center expense-fixed-column">{fixedSummary?.count || 0}건</span>
+                <span className="cell-center expense-fixed-column expense-amount-chip fixed">
+                  {fixedSummary?.amount > 0 ? "-" : ""}{formatLedgerWon(fixedSummary?.amount || 0)}
+                </span>
+                <span className="cell-center expense-variable-column">{variableSummary?.count || 0}건</span>
+                <span className="cell-center expense-variable-column expense-amount-chip variable">
+                  {variableSummary?.amount > 0 ? "-" : ""}{formatLedgerWon(variableSummary?.amount || 0)}
                 </span>
 
-                <span className="cell-left text-memo">
-                  {rows.length}건의 지출 내역
+                <span className="cell-center font-bold negative-text">
+                  -{formatLedgerWon(totalAmount)}
                 </span>
 
               <span className="cell-center ledger-row-actions">

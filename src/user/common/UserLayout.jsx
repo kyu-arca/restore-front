@@ -1207,7 +1207,7 @@ export default function UserLayout() {
     if (key === "plan-generate") return page.startsWith("plan");
     if (key === "market") return page.startsWith("market");
     if (key === "product-list") {
-      return page.startsWith("product") || page.startsWith("waste");
+      return page.startsWith("product") || page.startsWith("waste") || page.startsWith("ingredient");
     }
     return page === key;
   };

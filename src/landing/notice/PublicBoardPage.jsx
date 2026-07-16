@@ -58,6 +58,7 @@ const REGION_OPTIONS = {
 };
 
 const BENEFITS_PER_PAGE = 10;
+const NOTICES_PER_PAGE = 10;
 
 const isAlwaysBenefit = (benefit) =>
   /상시|수시/.test(String(benefit.applicationDeadline || ""));
@@ -105,7 +106,9 @@ export default function PublicBoardPage({ type = "notices" }) {
   const [benefitDetails, setBenefitDetails] = useState({});
   const [detailLoadingId, setDetailLoadingId] = useState(null);
   const [deadlineFilter, setDeadlineFilter] = useState("ALL");
+  const [benefitSearchQuery, setBenefitSearchQuery] = useState("");
   const [benefitPage, setBenefitPage] = useState(1);
+  const [noticePage, setNoticePage] = useState(1);
 
 const [selectedSido, setSelectedSido] = useState("");
 const [selectedSigungu, setSelectedSigungu] = useState("");
@@ -118,10 +121,31 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
     localStorage.getItem("restore-business-id") || localStorage.getItem("businessId");
 
   const filteredBenefits = useMemo(() => {
+    const normalizedQuery = benefitSearchQuery.trim().toLocaleLowerCase("ko-KR");
     const filtered = benefits.filter((benefit) => {
-      if (deadlineFilter === "ALWAYS") return isAlwaysBenefit(benefit);
-      if (deadlineFilter === "LIMITED") return !isAlwaysBenefit(benefit);
-      return true;
+      if (deadlineFilter === "ALWAYS" && !isAlwaysBenefit(benefit)) return false;
+      if (deadlineFilter === "LIMITED" && isAlwaysBenefit(benefit)) return false;
+      if (!normalizedQuery) return true;
+
+      const benefitKey = benefit.serviceId || benefit.id;
+      const detail = benefitDetails[benefitKey];
+      const searchableText = [
+        benefit.title,
+        benefit.content,
+        benefit.target,
+        benefit.region,
+        benefit.department,
+        benefit.organization,
+        detail?.content,
+        detail?.target,
+        detail?.selectionCriteria,
+        detail?.applicationMethod,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase("ko-KR");
+
+      return searchableText.includes(normalizedQuery);
     });
     return [...filtered].sort((left, right) => {
       const leftAlways = isAlwaysBenefit(left);
@@ -129,7 +153,7 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
       if (leftAlways !== rightAlways) return leftAlways ? 1 : -1;
       return resolveBenefitDeadline(left) - resolveBenefitDeadline(right);
     });
-  }, [benefits, deadlineFilter]);
+  }, [benefits, benefitDetails, benefitSearchQuery, deadlineFilter]);
 
   const totalBenefitPages = Math.max(
     1,
@@ -143,6 +167,15 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
   useEffect(() => {
     setBenefitPage(1);
   }, [benefits, deadlineFilter]);
+
+  const totalNoticePages = Math.max(
+    1,
+    Math.ceil(notices.length / NOTICES_PER_PAGE),
+  );
+  const pagedNotices = notices.slice(
+    (noticePage - 1) * NOTICES_PER_PAGE,
+    noticePage * NOTICES_PER_PAGE,
+  );
 
   const handleToggle = (id) => {
     setExpandedId((prevId) => (prevId === id ? null : id));
@@ -332,6 +365,7 @@ const fetchBenefitsByRegion = async () => {
       .then((items) => {
         if (ignore) return;
         setNotices(Array.isArray(items) ? items : []);
+        setNoticePage(1);
       })
       .catch((requestError) => {
         if (ignore) return;
@@ -553,6 +587,34 @@ const fetchBenefitsByRegion = async () => {
                 </div>
               </div>
 
+              <div className="benefit-keyword-search">
+                <label htmlFor="benefit-keyword">제목·내용 검색</label>
+                <div>
+                  <input
+                    id="benefit-keyword"
+                    type="search"
+                    value={benefitSearchQuery}
+                    onChange={(event) => {
+                      setBenefitSearchQuery(event.target.value);
+                      setBenefitPage(1);
+                    }}
+                    placeholder="혜택 제목이나 지원 내용을 입력하세요"
+                    disabled={loading}
+                  />
+                  {benefitSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBenefitSearchQuery("");
+                        setBenefitPage(1);
+                      }}
+                    >
+                      초기화
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {loading && <p className="muted">정부지원 혜택을 불러오는 중입니다.</p>}
               {error && <p className="muted">{error}</p>}
 
@@ -680,7 +742,11 @@ const fetchBenefitsByRegion = async () => {
               </div>
 
               {!loading && benefits.length > 0 && filteredBenefits.length === 0 && (
-                <p className="muted benefit-filter-empty">선택한 신청 기간 유형의 혜택이 없습니다.</p>
+                <p className="muted benefit-filter-empty">
+                  {benefitSearchQuery.trim()
+                    ? "검색 조건에 맞는 정부 지원 혜택이 없습니다."
+                    : "선택한 신청 기간 유형의 혜택이 없습니다."}
+                </p>
               )}
 
               {!loading && filteredBenefits.length > 0 && totalBenefitPages > 1 && (
@@ -718,7 +784,7 @@ const fetchBenefitsByRegion = async () => {
                 <p className="muted">등록된 공지사항이 없습니다.</p>
               )}
               <div className="public-board-list-accordion">
-                {notices.map((notice) => {
+                {pagedNotices.map((notice) => {
                   const isOpen = expandedId === `notice-${notice.id}`;
                   return (
                     <div
@@ -745,6 +811,38 @@ const fetchBenefitsByRegion = async () => {
                   );
                 })}
               </div>
+
+              {!loading && !error && totalNoticePages > 1 && (
+                <nav className="notice-pagination" aria-label="공지사항 목록 페이지">
+                  <button
+                    type="button"
+                    onClick={() => setNoticePage((page) => Math.max(1, page - 1))}
+                    disabled={noticePage === 1}
+                    aria-label="이전 페이지"
+                  >
+                    이전
+                  </button>
+                  {Array.from({ length: totalNoticePages }, (_, index) => index + 1).map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      className={noticePage === page ? "is-active" : ""}
+                      onClick={() => setNoticePage(page)}
+                      aria-current={noticePage === page ? "page" : undefined}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setNoticePage((page) => Math.min(totalNoticePages, page + 1))}
+                    disabled={noticePage === totalNoticePages}
+                    aria-label="다음 페이지"
+                  >
+                    다음
+                  </button>
+                </nav>
+              )}
             </section>
           )}
         </main>
@@ -764,6 +862,43 @@ const fetchBenefitsByRegion = async () => {
           justify-content: space-between;
           gap: 16px;
           margin: 4px 0 14px;
+        }
+
+        .benefit-keyword-search {
+          display: grid;
+          gap: 8px;
+          margin: -6px 0 22px;
+        }
+
+        .benefit-keyword-search > label {
+          color: #526057;
+          font-size: 13px;
+          font-weight: 800;
+        }
+
+        .benefit-keyword-search > div {
+          display: flex;
+          gap: 8px;
+        }
+
+        .benefit-keyword-search input {
+          box-sizing: border-box;
+          width: 100%;
+          height: 46px;
+          padding: 0 14px;
+          border: 1px solid #d7ded9;
+          border-radius: 10px;
+          background: #fff;
+        }
+
+        .benefit-keyword-search button {
+          min-width: 72px;
+          border: 1px solid #d8d0c7;
+          border-radius: 10px;
+          background: #fff;
+          color: #51483f;
+          font-weight: 700;
+          cursor: pointer;
         }
 
         .benefit-filter-actions {
@@ -864,6 +999,38 @@ const fetchBenefitsByRegion = async () => {
           min-width: 64px;
           text-align: center;
           font-weight: 700;
+        }
+
+        .notice-pagination {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 7px;
+          margin-top: 20px;
+        }
+
+        .notice-pagination button {
+          min-width: 38px;
+          height: 38px;
+          padding: 0 11px;
+          border: 1px solid #d8d0c7;
+          border-radius: 8px;
+          background: #fff;
+          color: #51483f;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .notice-pagination button.is-active {
+          border-color: #2e5a44;
+          background: #2e5a44;
+          color: #fff;
+        }
+
+        .notice-pagination button:disabled {
+          cursor: default;
+          opacity: 0.4;
         }
 
         .benefit-filter-empty {

@@ -14,6 +14,24 @@ const getFormattedDate = (date) => {
   return `${year}-${month}-${day}`;
 };
 
+const toSeoulDateKey = (value) => {
+  if (!value) return "-";
+  const text = String(value).trim();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+
+  const date = new Date(text);
+  if (Number.isNaN(date.getTime())) return text.slice(0, 10);
+
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+};
+
 export default function SalesLedgerSection({ ctx, businessId }) {
   const { MiniStat, go, goFactor, showMessage, setSelectedLedgerId } = ctx;
 
@@ -81,6 +99,25 @@ export default function SalesLedgerSection({ ctx, businessId }) {
     }
 
     return text;
+  };
+
+  const resolveSummaryDate = (value) => {
+    if (!value) return null;
+    const text = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+
+    const year = startDate.slice(0, 4);
+    const defaultMonth = startDate.slice(5, 7);
+    const monthDayMatch = text.match(/(\d{1,2})월\s*(\d{1,2})일/);
+    if (monthDayMatch) {
+      return `${year}-${monthDayMatch[1].padStart(2, "0")}-${monthDayMatch[2].padStart(2, "0")}`;
+    }
+    const dayMatch = text.match(/^(\d{1,2})일$/);
+    if (dayMatch) {
+      return `${year}-${defaultMonth}-${dayMatch[1].padStart(2, "0")}`;
+    }
+    const parsed = toSeoulDateKey(text);
+    return /^\d{4}-\d{2}-\d{2}$/.test(parsed) ? parsed : null;
   };
 
   // 조회 함수
@@ -160,7 +197,7 @@ export default function SalesLedgerSection({ ctx, businessId }) {
 
     if (!rawDate) return "-";
 
-    return String(rawDate).slice(0, 10);
+    return toSeoulDateKey(rawDate);
   };
 
   const normalizeSalesChannel = (channel) => {
@@ -219,7 +256,7 @@ export default function SalesLedgerSection({ ctx, businessId }) {
   const openSalesFactorDetail = useCallback(
     (order) => {
       const rawDate = order.orderPeriod || order.date || order.createdAt;
-      const detailDate = rawDate?.substring?.(0, 10) || rawDate || startDate;
+      const detailDate = rawDate ? toSeoulDateKey(rawDate) : startDate;
 
       const detailParams = {
         type: "매출",
@@ -289,41 +326,13 @@ export default function SalesLedgerSection({ ctx, businessId }) {
   return (
     <>
       <section className="sales-ledger-top-panel">
-        <div className="card ledger-filter-bar unified-filter-row compact-filter-layout sales-date-filter-card">
-          <div className="filter-date-field-wrapper">
-            <DateField
-              value={startDate}
-              onChange={setStartDate}
-              placeholder="조회 시작일"
-            />
-          </div>
-
-          <span className="filter-separator">~</span>
-
-          <div className="filter-date-field-wrapper">
-            <DateField
-              value={endDate}
-              min={startDate}
-              onChange={setEndDate}
-              placeholder="조회 종료일"
-            />
-          </div>
-
-          <button
-            className="primary filter-btn fixed-wide-btn"
-            onClick={fetchSalesData}
-          >
-            검색
-          </button>
-        </div>
-
         <div className="card sales-ledger-upload-card">
           <div className="sales-ledger-upload-guide">
             <strong>
               정산 파일 또는 직접 입력으로 매출 장부를 채울 수 있습니다.
             </strong>
             <p>
-              POS 거래명세서와 배달 정산명세서 파일을 업로드할 수 있으며,
+              Excel(.xls, .xlsx) 및 CSV(.csv) 파일만 업로드할 수 있으며,
               <br />
               업로드 이후 누락된 매출은 직접 입력으로 추가 등록할 수 있습니다.
             </p>
@@ -353,42 +362,24 @@ export default function SalesLedgerSection({ ctx, businessId }) {
             </button>
           </div>
         </div>
-      </section>
+        <div className="ledger-filter-summary-row">
+          <div className="card ledger-filter-bar unified-filter-row compact-filter-layout sales-date-filter-card">
+            <div className="filter-date-field-wrapper">
+              <DateField value={startDate} onChange={setStartDate} placeholder="조회 시작일" />
+            </div>
+            <span className="filter-separator">~</span>
+            <div className="filter-date-field-wrapper">
+              <DateField value={endDate} min={startDate} onChange={setEndDate} placeholder="조회 종료일" />
+            </div>
+            <button className="primary filter-btn fixed-wide-btn" onClick={fetchSalesData}>검색</button>
+          </div>
 
-      <section className="dashboard-kpis sales-kpi-grid">
-        <div className="sales-kpi-card total">
-          <span>기간 총 매출</span>
-          <strong>{formatLedgerWon(statistics?.totalSales)}</strong>
-        </div>
-
-        <div className="sales-kpi-card average">
-          <span>평균 객단가</span>
-          <strong>{formatLedgerWon(statistics?.averageOrderPrice)}</strong>
-        </div>
-
-        <div className="sales-kpi-card count">
-          <span>주문 건수</span>
-          <strong>{statistics?.totalOrderCount || 0}건</strong>
-        </div>
-
-        <div className="sales-kpi-card high">
-          <span className="kpi-title">
-            최대 매출
-            <small className="high-green">
-              {formatMonthDay(maxDailySale?.date) || ""}
-            </small>{" "}
-          </span>
-          <strong>{formatLedgerWon(maxDailySale?.amount)}</strong>
-        </div>
-
-        <div className="sales-kpi-card low">
-          <span className="kpi-title">
-            최소 매출
-            <small className="low-red">
-              {formatMonthDay(minDailySale?.date) || ""}
-            </small>
-          </span>
-          <strong>{formatLedgerWon(minDailySale?.amount)}</strong>
+          <section className="compact-ledger-summary" aria-label="매출 요약">
+            <div><span>기간 총 매출</span><strong>{formatLedgerWon(statistics?.totalSales)}</strong></div>
+            <div><span>매출 건수</span><strong>{statistics?.totalOrderCount || 0}건</strong></div>
+            <div className="metric-high metric-detail-link" role="button" tabIndex={0} onClick={() => { const date = resolveSummaryDate(maxDailySale?.date); if (date) openSalesFactorDetailByDate(date); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); const date = resolveSummaryDate(maxDailySale?.date); if (date) openSalesFactorDetailByDate(date); } }}><span>최대 매출</span><strong>{formatLedgerWon(maxDailySale?.amount)}</strong><small>{formatMonthDay(maxDailySale?.date) || "-"} · 상세 보기</small></div>
+            <div className="metric-low metric-detail-link" role="button" tabIndex={0} onClick={() => { const date = resolveSummaryDate(minDailySale?.date); if (date) openSalesFactorDetailByDate(date); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); const date = resolveSummaryDate(minDailySale?.date); if (date) openSalesFactorDetailByDate(date); } }}><span>최소 매출</span><strong>{formatLedgerWon(minDailySale?.amount)}</strong><small>{formatMonthDay(minDailySale?.date) || "-"} · 상세 보기</small></div>
+          </section>
         </div>
       </section>
 
@@ -426,8 +417,22 @@ export default function SalesLedgerSection({ ctx, businessId }) {
           ) : (
             pagedSalesEntries.map(([date, rows]) => {
               const totalAmount = rows.reduce(
-                (sum, order) =>
-                  sum + Number(order.paidAmount || order.amount || 0),
+                (sum, order) => {
+                  const itemTotal = Array.isArray(order.items)
+                    ? order.items.reduce(
+                        (itemSum, item) =>
+                          itemSum + Number(item.amount || 0),
+                        0,
+                      )
+                    : null;
+
+                  return (
+                    sum +
+                    (itemTotal !== null
+                      ? itemTotal
+                      : Number(order.paidAmount || order.amount || 0))
+                  );
+                },
                 0,
               );
 

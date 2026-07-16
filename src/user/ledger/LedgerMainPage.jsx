@@ -56,9 +56,6 @@ const toDateKey = (value) => {
   return typeof value === "string" ? value.substring(0, 10) : "";
 };
 
-const toShortDateLabel = (dateKey) =>
-  dateKey?.substring(5)?.replace("-", ".") || "-";
-
 function getDatesStartToEnd(startDate, endDate) {
   const regex = /^\d{4}-\d{2}-\d{2}$/;
   if (!regex.test(startDate) || !regex.test(endDate)) return [];
@@ -107,10 +104,20 @@ const getCategoryName = (item) =>
 
 const getProductName = (item) =>
   item?.productName ||
+  item?.ingredientName ||
   item?.name ||
   item?.mappedProduct ||
   item?.lossItemName ||
   "상품 미지정";
+
+const getLossItemType = (item) =>
+  item?.ingredientId != null || item?.ingredientName ? "재료" : "상품";
+
+const getLossItemKey = (item) => {
+  const type = getLossItemType(item);
+  const id = type === "재료" ? item?.ingredientId : item?.productId;
+  return `${type}:${id ?? getProductName(item)}`;
+};
 
 const getMemo = (item) =>
   item?.memo ||
@@ -209,53 +216,40 @@ function buildLossSelectOptions(lossRows) {
   const grouped = new Map();
 
   (lossRows || []).forEach((item) => {
-    const category = getCategoryName(item);
-    const product = getProductName(item);
-    if (!grouped.has(category)) grouped.set(category, new Set());
-    grouped.get(category).add(product);
+    const category = getLossItemType(item);
+    const key = getLossItemKey(item);
+    if (!grouped.has(category)) grouped.set(category, new Map());
+    grouped.get(category).set(key, getProductName(item));
   });
 
   return [...grouped.entries()].map(([category, products]) => ({
     category,
-    products: [...products],
+    products: [...products].map(([key, name]) => ({ key, name })),
   }));
 }
 
-function buildLossTrendPoints(lossRows, targetCategory, targetProduct) {
-  const matchedRows = (lossRows || []).filter((item) => {
-    const categoryMatched =
-      !targetCategory || getCategoryName(item) === targetCategory;
-    const productMatched =
-      !targetProduct || getProductName(item) === targetProduct;
-    return categoryMatched && productMatched;
+function buildLossTrendPoints(startDate, endDate, lossRows, targetItemKey) {
+  const dates = getDatesStartToEnd(startDate, endDate);
+  const totalByDate = new Map();
+
+  (lossRows || []).forEach((item) => {
+    if (targetItemKey && getLossItemKey(item) !== targetItemKey) return;
+    const date = toDateKey(pickDate(item));
+    if (!date) return;
+    totalByDate.set(date, (totalByDate.get(date) || 0) + getLossAmount(item));
   });
 
-  const totalByPeriod = new Map([
-    ["초순", 0],
-    ["중순", 0],
-    ["하순", 0],
-  ]);
-
-  matchedRows.forEach((item) => {
-    const day = Number(toDateKey(pickDate(item)).substring(8, 10));
-    const period = day <= 10 ? "초순" : day <= 20 ? "중순" : "하순";
-    totalByPeriod.set(
-      period,
-      (totalByPeriod.get(period) || 0) + getLossAmount(item),
-    );
-  });
-
-  const periods = ["초순", "중순", "하순"];
   const maxAmount = Math.max(
-    ...periods.map((period) => totalByPeriod.get(period) || 0),
+    ...dates.map(({ key }) => totalByDate.get(key) || 0),
     1,
   );
 
-  return periods.map((period, index) => {
-    const amount = totalByPeriod.get(period) || 0;
-    const x = 30 + index * 120;
+  return dates.map(({ key, label }, index) => {
+    const amount = totalByDate.get(key) || 0;
+    const x =
+      dates.length === 1 ? 150 : 15 + (index / (dates.length - 1)) * 270;
     const y = 70 - (amount / maxAmount) * 55;
-    return { period, amount, x, y };
+    return { date: key, label, amount, x, y };
   });
 }
 
@@ -313,8 +307,15 @@ function RefactoredPreviewTable({
 }
 
 function LedgerMainHome({ ctx, businessId }) {
-  const { MiniStat, Screen, go, goLedger, setSelectedLedgerId, showMessage } =
-    ctx;
+  const {
+    MiniStat,
+    Screen,
+    go,
+    goFactor,
+    goLedger,
+    setSelectedLedgerId,
+    showMessage,
+  } = ctx;
 
   const [mainStartDate, setMainStartDate] = useState(
     toDateInputValue(firstDayOfCurrentMonth),
@@ -444,7 +445,7 @@ function LedgerMainHome({ ctx, businessId }) {
       }
 
       const firstCategory = lossSelectOptions[0]?.category || "";
-      const firstProduct = lossSelectOptions[0]?.products?.[0] || "";
+      const firstProduct = lossSelectOptions[0]?.products?.[0]?.key || "";
 
       setSelectedCategory((prev) => prev || firstCategory);
       setSelectedProduct((prev) => prev || firstProduct);
@@ -481,11 +482,6 @@ function LedgerMainHome({ ctx, businessId }) {
     () => normalizePreviewRows(expenseRows, "지출"),
     [expenseRows],
   );
-  const latestLossTransactions = useMemo(
-    () => normalizePreviewRows(lossRows, "손실"),
-    [lossRows],
-  );
-
   const dynamicTotals = useMemo(() => {
     const sales = safeNumber(
       salesStats?.totalSales ?? sumBy(activeSalesRows, getSalesAmount),
@@ -509,11 +505,26 @@ function LedgerMainHome({ ctx, businessId }) {
   const lossTrendPoints = useMemo(
     () =>
       buildLossTrendPoints(
+        searchParams.startDate,
+        searchParams.endDate,
         lossRows,
-        searchedLossTarget.category,
         searchedLossTarget.product,
       ),
-    [lossRows, searchedLossTarget],
+    [
+      lossRows,
+      searchParams.endDate,
+      searchParams.startDate,
+      searchedLossTarget.product,
+    ],
+  );
+
+  const searchedLossItemName = useMemo(
+    () =>
+      lossSelectOptions
+        .flatMap((option) => option.products)
+        .find((item) => item.key === searchedLossTarget.product)?.name ||
+      "손실 항목",
+    [lossSelectOptions, searchedLossTarget.product],
   );
 
   const lossTrendPath = lossTrendPoints
@@ -548,7 +559,7 @@ function LedgerMainHome({ ctx, businessId }) {
       lossSelectOptions.find((item) => item.category === nextCategory)
         ?.products || [];
     setSelectedCategory(nextCategory);
-    setSelectedProduct(products[0] || "");
+    setSelectedProduct(products[0]?.key || "");
   };
 
   const handleSearchLossTrend = () => {
@@ -557,7 +568,11 @@ function LedgerMainHome({ ctx, businessId }) {
       product: selectedProduct,
     });
     showMessage?.(
-      `[${selectedCategory || "전체"} > ${selectedProduct || "전체"}] 상품의 기간별 손실 추이를 갱신했습니다.`,
+      `[${selectedCategory || "전체"} > ${
+        lossSelectOptions
+          .flatMap((option) => option.products)
+          .find((item) => item.key === selectedProduct)?.name || "전체"
+      }] 항목의 날짜별 손실 추이를 갱신했습니다.`,
     );
   };
 
@@ -565,9 +580,25 @@ function LedgerMainHome({ ctx, businessId }) {
     const targetId = item?.id || item?.entryId;
     if (!targetId) return;
 
+    const detailParams = {
+      type: item.type,
+      ledgerTab: item.type,
+      businessId,
+      date: item.date,
+      startDate: item.date,
+      endDate: item.date,
+    };
+
     setSelectedLedgerId?.(targetId);
     ctx.setLedgerTab?.(item.type);
-    go("ledger-factor-detail", { type: item.type, date: item.date });
+    ctx.setPageParams?.(detailParams);
+
+    if (typeof goFactor === "function") {
+      goFactor("ledger-factor-detail", item.type, detailParams);
+      return;
+    }
+
+    go("ledger-factor-detail");
   };
 
   const goLedgerPage = (pageName, type) => {
@@ -758,8 +789,8 @@ function LedgerMainHome({ ctx, businessId }) {
                     (item) => item.category === selectedCategory,
                   )?.products || []
                 ).map((product) => (
-                  <option key={product} value={product}>
-                    {product}
+                  <option key={product.key} value={product.key}>
+                    {product.name}
                   </option>
                 ))
               ) : (
@@ -788,25 +819,41 @@ function LedgerMainHome({ ctx, businessId }) {
                   strokeLinejoin="round"
                 />
                 {lossTrendPoints.map((point) => (
-                  <g key={point.period}>
+                  <g className="loss-trend-point" key={point.date}>
+                    <title>{`${point.date}: ${formatLedgerWon(point.amount)}`}</title>
                     <circle cx={point.x} cy={point.y} r="4" fill="#556b2f" />
-                    <text
-                      x={point.x}
-                      y={Math.max(point.y - 7, 9)}
-                      fontSize="9"
-                      textAnchor="middle"
-                      fill="#4a3e3d"
-                      fontWeight="bold"
-                    >
-                      {formatLedgerWon(point.amount)}
-                    </text>
+                    <g className="loss-trend-tooltip" aria-hidden="true">
+                      <rect
+                        x={Math.min(234, Math.max(2, point.x - 32))}
+                        y={Math.max(1, point.y - 24)}
+                        width="64"
+                        height="16"
+                        rx="4"
+                      />
+                      <text
+                        x={Math.min(266, Math.max(34, point.x))}
+                        y={Math.max(12, point.y - 13)}
+                        textAnchor="middle"
+                      >
+                        {formatLedgerWon(point.amount)}
+                      </text>
+                    </g>
                   </g>
                 ))}
               </svg>
               <div className="svg-x-axis-labels">
-                <span>초순</span>
-                <span>중순</span>
-                <span>하순</span>
+                {lossTrendPoints
+                  .filter((_, index, points) => {
+                    const interval = Math.max(1, Math.ceil(points.length / 5));
+                    return (
+                      index === 0 ||
+                      index === points.length - 1 ||
+                      index % interval === 0
+                    );
+                  })
+                  .map((point) => (
+                    <span key={point.date}>{point.label}</span>
+                  ))}
               </div>
             </div>
           </div>
@@ -814,8 +861,8 @@ function LedgerMainHome({ ctx, businessId }) {
           <div className="beautiful-summary-badge loss-badge">
             <span className="badge-icon">📉</span>
             <p className="ledger-summary-line">
-              선택하신 <strong>{searchedLossTarget.product || "상품"}</strong>의
-              지정구간 누계 손실 흐름입니다.
+              선택하신 <strong>{searchedLossItemName}</strong>의 날짜별 손실
+              금액 흐름입니다.
             </p>
           </div>
         </section>
@@ -825,7 +872,7 @@ function LedgerMainHome({ ctx, businessId }) {
         <div className="section-heading-row simple">
           <h3>최근 장부 내역 요약</h3>
         </div>
-        <div className="ledger-separated-preview-table-grid unified-three-column-layout">
+        <div className="ledger-separated-preview-table-grid unified-two-column-layout">
           <RefactoredPreviewTable
             title="매출"
             rows={latestSalesTransactions}
@@ -838,13 +885,6 @@ function LedgerMainHome({ ctx, businessId }) {
             rows={latestExpenseTransactions}
             emptyText="최근 지출 내역이 없습니다."
             onHeaderClick={() => goLedgerPage("ledger-expense", "지출")}
-            onRowClick={handleRowNavigateToDetail}
-          />
-          <RefactoredPreviewTable
-            title="손실"
-            rows={latestLossTransactions}
-            emptyText="최근 손실 내역이 없습니다."
-            onHeaderClick={() => goLedgerPage("ledger-loss", "손실")}
             onRowClick={handleRowNavigateToDetail}
           />
         </div>
@@ -901,7 +941,6 @@ export default function LedgerMainScreen({ ctx }) {
           ctx={ctx}
           uploadedFile={ctx.uploadedFile}
           initialMappedData={ctx.parsedSalesData || []}
-          onSaveToLedger={() => ctx.go?.("ledger-sales")}
         />
       </Screen>
     );
