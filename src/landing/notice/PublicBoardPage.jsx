@@ -6,84 +6,59 @@ import apiClient from "../../common/apiClient";
 import useCurrentBusiness from "@/user/business/useCurrentBusiness";
 
 const SIDO_OPTIONS = [
-  "서울",
-  "부산",
-  "대구",
-  "인천",
-  "광주",
-  "대전",
-  "울산",
-  "세종",
-  "경기",
-  "강원",
-  "충북",
-  "충남",
-  "전북",
-  "전남",
-  "경북",
-  "경남",
-  "제주",
+  "서울특별시", "부산광역시", "대구광역시", "인천광역시", "대전광역시", "울산광역시", "세종특별자치시", "경기도", "강원특별자치도", "충청북도", "충청남도", "전북특별자치도", "전남광주통합특별시",  "경상북도", "경상남도", "제주특별자치도",
 ];
 
 const REGION_OPTIONS = {
-  서울: [
-    "종로구",
-    "중구",
-    "용산구",
-    "성동구",
-    "광진구",
-    "동대문구",
-    "중랑구",
-    "성북구",
-    "강북구",
-    "도봉구",
-    "노원구",
-    "은평구",
-    "서대문구",
-    "마포구",
-    "양천구",
-    "강서구",
-    "구로구",
-    "금천구",
-    "영등포구",
-    "동작구",
-    "관악구",
-    "서초구",
-    "강남구",
-    "송파구",
-    "강동구",
+  강원특별자치도: [
+    "강릉시", "고성군", "동해시", "삼척시", "속초시", "양구군", "양양군", "영월군", "원주시", "인제군", "정선군", "철원군", "춘천시", "태백시", "평창군", "홍천군", "화천군", "횡성군"
   ],
-  경기: [
-    "수원시",
-    "성남시",
-    "고양시",
-    "용인시",
-    "부천시",
-    "안산시",
-    "안양시",
-    "남양주시",
-    "화성시",
-    "평택시",
+  경기도: [
+    "가평군", "고양시", "과천시", "광명시", "광주시", "구리시", "군포시", "김포시", "남양주시", "동두천시", "부천시", "성남시", "수원시", "시흥시", "안산시", "안성시", "안양시", "양주시", "양평군", 
+    "여주시", "연천군", "오산시", "용인시", "의왕시", "의정부시", "이천시", "파주시", "평택시", "포천시", "하남시", "화성시"
   ],
-  전북: [
-    "전주시",
-    "군산시",
-    "익산시",
-    "정읍시",
-    "남원시",
-    "김제시",
-    "완주군",
+  경상남도: [
+    "거제시", "거창군", "고성군", "김해시", "남해군", "밀양시", "사천시", "산청군", "양산시", "의령군", "진주시", "창녕군", "창원시", "통영시", "하동군", "함안군", "함양군", "합천군"
   ],
-  전남: [
-    "목포시",
-    "여수시",
-    "순천시",
-    "나주시",
-    "광양시",
+  경상북도: [
+    "경산시", "경주시", "고령군", "구미시", "김천시", "문경시", "봉화군", "상주시", "성주군", "안동시", "영덕군", "영양군", "영주시", "영천시", "예천군", "울릉군", "울진군", "의성군", "청도군", "청송군", "칠곡군", "포항시"
+  ],
+  대구광역시: [
+    "군위군", "남구", "달서구", "달성군", "동구", "북구", "서구", "수성구", "중구"
+  ],
+  대전광역시: [
+    "대덕구", "동구", "서구", "유성구", "중구"
+  ],
+  부산광역시: [
+    "강서구", "금정구", "기장군", "남구", "동구", "동래구", "부산진구", "북구", "사상구", "사하구", "서구", "수영구", "연제구", "영도구", "중구", "해운대구"
+  ],
+  서울특별시: [
+    "강남구", "강동구", "강북구", "강서구", "관악구", "광진구", "구로구", "금천구", "노원구", "도봉구", "동대문구", "동작구", "마포구", "서대문구", "서초구", "성동구", "성북구", "송파구",
+     "양천구", "영등포구", "용산구", "은평구", "종로구", "중구", "중랑구"
+  ],
+  울산광역시: [
+    "남구", "동구", "북구", "울주군", "중구"
+  ],
+  인천광역시: [
+    "강화군", "계양구", "남동구", "미추홀구", "부평구", "서구", "연수구", "영종구", "옹진군", "제물포구"
+  ],
+  전남광주통합특별시: [
+    "강진군", "고흥군", "곡성군", "광산구", "광양시", "구례군", "나주시", "남구", "담양군", "동구", "목포시", "무안군", "보성군", "북구", "서구", "순천시", "신안군", "여수시", "영광군", "영암군", "완도군", "장성군",
+     "장흥군", "진도군", "함평군", "해남군", "화순군"
+  ],
+  전북특별자치도: [
+    "고창군", "군산시", "김제시", "남원시", "무주군", "부안군", "순창군", "완주군", "익산시", "임실군", "장수군", "전주시", "정읍시", "진안군"
+  ],
+  충청남도: [
+    "계룡시", "공주시", "금산군", "논산시", "당진시", "보령시", "부여군", "서산시", "서천군", "아산시", "예산군", "천안시", "청양군", "태안군", "홍성군"
+  ],
+  충청북도: [
+    "괴산군", "단양군", "보은군", "영동군", "옥천군", "음성군", "제천시", "증평군", "진천군", "청주시", "충주시"
   ],
 };
 
 const BENEFITS_PER_PAGE = 10;
+const NOTICES_PER_PAGE = 10;
 
 const isAlwaysBenefit = (benefit) =>
   /상시|수시/.test(String(benefit.applicationDeadline || ""));
@@ -131,7 +106,9 @@ export default function PublicBoardPage({ type = "notices" }) {
   const [benefitDetails, setBenefitDetails] = useState({});
   const [detailLoadingId, setDetailLoadingId] = useState(null);
   const [deadlineFilter, setDeadlineFilter] = useState("ALL");
+  const [benefitSearchQuery, setBenefitSearchQuery] = useState("");
   const [benefitPage, setBenefitPage] = useState(1);
+  const [noticePage, setNoticePage] = useState(1);
 
 const [selectedSido, setSelectedSido] = useState("");
 const [selectedSigungu, setSelectedSigungu] = useState("");
@@ -144,10 +121,31 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
     localStorage.getItem("restore-business-id") || localStorage.getItem("businessId");
 
   const filteredBenefits = useMemo(() => {
+    const normalizedQuery = benefitSearchQuery.trim().toLocaleLowerCase("ko-KR");
     const filtered = benefits.filter((benefit) => {
-      if (deadlineFilter === "ALWAYS") return isAlwaysBenefit(benefit);
-      if (deadlineFilter === "LIMITED") return !isAlwaysBenefit(benefit);
-      return true;
+      if (deadlineFilter === "ALWAYS" && !isAlwaysBenefit(benefit)) return false;
+      if (deadlineFilter === "LIMITED" && isAlwaysBenefit(benefit)) return false;
+      if (!normalizedQuery) return true;
+
+      const benefitKey = benefit.serviceId || benefit.id;
+      const detail = benefitDetails[benefitKey];
+      const searchableText = [
+        benefit.title,
+        benefit.content,
+        benefit.target,
+        benefit.region,
+        benefit.department,
+        benefit.organization,
+        detail?.content,
+        detail?.target,
+        detail?.selectionCriteria,
+        detail?.applicationMethod,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLocaleLowerCase("ko-KR");
+
+      return searchableText.includes(normalizedQuery);
     });
     return [...filtered].sort((left, right) => {
       const leftAlways = isAlwaysBenefit(left);
@@ -155,7 +153,7 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
       if (leftAlways !== rightAlways) return leftAlways ? 1 : -1;
       return resolveBenefitDeadline(left) - resolveBenefitDeadline(right);
     });
-  }, [benefits, deadlineFilter]);
+  }, [benefits, benefitDetails, benefitSearchQuery, deadlineFilter]);
 
   const totalBenefitPages = Math.max(
     1,
@@ -164,6 +162,15 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
   const pagedBenefits = filteredBenefits.slice(
     (benefitPage - 1) * BENEFITS_PER_PAGE,
     benefitPage * BENEFITS_PER_PAGE,
+  );
+
+  const totalNoticePages = Math.max(
+    1,
+    Math.ceil(notices.length / NOTICES_PER_PAGE),
+  );
+  const pagedNotices = notices.slice(
+    (noticePage - 1) * NOTICES_PER_PAGE,
+    noticePage * NOTICES_PER_PAGE,
   );
 
   const handleToggle = (id) => {
@@ -357,6 +364,7 @@ const fetchBenefitsByRegion = async () => {
       .then((items) => {
         if (ignore) return;
         setNotices(Array.isArray(items) ? items : []);
+        setNoticePage(1);
       })
       .catch((requestError) => {
         if (ignore) return;
@@ -580,6 +588,34 @@ const fetchBenefitsByRegion = async () => {
                 </div>
               </div>
 
+              <div className="benefit-keyword-search">
+                <label htmlFor="benefit-keyword">제목·내용 검색</label>
+                <div>
+                  <input
+                    id="benefit-keyword"
+                    type="search"
+                    value={benefitSearchQuery}
+                    onChange={(event) => {
+                      setBenefitSearchQuery(event.target.value);
+                      setBenefitPage(1);
+                    }}
+                    placeholder="혜택 제목이나 지원 내용을 입력하세요"
+                    disabled={loading}
+                  />
+                  {benefitSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setBenefitSearchQuery("");
+                        setBenefitPage(1);
+                      }}
+                    >
+                      초기화
+                    </button>
+                  )}
+                </div>
+              </div>
+
               {loading && <p className="muted">정부지원 혜택을 불러오는 중입니다.</p>}
               {error && <p className="muted">{error}</p>}
 
@@ -710,7 +746,11 @@ const fetchBenefitsByRegion = async () => {
               </div>
 
               {!loading && benefits.length > 0 && filteredBenefits.length === 0 && (
-                <p className="muted benefit-filter-empty">선택한 신청 기간 유형의 혜택이 없습니다.</p>
+                <p className="muted benefit-filter-empty">
+                  {benefitSearchQuery.trim()
+                    ? "검색 조건에 맞는 정부 지원 혜택이 없습니다."
+                    : "선택한 신청 기간 유형의 혜택이 없습니다."}
+                </p>
               )}
 
               {!loading && filteredBenefits.length > 0 && totalBenefitPages > 1 && (
@@ -748,7 +788,7 @@ const fetchBenefitsByRegion = async () => {
                 <p className="muted">등록된 공지사항이 없습니다.</p>
               )}
               <div className="public-board-list-accordion">
-                {notices.map((notice) => {
+                {pagedNotices.map((notice) => {
                   const isOpen = expandedId === `notice-${notice.id}`;
                   return (
                     <div
@@ -775,6 +815,38 @@ const fetchBenefitsByRegion = async () => {
                   );
                 })}
               </div>
+
+              {!loading && !error && totalNoticePages > 1 && (
+                <nav className="notice-pagination" aria-label="공지사항 목록 페이지">
+                  <button
+                    type="button"
+                    onClick={() => setNoticePage((page) => Math.max(1, page - 1))}
+                    disabled={noticePage === 1}
+                    aria-label="이전 페이지"
+                  >
+                    이전
+                  </button>
+                  {Array.from({ length: totalNoticePages }, (_, index) => index + 1).map((page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      className={noticePage === page ? "is-active" : ""}
+                      onClick={() => setNoticePage(page)}
+                      aria-current={noticePage === page ? "page" : undefined}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => setNoticePage((page) => Math.min(totalNoticePages, page + 1))}
+                    disabled={noticePage === totalNoticePages}
+                    aria-label="다음 페이지"
+                  >
+                    다음
+                  </button>
+                </nav>
+              )}
             </section>
           )}
         </main>
@@ -794,6 +866,43 @@ const fetchBenefitsByRegion = async () => {
           justify-content: space-between;
           gap: 16px;
           margin: 4px 0 14px;
+        }
+
+        .benefit-keyword-search {
+          display: grid;
+          gap: 8px;
+          margin: -6px 0 22px;
+        }
+
+        .benefit-keyword-search > label {
+          color: #526057;
+          font-size: 13px;
+          font-weight: 800;
+        }
+
+        .benefit-keyword-search > div {
+          display: flex;
+          gap: 8px;
+        }
+
+        .benefit-keyword-search input {
+          box-sizing: border-box;
+          width: 100%;
+          height: 46px;
+          padding: 0 14px;
+          border: 1px solid #d7ded9;
+          border-radius: 10px;
+          background: #fff;
+        }
+
+        .benefit-keyword-search button {
+          min-width: 72px;
+          border: 1px solid #d8d0c7;
+          border-radius: 10px;
+          background: #fff;
+          color: #51483f;
+          font-weight: 700;
+          cursor: pointer;
         }
 
         .benefit-filter-actions {
@@ -894,6 +1003,38 @@ const fetchBenefitsByRegion = async () => {
           min-width: 64px;
           text-align: center;
           font-weight: 700;
+        }
+
+        .notice-pagination {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 7px;
+          margin-top: 20px;
+        }
+
+        .notice-pagination button {
+          min-width: 38px;
+          height: 38px;
+          padding: 0 11px;
+          border: 1px solid #d8d0c7;
+          border-radius: 8px;
+          background: #fff;
+          color: #51483f;
+          font-weight: 700;
+          cursor: pointer;
+        }
+
+        .notice-pagination button.is-active {
+          border-color: #2e5a44;
+          background: #2e5a44;
+          color: #fff;
+        }
+
+        .notice-pagination button:disabled {
+          cursor: default;
+          opacity: 0.4;
         }
 
         .benefit-filter-empty {
