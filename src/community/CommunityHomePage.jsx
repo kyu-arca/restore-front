@@ -109,6 +109,7 @@ function AppSidebarShell({ sidebarProps }) {
         currentDistrict={sidebarProps.currentDistrict}
         currentBusinessName={sidebarProps.currentBusinessName}
         joinedAt={sidebarProps.joinedAt}
+        profileImageUrl={sidebarProps.profileImageUrl}
       />
     </div>
   );
@@ -858,6 +859,7 @@ export default function CommunityHomePage() {
     currentDistrict,
     currentBusinessName,
     joinedAt: auth.member?.joinedAt || auth.member?.createdAt || "",
+    profileImageUrl: auth.member?.profileImageUrl || null,
   };
 
   // ── 신고 ──
