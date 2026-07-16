@@ -89,6 +89,7 @@
   font-weight: 700;
   color: #fff;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .sidebar-profile-info {
@@ -174,6 +175,13 @@
   font-size: 11px;
   color: #aaa;
   flex-shrink: 0;
+}
+
+/* 사이드바 사용자 정보 구분 */
+.sidebar-divider {
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.08);
+  margin: 8px 16px;
 }
 
 /* 게시판 영역 */

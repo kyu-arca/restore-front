@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
   getSentApplications,
   getReceivedApplications,
@@ -41,26 +41,28 @@ function toReceivedItem(res) {
   };
 }
 
-export function useCollabApplications(activeTab, refreshKey = 0) {
+export function useCollabApplications(activeTab, refreshKey = 0, businessId = null) {
   const [sentApps, setSentApps] = useState([]);
   const [receivedApps, setReceivedApps] = useState([]);
 
-  const refetchSent = () => {
-    getSentApplications()
+  const refetchSent = useCallback(() => {
+    if (!businessId) return;
+    getSentApplications(businessId)
       .then((res) => setSentApps(res.content.map(toSentItem)))
       .catch((error) => console.error("보낸 신청 조회 실패", error));
-  };
+  }, [businessId]);
 
-  const refetchReceived = () => {
-    getReceivedApplications()
+  const refetchReceived = useCallback(() => {
+    if (!businessId) return;
+    getReceivedApplications(businessId)
       .then((res) => setReceivedApps(res.content.map(toReceivedItem)))
       .catch((error) => console.error("받은 신청 조회 실패", error));
-  };
+  }, [businessId]);
 
   useEffect(() => {
     if (activeTab === "sent-applications") refetchSent();
     if (activeTab === "received-applications") refetchReceived();
-  }, [activeTab, refreshKey]);
+  }, [activeTab, refreshKey, refetchSent, refetchReceived]);
 
   return { sentApps, receivedApps };
 }

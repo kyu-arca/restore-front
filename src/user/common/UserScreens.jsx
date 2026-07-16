@@ -38,6 +38,7 @@ import PointManagementScreen from "../point/PointManagementPage";
 // import ProductDetailScreen from "../product/ProductDetailPage";
 // import ProductCategoryScreen from "../product/ProductCategoryPage";
 import ProductListScreen from "../product/ProductPage";
+import IngredientPage from "../product/IngredientPage";
 import ProductMarginScreen from "../product/ProductMarginPage";
 import WasteListScreen from "../disposal/DisposalListPage";
 import WasteRegisterScreen from "../disposal/DisposalRegisterPage";
@@ -242,6 +243,8 @@ export default function OwnerWorkspaceScreens({
     case "product-detail":
     case "product-category":
       return <ProductListScreen ctx={screenContext} />;
+    case "ingredient-list":
+      return <IngredientPage ctx={screenContext} />;
     case "product-margin":
       return <ProductMarginScreen ctx={screenContext} />;
     case "waste-list":

@@ -1,35 +1,30 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { getAccessToken } from "../common/apiClient";
-import "../styles/community/CommunityPage.css";
-import "../styles/community/Community-layout.css";
+import { getAppPathForPage } from "../common/internalRoutes";
+import { readStorage, removeStorage } from "../common/storage";
 import "../styles/community/Community-board.css";
 import "../styles/community/Community-chat.css";
 import "../styles/community/Community-detail.css";
-import "../styles/community/Community-write.css";
+import "../styles/community/Community-layout.css";
 import "../styles/community/Community-Search.css";
-import { readStorage, removeStorage } from "../common/storage";
-import { getAppPathForPage } from "../common/internalRoutes";
+import "../styles/community/Community-write.css";
+import "../styles/community/CommunityPage.css";
 import useCurrentBusiness from "../user/business/useCurrentBusiness";
 import { canUseNotificationApi } from "../user/notification/notificationApi";
 
+import Pagination from "./common/Pagination";
 import { tabItems } from "./communityUiData";
-import { useBoardList, PAGE_SIZE } from "./hooks/useBoardList";
-import { useTradeDetail } from "./hooks/useTradeDetail";
+import { PAGE_SIZE, useBoardList } from "./hooks/useBoardList";
 import { useCollabDetail } from "./hooks/useCollabDetail";
 import { useFreeDetail } from "./hooks/useFreeDetail";
 import { useMyActivity } from "./hooks/useMyActivity";
-import Pagination from "./common/Pagination";
+import { useTradeDetail } from "./hooks/useTradeDetail";
 
 import {
-  createFreePost,
-  updateFreePost as updateFreePostApi,
-  deleteFreePost,
-  getFreePosts,
-  getMyFreePosts,
-  toFreeListItem,
-  toggleFreePostLike,
-} from "./free/freeApi";
+  createCollaborationChatRoom,
+  createTradeChatRoom,
+} from "./chat/chatApi";
 import {
   createCollaborationPost,
   deleteCollaborationPost,
@@ -39,41 +34,48 @@ import {
   toggleCollaborationPostLike,
 } from "./collab/collaborationApi";
 import {
-  createTradePost,
-  deleteTradePost,
-  getTradePosts,
-  getMyTradePosts,
-  toTradeListItem,
-  toggleTradePostLike,
-} from "./trade/tradeApi";
-import {
   applyCollaboration,
   cancelCollaborationApplication,
   decideCollaborationApplication,
 } from "./collab/collaborationParticipantApi";
+import { getSidebarInfo } from "./communityApi";
+import {
+  createFreePost,
+  deleteFreePost,
+  getFreePosts,
+  getMyFreePosts,
+  toFreeListItem,
+  toggleFreePostLike,
+  updateFreePost as updateFreePostApi,
+} from "./free/freeApi";
 import { useCollabApplications } from "./hooks/useCollabApplications";
 import {
-  createTradeChatRoom,
-  createCollaborationChatRoom,
-} from "./chat/chatApi";
+  createTradePost,
+  deleteTradePost,
+  getMyTradePosts,
+  getTradePosts,
+  toTradeListItem,
+  toggleTradePostLike,
+} from "./trade/tradeApi";
 
+import FloatingChat from "./chat/FloatingChatPage";
 import CommunityHeader from "./common/CommunityHeader";
 import CommunitySidebar from "./common/CommunitySidebar";
-import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
 import CommunityApplicationPage from "./posts/CommunityApplicationPage";
-import FloatingChat from "./chat/FloatingChatPage";
+import CommunityMyPostsPage from "./posts/CommunityMyPostsPage";
 import CommunityWritePage from "./write/CommunityWritePage";
 
-import FreeBoardPage from "./free/FreeBoardPage";
 import CollaborationBoardPage from "./collab/CollaborationBoardPage";
+import FreeBoardPage from "./free/FreeBoardPage";
 import TradeBoardPage from "./trade/TradeBoardPage";
 
-import FreeDetailPage from "./free/FreeDetailPage";
 import CollaborationDetailPage from "./collab/CollaborationDetailPage";
+import FreeDetailPage from "./free/FreeDetailPage";
 import TradeDetailPage from "./trade/TradeDetailPage";
 
-import FreeEditPage from "./free/FreeEditPage";
+import businessApi from "@/user/business/businessApi";
 import CollaborationEditPage from "./collab/CollaborationEditPage";
+import FreeEditPage from "./free/FreeEditPage";
 import TradeEditPage from "./trade/TradeEditPage";
 
 // "전체글보기"는 통합 조회 API가 없어서, 각 게시판에서 넉넉히 가져와 합친 뒤
@@ -107,17 +109,47 @@ function AppSidebarShell({ sidebarProps }) {
         currentDistrict={sidebarProps.currentDistrict}
         currentBusinessName={sidebarProps.currentBusinessName}
         joinedAt={sidebarProps.joinedAt}
+        profileImageUrl={sidebarProps.profileImageUrl}
       />
     </div>
   );
 }
 
+const BUSINESS_CATEGORY_LABEL = {
+  CAFE: "카페",
+  BAKERY: "제과·베이커리",
+  KOREAN_RESTAURANT: "한식당",
+  SNACK_FAST_FOOD: "분식·패스트푸드",
+  CHICKEN: "치킨",
+  CONVENIENCE_STORE: "편의점",
+  SUPERMARKET: "슈퍼마켓",
+  FASHION_STORE: "패션·의류",
+  FLOWER_SHOP: "꽃집",
+  COSMETICS_STORE: "화장품",
+  BEAUTY_SALON: "미용실",
+  SKIN_CARE_SHOP: "피부관리",
+  NAIL_SHOP: "네일샵",
+  MASSAGE_SHOP: "마사지",
+  LAUNDRY: "세탁소",
+  ACADEMY: "학원",
+  LANGUAGE_ACADEMY: "어학원",
+  MUSIC_ACADEMY: "음악학원",
+  ART_ACADEMY: "미술학원",
+  COMPUTER_ACADEMY: "컴퓨터학원",
+  FITNESS_CENTER: "헬스장",
+  YOGA_PILATES: "요가·필라테스",
+  MARTIAL_ARTS: "무술·격투기",
+  GOLF_PRACTICE: "골프연습장",
+  BODY_CARE: "바디케어",
+};
+
 function getBusinessIndustry(business) {
+  const category = business?.category;
   return (
-    business?.category ||
+    BUSINESS_CATEGORY_LABEL[category] ||
+    category ||
     business?.industryMinor ||
     business?.businessCategory ||
-    business?.industryMajor ||
     ""
   );
 }
@@ -162,11 +194,17 @@ export default function CommunityHomePage() {
   const queryTab = searchParams.get("tab");
   const queryPostId = Number(searchParams.get("postId"));
   const initialPostId = Number.isFinite(queryPostId) ? queryPostId : null;
+  let [headerBusinesses, setHeaderBusinesses] = useState([]);
 
+  useEffect(() => {
+    businessApi.list().then((nextBusinesses) => {
+      setHeaderBusinesses(nextBusinesses);
+    });
+  }, []);
   // ── 현재 사용자 ──
   const {
     auth,
-    businesses: ownerBusinesses,
+    businesses,
     currentBusiness,
     isRealUser,
     selectBusiness,
@@ -176,15 +214,15 @@ export default function CommunityHomePage() {
   const nickname = auth.member?.nickname || "사용자";
   const currentOwnerId = auth.member?.memberId || auth.member?.id || null;
   const currentBusinessName = currentBusiness?.name || "등록된 사업장 없음";
-  const currentIndustry = getBusinessIndustry(currentBusiness) || "업종 미등록";
   const currentDistrict = getBusinessDistrict(currentBusiness) || "지역 미등록";
-  const headerBusiness = currentBusiness || null;
-  const headerBusinesses =
-    ownerBusinesses.length > 0
-      ? ownerBusinesses
-      : headerBusiness
-        ? [headerBusiness]
-        : [];
+  // const headerBusiness = currentBusiness || null;
+  // const headerBusinesses =
+  //   ownerBusinesses.length > 0
+  //     ? ownerBusinesses
+  //     : headerBusiness
+  //       ? [headerBusiness]
+  //       : [];
+  const [sidebarInfo, setSidebarInfo] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
@@ -199,6 +237,17 @@ export default function CommunityHomePage() {
         window.clearTimeout(sidebarHoverCloseTimer.current);
     };
   }, []);
+  useEffect(() => {
+    if (!effectiveSelectedBusinessId || !loggedIn) return;
+    getSidebarInfo(effectiveSelectedBusinessId)
+      .then((res) => setSidebarInfo(res))
+      .catch((error) => console.error("사이드바 정보 조회 실패", error));
+  }, [effectiveSelectedBusinessId, loggedIn]);
+
+  const currentIndustry =
+    BUSINESS_CATEGORY_LABEL[sidebarInfo?.businessType] ||
+    getBusinessIndustry(currentBusiness) ||
+    "업종 미등록";
 
   // ── 탭 & 검색 상태 ──
   const [activeTab, setActiveTab] = useState(() => {
@@ -308,6 +357,7 @@ export default function CommunityHomePage() {
   const { sentApps, receivedApps } = useCollabApplications(
     activeTab,
     applicationsRefreshKey,
+    effectiveSelectedBusinessId,
   );
 
   // ── 화면 모드 ──
@@ -799,13 +849,17 @@ export default function CommunityHomePage() {
     setOpenMenu,
     sidebarHoverOpen,
     sidebarOpen,
-    communitySelectedMenu: activeTab,
+    communitySelectedMenu:
+      activeTab === "applications"
+        ? `my-${myPostTab}` // "posts" → "my-posts"
+        : activeTab,
     onSelectCommunityMenu: changeTab,
     nickname,
     currentIndustry,
     currentDistrict,
     currentBusinessName,
     joinedAt: auth.member?.joinedAt || auth.member?.createdAt || "",
+    profileImageUrl: auth.member?.profileImageUrl || null,
   };
 
   // ── 신고 ──

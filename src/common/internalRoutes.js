@@ -43,6 +43,7 @@ const APP_PAGE_TO_SLUG = {
   "loss-input": "loss-input",
   "ledger-detail": "ledger-detail",
   "product-list": "products",
+  "ingredient-list": "ingredients",
   "product-register": "product-register",
   "product-detail": "product-detail",
   "product-category": "product-category",
@@ -121,7 +122,10 @@ export function getAutoOpenOwnerMenus(page = "dashboard") {
       page.startsWith("sales-") ||
       page.startsWith("expense-") ||
       page.startsWith("loss-"),
-    inventory: page.startsWith("product") || page.startsWith("waste"),
+    inventory:
+      page.startsWith("product") ||
+      page.startsWith("ingredient") ||
+      page.startsWith("waste"),
     market: page.startsWith("market"),
   };
 }

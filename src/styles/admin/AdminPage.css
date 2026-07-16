@@ -1352,3 +1352,16 @@ select.admin-report-filter {
     flex-direction: column;
   }
 }
+
+.admin-empty-text {
+  margin: 0;
+  padding: 18px 4px;
+  color: #7b8493;
+  line-height: 1.6;
+}
+
+.admin-ai-activity-table .admin-table-row {
+  grid-template-columns: 1.05fr 0.8fr 1fr 1.4fr 0.9fr 0.85fr;
+  grid-auto-flow: initial;
+  grid-auto-columns: initial;
+}

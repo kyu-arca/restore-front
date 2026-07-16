@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Client } from "@stomp/stompjs";
 import SockJS from "sockjs-client";
 import { toChatMessageItem } from "../chat/chatApi";
+import { getApiUrl } from "@/common/apiClient";
 
-const WS_URL = "http://localhost:8080/ws-chat";
+const WS_URL = getApiUrl("/ws-chat");
 
 export function useChatSocket({
   accessToken,

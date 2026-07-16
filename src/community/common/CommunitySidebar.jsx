@@ -32,6 +32,7 @@ export default function CommunitySidebar({
   currentDistrict,
   currentBusinessName,
   joinedAt,
+  profileImageUrl,
 }) {
   return (
     <aside
@@ -49,7 +50,15 @@ export default function CommunitySidebar({
 
       <div className="sidebar-profile-card">
         <div className="sidebar-avatar">
-          <span>{nickname?.[0] ?? "U"}</span>
+          {profileImageUrl ? (
+            <img
+              src={`http://localhost:8080${profileImageUrl}`}
+              alt={nickname}
+              style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "12px" }}
+            />
+          ) : (
+            <span>{nickname?.[0] ?? "U"}</span>
+          )}
         </div>
         <div className="sidebar-profile-info">
           <strong className="sidebar-nickname">{nickname}</strong>
@@ -60,6 +69,8 @@ export default function CommunitySidebar({
           </span>
         </div>
       </div>
+
+      <hr className="sidebar-divider" />
 
       <nav className="sidebar-nav">
         <SidebarGroup

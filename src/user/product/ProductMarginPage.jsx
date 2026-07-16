@@ -157,7 +157,7 @@ export default function ProductMarginScreen({ ctx }) {
         <div className="card-header step-one-header">
           <span className="step-badge">STEP 1</span>
           <h3 className="card-title">현재 상품 및 마진 현황 · 마진 계산기</h3>
-          <p className="card-description">희망 목표 마진율을 입력해 상품별 변화 결과를 미리 확인합니다. 이 단계에서는 DB가 변경되지 않습니다.</p>
+          <p className="card-description">희망 목표 마진율을 입력해 상품별 변화 결과를 미리 확인합니다. 이 단계에서는 상품 데이터가 변경되지 않습니다.</p>
           <div className="input-group step-one-margin-control">
             <div className="input-wrapper compact-margin-input">
               <input
@@ -216,7 +216,7 @@ export default function ProductMarginScreen({ ctx }) {
         <div className="card-header">
           <span className="step-badge-accent">STEP 2</span>
           <h3 className="card-title">상품별 목표 마진율 조정</h3>
-          <p className="card-description">카테고리와 상품을 선택하고 조정 목록에 추가한 뒤 한 번에 DB에 저장합니다.</p>
+          <p className="card-description">카테고리와 상품을 선택하고 조정 목록에 추가한 뒤 한 번에 데이터로 저장됩니다.</p>
         </div>
 
         <div className="step-two-controls">
@@ -273,7 +273,7 @@ export default function ProductMarginScreen({ ctx }) {
           </table>
         </div>
         <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 20 }}>
-          <button className="btn btn-primary" type="button" onClick={saveAdjustments} disabled={adjustments.length === 0}>선택 상품 DB 저장</button>
+          <button className="btn btn-primary" type="button" onClick={saveAdjustments} disabled={adjustments.length === 0}>선택 상품 저장</button>
         </div>
       </section>
     </Screen>

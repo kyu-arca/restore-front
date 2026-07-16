@@ -1,9 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { apiClient } from "../../common/apiClient.js";
 
 const DEFAULT_SALES_FILTERS = {
-  channel: "전체 판매채널",
-  method: "전체 결제수단",
   category: "전체 카테고리",
   product: "전체 상품",
 };
@@ -15,19 +13,45 @@ const DEFAULT_EXPENSE_FILTERS = {
 
 const DEFAULT_LOSS_FILTERS = {
   reasonCategory: "전체 사유",
-  productCategory: "전체 카테고리",
-  product: "전체 상품",
 };
 
+const getIngredientId = (ingredient) =>
+  ingredient?.ingredientId ?? ingredient?.id;
+
+const getLossUnitOptions = (baseUnit) => {
+  const unit = String(baseUnit || "개").toLowerCase();
+  if (unit === "g" || unit === "kg") return ["g", "kg"];
+  if (unit === "ml" || unit === "l") return ["ml", "L"];
+  return ["개"];
+};
+
+const toLossBaseQuantity = (quantity, unit) =>
+  Number(quantity || 0) * (unit === "kg" || unit === "L" ? 1000 : 1);
+
 const DEFAULT_ORDER_FILTERS = {
-  date: "",
-  channel: "전체 판매채널",
-  method: "전체 결제수단",
+  startTime: "",
+  endTime: "",
   category: "전체 카테고리",
   product: "전체 상품",
 };
 
 const formatWon = (value) => `${Number(value || 0).toLocaleString()}원`;
+
+const getExpenseTypeClassName = (type) => {
+  const normalized = String(type || "");
+  if (normalized.includes("고정")) return "expense-type-chip-fixed";
+  if (normalized.includes("변동")) return "expense-type-chip-variable";
+  return "expense-type-chip-default";
+};
+
+const formatSalesChannel = (sourceType, fallback = "-") => {
+  const normalized = String(sourceType || "")
+    .trim()
+    .toUpperCase();
+  if (normalized === "MANUAL" || normalized === "POS") return "오프라인";
+  if (normalized === "DELIVERY_APP") return "배달앱";
+  return fallback || "-";
+};
 
 const LOSS_INGREDIENT_PATTERN = /^\[손실 원재료:\s*([^\]]+)\]\s*/;
 
@@ -40,31 +64,28 @@ const splitLossMemo = (value) => {
   };
 };
 
-const buildLossMemo = (ingredient, memo) =>
-  [
-    ingredient?.trim() ? `[손실 원재료: ${ingredient.trim()}]` : "",
-    memo?.trim() || "",
-  ]
-    .filter(Boolean)
-    .join(" ");
-
 const formatDate = (value) => {
   if (!value) return "-";
 
   const text = String(value);
 
-  if (/^\d{4}-\d{2}-\d{2}/.test(text)) {
-    return text.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return text;
   }
 
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "-";
 
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const values = Object.fromEntries(
+    parts.map((part) => [part.type, part.value]),
+  );
+  return `${values.year}-${values.month}-${values.day}`;
 };
 
 const formatDateTime = (value) => {
@@ -97,55 +118,105 @@ const getArrayData = (res) => {
 };
 
 const normalizeSalesRows = (orders) => {
-  return orders.flatMap((order) => {
-    const orderDate =
-      order.orderPeriod || order.date || order.createdAt || order.createdDate;
+  return orders
+    .flatMap((order) => {
+      const orderDate =
+        order.orderPeriod || order.date || order.createdAt || order.createdDate;
 
-    if (Array.isArray(order.items) && order.items.length > 0) {
-      return order.items.map((item) => ({
-        id: item.id,
-        orderId: order.id,
-        productId: item.productId,
-        orderPeriod: orderDate,
-        canceledAt: order.canceledAt || null,
-        date: formatDateTime(orderDate),
-        channel: order.salesChannel || order.channel || "-",
-        method: order.paymentMethod || order.method || "-",
-        category: item.category || item.categoryName || "-",
-        name: item.productName || item.name || "-",
-        option: Array.isArray(item.menuOptions)
-          ? item.menuOptions.join(", ")
-          : item.menuOptions || "-",
-        qty: item.orderCount || item.quantity || 0,
-        price: item.unitPrice || 0,
-        amount: item.amount || 0,
-        status: order.canceledAt ? "취소" : "정상",
-        cancelReason: order.canceledReason || "",
-        memo: item.memo || order.memo || "",
-      }));
-    }
+      if (Array.isArray(order.items) && order.items.length > 0) {
+        const orderTotal = Number(
+          order.paidAmount ??
+            order.totalAmount ??
+            order.amount ??
+            order.items.reduce(
+              (sum, item) =>
+                sum +
+                Number(
+                  item.amount ??
+                    Number(item.unitPrice || 0) *
+                      Number(item.orderCount || item.quantity || 0),
+                ),
+              0,
+            ),
+        );
+        return order.items.map((item) => ({
+          id: item.id,
+          orderId: order.id,
+          orderNumber:
+            order.sourceTransactionId ||
+            order.source_transaction_id ||
+            item.sourceTransactionId ||
+            item.source_transaction_id ||
+            "-",
+          orderTotal,
+          productId: item.productId,
+          orderPeriod: orderDate,
+          canceledAt: order.canceledAt || null,
+          date: formatDateTime(orderDate),
+          channel: formatSalesChannel(
+            item.sourceType ||
+              item.source_type ||
+              order.sourceType ||
+              order.source_type,
+            order.salesChannel || order.channel || "-",
+          ),
+          sourceType:
+            item.sourceType ||
+            item.source_type ||
+            order.sourceType ||
+            order.source_type ||
+            "",
+          method: order.paymentMethod || order.method || "-",
+          category: item.category || item.categoryName || "-",
+          name: item.productName || item.name || "-",
+          option: Array.isArray(item.menuOptions)
+            ? item.menuOptions.join(", ")
+            : item.menuOptions || "-",
+          qty: item.orderCount || item.quantity || 0,
+          price: item.unitPrice || 0,
+          amount: item.amount || 0,
+          status: order.canceledAt ? "취소" : "정상",
+          cancelReason: order.canceledReason || "",
+          memo: item.memo || order.memo || "",
+        }));
+      }
 
-    return [
-      {
-        id: order.id,
-        orderId: order.saleOrdersId || order.orderId || order.id,
-        date: formatDateTime(orderDate || order.orderPeriod),
-        channel: order.salesChannel || order.channel || "-",
-        method: order.paymentMethod || order.method || "-",
-        category: order.category || order.categoryName || "-",
-        name: order.productName || order.name || "-",
-        option: Array.isArray(order.menuOptions)
-          ? order.menuOptions.join(", ")
-          : order.menuOptions || "-",
-        qty: order.orderCount || order.quantity || 0,
-        price: order.unitPrice || 0,
-        amount: order.amount || order.paidAmount || 0,
-        status: order.canceledAt ? "취소" : "정상",
-        cancelReason: order.canceledReason || "",
-        memo: order.memo || "",
-      },
-    ];
-  });
+      return [
+        {
+          id: order.id,
+          orderId: order.saleOrdersId || order.orderId || order.id,
+          orderNumber:
+            order.sourceTransactionId || order.source_transaction_id || "-",
+          orderTotal: Number(
+            order.paidAmount ?? order.totalAmount ?? order.amount ?? 0,
+          ),
+          orderPeriod: orderDate,
+          date: formatDateTime(orderDate || order.orderPeriod),
+          channel: formatSalesChannel(
+            order.sourceType || order.source_type,
+            order.salesChannel || order.channel || "-",
+          ),
+          sourceType: order.sourceType || order.source_type || "",
+          method: order.paymentMethod || order.method || "-",
+          category: order.category || order.categoryName || "-",
+          name: order.productName || order.name || "-",
+          option: Array.isArray(order.menuOptions)
+            ? order.menuOptions.join(", ")
+            : order.menuOptions || "-",
+          qty: order.orderCount || order.quantity || 0,
+          price: order.unitPrice || 0,
+          amount: order.amount || order.paidAmount || 0,
+          status: order.canceledAt ? "취소" : "정상",
+          cancelReason: order.canceledReason || "",
+          memo: order.memo || "",
+        },
+      ];
+    })
+    .sort((left, right) => {
+      const leftTime = new Date(left.orderPeriod || 0).getTime();
+      const rightTime = new Date(right.orderPeriod || 0).getTime();
+      return rightTime - leftTime;
+    });
 };
 
 export default function LedgerFactorsDetailPage({ ctx }) {
@@ -185,20 +256,18 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   const [lossRows, setLossRows] = useState([]);
   const [saleCatalogProducts, setSaleCatalogProducts] = useState([]);
   const [lossCatalogProducts, setLossCatalogProducts] = useState([]);
+  const [lossCatalogIngredients, setLossCatalogIngredients] = useState([]);
   const [lossCatalogReasons, setLossCatalogReasons] = useState([]);
 
   const [statistics, setStatistics] = useState(null);
 
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
 
-  const [isSalesSelectMode, setIsSalesSelectMode] = useState(false);
-  const [selectedSalesIds, setSelectedSalesIds] = useState([]);
   const [isExpenseSelectMode, setIsExpenseSelectMode] = useState(false);
   const [selectedExpenseIds, setSelectedExpenseIds] = useState([]);
   const [isLossSelectMode, setIsLossSelectMode] = useState(false);
   const [selectedLossIds, setSelectedLossIds] = useState([]);
 
-  const [salesLimit, setSalesLimit] = useState(20);
   const [expenseLimit, setExpenseLimit] = useState(20);
   const [lossLimit, setLossLimit] = useState(20);
 
@@ -216,9 +285,24 @@ export default function LedgerFactorsDetailPage({ ctx }) {
 
   const startDate = pageParams?.startDate || selectedDate;
   const endDate = pageParams?.endDate || selectedDate;
+  const lossItemType = pageParams?.lossItemType || "";
+  const lossItemId = pageParams?.lossItemId;
+  const lossItemName = pageParams?.lossItemName || "선택 항목";
+  const initialLossDateRange = useMemo(
+    () => ({ startDate, endDate }),
+    [startDate, endDate],
+  );
+  const [lossFilters, setLossFilters] = useState(() => ({
+    ...DEFAULT_LOSS_FILTERS,
+    ...initialLossDateRange,
+  }));
+  const [lossQueryRange, setLossQueryRange] = useState(initialLossDateRange);
+  const queryStartDate =
+    currentFactor === "loss" ? lossQueryRange.startDate : startDate;
+  const queryEndDate =
+    currentFactor === "loss" ? lossQueryRange.endDate : endDate;
 
   const topChannel = statistics?.channelSales?.[0];
-  const topCategory = statistics?.categorySales?.[0];
   const topPayment = statistics?.paymentSales?.[0];
 
   const moveFactorDetail = (nextFactor) => {
@@ -239,10 +323,15 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   const fetchLedgerFactorData = useCallback(async () => {
     try {
       if (currentFactor === "sales") {
-        const [salesRes, statisticsRes, productRes] = await Promise.all([
-          apiClient.get("sales", {
-            searchParams: { businessId, startDate, endDate },
-          }),
+        const salesRes = await apiClient.get("sales", {
+          searchParams: { businessId, startDate, endDate },
+        });
+        const orders = getArrayData(salesRes);
+        setExpenseRows([]);
+        setLossRows([]);
+        setSalesRows(normalizeSalesRows(orders));
+
+        const [statisticsResult, productResult] = await Promise.allSettled([
           apiClient.get("sales/statistics", {
             searchParams: { businessId, startDate, endDate },
           }),
@@ -251,12 +340,16 @@ export default function LedgerFactorsDetailPage({ ctx }) {
           }),
         ]);
 
-        const orders = getArrayData(salesRes);
-        setExpenseRows([]);
-        setLossRows([]);
-        setSalesRows(normalizeSalesRows(orders));
-        setSaleCatalogProducts(getArrayData(productRes));
-        setStatistics(statisticsRes?.data || statisticsRes || null);
+        setStatistics(
+          statisticsResult.status === "fulfilled"
+            ? statisticsResult.value?.data || statisticsResult.value || null
+            : null,
+        );
+        setSaleCatalogProducts(
+          productResult.status === "fulfilled"
+            ? getArrayData(productResult.value)
+            : [],
+        );
         return;
       }
 
@@ -299,15 +392,26 @@ export default function LedgerFactorsDetailPage({ ctx }) {
       }
 
       if (currentFactor === "loss") {
-        const [lossRes, statisticsRes, productRes, reasonRes] =
+        const [lossRes, statisticsRes, productRes, ingredientRes, reasonRes] =
           await Promise.all([
             apiClient.get("loss/period", {
-              searchParams: { businessId, startDate, endDate },
+              searchParams: {
+                businessId,
+                startDate: queryStartDate,
+                endDate: queryEndDate,
+              },
             }),
             apiClient.get("loss/statistics", {
-              searchParams: { businessId, startDate, endDate },
+              searchParams: {
+                businessId,
+                startDate: queryStartDate,
+                endDate: queryEndDate,
+              },
             }),
             apiClient.get("product", {
+              searchParams: { businessId },
+            }),
+            apiClient.get("product/ingredients", {
               searchParams: { businessId },
             }),
             apiClient.get("item-categories", {
@@ -315,8 +419,18 @@ export default function LedgerFactorsDetailPage({ ctx }) {
             }),
           ]);
 
-        const lossData = getArrayData(lossRes);
+        const lossData = getArrayData(lossRes).filter((item) => {
+          if (!lossItemType || lossItemId == null) return true;
+          if (lossItemType === "ingredient") {
+            return String(item.ingredientId) === String(lossItemId);
+          }
+          return (
+            item.ingredientId == null &&
+            String(item.productId) === String(lossItemId)
+          );
+        });
         setLossCatalogProducts(getArrayData(productRes));
+        setLossCatalogIngredients(getArrayData(ingredientRes));
         setLossCatalogReasons(getArrayData(reasonRes));
 
         setSalesRows([]);
@@ -329,6 +443,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
               businessId: item.businessId,
               categoryId: item.categoryId,
               productId: item.productId,
+              ingredientId: item.ingredientId,
               productIngredients: item.productIngredients || [],
               date: formatDate(
                 item.lossDate ||
@@ -344,8 +459,24 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 "-",
               productCategory:
                 item.productCategory || item.productCategoryName || "-",
-              name: item.productName || item.name || "-",
-              qty: item.quantity || item.lossCount || item.count || 0,
+              name:
+                item.ingredientName ||
+                item.productName ||
+                item.name ||
+                lossItemName,
+              itemType: item.ingredientId != null ? "ingredient" : "product",
+              qty:
+                item.ingredientQuantity ??
+                item.quantity ??
+                item.lossCount ??
+                item.count ??
+                0,
+              unit:
+                item.ingredientUnit ||
+                item.unit ||
+                (item.ingredientId != null
+                  ? pageParams?.lossItemBaseUnit || "개"
+                  : "개"),
               ingredient: parsedMemo.ingredient,
               memo: parsedMemo.memo || item.reason || item.description || "-",
               price: item.amount || item.lossAmount || 0,
@@ -361,7 +492,19 @@ export default function LedgerFactorsDetailPage({ ctx }) {
       console.error(error);
       showMessage?.("상세 장부 데이터를 불러오지 못했습니다.");
     }
-  }, [currentFactor, businessId, startDate, endDate, showMessage]);
+  }, [
+    currentFactor,
+    businessId,
+    startDate,
+    endDate,
+    queryStartDate,
+    queryEndDate,
+    lossItemType,
+    lossItemId,
+    lossItemName,
+    pageParams?.lossItemBaseUnit,
+    showMessage,
+  ]);
 
   useEffect(() => {
     if (page !== "ledger-factor-detail") return;
@@ -375,20 +518,28 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   }, [page, businessId, startDate, endDate, fetchLedgerFactorData]);
 
   const [salesFilters, setSalesFilters] = useState(DEFAULT_SALES_FILTERS);
+  const [salesProductPage, setSalesProductPage] = useState(1);
   const [expenseFilters, setExpenseFilters] = useState(DEFAULT_EXPENSE_FILTERS);
-  const [lossFilters, setLossFilters] = useState(DEFAULT_LOSS_FILTERS);
   const [orderFilters, setOrderFilters] = useState(DEFAULT_ORDER_FILTERS);
+  const [orderPage, setOrderPage] = useState(1);
+  const [expandedOrderIds, setExpandedOrderIds] = useState([]);
+
+  useEffect(() => {
+    if (currentFactor !== "sales") return;
+
+    const timerId = window.setTimeout(() => {
+      setSalesFilters(DEFAULT_SALES_FILTERS);
+      setSalesProductPage(1);
+      setOrderFilters(DEFAULT_ORDER_FILTERS);
+      setOrderPage(1);
+      setExpandedOrderIds([]);
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
+  }, [currentFactor, businessId, startDate, endDate]);
 
   const displayedSales = useMemo(() => {
-    return salesRows.filter((row) => {
-      const matchChannel =
-        salesFilters.channel === "전체 판매채널" ||
-        row.channel === salesFilters.channel;
-
-      const matchMethod =
-        salesFilters.method === "전체 결제수단" ||
-        row.method === salesFilters.method;
-
+    const filteredRows = salesRows.filter((row) => {
       const matchCategory =
         salesFilters.category === "전체 카테고리" ||
         row.category === salesFilters.category;
@@ -397,40 +548,158 @@ export default function LedgerFactorsDetailPage({ ctx }) {
         salesFilters.product === "전체 상품" ||
         row.name === salesFilters.product;
 
-      return matchChannel && matchMethod && matchCategory && matchProduct;
+      return matchCategory && matchProduct;
     });
-  }, [salesRows, salesFilters]);
+
+    const productSales = new Map();
+    const catalogById = new Map(
+      saleCatalogProducts.map((product) => [String(product.id), product]),
+    );
+
+    filteredRows.forEach((row) => {
+      const key = row.productId ?? `${row.category}::${row.name}`;
+      const catalogProduct =
+        (row.productId == null
+          ? null
+          : catalogById.get(String(row.productId))) ||
+        saleCatalogProducts.find(
+          (product) =>
+            product.productName === row.name &&
+            (!product.categoryName || product.categoryName === row.category),
+        );
+      const current = productSales.get(key) || {
+        key,
+        category: row.category,
+        name: row.name,
+        price: Number(catalogProduct?.price ?? row.price ?? 0),
+        storeAmount: 0,
+        deliveryAmount: 0,
+        otherAmount: 0,
+        totalAmount: 0,
+      };
+      if (!current.price && Number(row.price || 0) > 0) {
+        current.price = Number(row.price);
+      }
+      const amount = Number(row.amount || 0);
+      const sourceType = String(row.sourceType || "")
+        .trim()
+        .toUpperCase();
+
+      if (sourceType === "DELIVERY_APP") {
+        current.deliveryAmount += amount;
+      } else if (sourceType === "POS" || sourceType === "MANUAL") {
+        current.storeAmount += amount;
+      }
+
+      current.totalAmount += amount;
+      productSales.set(key, current);
+    });
+
+    return [...productSales.values()].sort((left, right) =>
+      left.name.localeCompare(right.name, "ko-KR", { sensitivity: "base" }),
+    );
+  }, [salesRows, salesFilters, saleCatalogProducts]);
+
+  const salesProductPageCount = Math.max(
+    1,
+    Math.ceil(displayedSales.length / 10),
+  );
+  const currentSalesProductPage = Math.min(
+    salesProductPage,
+    salesProductPageCount,
+  );
+  const pagedSales = displayedSales.slice(
+    (currentSalesProductPage - 1) * 10,
+    currentSalesProductPage * 10,
+  );
+  const topProducts = useMemo(
+    () =>
+      [...displayedSales]
+        .sort((left, right) => right.totalAmount - left.totalAmount)
+        .slice(0, 3),
+    [displayedSales],
+  );
 
   const displayedOrderSales = useMemo(() => {
-    return salesRows.filter((row) => {
-      const matchDate =
-        !orderFilters.date || row.date.includes(orderFilters.date);
+    const orders = new Map();
 
-      const matchChannel =
-        orderFilters.channel === "전체 판매채널" ||
-        row.channel === orderFilters.channel;
+    salesRows.forEach((row) => {
+      const key = String(row.orderId ?? row.id);
+      const current = orders.get(key);
+      if (current) {
+        current.items.push(row);
+        return;
+      }
 
-      const matchMethod =
-        orderFilters.method === "전체 결제수단" ||
-        row.method === orderFilters.method;
+      orders.set(key, {
+        ...row,
+        key,
+        itemIds: [],
+        items: [row],
+        orderTotal: Number(row.orderTotal || row.amount || 0),
+      });
+    });
 
+    orders.forEach((order) => {
+      order.itemIds = order.items.map((item) => item.id).filter(Boolean);
+      if (!order.orderTotal) {
+        order.orderTotal = order.items.reduce(
+          (sum, item) => sum + Number(item.amount || 0),
+          0,
+        );
+      }
+    });
+
+    const toMinutes = (value) => {
+      if (!value) return null;
+      const [hour, minute] = value.split(":").map(Number);
+      return hour * 60 + minute;
+    };
+    const startMinutes = toMinutes(orderFilters.startTime);
+    const endMinutes = toMinutes(orderFilters.endTime);
+
+    return [...orders.values()].filter((order) => {
+      const orderDate = new Date(order.orderPeriod);
+      const orderMinutes = Number.isNaN(orderDate.getTime())
+        ? null
+        : Number(
+            new Intl.DateTimeFormat("en-US", {
+              timeZone: "Asia/Seoul",
+              hour: "2-digit",
+              minute: "2-digit",
+              hourCycle: "h23",
+            })
+              .format(orderDate)
+              .replace(":", ""),
+          );
+      const comparableMinutes =
+        orderMinutes == null
+          ? null
+          : Math.floor(orderMinutes / 100) * 60 + (orderMinutes % 100);
+      const matchTime =
+        comparableMinutes == null ||
+        ((startMinutes == null || comparableMinutes >= startMinutes) &&
+          (endMinutes == null || comparableMinutes <= endMinutes));
       const matchCategory =
         orderFilters.category === "전체 카테고리" ||
-        row.category === orderFilters.category;
-
+        order.items.some((item) => item.category === orderFilters.category);
       const matchProduct =
         orderFilters.product === "전체 상품" ||
-        row.name === orderFilters.product;
+        order.items.some((item) => item.name === orderFilters.product);
 
-      return (
-        matchDate &&
-        matchChannel &&
-        matchMethod &&
-        matchCategory &&
-        matchProduct
-      );
+      return matchTime && matchCategory && matchProduct;
     });
   }, [salesRows, orderFilters]);
+
+  const orderPageCount = Math.max(
+    1,
+    Math.ceil(displayedOrderSales.length / 20),
+  );
+  const currentOrderPage = Math.min(orderPage, orderPageCount);
+  const pagedOrderSales = displayedOrderSales.slice(
+    (currentOrderPage - 1) * 20,
+    currentOrderPage * 20,
+  );
 
   const displayedExpenses = useMemo(() => {
     return expenseRows.filter((row) => {
@@ -450,15 +719,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
       const matchReason =
         lossFilters.reasonCategory === "전체 사유" ||
         row.reasonCategory === lossFilters.reasonCategory;
-
-      const matchCategory =
-        lossFilters.productCategory === "전체 카테고리" ||
-        row.productCategory === lossFilters.productCategory;
-
-      const matchProduct =
-        lossFilters.product === "전체 상품" || row.name === lossFilters.product;
-
-      return matchReason && matchCategory && matchProduct;
+      return matchReason;
     });
   }, [lossRows, lossFilters]);
 
@@ -536,29 +797,6 @@ export default function LedgerFactorsDetailPage({ ctx }) {
     [saleCatalogProducts],
   );
 
-  const lossCategories = useMemo(() => {
-    return [
-      "전체 카테고리",
-      ...new Set(lossRows.map((row) => row.productCategory).filter(Boolean)),
-    ];
-  }, [lossRows]);
-
-  const lossProducts = useMemo(() => {
-    return [
-      "전체 상품",
-      ...new Set(
-        lossRows
-          .filter((row) =>
-            lossFilters.productCategory === "전체 카테고리"
-              ? true
-              : row.productCategory === lossFilters.productCategory,
-          )
-          .map((row) => row.name)
-          .filter((value) => value && value !== "-"),
-      ),
-    ];
-  }, [lossRows, lossFilters.productCategory]);
-
   const expenseCategoryOptions = useMemo(() => {
     return [
       "전체 카테고리",
@@ -597,6 +835,46 @@ export default function LedgerFactorsDetailPage({ ctx }) {
     ];
   }, [lossRows]);
 
+  const selectedLossCatalogItem = useMemo(() => {
+    const catalog =
+      lossItemType === "ingredient"
+        ? lossCatalogIngredients
+        : lossCatalogProducts;
+    return catalog.find(
+      (item) =>
+        String(
+          lossItemType === "ingredient" ? getIngredientId(item) : item.id,
+        ) === String(lossItemId),
+    );
+  }, [lossCatalogIngredients, lossCatalogProducts, lossItemId, lossItemType]);
+
+  const lossItemBaseUnit =
+    pageParams?.lossItemBaseUnit ||
+    selectedLossCatalogItem?.baseUnit ||
+    selectedLossCatalogItem?.unit ||
+    "개";
+  const lossItemCategory =
+    pageParams?.lossItemCategory ||
+    selectedLossCatalogItem?.categoryName ||
+    selectedLossCatalogItem?.category ||
+    "-";
+  const lossItemUnitPrice = Number(
+    pageParams?.lossItemUnitPrice ||
+      selectedLossCatalogItem?.unitPrice ||
+      selectedLossCatalogItem?.price ||
+      0,
+  );
+  const calculateSelectedLossAmount = useCallback(
+    (quantity, unit) =>
+      Math.round(
+        lossItemUnitPrice *
+          (lossItemType === "ingredient"
+            ? toLossBaseQuantity(quantity, unit)
+            : Number(quantity || 0)),
+      ),
+    [lossItemType, lossItemUnitPrice],
+  );
+
   const orderProducts = useMemo(() => {
     return [
       "전체 상품",
@@ -613,25 +891,6 @@ export default function LedgerFactorsDetailPage({ ctx }) {
     ];
   }, [salesRows, orderFilters.category]);
 
-  const getLossProductsByCategory = useCallback(
-    (category) =>
-      lossCatalogProducts.filter(
-        (product) => !category || product.categoryName === category,
-      ),
-    [lossCatalogProducts],
-  );
-
-  const lossEditProductCategories = useMemo(
-    () => [
-      ...new Set(
-        lossCatalogProducts
-          .map((product) => product.categoryName)
-          .filter(Boolean),
-      ),
-    ],
-    [lossCatalogProducts],
-  );
-
   const paymentSummaryText = useMemo(() => {
     if (!statistics?.paymentSales?.length) return "-";
     return statistics.paymentSales
@@ -644,23 +903,22 @@ export default function LedgerFactorsDetailPage({ ctx }) {
     (notify = true) => {
       if (currentFactor === "sales") {
         setSalesFilters(DEFAULT_SALES_FILTERS);
-        setSalesLimit(20);
-        setIsSalesSelectMode(false);
-        setSelectedSalesIds([]);
+        setSalesProductPage(1);
       } else if (currentFactor === "expense") {
         setExpenseFilters(DEFAULT_EXPENSE_FILTERS);
         setExpenseLimit(20);
         setIsExpenseSelectMode(false);
         setSelectedExpenseIds([]);
       } else if (currentFactor === "loss") {
-        setLossFilters(DEFAULT_LOSS_FILTERS);
+        setLossFilters({ ...DEFAULT_LOSS_FILTERS, ...initialLossDateRange });
+        setLossQueryRange(initialLossDateRange);
         setLossLimit(20);
         setIsLossSelectMode(false);
         setSelectedLossIds([]);
       }
       if (notify) showMessage("검색 필터가 초기화되었습니다.");
     },
-    [currentFactor, showMessage],
+    [currentFactor, initialLossDateRange, showMessage],
   );
 
   const [isOrderSelectMode, setIsOrderSelectMode] = useState(false);
@@ -673,9 +931,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
 
   const handleResetOrderFilters = () => {
     setOrderFilters(DEFAULT_ORDER_FILTERS); // 필터 입력값 초기화
+    setOrderPage(1);
+    setExpandedOrderIds([]);
     setIsOrderSelectMode(false); // 선택 모드 해제
     setSelectedOrderIds([]); // 선택된 ID 초기화
-    showMessage("상세 주문 내역 필터가 초기화되었습니다.");
+    showMessage("주문 내역 필터가 초기화되었습니다.");
   };
 
   const handleEditItem = (item) => {
@@ -696,8 +956,9 @@ export default function LedgerFactorsDetailPage({ ctx }) {
           date: item.date,
           price: parseInt(String(item.price).replace(/[^0-9]/g, "")) || 0,
           qty: item.qty,
+          unit: item.unit || "개",
           ingredient: item.ingredient,
-          isDirectIngredient: false,
+          isDirectIngredient: item.itemType === "ingredient",
         },
         "loss",
       );
@@ -718,16 +979,24 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   }, [handleResetAllFilters]);
 
   const handleApplySalesFilter = () => {
-    setIsSalesSelectMode(false);
-    setSelectedSalesIds([]);
-    setSalesLimit(20);
+    setSalesProductPage(1);
     showMessage("매출 필터가 적용되었습니다.");
   };
 
   const handleApplyOrderFilter = () => {
+    if (
+      orderFilters.startTime &&
+      orderFilters.endTime &&
+      orderFilters.startTime > orderFilters.endTime
+    ) {
+      showMessage("종료 시간은 시작 시간보다 빠를 수 없습니다.");
+      return;
+    }
+    setOrderPage(1);
+    setExpandedOrderIds([]);
     setIsOrderSelectMode(false);
     setSelectedOrderIds([]);
-    showMessage("상세 주문 필터가 적용되었습니다.");
+    showMessage("주문 내역 필터가 적용되었습니다.");
   };
 
   const handleApplyExpenseFilter = () => {
@@ -738,53 +1007,22 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   };
 
   const handleApplyLossFilter = () => {
+    if (!lossFilters.startDate || !lossFilters.endDate) {
+      showMessage("조회 시작일과 종료일을 입력해주세요.");
+      return;
+    }
+    if (lossFilters.startDate > lossFilters.endDate) {
+      showMessage("종료일은 시작일보다 빠를 수 없습니다.");
+      return;
+    }
+    setLossQueryRange({
+      startDate: lossFilters.startDate,
+      endDate: lossFilters.endDate,
+    });
     setIsLossSelectMode(false);
     setSelectedLossIds([]);
     setLossLimit(20);
     showMessage("손실 필터가 적용되었습니다.");
-  };
-
-  const handleSalesDeleteClick = () => {
-    if (!isSalesSelectMode) {
-      setIsSalesSelectMode(true);
-      setSelectedSalesIds([]);
-      return;
-    }
-
-    if (selectedSalesIds.length === 0) {
-      showMessage("삭제할 매출 항목을 선택해주세요.");
-      return;
-    }
-
-    requestConfirm({
-      title: "선택 항목 삭제",
-      message: `선택하신 ${selectedSalesIds.length}개의 매출 내역을 정말 삭제하시겠습니까?`,
-      confirmLabel: "삭제하기",
-      onConfirm: async () => {
-        try {
-          await Promise.all(
-            selectedSalesIds.map((id) =>
-              apiClient.delete(`/sales/${id}`, {
-                params: {
-                  businessId: Number(businessId),
-                  deletedReason: "사용자 선택 삭제",
-                },
-              }),
-            ),
-          );
-
-          await fetchLedgerFactorData();
-
-          setIsSalesSelectMode(false);
-          setSelectedSalesIds([]);
-
-          showMessage("선택한 매출 내역이 삭제되었습니다.");
-        } catch (e) {
-          console.error(e);
-          showMessage("삭제에 실패하였습니다.");
-        }
-      },
-    });
   };
 
   const handleExpenseDeleteClick = () => {
@@ -847,8 +1085,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
       confirmLabel: "삭제하기",
       onConfirm: async () => {
         try {
+          const itemIds = displayedOrderSales
+            .filter((order) => selectedOrderIds.includes(order.key))
+            .flatMap((order) => order.itemIds);
           await Promise.all(
-            selectedOrderIds.map((id) =>
+            itemIds.map((id) =>
               apiClient.delete(`/sales/${id}`, {
                 params: {
                   businessId: Number(businessId),
@@ -871,15 +1112,6 @@ export default function LedgerFactorsDetailPage({ ctx }) {
       },
     });
   };
-
-  const salesChannels = useMemo(() => {
-    return [
-      "전체 판매채널",
-      ...new Set(
-        salesRows.map((row) => row.channel).filter((v) => v && v !== "-"),
-      ),
-    ];
-  }, [salesRows]);
 
   const salesMethods = useMemo(() => {
     return [
@@ -929,12 +1161,6 @@ export default function LedgerFactorsDetailPage({ ctx }) {
         }
       },
     });
-  };
-
-  const toggleSalesSelection = (id) => {
-    setSelectedSalesIds((prev) =>
-      prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
-    );
   };
 
   const toggleOrderSelection = (id) => {
@@ -1047,20 +1273,42 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   const handleUpdateLoss = async () => {
     try {
       const categoryId = Number(editingItem.categoryId);
-      const productId = Number(editingItem.productId);
 
-      if (!businessId || !categoryId || !productId) {
-        showMessage("사업장, 손실 사유 또는 상품 정보가 올바르지 않습니다.");
+      if (!businessId || !categoryId || lossItemId == null) {
+        showMessage(
+          "사업장, 손실 사유 또는 선택 항목 정보가 올바르지 않습니다.",
+        );
         return;
       }
+
+      const quantity = Number(editingItem.qty);
+      if (!(quantity > 0)) {
+        showMessage("손실 수량은 0보다 커야 합니다.");
+        return;
+      }
+
+      const amount = calculateSelectedLossAmount(quantity, editingItem.unit);
+      const itemPayload =
+        lossItemType === "ingredient"
+          ? {
+              productId: editingItem.productId
+                ? Number(editingItem.productId)
+                : null,
+              ingredientId: Number(lossItemId),
+              ingredientQuantity: quantity,
+              ingredientUnit: editingItem.unit || lossItemBaseUnit,
+            }
+          : {
+              productId: Number(lossItemId),
+              quantity,
+            };
 
       await apiClient.put(`/loss/${editingItem.id}`, {
         businessId: Number(businessId),
         categoryId,
-        productId,
-        quantity: Number(editingItem.qty) || 1,
-        amount: Number(editingItem.price) || 0,
-        memo: buildLossMemo(editingItem.ingredient, editingItem.memo),
+        ...itemPayload,
+        amount,
+        memo: editingItem.memo || "",
         lossDate: `${editingItem.date}T00:00:00Z`,
       });
 
@@ -1131,11 +1379,17 @@ export default function LedgerFactorsDetailPage({ ctx }) {
         title={`${currentFactor === "sales" ? "매출" : currentFactor === "expense" ? "지출" : currentFactor === "loss" ? "손실" : "데이터 없음"} 상세 내역`}
         subtitle="상세 내역 관리 및 개별 항목 수정 공간입니다."
       >
-        <div className="summary-cards-centered-wrapper">
-          <div className="card split-summary-box left-box">
-            <span className="summary-mini-label">선택한 장부 날짜</span>
-            <strong className="summary-main-value">{selectedDate}</strong>
-          </div>
+        <div
+          className={`summary-cards-centered-wrapper ${
+            currentFactor === "loss" ? "single-summary-card" : ""
+          }`}
+        >
+          {currentFactor !== "loss" && (
+            <div className="card split-summary-box left-box">
+              <span className="summary-mini-label">선택한 장부 날짜</span>
+              <strong className="summary-main-value">{selectedDate}</strong>
+            </div>
+          )}
 
           <div
             className={`card split-summary-box right-box ${
@@ -1146,7 +1400,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   : "loss-box"
             }`}
           >
-            <span className="summary-mini-label">해당 카테고리 총합 지표</span>
+            <span className="summary-mini-label">
+              {currentFactor === "loss"
+                ? "선택한 항목"
+                : "해당 카테고리 총합 지표"}
+            </span>
 
             {currentFactor === "sales" && (
               <strong className="summary-main-value sales-color">
@@ -1159,9 +1417,17 @@ export default function LedgerFactorsDetailPage({ ctx }) {
               </strong>
             )}
             {currentFactor === "loss" && (
-              <strong className="summary-main-value loss-color">
-                {detailTotalAmount.toLocaleString()}원
-              </strong>
+              <>
+                <strong className="summary-main-value loss-color">
+                  {lossItemName}
+                </strong>
+                {lossItemType === "product" && (
+                  <div className="summary-sub-row">
+                    <span className="sub-label">카테고리</span>
+                    <span className="sub-value">{lossItemCategory}</span>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
@@ -1172,78 +1438,32 @@ export default function LedgerFactorsDetailPage({ ctx }) {
             <section className="card new-design-section">
               <div className="section-heading-row">
                 <button
-                  className="custom-btn btn-ghost"
+                  className="custom-btn btn-ghost order-filter-submit"
                   onClick={() => goLedger("ledger-sales", "매출")}
                 >
                   &lt; 매출 내역으로
                 </button>
                 <div className="custom-button-group">
-                  {isSalesSelectMode && (
-                    <button
-                      className="custom-btn btn-ghost"
-                      onClick={() => {
-                        setIsSalesSelectMode(false);
-                        setSelectedSalesIds([]);
-                      }}
-                    >
-                      취소
-                    </button>
-                  )}
                   <button
                     className="custom-btn btn-ghost"
                     onClick={() => handleResetAllFilters(true)}
                   >
                     검색필터 초기화
                   </button>
-                  <button
-                    className={`custom-btn ${isSalesSelectMode ? "btn-danger-solid" : "btn-danger-outline"}`}
-                    onClick={handleSalesDeleteClick}
-                  >
-                    {isSalesSelectMode
-                      ? `삭제 (${selectedSalesIds.length})`
-                      : "선택 삭제"}
-                  </button>
                 </div>
               </div>
 
               <div className="ledger-detail-filters">
                 <select
-                  value={salesFilters.channel}
-                  onChange={(e) =>
-                    setSalesFilters({
-                      ...salesFilters,
-                      channel: e.target.value,
-                    })
-                  }
-                >
-                  {salesChannels.map((channel) => (
-                    <option key={channel} value={channel}>
-                      {channel}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={salesFilters.method}
-                  onChange={(e) =>
-                    setSalesFilters({ ...salesFilters, method: e.target.value })
-                  }
-                >
-                  {salesMethods.map((method) => (
-                    <option key={method} value={method}>
-                      {method}
-                    </option>
-                  ))}
-                </select>
-
-                <select
                   value={salesFilters.category}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setSalesFilters({
                       ...salesFilters,
                       category: e.target.value,
-                    })
-                  }
+                      product: "전체 상품",
+                    });
+                    setSalesProductPage(1);
+                  }}
                 >
                   {salesCategories.map((c) => (
                     <option key={c} value={c}>
@@ -1253,12 +1473,13 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 </select>
                 <select
                   value={salesFilters.product}
-                  onChange={(e) =>
+                  onChange={(e) => {
                     setSalesFilters({
                       ...salesFilters,
                       product: e.target.value,
-                    })
-                  }
+                    });
+                    setSalesProductPage(1);
+                  }}
                 >
                   {salesProducts.map((name) => (
                     <option key={name} value={name}>
@@ -1271,76 +1492,88 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 </button>
               </div>
 
-              <div
-                className="modern-list-container"
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1fr 1fr",
-                  gap: "10px",
-                }}
-              >
+              <div className="sales-product-table-wrapper">
                 {displayedSales.length === 0 ? (
-                  <div className="empty-list" style={{ gridColumn: "span 2" }}>
-                    조회된 매출 내역이 없습니다.
-                  </div>
+                  <div className="empty-list">조회된 매출 내역이 없습니다.</div>
                 ) : (
-                  displayedSales.slice(0, salesLimit).map((item) => {
-                    const isChecked = selectedSalesIds.includes(item.id);
-                    return (
-                      <div
-                        key={item.id}
-                        className={`modern-list-item ${isSalesSelectMode ? "clickable-mode" : ""} ${isChecked ? "item-selected" : ""}`}
-                        onClick={() =>
-                          isSalesSelectMode && toggleSalesSelection(item.id)
-                        }
-                      >
-                        {isSalesSelectMode && (
-                          <div className="custom-checkbox-container">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              readOnly
-                              className="real-hidden-checkbox"
-                            />
-                            <div
-                              className={`custom-checkbox-ui ${isChecked ? "checked" : ""}`}
-                            ></div>
-                          </div>
-                        )}
-                        <div className="item-body">
-                          <div>
-                            <div className="item-main-info">
-                              <span className="badge channel-badge">
-                                {item.channel}
-                              </span>
-                              <strong className="item-title">
-                                {item.name}
-                              </strong>
-                            </div>
-                            <div className="item-subtext">
-                              {item.category} · {item.method} ·{" "}
-                              <span
-                                className="item-price sales-color"
-                                style={{ fontSize: "14px" }}
-                              >
-                                {item.price}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })
+                  <table className="sales-product-table">
+                    <thead>
+                      <tr>
+                        <th>상품 카테고리</th>
+                        <th>상품명</th>
+                        <th className="numeric-cell price-sales-column">
+                          판매가
+                        </th>
+                        <th className="numeric-cell store-sales-column">
+                          매장 매출
+                        </th>
+                        <th className="numeric-cell delivery-sales-column">
+                          배달 매출
+                        </th>
+                        <th className="numeric-cell other-sales-column">
+                          기타 매출
+                        </th>
+                        <th className="numeric-cell total-sales-head">
+                          총매출
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pagedSales.map((item) => (
+                        <tr key={item.key}>
+                          <td>{item.category}</td>
+                          <td className="product-name-cell">{item.name}</td>
+                          <td className="numeric-cell price-sales-column">
+                            {formatWon(item.price)}
+                          </td>
+                          <td className="numeric-cell store-sales-column">
+                            {formatWon(item.storeAmount)}
+                          </td>
+                          <td className="numeric-cell delivery-sales-column">
+                            {formatWon(item.deliveryAmount)}
+                          </td>
+                          <td className="numeric-cell other-sales-column">
+                            {formatWon(item.otherAmount)}
+                          </td>
+                          <td className="numeric-cell total-sales-cell">
+                            {formatWon(item.totalAmount)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
                 )}
               </div>
-              {displayedSales.length > salesLimit && (
-                <button
-                  className="custom-btn btn-ghost"
-                  style={{ width: "100%", marginTop: "16px" }}
-                  onClick={() => setSalesLimit((p) => p + 20)}
-                >
-                  더보기
-                </button>
+              {displayedSales.length > 0 && (
+                <div className="sales-product-pagination">
+                  <button
+                    type="button"
+                    className="custom-btn btn-ghost"
+                    disabled={currentSalesProductPage === 1}
+                    onClick={() =>
+                      setSalesProductPage((pageNumber) =>
+                        Math.max(1, pageNumber - 1),
+                      )
+                    }
+                  >
+                    이전
+                  </button>
+                  <span>
+                    {currentSalesProductPage} / {salesProductPageCount}
+                  </span>
+                  <button
+                    type="button"
+                    className="custom-btn btn-ghost"
+                    disabled={currentSalesProductPage === salesProductPageCount}
+                    onClick={() =>
+                      setSalesProductPage((pageNumber) =>
+                        Math.min(salesProductPageCount, pageNumber + 1),
+                      )
+                    }
+                  >
+                    다음
+                  </button>
+                </div>
               )}
             </section>
 
@@ -1402,7 +1635,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       gap: "6px",
                     }}
                   >
-                    🪙 확정 매출 핵심 지표
+                    확정 매출 핵심 지표
                   </h3>
                   <div
                     style={{
@@ -1442,7 +1675,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       }}
                     >
                       <span style={{ fontSize: "11px", color: "#8c827e" }}>
-                        정상 주문건수
+                        주문 건수
                       </span>
                       <div
                         style={{
@@ -1520,7 +1753,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                       color: "#544742",
                     }}
                   >
-                    📈 매출 기여도 요인 분석
+                     매출 기여도 요인 분석
                   </h3>
                   <div
                     style={{
@@ -1558,20 +1791,27 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                     <div
                       style={{
                         display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
+                        flexDirection: "column",
+                        gap: "8px",
                         borderTop: "1px solid #faf9f7",
                         paddingTop: "8px",
                       }}
                     >
                       <span style={{ fontSize: "13px", color: "#544742" }}>
-                        효자 카테고리
+                        효자 상품 TOP 3
                       </span>
-                      <strong style={{ fontSize: "13px", color: "#2b2524" }}>
-                        {topCategory
-                          ? `${topCategory.name} (${formatWon(topCategory.amount)})`
-                          : "-"}
-                      </strong>
+                      <div className="top-product-list">
+                        {topProducts.length > 0 ? (
+                          topProducts.map((product, index) => (
+                            <div className="top-product-item" key={product.key}>
+                              <span>{index + 1}. {product.name}</span>
+                              <strong>{formatWon(product.totalAmount)}</strong>
+                            </div>
+                          ))
+                        ) : (
+                          <span>-</span>
+                        )}
+                      </div>
                     </div>
                     <div
                       style={{
@@ -1582,12 +1822,12 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                         paddingTop: "8px",
                       }}
                     >
-                      <span style={{ fontSize: "13px", color: "#544742" }}>
+                      {/* <span style={{ fontSize: "13px", color: "#544742" }}>
                         주요 결제 수단
                       </span>
                       <span style={{ fontSize: "13px", color: "#8c827e" }}>
                         {paymentSummaryText}
-                      </span>
+                      </span> */}
                     </div>
                   </div>
                 </div>
@@ -1728,7 +1968,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
 
             <section className="card new-design-section">
               <div className="section-heading-row">
-                <h3>상세 주문 내역</h3>
+                <h3>주문 상세 내역</h3>
                 <div className="custom-button-group">
                   {isOrderSelectMode && (
                     <button
@@ -1762,76 +2002,73 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 className="ledger-detail-filters"
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(5, 1fr) auto",
+                  gridTemplateColumns: "repeat(4, minmax(140px, 1fr)) auto",
                   gap: "8px",
                 }}
               >
-                <input
-                  type="date"
-                  value={orderFilters.date}
-                  onChange={(e) =>
-                    setOrderFilters({ ...orderFilters, date: e.target.value })
-                  }
-                />
-                <select
-                  value={orderFilters.channel}
-                  onChange={(e) =>
-                    setOrderFilters({
-                      ...orderFilters,
-                      channel: e.target.value,
-                    })
-                  }
-                >
-                  {salesChannels.map((channel) => (
-                    <option key={channel} value={channel}>
-                      {channel}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={orderFilters.method}
-                  onChange={(e) =>
-                    setOrderFilters({ ...orderFilters, method: e.target.value })
-                  }
-                >
-                  {salesMethods.map((method) => (
-                    <option key={method} value={method}>
-                      {method}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={orderFilters.category}
-                  onChange={(e) =>
-                    setOrderFilters({
-                      ...orderFilters,
-                      category: e.target.value,
-                      product: "전체 상품",
-                    })
-                  }
-                >
-                  <option value="전체 카테고리">전체 카테고리</option>
-                  {salesCategories.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={orderFilters.product}
-                  onChange={(e) =>
-                    setOrderFilters({
-                      ...orderFilters,
-                      product: e.target.value,
-                    })
-                  }
-                >
-                  {orderProducts.map((name) => (
-                    <option key={name} value={name}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
+                <label className="order-filter-field">
+                  <span>시작 시간</span>
+                  <input
+                    type="time"
+                    value={orderFilters.startTime}
+                    onChange={(e) =>
+                      setOrderFilters({
+                        ...orderFilters,
+                        startTime: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+                <label className="order-filter-field">
+                  <span>종료 시간</span>
+                  <input
+                    type="time"
+                    value={orderFilters.endTime}
+                    onChange={(e) =>
+                      setOrderFilters({
+                        ...orderFilters,
+                        endTime: e.target.value,
+                      })
+                    }
+                  />
+                </label>
+                <label className="order-filter-field">
+                  <span>해당 카테고리가 포함된 주문</span>
+                  <select
+                    value={orderFilters.category}
+                    onChange={(e) =>
+                      setOrderFilters({
+                        ...orderFilters,
+                        category: e.target.value,
+                        product: "전체 상품",
+                      })
+                    }
+                  >
+                    {salesCategories.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="order-filter-field">
+                  <span>해당 상품이 포함된 주문</span>
+                  <select
+                    value={orderFilters.product}
+                    onChange={(e) =>
+                      setOrderFilters({
+                        ...orderFilters,
+                        product: e.target.value,
+                      })
+                    }
+                  >
+                    {orderProducts.map((name) => (
+                      <option key={name} value={name}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <button
                   className="custom-btn btn-ghost"
                   onClick={handleApplyOrderFilter}
@@ -1845,11 +2082,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   <thead>
                     <tr>
                       {isOrderSelectMode && <th style={{ width: "30px" }}></th>}
+                      <th style={{ width: "130px" }}>주문번호</th>
                       <th style={{ width: "150px" }}>날짜/시간</th>
-                      <th style={{ width: "90px" }}>카테고리</th>
-                      <th>메뉴/옵션</th>
                       <th style={{ width: "120px" }}>결제수단</th>
-                      <th style={{ width: "200px" }}>수량/금액</th>
+                      <th style={{ width: "100px" }}>판매채널</th>
+                      <th style={{ width: "120px" }}>총 결제액</th>
                       <th style={{ width: "60px" }}>상태</th>
                       <th style={{ width: "150px", textAlign: "center" }}>
                         취소사유
@@ -1861,96 +2098,157 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {displayedOrderSales.map((item) => {
-                      const isChecked = selectedOrderIds.includes(item.id);
+                    {pagedOrderSales.map((order) => {
+                      const isChecked = selectedOrderIds.includes(order.key);
+                      const isExpanded = expandedOrderIds.includes(order.key);
                       return (
-                        <tr
-                          key={item.id}
-                          className={`${isChecked ? "item-selected" : ""}`}
-                        >
-                          {isOrderSelectMode && (
-                            <td>
-                              <div
-                                className="custom-checkbox-ui"
-                                onClick={() => toggleOrderSelection(item.id)}
-                              ></div>
-                            </td>
-                          )}
-                          <td>{item.date}</td>
-                          <td>
-                            <span
-                              className="badge channel-badge"
-                              style={{
-                                backgroundColor: "#f0eae1",
-                                color: "#4a3e3d",
-                              }}
-                            >
-                              {item.category}
-                            </span>
-                          </td>
-                          <td>
-                            {item.name}
-                            <br />
-                            <span style={{ fontSize: "12px", color: "#888" }}>
-                              {item.option}
-                            </span>
-                          </td>
-                          <td>{item.method}</td>
-                          <td style={{ lineHeight: "1.3", padding: "8px" }}>
-                            <span style={{ fontSize: "14px" }}>
-                              {item.qty}개{" "}
-                            </span>
-                            <span
-                              style={{ fontSize: "12px", color: "#837f7f" }}
-                            >
-                              / {Number(item.price).toLocaleString()}원
-                            </span>
-                            <br />
-                            <strong style={{ fontSize: "15px" }}>
-                              {(
-                                Number(item.qty) * Number(item.price)
-                              ).toLocaleString()}
-                              원
-                            </strong>
-                          </td>
-                          <td>
-                            <span
-                              style={{
-                                fontWeight: "bold",
-                                color:
-                                  item.status === "취소"
-                                    ? "#c62828"
-                                    : "#437e43",
-                              }}
-                            >
-                              {item.status}
-                            </span>
-                          </td>
-                          <td
-                            className="loss-color"
-                            style={{ textAlign: "center" }}
+                        <Fragment key={order.key}>
+                          <tr
+                            className={`order-summary-row ${isChecked ? "item-selected" : ""}`}
+                            role="button"
+                            tabIndex={0}
+                            aria-expanded={isExpanded}
+                            onClick={() =>
+                              setExpandedOrderIds((previous) =>
+                                previous.includes(order.key)
+                                  ? previous.filter((key) => key !== order.key)
+                                  : [...previous, order.key],
+                              )
+                            }
+                            onKeyDown={(event) => {
+                              if (event.key === "Enter" || event.key === " ") {
+                                event.preventDefault();
+                                event.currentTarget.click();
+                              }
+                            }}
                           >
-                            {item.status === "취소"
-                              ? item.cancelReason || "사유 미입력"
-                              : "-"}
-                          </td>
-                          <td style={{ textAlign: "center" }}>
-                            {item.memo || "-"}
-                          </td>
-                          <td style={{ textAlign: "right" }}>
-                            <button
-                              className="custom-btn btn-ghost"
-                              style={{ height: "28px", fontSize: "12px" }}
-                              onClick={() => handleEditItem(item)}
+                            {isOrderSelectMode && (
+                              <td>
+                                <div
+                                  className={`custom-checkbox-ui ${isChecked ? "checked" : ""}`}
+                                  onClick={(event) => {
+                                    event.stopPropagation();
+                                    toggleOrderSelection(order.key);
+                                  }}
+                                ></div>
+                              </td>
+                            )}
+                            <td>
+                              <span className="order-accordion-trigger">
+                                <span>{isExpanded ? "▾" : "▸"}</span>
+                                {order.orderNumber}
+                              </span>
+                            </td>
+                            <td>{order.date}</td>
+                            <td>{order.method}</td>
+                            <td>{order.channel}</td>
+                            <td>
+                              <strong>{formatWon(order.orderTotal)}</strong>
+                            </td>
+                            <td>
+                              <span
+                                style={{
+                                  fontWeight: "bold",
+                                  color:
+                                    order.status === "취소"
+                                      ? "#c62828"
+                                      : "#437e43",
+                                }}
+                              >
+                                {order.status}
+                              </span>
+                            </td>
+                            <td
+                              className="loss-color"
+                              style={{ textAlign: "center" }}
                             >
-                              수정
-                            </button>
-                          </td>
-                        </tr>
+                              {order.status === "취소"
+                                ? order.cancelReason || "사유 미입력"
+                                : "-"}
+                            </td>
+                            <td style={{ textAlign: "center" }}>
+                              {order.memo || "-"}
+                            </td>
+                            <td style={{ textAlign: "right" }}>
+                              <button
+                                className="custom-btn btn-ghost"
+                                style={{ height: "28px", fontSize: "12px" }}
+                                onClick={(event) => {
+                                  event.stopPropagation();
+                                  handleEditItem(order.items[0]);
+                                }}
+                              >
+                                수정
+                              </button>
+                            </td>
+                          </tr>
+                          {isExpanded && (
+                            <tr className="order-accessory-row">
+                              <td colSpan={isOrderSelectMode ? 10 : 9}>
+                                <table className="order-accessory-table">
+                                  <thead>
+                                    <tr>
+                                      <th>메뉴 이름</th>
+                                      <th>옵션</th>
+                                      <th>수량</th>
+                                      <th>금액</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {order.items.map((item) => (
+                                      <tr key={item.id}>
+                                        <td>{item.name}</td>
+                                        <td>{item.option || "-"}</td>
+                                        <td>
+                                          {Number(
+                                            item.qty || 0,
+                                          ).toLocaleString()}
+                                          개
+                                        </td>
+                                        <td>
+                                          {formatWon(
+                                            item.amount ||
+                                              Number(item.qty || 0) *
+                                                Number(item.price || 0),
+                                          )}
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </td>
+                            </tr>
+                          )}
+                        </Fragment>
                       );
                     })}
+                    {pagedOrderSales.length === 0 && (
+                      <tr>
+                        <td
+                          colSpan={isOrderSelectMode ? 10 : 9}
+                          className="empty-list"
+                        >
+                          조건에 맞는 주문이 없습니다.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
+              </div>
+              <div className="order-pagination" aria-label="주문 내역 페이지">
+                {Array.from(
+                  { length: orderPageCount },
+                  (_, index) => index + 1,
+                ).map((pageNumber) => (
+                  <button
+                    key={pageNumber}
+                    type="button"
+                    className={`custom-btn ${pageNumber === currentOrderPage ? "btn-danger-solid" : "btn-ghost"}`}
+                    onClick={() => setOrderPage(pageNumber)}
+                  >
+                    {pageNumber}
+                  </button>
+                ))}
               </div>
             </section>
           </>
@@ -1997,6 +2295,23 @@ export default function LedgerFactorsDetailPage({ ctx }) {
 
             <div className="ledger-detail-filters">
               <select
+                aria-label="지출 유형"
+                value={expenseFilters.type}
+                onChange={(e) =>
+                  setExpenseFilters({
+                    ...expenseFilters,
+                    type: e.target.value,
+                  })
+                }
+              >
+                {expenseTypeOptions.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+              <select
+                aria-label="지출 카테고리"
                 value={expenseFilters.category}
                 onChange={(e) =>
                   setExpenseFilters({
@@ -2008,18 +2323,6 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 {expenseCategoryOptions.map((category) => (
                   <option key={category} value={category}>
                     {category}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={expenseFilters.type}
-                onChange={(e) =>
-                  setExpenseFilters({ ...expenseFilters, type: e.target.value })
-                }
-              >
-                {expenseTypeOptions.map((type) => (
-                  <option key={type} value={type}>
-                    {type}
                   </option>
                 ))}
               </select>
@@ -2064,24 +2367,22 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                           ></div>
                         </div>
                       )}
-                      <div className="item-body">
-                        <div>
-                          <div className="item-main-info">
-                            <span className="badge expense-badge">
-                              {item.category}
-                            </span>
-                            <strong className="item-title">{item.memo}</strong>
-                          </div>
-                          <div className="item-subtext">
-                            {item.type} ·{" "}
-                            <span
-                              className="item-price expense-color"
-                              style={{ fontSize: "14px" }}
-                            >
-                              {item.price}
-                            </span>
-                          </div>
-                        </div>
+                      <div className="item-body expense-item-columns">
+                        <span
+                          className={`expense-type-chip ${getExpenseTypeClassName(item.type)}`}
+                          title="유형"
+                        >
+                          {item.type}
+                        </span>
+                        <span className="expense-category" title="카테고리">
+                          {item.category}
+                        </span>
+                        <strong className="item-price expense-color" title="금액">
+                          {formatWon(item.amount)}
+                        </strong>
+                        <span className="expense-memo" title={item.memo || "-"}>
+                          {item.memo || "-"}
+                        </span>
                         <button
                           className="custom-btn btn-ghost"
                           onClick={(e) => {
@@ -2149,7 +2450,27 @@ export default function LedgerFactorsDetailPage({ ctx }) {
             </div>
 
             <div className="ledger-detail-filters">
+              <input
+                type="date"
+                aria-label="손실 조회 시작일"
+                value={lossFilters.startDate}
+                max={lossFilters.endDate || undefined}
+                onChange={(e) =>
+                  setLossFilters({ ...lossFilters, startDate: e.target.value })
+                }
+              />
+              <span className="filter-date-separator">~</span>
+              <input
+                type="date"
+                aria-label="손실 조회 종료일"
+                value={lossFilters.endDate}
+                min={lossFilters.startDate || undefined}
+                onChange={(e) =>
+                  setLossFilters({ ...lossFilters, endDate: e.target.value })
+                }
+              />
               <select
+                aria-label="손실 사유"
                 value={lossFilters.reasonCategory}
                 onChange={(e) =>
                   setLossFilters({
@@ -2164,41 +2485,24 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   </option>
                 ))}
               </select>
-              <select
-                value={lossFilters.productCategory}
-                onChange={(e) =>
-                  setLossFilters({
-                    ...lossFilters,
-                    productCategory: e.target.value,
-                    product: "전체 상품",
-                  })
-                }
-              >
-                {lossCategories.map((c) => (
-                  <option key={c} value={c}>
-                    {c}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={lossFilters.product}
-                onChange={(e) =>
-                  setLossFilters({ ...lossFilters, product: e.target.value })
-                }
-              >
-                <option value="전체 상품">전체 상품</option>
-                {lossProducts.map((name) => (
-                  <option key={name} value={name}>
-                    {name}
-                  </option>
-                ))}
-              </select>
               <button onClick={handleApplyLossFilter} style={btnStyle}>
                 조회
               </button>
             </div>
 
-            <div className="modern-list-container">
+            <div
+              className="loss-detail-table"
+              role="table"
+              aria-label={`${lossItemName} 손실 상세 내역`}
+            >
+              <div className="loss-detail-row loss-detail-head" role="row">
+                <span>날짜</span>
+                <span>손실 사유</span>
+                <span>수량</span>
+                <span>총 손실 금액</span>
+                <span>메모</span>
+                <span>관리</span>
+              </div>
               {displayedLosses.length === 0 ? (
                 <div className="empty-list">조회된 손실 내역이 없습니다.</div>
               ) : (
@@ -2207,7 +2511,7 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   return (
                     <div
                       key={item.id}
-                      className={`modern-list-item ${isLossSelectMode ? "clickable-mode" : ""} ${isChecked ? "item-selected" : ""}`}
+                      className={`loss-detail-row ${isLossSelectMode ? "clickable-mode" : ""} ${isChecked ? "item-selected" : ""}`}
                       onClick={() =>
                         isLossSelectMode && toggleLossSelection(item.id)
                       }
@@ -2225,37 +2529,30 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                           ></div>
                         </div>
                       )}
-                      <div className="item-body">
-                        <div style={{ flex: 1 }}>
-                          <div className="item-main-info">
-                            <span className="badge loss-badge">
-                              {item.reasonCategory}
-                            </span>
-                            <strong className="item-title">{item.memo}</strong>
-                          </div>
-                          <div className="item-subtext">
-                            {item.productCategory} · {item.name}
-                          </div>
-                        </div>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "15px",
-                            marginRight: "10px",
+                      <span className="loss-date-cell">{item.date}</span>
+                      <span>
+                        <strong className="loss-reason-text">
+                          {item.reasonCategory}
+                        </strong>
+                      </span>
+                      <span className="loss-quantity-cell">
+                        {Number(item.qty || 0).toLocaleString()} {item.unit}
+                      </span>
+                      <strong className="loss-color">
+                        -{formatWon(item.amount)}
+                      </strong>
+                      <span className="loss-memo-cell">{item.memo || "-"}</span>
+                      <span className="loss-action-cell">
+                        <button
+                          className="custom-btn btn-ghost"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            handleEditItem(item);
                           }}
                         >
-                          <span className="item-price loss-color">
-                            {item.price}
-                          </span>
-                          <button
-                            className="custom-btn btn-ghost"
-                            onClick={() => handleEditItem(item)}
-                          >
-                            수정
-                          </button>
-                        </div>
-                      </div>
+                          수정
+                        </button>
+                      </span>
                     </div>
                   );
                 })
@@ -2277,52 +2574,20 @@ export default function LedgerFactorsDetailPage({ ctx }) {
           <FooterActions>
             <div className="factor-nav-footer-row">
               {currentFactor === "sales" && (
-                <>
-                  <button
-                    className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => moveFactorDetail("지출")}
-                  >
-                    지출 상세 보기
-                  </button>
-                  <button
-                    className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => moveFactorDetail("손실")}
-                  >
-                    손실 상세 보기
-                  </button>
-                </>
+                <button
+                  className="custom-btn btn-ghost nav-footer-btn"
+                  onClick={() => moveFactorDetail("지출")}
+                >
+                  지출 상세 보기
+                </button>
               )}
               {currentFactor === "expense" && (
-                <>
-                  <button
-                    className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => moveFactorDetail("매출")}
-                  >
-                    매출 상세 보기
-                  </button>
-                  <button
-                    className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => moveFactorDetail("손실")}
-                  >
-                    손실 상세 보기
-                  </button>
-                </>
-              )}
-              {currentFactor === "loss" && (
-                <>
-                  <button
-                    className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => moveFactorDetail("매출")}
-                  >
-                    매출 상세 보기
-                  </button>
-                  <button
-                    className="custom-btn btn-ghost nav-footer-btn"
-                    onClick={() => moveFactorDetail("지출")}
-                  >
-                    지출 상세 보기
-                  </button>
-                </>
+                <button
+                  className="custom-btn btn-ghost nav-footer-btn"
+                  onClick={() => moveFactorDetail("매출")}
+                >
+                  매출 상세 보기
+                </button>
               )}
             </div>
           </FooterActions>
@@ -2531,92 +2796,50 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   </select>
                 </div>
                 <div>
-                  <label>품목 카테고리</label>
-                  <select
-                    value={editingItem.productCategory}
-                    onChange={(e) => {
-                      const cat = e.target.value;
-                      const firstProduct = getLossProductsByCategory(cat)[0];
-                      setEditingItem({
-                        ...editingItem,
-                        productCategory: cat,
-                        productId: firstProduct?.id || "",
-                        name: firstProduct?.productName || "",
-                      });
-                    }}
-                  >
-                    {lossEditProductCategories.map((category) => (
-                      <option key={category} value={category}>
-                        {category}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label>품목명 (품목 카테고리와 동적 매칭)</label>
-                  <select
-                    value={String(editingItem.productId || "")}
-                    onChange={(e) => {
-                      const product = lossCatalogProducts.find(
-                        (item) => String(item.id) === e.target.value,
-                      );
-                      setEditingItem({
-                        ...editingItem,
-                        productId: product?.id || "",
-                        productCategory: product?.categoryName || "",
-                        name: product?.productName || "",
-                      });
-                    }}
-                  >
-                    {getLossProductsByCategory(editingItem.productCategory).map(
-                      (product) => (
-                        <option key={product.id} value={product.id}>
-                          {product.productName}
-                        </option>
-                      ),
+                  <label>손실 수량</label>
+                  <div className="loss-quantity-editor">
+                    <input
+                      type="number"
+                      min="0.001"
+                      step={lossItemType === "ingredient" ? "0.001" : "1"}
+                      value={editingItem.qty}
+                      onChange={(e) =>
+                        setEditingItem({ ...editingItem, qty: e.target.value })
+                      }
+                    />
+                    {lossItemType === "ingredient" ? (
+                      <select
+                        aria-label="재료 수량 단위"
+                        value={editingItem.unit || lossItemBaseUnit}
+                        onChange={(e) =>
+                          setEditingItem({
+                            ...editingItem,
+                            unit: e.target.value,
+                          })
+                        }
+                      >
+                        {getLossUnitOptions(lossItemBaseUnit).map((unit) => (
+                          <option key={unit} value={unit}>
+                            {unit}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <span className="fixed-unit">개</span>
                     )}
-                  </select>
-                </div>
-                <div style={{ gridColumn: "span 2" }}>
-                  <label>품목 재료</label>
-                  <input
-                    type="text"
-                    value={editingItem.ingredient || ""}
-                    onChange={(e) =>
-                      setEditingItem({
-                        ...editingItem,
-                        ingredient: e.target.value,
-                      })
-                    }
-                    placeholder="재료명을 입력하세요"
-                  />
-                </div>
-                <div>
-                  <label>품목 수량</label>
-                  <input
-                    type="number"
-                    min="1"
-                    value={editingItem.qty}
-                    onChange={(e) =>
-                      setEditingItem({
-                        ...editingItem,
-                        qty: Math.max(1, parseInt(e.target.value) || 1),
-                      })
-                    }
-                  />
+                  </div>
                 </div>
                 <div>
                   <label>손실 합계 금액</label>
                   <input
-                    type="number"
-                    min="0"
-                    value={editingItem.price}
-                    onChange={(e) =>
-                      setEditingItem({
-                        ...editingItem,
-                        price: Math.max(0, parseInt(e.target.value) || 0),
-                      })
-                    }
+                    type="text"
+                    readOnly
+                    value={formatWon(
+                      calculateSelectedLossAmount(
+                        editingItem.qty,
+                        editingItem.unit,
+                      ),
+                    )}
                   />
                 </div>
                 <div style={{ gridColumn: "span 2" }}>
@@ -2847,6 +3070,10 @@ const styleMarkup = `
     box-sizing: border-box !important;
   }
 
+  .summary-cards-centered-wrapper.single-summary-card {
+    max-width: 351px !important;
+  }
+
   .split-summary-box {
     flex: 1 !important;
     display: flex !important;
@@ -2892,7 +3119,41 @@ const styleMarkup = `
   .section-heading-row { display: flex !important; justify-content: space-between !important; align-items: center !important; height: 42px !important; margin-bottom: 20px !important; }
   .custom-button-group { display: flex !important; gap: 8px !important; align-items: center !important; }
   .ledger-detail-filters { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: nowrap; align-items: center; width: 100%; }
-  .ledger-detail-filters select { flex: 1; min-width: 100px; height: 38px; border: 1px solid #e1d8c5; border-radius: 6px; padding: 0 10px; background-color: #fff; font-size: 14px; }
+  .ledger-detail-filters select, .ledger-detail-filters input { flex: 1; min-width: 140px; height: 38px; border: 1px solid #e1d8c5; border-radius: 6px; padding: 0 10px; background-color: #fff; font-size: 14px; box-sizing: border-box; }
+  .sales-product-table-wrapper { width: 100%; overflow-x: auto; border: 1px solid #eee7dc; border-radius: 10px; }
+  .sales-product-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 14px; }
+  .sales-product-table th { padding: 12px 14px; background: #f7f5f0; color: #655a56; border-bottom: 2px solid #ded6c9; text-align: left; white-space: nowrap; }
+  .sales-product-table td { padding: 14px; border-bottom: 1px solid #e9e2d8; color: #4a3e3d; }
+  .sales-product-table th + th, .sales-product-table td + td { border-left: 1px solid #e1d9cd; }
+  .sales-product-table tbody tr:last-child td { border-bottom: 0; }
+  .sales-product-table tbody tr:hover { background: #fdfcfb; }
+  .sales-product-table .numeric-cell { text-align: right; white-space: nowrap; }
+  .sales-product-table .product-name-cell { color: #2b2524; font-weight: 700; }
+  .sales-product-table .price-sales-column { background: #faf8f4; color: #5c4e4c; }
+  .sales-product-table th.store-sales-column { background: #f3f8f4; color: #2f6841; }
+  .sales-product-table td.store-sales-column { background: #f9fcf9; color: #2f6841; font-weight: 600; }
+  .sales-product-table th.delivery-sales-column { background: #f3f7fb; color: #315f86; }
+  .sales-product-table td.delivery-sales-column { background: #f8fbfd; color: #315f86; font-weight: 600; }
+  .sales-product-table th.other-sales-column { background: #f8f5fa; color: #71557c; }
+  .sales-product-table td.other-sales-column { background: #fcfafd; color: #71557c; font-weight: 600; }
+  .sales-product-table .total-sales-head { background: #e8f5e9; border-left: 2px solid #b9d8be; color: #246b2a; font-size: 15px; }
+  .sales-product-table .total-sales-cell { background: #f1f8f2; border-left: 2px solid #b9d8be; color: #2e7d32; font-size: 16px; font-weight: 800; }
+  .sales-product-pagination { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+  .sales-product-pagination span { min-width: 64px; color: #655a56; font-size: 14px; font-weight: 700; text-align: center; }
+  .sales-product-pagination button:disabled { cursor: not-allowed !important; opacity: 0.45; }
+  .filter-date-separator { color: #8c827e; }
+  .loss-detail-table { width: 100%; overflow-x: auto; border: 1px solid #eee7dc; border-radius: 10px; }
+  .loss-detail-row { position: relative; display: grid; grid-template-columns: 120px minmax(130px, 0.8fr) 110px 140px minmax(180px, 1.5fr) 80px; align-items: center; gap: 12px; min-width: 850px; padding: 13px 16px; border-bottom: 1px solid #f0eae1; background: #fff; box-sizing: border-box; }
+  .loss-detail-row:last-child { border-bottom: 0; }
+  .loss-detail-head { background: #f7f5f0; color: #655a56; font-size: 13px; font-weight: 700; }
+  .loss-detail-row.clickable-mode { cursor: pointer; }
+  .loss-detail-row.item-selected { background-color: #fff5f5; }
+  .loss-detail-row .custom-checkbox-container { position: absolute; left: 3px; }
+  .loss-date-cell, .loss-quantity-cell { white-space: nowrap; }
+  .loss-memo-cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #655a56; }
+  .loss-action-cell { text-align: right; }
+  .loss-quantity-editor { display: grid; grid-template-columns: minmax(0, 1fr) 86px; gap: 8px; align-items: center; }
+  .fixed-unit { height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #e1d8c5; border-radius: 4px; background: #f7f5f0; color: #655a56; }
   
   .custom-btn { height: 36px !important; padding: 0 16px !important; font-size: 14px !important; font-weight: 600 !important; border-radius: 6px !important; box-sizing: border-box !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; cursor: pointer !important; transition: all 0.2s ease; border: 1px solid transparent; }
   .btn-ghost { background-color: #f7f5f0 !important; border: 1px solid #e1d8c5 !important; color: #4a3e3d !important; }
@@ -2900,6 +3161,7 @@ const styleMarkup = `
   .btn-danger-solid { background-color: #d9534f !important; color: #ffffff !important; }
   
   .factor-nav-footer-row { display: flex !important; gap: 12px !important; width: 100% !important; justify-content: flex-end !important; }
+  .footer-actions:has(> .factor-nav-footer-row) { border-top: 0 !important; }
   .nav-footer-btn { min-width: 130px !important; height: 40px !important; font-size: 14px !important; background-color: #fcfbfa !important; border-color: #dcd3c1 !important; color: #5c4e4c !important; }
 
   .modern-list-container { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
@@ -2911,6 +3173,17 @@ const styleMarkup = `
   .item-title { font-size: 15px; color: #2b2524; font-weight: 600; }
   .item-subtext { font-size: 13px; color: #8c827e; }
   .item-price { font-size: 16px; font-weight: 700; }
+  .expense-item-columns { display: grid; grid-template-columns: minmax(70px, auto) minmax(80px, 0.8fr) minmax(100px, auto) minmax(100px, 1.4fr) auto; align-items: center; gap: 12px; width: 100%; }
+  .expense-item-columns > * { min-width: 0; height: 36px; box-sizing: border-box; }
+  .expense-item-columns .expense-type-chip { justify-self: start; height: 24px; }
+  .expense-category, .expense-memo { display: flex; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1; }
+  .expense-category { color: #5c4e4c; font-size: 14px; font-weight: 600; }
+  .expense-memo { color: #8c827e; font-size: 13px; }
+  .expense-item-columns .item-price { display: flex; align-items: center; justify-content: flex-end; text-align: right; white-space: nowrap; font-size: 14px; line-height: 1; }
+  .expense-item-columns > .custom-btn { align-self: center; }
+  .top-product-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+  .top-product-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #544742; font-size: 12px; }
+  .top-product-item strong { color: #2e7d32; white-space: nowrap; }
 
   .order-table-container { width: 100%; overflow-x: auto; margin-top: 10px; }
   .order-detail-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -2951,12 +3224,29 @@ const styleMarkup = `
 
   .badge { padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
   .channel-badge { background-color: #e8f5e9; color: #2e7d32; }
-  .expense-badge { background-color: #ffebee; color: #c62828; }
-  .loss-badge { background-color: #fff3e0; color: #e65100; } 
+  .expense-type-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; padding: 0 9px; border: 1px solid transparent; border-radius: 999px; font-size: 11px; font-weight: 800; line-height: 1; white-space: nowrap; box-sizing: border-box; }
+  .expense-type-chip-fixed { background: #b3e4bf; border-color: #457e4a; color: #28703ad7; }
+  .expense-type-chip-variable { background: #fdeac8; border-color: #a79a73; color: #a08b73; }
+  .expense-type-chip-default { background: #f3eee8; border-color: #ddd3c8; color: #655a56; }
+  .loss-reason-text { color: #3f3734; font-size: 13px; font-weight: 800; }
   .empty-list { text-align: center; padding: 30px 0; color: #a19794; font-size: 14px; }
   .custom-checkbox-container { position: relative; width: 20px; height: 20px; margin-right: 14px; display: flex; align-items: center; justify-content: center; }
   .real-hidden-checkbox { position: absolute; width: 100% !important; height: 100% !important; opacity: 0 !important; margin: 0 !important; z-index: 2; outline: none !important; border: none !important; }
   .custom-checkbox-ui { width: 18px; height: 18px; border: 2px solid #c8beaa; border-radius: 4px; background-color: #ffffff; box-sizing: border-box; transition: all 0.15s ease; z-index: 1; }
   .custom-checkbox-ui.checked { background-color: #d9534f; border-color: #d9534f; position: relative; }
   .custom-checkbox-ui.checked::after { content: ''; position: absolute; left: 4px; top: 1px; width: 4px; height: 7px; border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .order-filter-field { display: flex; flex-direction: column; gap: 5px; color: #655c58; font-size: 12px; font-weight: 600; }
+  .order-filter-field select, .order-filter-field input { width: 100%; }
+  .order-filter-submit { align-self: end; margin-top: 20px; }
+  .order-summary-row { cursor: pointer; }
+  .order-summary-row:hover td { background: #faf7f2; }
+  .order-summary-row:focus { outline: 2px solid #c8beaa; outline-offset: -2px; }
+  .order-accordion-trigger { display: inline-flex; align-items: center; gap: 7px; padding: 4px 0; color: #3f3734; font-weight: 700; }
+  .order-summary-row:hover .order-accordion-trigger { color: #c62828; }
+  .order-accessory-row > td { padding: 0 14px 14px !important; background: #faf7f2; }
+  .order-accessory-table { width: 100%; border-collapse: collapse; background: #fff; }
+  .order-accessory-table th, .order-accessory-table td { padding: 10px 12px; border: 1px solid #e6ded1; text-align: left; }
+  .order-accessory-table th { background: #f3ede4; color: #5f5550; font-size: 12px; }
+  .order-pagination { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 16px; }
+  .order-pagination .custom-btn { min-width: 36px; padding: 7px 10px; }
 `;

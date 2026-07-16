@@ -12,6 +12,7 @@ import {
   buildPointHistorySearchParams,
 } from "../../common/serverSearchParams";
 import pointApi, { canUsePointApi } from "./pointApi";
+import { toAiPointUsageRow } from "./aiPointUsageMapper";
 import { toPaymentRow } from "./paymentRowMapper";
 import { requestPortOnePayment } from "./portoneBrowserSdk";
 import { EMPTY_POINT_PAGE_INFO, getSafeHistoryPage } from "./pointHistoryState";
@@ -58,13 +59,14 @@ export default function PointManagementScreen({ ctx }) {
     showMessage,
     diagnosisHistory = [],
     setSelectedHistoryDiagnosis,
+    setSelectedPerformanceResultId,
     go,
     pointApiEnabled: pointApiEnabledFromContext,
   } = ctx;
   const [mainTab, setMainTab] = useState("point");
   const [selectedAmount, setSelectedAmount] = useState("30000");
   const [customAmount, setCustomAmount] = useState("");
-  const [historyType, setHistoryType] = useState("all");
+  const [historyType, setHistoryType] = useState("ai");
   const [pointQuery, setPointQuery] = useState("");
   const [paymentQuery, setPaymentQuery] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("all");
@@ -108,18 +110,19 @@ export default function PointManagementScreen({ ctx }) {
       if (requestId !== requestSequenceRef.current) return;
       setPointApiLoading(true);
       try {
+        const pointSearchParams = buildPointHistorySearchParams({
+          page: pointPage,
+          size: itemsPerPage,
+          keyword: pointQuery,
+          historyType,
+          startDate: period.start,
+          endDate: period.end,
+        });
         const activeHistoryRequest =
           mainTab === "point"
-            ? pointApi.getHistoriesPage(
-                buildPointHistorySearchParams({
-                  page: pointPage,
-                  size: itemsPerPage,
-                  keyword: pointQuery,
-                  historyType,
-                  startDate: period.start,
-                  endDate: period.end,
-                }),
-              )
+            ? historyType === "ai"
+              ? pointApi.getAiUsagesPage(pointSearchParams)
+              : pointApi.getHistoriesPage(pointSearchParams)
             : pointApi.getPaymentsPage(
                 buildPaymentSearchParams({
                   page: paymentPage,
@@ -154,7 +157,9 @@ export default function PointManagementScreen({ ctx }) {
           }
           setPointRows(
             Array.isArray(historyResponse?.items)
-              ? historyResponse.items.map(toPointHistoryRow)
+              ? historyResponse.items.map(
+                  historyType === "ai" ? toAiPointUsageRow : toPointHistoryRow,
+                )
               : [],
           );
         } else {
@@ -242,6 +247,25 @@ export default function PointManagementScreen({ ctx }) {
       ) || diagnosisHistory[0];
     if (match) setSelectedHistoryDiagnosis(match);
     go("diagnosis-result");
+  };
+
+  const openAiUsageDetail = (row) => {
+    if (!row?.detailAvailable || !row?.referenceId) return;
+
+    if (row.referenceType === "DIAGNOSIS") {
+      setSelectedHistoryDiagnosis?.({
+        diagnosisId: row.referenceId,
+        id: row.referenceId,
+        status: "COMPLETED",
+      });
+      go("diagnosis-history-detail");
+      return;
+    }
+
+    if (row.referenceType === "PERFORMANCE_TRACKING") {
+      setSelectedPerformanceResultId?.(row.referenceId);
+      go("performance-history-detail");
+    }
   };
 
   const openReceiptPopup = (receiptUrl) => {
@@ -527,7 +551,8 @@ export default function PointManagementScreen({ ctx }) {
                     setPointPage(1);
                   }}
                 >
-                  <option value="all">전체</option>
+                  <option value="ai">AI 사용 내역</option>
+                  <option value="all">전체 Point 내역</option>
                   <option value="usage">포인트 사용</option>
                   <option value="charge">충전</option>
                   <option value="refund">환불</option>
@@ -546,57 +571,111 @@ export default function PointManagementScreen({ ctx }) {
               </label>
             </div>
 
-            <div className="structure-table point-history-fixed-table point-separated-history-table point-history-table-point">
-              <div className="structure-table-head">
-                <span>일시</span>
-                <span>대상(이용처)</span>
-                <span>포인트</span>
-                <span>사용 기능</span>
-                <span>AI 사용내역</span>
-                <span>잔여</span>
-              </div>
-
-              {currentPointRows.map((row, index) => {
-                const hasDiagnosisLink =
-                  row.feature === "AI 진단" && Boolean(row.reason);
-                const rowKey = `${row.at}-${row.type}-${index}`;
-                const rowCells = (
-                  <>
-                    <span>{row.at}</span>
-                    <span>{row.type === "사용" ? row.user : "-"}</span>
-                    <span>{row.amount}</span>
-                    <span>{row.feature}</span>
-                    <span>{hasDiagnosisLink ? row.reason : "-"}</span>
-                    <span>{row.balance}</span>
-                  </>
-                );
-
-                return hasDiagnosisLink ? (
-                  <a
-                    className="structure-table-row point-history-linked-row"
-                    key={rowKey}
-                    href={getAppPathForPage("diagnosis-result")}
-                    aria-label={`${row.reason} AI 사용내역 열기`}
-                    onClick={(event) => {
-                      event.preventDefault();
-                      openDiagnosis(row.reason);
-                    }}
-                  >
-                    {rowCells}
-                  </a>
-                ) : (
-                  <div className="structure-table-row" key={rowKey}>
-                    {rowCells}
-                  </div>
-                );
-              })}
-
-              {currentPointRows.length === 0 && (
-                <div className="structure-table-row empty-fixed-row">
-                  <span>조회 조건에 맞는 포인트 내역이 없습니다.</span>
+            {historyType === "ai" ? (
+              <div className="structure-table point-history-fixed-table point-separated-history-table point-ai-usage-table">
+                <div className="structure-table-head">
+                  <span>일시</span>
+                  <span>이용 내역</span>
+                  <span>사용 기능</span>
+                  <span>처리 결과</span>
+                  <span>Point 내역</span>
+                  <span>잔여</span>
+                  <span>상세</span>
                 </div>
-              )}
-            </div>
+
+                {currentPointRows.map((row, index) => (
+                  <div
+                    className="structure-table-row point-ai-usage-row"
+                    key={`${row.requestedAt}-${row.referenceType}-${row.referenceId || index}`}
+                  >
+                    <span>{row.requestedAt}</span>
+                    <span className="point-ai-usage-reason">{row.reason}</span>
+                    <span>{row.feature}</span>
+                    <span className="point-ai-result-cell">
+                      <b className={`point-ai-result-badge ${row.result.tone}`}>
+                        {row.result.label}
+                      </b>
+                      <small>{row.result.description}</small>
+                    </span>
+                    <span className="point-ai-change-cell">
+                      <b>{row.netPointChange}</b>
+                      {row.refundedPoints > 0 && (
+                        <small>{row.pointSummary}</small>
+                      )}
+                    </span>
+                    <span>{row.balanceAfter}</span>
+                    <span>
+                      <button
+                        className="ghost point-ai-detail-button"
+                        type="button"
+                        disabled={!row.detailAvailable}
+                        onClick={() => openAiUsageDetail(row)}
+                      >
+                        {row.detailAvailable ? "상세 보기" : "-"}
+                      </button>
+                    </span>
+                  </div>
+                ))}
+
+                {currentPointRows.length === 0 && (
+                  <div className="structure-table-row empty-fixed-row">
+                    <span>조회 조건에 맞는 AI 사용 내역이 없습니다.</span>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="structure-table point-history-fixed-table point-separated-history-table point-history-table-point">
+                <div className="structure-table-head">
+                  <span>일시</span>
+                  <span>대상(이용처)</span>
+                  <span>포인트</span>
+                  <span>사용 기능</span>
+                  <span>AI 사용내역</span>
+                  <span>잔여</span>
+                </div>
+
+                {currentPointRows.map((row, index) => {
+                  const hasDiagnosisLink =
+                    row.feature === "AI 진단" && Boolean(row.reason);
+                  const rowKey = `${row.at}-${row.type}-${index}`;
+                  const rowCells = (
+                    <>
+                      <span>{row.at}</span>
+                      <span>{row.type === "사용" ? row.user : "-"}</span>
+                      <span>{row.amount}</span>
+                      <span>{row.feature}</span>
+                      <span>{hasDiagnosisLink ? row.reason : "-"}</span>
+                      <span>{row.balance}</span>
+                    </>
+                  );
+
+                  return hasDiagnosisLink ? (
+                    <a
+                      className="structure-table-row point-history-linked-row"
+                      key={rowKey}
+                      href={getAppPathForPage("diagnosis-result")}
+                      aria-label={`${row.reason} AI 사용내역 열기`}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        openDiagnosis(row.reason);
+                      }}
+                    >
+                      {rowCells}
+                    </a>
+                  ) : (
+                    <div className="structure-table-row" key={rowKey}>
+                      {rowCells}
+                    </div>
+                  );
+                })}
+
+                {currentPointRows.length === 0 && (
+                  <div className="structure-table-row empty-fixed-row">
+                    <span>조회 조건에 맞는 포인트 내역이 없습니다.</span>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="pagination-row point-history-pagination">
               <button

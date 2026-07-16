@@ -29,6 +29,9 @@ import {
   Trophy,
   UserCog,
   Wallet,
+  LayoutList,
+  User,
+  Handshake,
 } from "lucide-react";
 
 const iconMap = {
@@ -69,6 +72,9 @@ const iconMap = {
   groups: UserCog,
   report: AlertTriangle,
   volunteer_activism: Star,
+  forum: LayoutList,
+  person: User,
+  handshake: Handshake,
 };
 
 export default function AppIcon({ name, size = 20, className, strokeWidth = 2, ...props }) {

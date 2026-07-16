@@ -20,6 +20,14 @@ const MAPPING_GRID_PADDING = "7px 6px";
 
 const formatWon = (value) => `${Number(value || 0).toLocaleString()}원`;
 
+const readResponseText = async (response) => {
+  try {
+    return (await response?.text()) || "";
+  } catch {
+    return "";
+  }
+};
+
 const getInitialRows = (initialMappedData, parsedSalesData) => {
   if (Array.isArray(initialMappedData) && initialMappedData.length > 0) {
     return initialMappedData;
@@ -141,6 +149,14 @@ const [registeredProducts, setRegisteredProducts] = useState([]);
 const [productIngredients, setProductIngredients] = useState([]);
 
 const [registering, setRegistering] = useState(false);
+const [creatingIngredient, setCreatingIngredient] = useState(false);
+const [ingredientUsageEditor, setIngredientUsageEditor] = useState(null);
+const [ingredientRegisterForm, setIngredientRegisterForm] = useState({
+  ingredientName: "",
+  totalPrice: 0,
+  quantity: 1,
+  unit: "",
+});
 
 const [productRegisterForm, setProductRegisterForm] = useState({
   sourceRowId: null,
@@ -149,6 +165,7 @@ const [productRegisterForm, setProductRegisterForm] = useState({
   price: 0,
   costPrice: 0,
   ingredientIds: [],
+  ingredientUsages: {},
   saleStatus: "ON_SALE",
 });
 
@@ -174,6 +191,36 @@ const getIngredientId = (ingredient) =>
 
 const getIngredientName = (ingredient) =>
   ingredient?.ingredientName ?? ingredient?.name ?? "";
+
+const getIngredientBaseUnit = (ingredient) => {
+  if (ingredient?.baseUnit) return ingredient.baseUnit;
+  const unit = String(ingredient?.unit || "").toLowerCase();
+  if (unit === "kg") return "g";
+  if (unit === "l") return "ml";
+  return ingredient?.unit || "개";
+};
+
+const toBaseQuantity = (quantity, unit) => {
+  const value = Math.max(0, Number(quantity) || 0);
+  const normalizedUnit = String(unit || "").toLowerCase();
+  return normalizedUnit === "kg" || normalizedUnit === "l"
+    ? value * 1000
+    : value;
+};
+
+const calculateRecipeCost = (ingredientIds, ingredientUsages, ingredients) =>
+  Math.round(
+    ingredients
+      .filter((ingredient) => ingredientIds.some(
+        (id) => String(id) === String(getIngredientId(ingredient)),
+      ))
+      .reduce((sum, ingredient) => {
+        const ingredientId = getIngredientId(ingredient);
+        const usage = ingredientUsages[String(ingredientId)] || {};
+        const baseQuantity = toBaseQuantity(usage.quantity, usage.unit);
+        return sum + baseQuantity * Number(ingredient.unitPrice || 0);
+      }, 0),
+  );
 
 useEffect(() => {
   if (!businessId) {
@@ -206,12 +253,12 @@ useEffect(() => {
 }, [businessId, showMessage]);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const timerId = window.setTimeout(() => {
       setMappedData(getInitialRows(initialMappedData, parsedSalesData));
       setIsAnalyzing(false);
-    }, 3000);
+    }, 0);
 
-    return () => clearTimeout(timer);
+    return () => window.clearTimeout(timerId);
   }, [initialMappedData, parsedSalesData]);
 
   const getRegisteredProductCategoryName = (product) =>
@@ -371,7 +418,12 @@ if (unresolvedItems.length > 0) {
       go?.("ledger-sales");
     } catch (error) {
       console.error("장부 저장 실패", error);
-      showMessage?.("장부 저장에 실패하였습니다.");
+      const serverMessage = await readResponseText(error?.response);
+      showMessage?.(
+        serverMessage?.trim() ||
+          error?.message ||
+          "장부 저장에 실패하였습니다.",
+      );
     } finally {
       setSaving(false);
     }
@@ -514,6 +566,7 @@ const uniqueUnregisteredItems = Array.from(
     price: 0,
     costPrice: 0,
     ingredientIds: [],
+    ingredientUsages: {},
     saleStatus: "ON_SALE",
   });
 };
@@ -521,22 +574,70 @@ const uniqueUnregisteredItems = Array.from(
 const toggleRegisterIngredient = (ingredient) => {
   const ingredientId = getIngredientId(ingredient);
   if (ingredientId == null) return;
-
-  setProductRegisterForm((prev) => {
-    const selected = prev.ingredientIds.some(
-      (id) => String(id) === String(ingredientId),
-    );
-    const ingredientIds = selected
-      ? prev.ingredientIds.filter((id) => String(id) !== String(ingredientId))
-      : [...prev.ingredientIds, ingredientId];
-    const costPrice = productIngredients
-      .filter((item) => ingredientIds.some(
-        (id) => String(id) === String(getIngredientId(item)),
-      ))
-      .reduce((sum, item) => sum + Number(item.totalPrice || 0), 0);
-
-    return { ...prev, ingredientIds, costPrice };
+  const savedUsage = productRegisterForm.ingredientUsages[String(ingredientId)];
+  setIngredientUsageEditor({
+    ingredientId,
+    ingredientName: getIngredientName(ingredient),
+    quantity: savedUsage?.quantity ?? 1,
+    unit: savedUsage?.unit || getIngredientBaseUnit(ingredient),
   });
+};
+
+const saveIngredientUsage = () => {
+  if (!ingredientUsageEditor) return;
+  if (Number(ingredientUsageEditor.quantity) <= 0 || !ingredientUsageEditor.unit) {
+    showMessage?.("상품 1개당 재료 사용량과 단위를 입력해주세요.");
+    return;
+  }
+  setProductRegisterForm((prev) => {
+    const ingredientId = ingredientUsageEditor.ingredientId;
+    const ingredientIds = prev.ingredientIds.some(
+      (id) => String(id) === String(ingredientId),
+    )
+      ? prev.ingredientIds
+      : [...prev.ingredientIds, ingredientId];
+    const ingredientUsages = {
+      ...prev.ingredientUsages,
+      [String(ingredientId)]: {
+        quantity: Number(ingredientUsageEditor.quantity),
+        unit: ingredientUsageEditor.unit,
+      },
+    };
+    return {
+      ...prev,
+      ingredientIds,
+      ingredientUsages,
+      costPrice: calculateRecipeCost(
+        ingredientIds,
+        ingredientUsages,
+        productIngredients,
+      ),
+    };
+  });
+  setIngredientUsageEditor(null);
+};
+
+const removeRecipeIngredient = (ingredientId) => {
+  setProductRegisterForm((prev) => {
+    const ingredientIds = prev.ingredientIds.filter(
+      (id) => String(id) !== String(ingredientId),
+    );
+    const ingredientUsages = { ...prev.ingredientUsages };
+    delete ingredientUsages[String(ingredientId)];
+    return {
+      ...prev,
+      ingredientIds,
+      ingredientUsages,
+      costPrice: calculateRecipeCost(
+        ingredientIds,
+        ingredientUsages,
+        productIngredients,
+      ),
+    };
+  });
+  setIngredientUsageEditor((current) =>
+    String(current?.ingredientId) === String(ingredientId) ? null : current,
+  );
 };
 
 const handleRegisterProduct = async () => {
@@ -549,6 +650,25 @@ const handleRegisterProduct = async () => {
 
   if (!productRegisterForm.categoryId) {
     showMessage?.("카테고리를 선택해주세요.");
+    return;
+  }
+
+  if (Number(productRegisterForm.price) <= 0) {
+    showMessage?.("상품 판매가는 1원 이상 입력해주세요.");
+    return;
+  }
+
+  if (productRegisterForm.ingredientIds.length === 0) {
+    showMessage?.("상품에 사용할 재료를 하나 이상 선택해주세요.");
+    return;
+  }
+
+  const invalidUsage = productRegisterForm.ingredientIds.some((id) => {
+    const usage = productRegisterForm.ingredientUsages[String(id)];
+    return !usage || Number(usage.quantity) <= 0 || !usage.unit;
+  });
+  if (invalidUsage) {
+    showMessage?.("선택한 재료의 상품 1개당 사용량과 단위를 입력해주세요.");
     return;
   }
 
@@ -581,10 +701,15 @@ const handleRegisterProduct = async () => {
         (id) => String(id) === String(getIngredientId(item)),
       ))
       .map((item) => ({
+        ...productRegisterForm.ingredientUsages[String(getIngredientId(item))],
+        ingredientId: getIngredientId(item),
         ingredientName: getIngredientName(item),
-        totalPrice: Number(item.totalPrice) || 0,
-        quantity: Number(item.quantity) || 0,
-        unit: item.unit || "",
+        quantity: Number(
+          productRegisterForm.ingredientUsages[String(getIngredientId(item))]?.quantity,
+        ) || 0,
+        unit:
+          productRegisterForm.ingredientUsages[String(getIngredientId(item))]?.unit ||
+          getIngredientBaseUnit(item),
       })),
   };
 
@@ -643,7 +768,7 @@ const handleRegisterProduct = async () => {
     );
 
     showMessage?.(
-      `${productName} 상품이 DB에 등록되었고 매핑 상태가 갱신되었습니다.`,
+      `${productName} 상품이 등록되었고 상태가  등록 상품으로 갱신되었습니다.`,
     );
 
     setProductRegisterForm({
@@ -653,15 +778,80 @@ const handleRegisterProduct = async () => {
       price: 0,
       costPrice: 0,
       ingredientIds: [],
+      ingredientUsages: {},
       saleStatus: "ON_SALE",
     });
   } catch (error) {
     console.error("상품 등록 실패", error);
+    let serverMessage;
+    try {
+      const errorBody = await error?.response?.json();
+      serverMessage = errorBody?.message || errorBody?.error || "";
+    } catch {
+      serverMessage = await readResponseText(error?.response);
+    }
     showMessage?.(
-      error?.message || "상품 등록에 실패했습니다.",
+      serverMessage?.trim() || error?.message || "상품 등록에 실패했습니다.",
     );
   } finally {
     setRegistering(false);
+  }
+};
+
+const handleCreateIngredient = async () => {
+  const ingredientName = ingredientRegisterForm.ingredientName.trim();
+  const totalPrice = Number(ingredientRegisterForm.totalPrice);
+  const quantity = Number(ingredientRegisterForm.quantity);
+  const unit = ingredientRegisterForm.unit.trim();
+
+  if (!ingredientName || totalPrice < 0 || quantity <= 0 || !unit) {
+    showMessage?.("재료명, 총 구매 가격, 구매수량, 구매 단위를 올바르게 입력해주세요.");
+    return;
+  }
+
+  try {
+    setCreatingIngredient(true);
+    await apiClient.post("/product/ingredients", {
+      businessId,
+      ingredientName,
+      totalPrice,
+      quantity,
+      unit,
+    });
+
+    const ingredientResponse = await apiClient.get(
+      `/product/ingredients?businessId=${businessId}`,
+    );
+    const ingredients = unwrapList(ingredientResponse);
+    setProductIngredients(ingredients);
+
+    const createdIngredient = ingredients.find(
+      (item) =>
+        getIngredientName(item).trim().toLowerCase() ===
+        ingredientName.toLowerCase(),
+    );
+    const createdIngredientId = getIngredientId(createdIngredient);
+    if (createdIngredientId != null) {
+      setIngredientUsageEditor({
+        ingredientId: createdIngredientId,
+        ingredientName: getIngredientName(createdIngredient),
+        quantity: 1,
+        unit: getIngredientBaseUnit(createdIngredient),
+      });
+    }
+
+    setIngredientRegisterForm({
+      ingredientName: "",
+      totalPrice: 0,
+      quantity: 1,
+      unit: "",
+    });
+    showMessage?.(`${ingredientName} 재료를 사업장에 등록했습니다. 상품 1개당 사용량을 입력해주세요.`);
+  } catch (error) {
+    console.error("재료 등록 실패", error);
+    showMessage?.(error?.message || "재료 등록에 실패했습니다.");
+  } finally {
+    setCreatingIngredient(false);
   }
 };
 
@@ -1240,7 +1430,7 @@ const handleRegisterProduct = async () => {
           }}
         >
           정산 명세서에서 확인된 미등록 상품을 현재 사업장의 상품으로
-          등록합니다. 등록 버튼을 누르면 DB에 즉시 저장되며, 성공 후 위 표도
+          등록합니다. <br/> <strong>'상품 등록'</strong> 버튼을 누르면 즉시 매장 데이터로 저장되며,  위 표에도
           자동으로 등록 상태로 변경됩니다.
         </p>
       </div>
@@ -1505,8 +1695,106 @@ const handleRegisterProduct = async () => {
           }}
         >
           <div style={{ marginBottom: "10px", color: "#6d625e", fontSize: "13px", fontWeight: "700" }}>
-            사용 재료 <span style={{ color: "#9a8f84", fontWeight: "500" }}>(선택 시 원가가 자동 계산되며, 상품 1개 기준으로 직접 수정할 수 있습니다)</span>
+            사용 재료 <span style={{ color: "#b45309", fontWeight: "600" }}>(필수 선택)</span>
           </div>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "minmax(150px, 1.4fr) repeat(3, minmax(110px, 1fr)) auto",
+              gap: "8px",
+              marginBottom: "12px",
+            }}
+          >
+            <label style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+              <span style={{ fontSize: "12px", fontWeight: "700", color: "#625a52" }}>
+                재료명
+              </span>
+              <input
+                value={ingredientRegisterForm.ingredientName}
+                onChange={(event) => setIngredientRegisterForm((prev) => ({
+                  ...prev,
+                  ingredientName: event.target.value,
+                }))}
+                placeholder="예: 원두, 우유"
+                aria-label="새 재료명"
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+              <span style={{ fontSize: "12px", fontWeight: "700", color: "#625a52" }}>
+                총 구매가격 (원)
+              </span>
+              <input
+                type="number"
+                min="0"
+                value={ingredientRegisterForm.totalPrice}
+                onChange={(event) => setIngredientRegisterForm((prev) => ({
+                  ...prev,
+                  totalPrice: event.target.value,
+                }))}
+                placeholder="예: 18000"
+                aria-label="재료 총 구매 가격"
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+              <span style={{ fontSize: "12px", fontWeight: "700", color: "#625a52" }}>
+                구매수량
+              </span>
+              <input
+                type="number"
+                min="0.001"
+                step="any"
+                value={ingredientRegisterForm.quantity}
+                onChange={(event) => setIngredientRegisterForm((prev) => ({
+                  ...prev,
+                  quantity: event.target.value,
+                }))}
+                placeholder="예: 1, 500"
+                aria-label="재료 구매수량"
+              />
+            </label>
+            <label style={{ display: "flex", flexDirection: "column", gap: "5px" }}>
+              <span style={{ fontSize: "12px", fontWeight: "700", color: "#625a52" }}>
+                구매단위
+              </span>
+              <select
+                value={ingredientRegisterForm.unit}
+                onChange={(event) => setIngredientRegisterForm((prev) => ({
+                  ...prev,
+                  unit: event.target.value,
+                }))}
+                aria-label="재료 구매 단위"
+              >
+                <option value="">단위 선택</option>
+                <option value="g">g</option>
+                <option value="kg">kg</option>
+                <option value="ml">ml</option>
+                <option value="L">L</option>
+                <option value="개">개</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={handleCreateIngredient}
+              disabled={creatingIngredient}
+              style={{
+                minHeight: "36px",
+                alignSelf: "flex-end",
+                padding: "0 14px",
+                border: "1px solid #8b4513",
+                borderRadius: "8px",
+                backgroundColor: "#ffffff",
+                color: "#7c4a16",
+                fontWeight: "700",
+                cursor: creatingIngredient ? "not-allowed" : "pointer",
+              }}
+            >
+              {creatingIngredient ? "등록 중" : "새 재료 등록"}
+            </button>
+          </div>
+          <p style={{ margin: "-2px 0 12px", color: "#81766c", fontSize: "12px", lineHeight: "1.5" }}>
+            한 번 구매한 묶음의 전체 가격과 수량을 입력해주세요. 예: 원두 1kg을
+            18,000원에 구매했다면 가격 18,000 / 수량 1 / 단위 kg입니다.
+          </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
             {productIngredients.map((ingredient) => {
               const ingredientId = getIngredientId(ingredient);
@@ -1531,9 +1819,6 @@ const handleRegisterProduct = async () => {
                   }}
                 >
                   {getIngredientName(ingredient)}
-                  {Number(ingredient.totalPrice) > 0
-                    ? ` (${Number(ingredient.totalPrice).toLocaleString()}원)`
-                    : ""}
                 </button>
               );
             })}
@@ -1543,6 +1828,156 @@ const handleRegisterProduct = async () => {
               </span>
             )}
           </div>
+          {productRegisterForm.ingredientIds.length > 0 && (
+            <div style={{ marginTop: "14px" }}>
+              <div style={{ marginBottom: "7px", color: "#625a52", fontSize: "12px", fontWeight: "700" }}>
+                이 상품에 연결된 재료
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "5px" }}>
+                {productIngredients
+                  .filter((ingredient) => productRegisterForm.ingredientIds.some(
+                    (id) => String(id) === String(getIngredientId(ingredient)),
+                  ))
+                  .map((ingredient, index) => {
+                    const ingredientId = getIngredientId(ingredient);
+                    const usage = productRegisterForm.ingredientUsages[String(ingredientId)] || {};
+                    return (
+                      <div key={`recipe-tail-${ingredientId}`} style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                        {index > 0 && <span style={{ color: "#b8aa9b" }}>›</span>}
+                        <span
+                          className="recipe-ingredient-tail"
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => toggleRegisterIngredient(ingredient)}
+                          onKeyDown={(event) => event.key === "Enter" && toggleRegisterIngredient(ingredient)}
+                          style={{
+                            position: "relative",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            minHeight: "28px",
+                            padding: "3px 25px 3px 10px",
+                            border: "1px solid #b9ccbf",
+                            borderRadius: "999px",
+                            backgroundColor: "#eef5f0",
+                            color: "#31513d",
+                            fontSize: "12px",
+                            fontWeight: "700",
+                            cursor: "pointer",
+                          }}
+                          title="클릭하여 사용량 수정"
+                        >
+                          {getIngredientName(ingredient)}({usage.quantity}{usage.unit})
+                          <button
+                            type="button"
+                            className="recipe-ingredient-remove"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              removeRecipeIngredient(ingredientId);
+                            }}
+                            aria-label={`${getIngredientName(ingredient)} 연결 삭제`}
+                            title="상품에서 재료 연결 삭제"
+                            style={{
+                              position: "absolute",
+                              right: "5px",
+                              width: "17px",
+                              height: "17px",
+                              padding: 0,
+                              border: 0,
+                              borderRadius: "50%",
+                              backgroundColor: "#dce8df",
+                              color: "#31513d",
+                              fontSize: "11px",
+                              lineHeight: "17px",
+                              cursor: "pointer",
+                            }}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      </div>
+                    );
+                  })}
+              </div>
+            </div>
+          )}
+          {ingredientUsageEditor && (
+            <div
+              style={{
+                marginTop: "12px",
+                padding: "12px",
+                border: "1px solid #cbbda9",
+                borderRadius: "10px",
+                backgroundColor: "#fffdf9",
+                boxShadow: "0 8px 22px rgba(74, 58, 42, 0.12)",
+              }}
+            >
+              <div style={{ marginBottom: "9px", color: "#4c433b", fontSize: "13px", fontWeight: "700" }}>
+                {ingredientUsageEditor.ingredientName} — 상품 1개당 사용량
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "minmax(130px, 1fr) 100px auto auto", gap: "8px" }}>
+                <input
+                  type="number"
+                  min="0.001"
+                  step="any"
+                  value={ingredientUsageEditor.quantity}
+                  onChange={(event) => setIngredientUsageEditor((current) => ({
+                    ...current,
+                    quantity: event.target.value,
+                  }))}
+                  placeholder="사용량"
+                  aria-label="상품 1개당 재료 사용량"
+                />
+                <select
+                  value={ingredientUsageEditor.unit}
+                  onChange={(event) => setIngredientUsageEditor((current) => ({
+                    ...current,
+                    unit: event.target.value,
+                  }))}
+                >
+                  {(ingredientUsageEditor.unit === "g" || ingredientUsageEditor.unit === "kg"
+                    ? ["g", "kg"]
+                    : ingredientUsageEditor.unit === "ml" || ingredientUsageEditor.unit === "L"
+                      ? ["ml", "L"]
+                      : ["개"]
+                  ).map((unit) => <option key={unit} value={unit}>{unit}</option>)}
+                </select>
+                <button
+                  type="button"
+                  onClick={saveIngredientUsage}
+                  style={{
+                    minHeight: "36px",
+                    padding: "0 14px",
+                    border: "1px solid #6b5343",
+                    borderRadius: "8px",
+                    backgroundColor: "#6b5343",
+                    color: "#ffffff",
+                    fontSize: "13px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                  }}
+                >
+                  저장
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIngredientUsageEditor(null)}
+                  style={{
+                    minHeight: "36px",
+                    padding: "0 14px",
+                    border: "1px solid #d8d1c5",
+                    borderRadius: "8px",
+                    backgroundColor: "#ffffff",
+                    color: "#645d55",
+                    fontSize: "13px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                  }}
+                >
+                  취소
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div
@@ -1564,6 +1999,7 @@ const handleRegisterProduct = async () => {
                 price: 0,
                 costPrice: 0,
                 ingredientIds: [],
+                ingredientUsages: {},
                 saleStatus: "ON_SALE",
               })
             }
@@ -1589,7 +2025,7 @@ const handleRegisterProduct = async () => {
             type="button"
             className="unregistered-form-button unregistered-submit-button"
             onClick={handleRegisterProduct}
-            disabled={registering}
+            disabled={registering || productRegisterForm.ingredientIds.length === 0}
             style={{
               minWidth: "104px",
               height: "40px",
@@ -1600,8 +2036,14 @@ const handleRegisterProduct = async () => {
               color: "#ffffff",
               fontSize: "13px",
               fontWeight: "700",
-              cursor: registering ? "not-allowed" : "pointer",
-              opacity: registering ? 0.55 : 1,
+              cursor:
+                registering || productRegisterForm.ingredientIds.length === 0
+                  ? "not-allowed"
+                  : "pointer",
+              opacity:
+                registering || productRegisterForm.ingredientIds.length === 0
+                  ? 0.55
+                  : 1,
               boxShadow: "none",
             }}
           >

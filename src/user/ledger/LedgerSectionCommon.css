@@ -246,6 +246,13 @@
   margin-top: 16px;
 }
 
+.ledger-separated-preview-table-grid.unified-two-column-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 16px;
+}
+
 /* 2. 각 내역 컬럼(매출, 지출, 손실) 박스 디자인 개선 */
 .preview-table-column {
   background: #ffffff;
@@ -356,7 +363,7 @@
   text-align: right;
 }
 .text-left {
-  text-align: left;
+  text-align: center;
 }
 
 .cell-date {
@@ -474,6 +481,35 @@
   height: 75px;
   overflow: visible;
   display: block;
+}
+.loss-trend-point {
+  cursor: pointer;
+}
+.loss-trend-point circle {
+  transition:
+    r 0.15s ease,
+    fill 0.15s ease;
+}
+.loss-trend-point:hover circle {
+  r: 5.5px;
+  fill: #3f5123;
+}
+.loss-trend-tooltip {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.loss-trend-point:hover .loss-trend-tooltip {
+  opacity: 1;
+}
+.loss-trend-tooltip rect {
+  fill: #3f312b;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.2));
+}
+.loss-trend-tooltip text {
+  fill: #ffffff;
+  font-size: 7.5px;
+  font-weight: 700;
 }
 .svg-x-axis-labels {
   display: flex;
@@ -675,4 +711,15 @@
   margin: 0;
   width: 100%;
   box-sizing: border-box;
+}
+.recipe-ingredient-tail .recipe-ingredient-remove {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.recipe-ingredient-tail:hover .recipe-ingredient-remove,
+.recipe-ingredient-tail:focus-within .recipe-ingredient-remove {
+  opacity: 1;
+  pointer-events: auto;
 }

@@ -3,3 +3,44 @@
 /* 지출 섹션 전용 보정 */
 .summary-chart-card .expense-breakdown div div i { background: #a16207; }
 .summary-chart-card .section-heading-row h3::before { content: "💸 "; }
+
+.expense-ledger-entry-card {
+  min-width: 0;
+}
+
+.expense-ledger-entry-card .expense-ledger-row {
+  grid-template-columns:
+    110px minmax(150px, 1.4fr) 80px 80px 110px 80px 110px 130px 70px;
+  padding-right: 10px;
+  padding-left: 10px;
+}
+
+.expense-ledger-row:not(.data-head) .expense-fixed-column {
+  color: #65564d;
+}
+
+.expense-ledger-row:not(.data-head) .expense-variable-column {
+  color: #a16207;
+}
+
+.expense-ledger-row .expense-amount-chip {
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-weight: 800;
+}
+
+.expense-ledger-row .expense-amount-chip.fixed {
+  background: #ebe6e2;
+  color: #5f4e44;
+}
+
+.expense-ledger-row .expense-amount-chip.variable {
+  background: #fff0d8;
+  color: #a45f00;
+}
+
+@media (max-width: 720px) {
+  .expense-ledger-entry-card .expense-ledger-row {
+    min-width: 1050px;
+  }
+}

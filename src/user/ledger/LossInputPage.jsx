@@ -229,27 +229,70 @@ export default function LossInputScreen({ ctx }) {
     const ingredient = lossMode === "product"
       ? selectedProductIngredient
       : selectedStandaloneIngredient;
-    setPendingLosses((current) => [
-      ...current,
-      {
-        key: `${Date.now()}-${Math.random()}`,
-        payload: {
-          businessId,
-          categoryId: Number(selectedReasonValue),
-          ...payload,
-          memo: memo.trim(),
-          lossDate: `${lossDate}T00:00:00Z`,
-        },
-        categoryName: getCategoryName(category) || "-",
-        itemName: isIngredientLoss
-          ? `${lossMode === "product" && selectedProduct ? `${selectedProduct.productName} > ` : ""}${ingredient?.ingredientName || "재료"}`
-          : selectedProduct?.productName || "상품",
-        quantityText: isIngredientLoss
-          ? `${payload.ingredientQuantity}${payload.ingredientUnit}`
-          : `${payload.quantity}개`,
-        expectedAmount,
+    const nextItem = {
+      payload: {
+        businessId,
+        categoryId: Number(selectedReasonValue),
+        ...payload,
+        memo: memo.trim(),
+        lossDate: `${lossDate}T00:00:00Z`,
       },
-    ]);
+      categoryName: getCategoryName(category) || "-",
+      itemName: isIngredientLoss
+        ? `${lossMode === "product" && selectedProduct ? `${selectedProduct.productName} > ` : ""}${ingredient?.ingredientName || "재료"}`
+        : selectedProduct?.productName || "상품",
+      quantityText: isIngredientLoss
+        ? `${payload.ingredientQuantity}${payload.ingredientUnit}`
+        : `${payload.quantity}개`,
+      expectedAmount,
+    };
+
+    setPendingLosses((current) => {
+      const existingItem = current.find((item) => {
+        const currentPayload = item.payload;
+        const nextPayload = nextItem.payload;
+
+        return (
+          currentPayload.businessId === nextPayload.businessId &&
+          currentPayload.categoryId === nextPayload.categoryId &&
+          currentPayload.productId === nextPayload.productId &&
+          currentPayload.ingredientId === nextPayload.ingredientId &&
+          currentPayload.ingredientUnit === nextPayload.ingredientUnit &&
+          currentPayload.memo === nextPayload.memo &&
+          currentPayload.lossDate === nextPayload.lossDate
+        );
+      });
+
+      if (!existingItem) {
+        return [
+          ...current,
+          { key: `${Date.now()}-${Math.random()}`, ...nextItem },
+        ];
+      }
+
+      return current.map((item) => {
+        if (item.key !== existingItem.key) return item;
+
+        const mergedPayload = { ...item.payload };
+        if (isIngredientLoss) {
+          mergedPayload.ingredientQuantity =
+            Number(item.payload.ingredientQuantity || 0) +
+            Number(payload.ingredientQuantity || 0);
+        } else {
+          mergedPayload.quantity =
+            Number(item.payload.quantity || 0) + Number(payload.quantity || 0);
+        }
+
+        return {
+          ...item,
+          payload: mergedPayload,
+          quantityText: isIngredientLoss
+            ? `${mergedPayload.ingredientQuantity}${mergedPayload.ingredientUnit}`
+            : `${mergedPayload.quantity}개`,
+          expectedAmount: item.expectedAmount + expectedAmount,
+        };
+      });
+    });
     setMemo("");
     if (isIngredientLoss) {
       if (lossMode === "product") setProductIngredientQuantity(1);
