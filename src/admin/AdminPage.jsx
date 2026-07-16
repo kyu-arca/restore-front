@@ -259,6 +259,31 @@ function formatManwon(value) {
   return `${Math.floor((Number(value) || 0) / 10000).toLocaleString()}만원`;
 }
 
+function formatAdminDateTime(value) {
+  const date = new Date(value);
+  if (!value || Number.isNaN(date.getTime())) return "-";
+  return new Intl.DateTimeFormat("ko-KR", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(date);
+}
+
+function adminAiStatusLabel(status, refunded = false) {
+  if (status === "COMPLETED") return "분석 완료";
+  if (status === "PROCESSING") return "분석 중";
+  if (status === "FAILED" && refunded) return "실패 · 환불";
+  if (status === "FAILED") return "분석 실패";
+  return "이용 내역";
+}
+
+function formatAdminPoint(value) {
+  return `${Number(value || 0).toLocaleString()}P`;
+}
+
 export default function AdminPage() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -281,6 +306,8 @@ export default function AdminPage() {
   const [faqs, setFaqs] = useState([]);
   const [benefits, setBenefits] = useState([]);
   const [adminDashboard, setAdminDashboard] = useState(null);
+  const [adminDashboardStatus, setAdminDashboardStatus] = useState("idle");
+  const [dashboardRefreshVersion, setDashboardRefreshVersion] = useState(0);
   const [adminMembers, setAdminMembers] = useState([]);
   const [adminBusinesses, setAdminBusinesses] = useState([]);
   const [inquiries, setInquiries] = useState([]);
@@ -347,32 +374,42 @@ export default function AdminPage() {
   }, [location.pathname, navigate]);
 
   useEffect(() => {
-    if (!adminApiEnabled) {
-      return undefined;
-    }
-
     let active = true;
-    Promise.all([adminApi.getDashboard(), adminApi.getBusinesses()])
-      .then(([dashboard, businesses]) => {
-        if (!active) return;
-        setAdminDashboard(dashboard || null);
-        setAdminBusinesses(
-          Array.isArray(businesses)
-            ? businesses.map(toAdminBusinessViewModel)
-            : [],
-        );
-      })
-      .catch((error) => {
-        if (!active) return;
-        console.warn("[re:store] failed to load admin data", error);
+    const timerId = window.setTimeout(() => {
+      if (!active) return;
+      if (!adminApiEnabled) {
         setAdminDashboard(null);
         setAdminBusinesses([]);
-      });
+        setAdminDashboardStatus("unavailable");
+        return;
+      }
+
+      setAdminDashboardStatus("loading");
+      Promise.all([adminApi.getDashboard(), adminApi.getBusinesses()])
+        .then(([dashboard, businesses]) => {
+          if (!active) return;
+          setAdminDashboard(dashboard || null);
+          setAdminBusinesses(
+            Array.isArray(businesses)
+              ? businesses.map(toAdminBusinessViewModel)
+              : [],
+          );
+          setAdminDashboardStatus("success");
+        })
+        .catch((error) => {
+          if (!active) return;
+          console.warn("[re:store] failed to load admin data", error);
+          setAdminDashboard(null);
+          setAdminBusinesses([]);
+          setAdminDashboardStatus("error");
+        });
+    }, 0);
 
     return () => {
       active = false;
+      window.clearTimeout(timerId);
     };
-  }, [adminApiEnabled]);
+  }, [adminApiEnabled, dashboardRefreshVersion]);
 
   useEffect(() => {
     if (!adminApiEnabled || page !== "members") return undefined;
@@ -733,85 +770,207 @@ export default function AdminPage() {
         <>
           <PageTitle
             title="관리자 대시보드"
-            subtitle="서비스 운영과 구독 현황을 한눈에 확인합니다."
+            subtitle="회원·사업장·AI 분석·Point 운영 현황을 실제 서비스 데이터로 확인합니다."
           />
+
+          {adminDashboardStatus === "error" && (
+            <Panel
+              title="운영 현황을 불러오지 못했습니다."
+              action={
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDashboardRefreshVersion((value) => value + 1)
+                  }
+                >
+                  다시 불러오기
+                </button>
+              }
+            >
+              <p className="admin-empty-text">
+                잠시 후 다시 시도해 주세요. 임의 운영 데이터로 대체하지
+                않습니다.
+              </p>
+            </Panel>
+          )}
+
           <section className="admin-kpis six">
             <Kpi
               label="전체 회원"
               value={
                 adminDashboard
-                  ? `${adminDashboard.totalMembers.toLocaleString()}명`
+                  ? `${Number(adminDashboard.totalMembers || 0).toLocaleString()}명`
                   : "-"
               }
-              note={adminDashboard ? "현재 활성 계정" : "조회할 수 없음"}
+              note={
+                adminDashboard
+                  ? `오늘 가입 ${Number(adminDashboard.todayJoinedMembers || 0).toLocaleString()}명`
+                  : "조회할 수 없음"
+              }
             />
             <Kpi
               label="등록 사업장"
               value={
                 adminDashboard
-                  ? `${adminDashboard.totalBusinesses.toLocaleString()}개`
+                  ? `${Number(adminDashboard.totalBusinesses || 0).toLocaleString()}개`
                   : "-"
               }
-              note={adminDashboard ? "삭제 제외" : "조회할 수 없음"}
+              note="삭제 제외"
             />
             <Kpi
-              label="누적 충전"
+              label="AI 분석 누적"
               value={
                 adminDashboard
-                  ? formatManwon(adminDashboard.totalChargedPoints)
+                  ? `${Number(adminDashboard.totalAiAnalyses || 0).toLocaleString()}건`
                   : "-"
               }
-              note="포인트 충전액"
+              note="진단 + 성과 확인"
             />
             <Kpi
-              label="AI 진단 사용"
+              label="분석 실패"
               value={
                 adminDashboard
-                  ? `${adminDashboard.pointHistoryCount.toLocaleString()}건`
+                  ? `${Number(adminDashboard.failedAiAnalyses || 0).toLocaleString()}건`
                   : "-"
               }
-              note={adminDashboard ? "전체 포인트 이력" : "포인트 차감 기준"}
+              note="환불 상태 별도 확인"
             />
             <Kpi
-              label="진단 차감 포인트"
+              label="상권분석"
               value={
                 adminDashboard
-                  ? formatManwon(adminDashboard.totalUsedPoints)
+                  ? `${Number(adminDashboard.totalMarketAnalyses || 0).toLocaleString()}건`
                   : "-"
               }
-              note="AI 진단 사용액"
+              note="저장 결과 기준"
             />
             <Kpi
               label="문의 처리 대기"
-              value={`${inquiries.filter((item) => item.status !== "답변 완료").length}건`}
-              note="우선 확인 필요"
+              value={
+                adminDashboard
+                  ? `${Number(adminDashboard.pendingInquiries || 0).toLocaleString()}건`
+                  : "-"
+              }
+              note="답변 완료 제외"
             />
           </section>
+
           <div className="admin-grid two">
-            <Panel title="최근 가입 회원">
+            <Panel title="AI 분석 운영 현황">
               <SimpleRows
-                rows={adminMembers
-                  .slice(0, 5)
-                  .map((member) => [
-                    member.nickname,
-                    member.email,
-                    member.status,
-                  ])}
+                rows={[
+                  [
+                    "분석 완료",
+                    `${Number(adminDashboard?.completedAiAnalyses || 0).toLocaleString()}건`,
+                  ],
+                  [
+                    "분석 진행 중",
+                    `${Number(adminDashboard?.processingAiAnalyses || 0).toLocaleString()}건`,
+                  ],
+                  [
+                    "분석 실패",
+                    `${Number(adminDashboard?.failedAiAnalyses || 0).toLocaleString()}건`,
+                  ],
+                  [
+                    "상권분석 생성",
+                    `${Number(adminDashboard?.totalMarketAnalyses || 0).toLocaleString()}건`,
+                  ],
+                ]}
               />
             </Panel>
-            <Panel title="운영 바로가기">
-              <div className="admin-quick-grid">
-                <button onClick={() => goAdmin("notices")}>공지 등록</button>
-                <button onClick={() => goAdmin("benefits")}>
-                  지원 혜택 등록
-                </button>
-                <button onClick={() => goAdmin("inquiries")}>문의 답변</button>
-                <button onClick={() => goAdmin("points")}>
-                  포인트 내역 확인
-                </button>
-              </div>
+            <Panel title="Point 운영 현황">
+              <SimpleRows
+                rows={[
+                  [
+                    "누적 충전",
+                    formatAdminPoint(adminDashboard?.totalChargedPoints),
+                  ],
+                  [
+                    "누적 사용",
+                    formatAdminPoint(adminDashboard?.totalUsedPoints),
+                  ],
+                  [
+                    "누적 환불",
+                    formatAdminPoint(adminDashboard?.totalRefundedPoints),
+                  ],
+                  ["결제 승인", formatManwon(adminDashboard?.paymentAmount)],
+                ]}
+              />
             </Panel>
           </div>
+
+          <Panel title="최근 AI 처리 현황">
+            {Array.isArray(adminDashboard?.recentAiActivities) &&
+            adminDashboard.recentAiActivities.length > 0 ? (
+              <DataTable
+                className="admin-ai-activity-table"
+                headers={[
+                  "요청 일시",
+                  "기능",
+                  "사업장",
+                  "분석명",
+                  "처리 결과",
+                  "Point",
+                ]}
+                rows={adminDashboard.recentAiActivities.map((item) => [
+                  formatAdminDateTime(item.requestedAt),
+                  item.featureName || "AI 서비스",
+                  item.businessName || "-",
+                  item.analysisName || "-",
+                  adminAiStatusLabel(item.status, item.pointRefunded),
+                  item.pointRefunded
+                    ? `${formatAdminPoint(item.pointCost)} 환불`
+                    : formatAdminPoint(item.pointCost),
+                ])}
+              />
+            ) : (
+              <p className="admin-empty-text">최근 AI 처리 내역이 없습니다.</p>
+            )}
+          </Panel>
+
+          <div className="admin-grid two">
+            <Panel title="최근 가입 회원">
+              {Array.isArray(adminDashboard?.recentMembers) &&
+              adminDashboard.recentMembers.length > 0 ? (
+                <SimpleRows
+                  rows={adminDashboard.recentMembers.map((member) => [
+                    member.nickname || member.name || "회원",
+                    member.email || "-",
+                    memberStatusLabel(member.status),
+                  ])}
+                />
+              ) : (
+                <p className="admin-empty-text">최근 가입 회원이 없습니다.</p>
+              )}
+            </Panel>
+            <Panel title="최근 등록 사업장">
+              {Array.isArray(adminDashboard?.recentBusinesses) &&
+              adminDashboard.recentBusinesses.length > 0 ? (
+                <SimpleRows
+                  rows={adminDashboard.recentBusinesses.map((business) => [
+                    business.name || "사업장명 미확인",
+                    business.owner || business.ownerEmail || "-",
+                    business.category || "-",
+                  ])}
+                />
+              ) : (
+                <p className="admin-empty-text">최근 등록 사업장이 없습니다.</p>
+              )}
+            </Panel>
+          </div>
+
+          <Panel title="운영 바로가기">
+            <div className="admin-quick-grid">
+              <button onClick={() => goAdmin("notices")}>공지 등록</button>
+              <button onClick={() => goAdmin("benefits")}>
+                지원 혜택 등록
+              </button>
+              <button onClick={() => goAdmin("inquiries")}>문의 답변</button>
+              <button onClick={() => goAdmin("points")}>
+                포인트 내역 확인
+              </button>
+            </div>
+          </Panel>
         </>
       )}
 

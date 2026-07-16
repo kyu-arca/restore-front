@@ -1,16 +1,16 @@
 import apiClient from "../../common/apiClient";
+import { canUseResourceApi } from "../../common/resourceApi";
 
-export function getDashboard(businessId) {
-  return apiClient.get("/dashboard", { params: { businessId } });
+const BASE_PATH = "/dashboard";
+
+export function canUseDashboardApi() {
+  return canUseResourceApi();
 }
 
-export function updateDashboardPreferences(preferences) {
-  return apiClient.put("/dashboard/preferences", preferences);
-}
-
-const dashboardApi = {
-  getDashboard,
-  updateDashboardPreferences,
+export const dashboardApi = {
+  get: (businessId) => apiClient.get(BASE_PATH, { params: { businessId } }),
+  updatePreferences: (payload) =>
+    apiClient.put(`${BASE_PATH}/preferences`, payload),
 };
 
 export default dashboardApi;

@@ -140,6 +140,10 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
     benefitPage * BENEFITS_PER_PAGE,
   );
 
+  useEffect(() => {
+    setBenefitPage(1);
+  }, [benefits, deadlineFilter]);
+
   const handleToggle = (id) => {
     setExpandedId((prevId) => (prevId === id ? null : id));
   };
@@ -174,7 +178,6 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
   const result = Array.isArray(data) ? data : [];
 
   setBenefits(result);
-  setBenefitPage(1);
   setExpandedId(null);
 
   if (result.length > 0) {
@@ -317,17 +320,15 @@ const fetchBenefitsByRegion = async () => {
     return;
   }
 
-  const timer = window.setTimeout(fetchRecommendedBenefits, 0);
-  return () => window.clearTimeout(timer);
+  fetchRecommendedBenefits();
 }, [isBenefit, canViewBenefits, businessId]);
 
   useEffect(() => {
     if (isBenefit) return undefined;
     let ignore = false;
-    const timer = window.setTimeout(() => {
-      setLoading(true);
-      setError("");
-      apiClient.get("/notices")
+    setLoading(true);
+    setError("");
+    apiClient.get("/notices")
       .then((items) => {
         if (ignore) return;
         setNotices(Array.isArray(items) ? items : []);
@@ -341,10 +342,8 @@ const fetchBenefitsByRegion = async () => {
       .finally(() => {
         if (!ignore) setLoading(false);
       });
-    }, 0);
     return () => {
       ignore = true;
-      window.clearTimeout(timer);
     };
   }, [isBenefit]);
 
@@ -581,10 +580,7 @@ const fetchBenefitsByRegion = async () => {
                         key={value}
                         type="button"
                         className={deadlineFilter === value ? "is-active" : ""}
-                        onClick={() => {
-                          setDeadlineFilter(value);
-                          setBenefitPage(1);
-                        }}
+                        onClick={() => setDeadlineFilter(value)}
                       >
                         {label}
                       </button>

@@ -11,6 +11,18 @@ import businessApi, {
   normalizeRegistrationNumber,
 } from "../business/businessApi";
 import { createEmptyBusinessForm } from "../business/businessFormDefaults";
+import {
+  dashboardMainOptionLabels,
+  dashboardQuickLinkOptions,
+  dashboardSummaryOptionLabels,
+} from "../dashboard/dashboardUiData";
+import dashboardApi, { canUseDashboardApi } from "../dashboard/dashboardApi";
+import {
+  mapDashboardPreferences,
+  mapDashboardResponse,
+  toDashboardPreferenceRequest,
+} from "../dashboard/dashboardApiMapper";
+import { updatePlanTaskChecklist } from "../actionPlan/actionPlanApi";
 import disposalApi, { canUseDisposalApi } from "../disposal/disposalApi";
 import {
   formatKoreanCurrency,
@@ -123,11 +135,13 @@ const EMPTY_OWNER_WORKSPACE_DATASET = {
   planConfig: null,
   planOverview: null,
   recommendedTasks: [],
+  dashboardWeeklyTasks: [],
   planHistory: [],
   planResult: {},
   planResultByPlanId: {},
   diagnosisSummary: null,
   diagnosisHistory: [],
+  dashboardSummary: {},
   ledgerEntries: [],
   products: [],
   wasteHistory: [],
@@ -321,6 +335,24 @@ export default function UserLayout() {
   const shouldUsePointApi = auth.isAuthenticated && isUser && canUsePointApi();
   const [notifications, setNotifications] = useState([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
+  const [dashboardCustomizeOpen, setDashboardCustomizeOpen] = useState(false);
+  const [dashboardSummaryCards, setDashboardSummaryCards] = useState([
+    "todaySales",
+    "monthSales",
+    "monthExpense",
+    "remainingTasks",
+  ]);
+  const [dashboardWidgets, setDashboardWidgets] = useState([
+    "diagnosis",
+    "weeklyPlan",
+    "waste",
+  ]);
+  const [dashboardQuickLinks, setDashboardQuickLinks] = useState([
+    "diagnosis-start",
+    "plan-detail",
+    "market",
+    "ledger-sales",
+  ]);
   const [diagnosisPeriod, setDiagnosisPeriod] = useState("최근 3개월");
   const [diagnosisCustomPeriod, setDiagnosisCustomPeriod] = useState({
     start: "",
@@ -392,11 +424,93 @@ export default function UserLayout() {
   const [selectedPlanHistoryId, setSelectedPlanHistoryId] = useState("");
   const [selectedPerformanceResultId, setSelectedPerformanceResultId] =
     useState("");
+  const [dashboardApiData, setDashboardApiData] = useState(null);
+  const [dashboardApiStatus, setDashboardApiStatus] = useState("idle");
   const [currentPerformanceJob, setCurrentPerformanceJob] = useState(() =>
     readJsonStorage("restore-current-performance-job", null),
   );
   const [toastMessage, setToastMessage] = useState("");
   const [confirmDialog, setConfirmDialog] = useState(null);
+
+  const showMessage = useCallback((message) => setToastMessage(message), []);
+
+  const applyDashboardResponse = useCallback((response) => {
+    const mapped = mapDashboardResponse(response);
+    setDashboardApiData(mapped);
+    if (mapped?.preferences?.summaryCards?.length) {
+      setDashboardSummaryCards(mapped.preferences.summaryCards);
+    }
+    if (mapped?.preferences?.widgets?.length) {
+      setDashboardWidgets(mapped.preferences.widgets);
+    }
+    return mapped;
+  }, []);
+
+  const refreshDashboardData = useCallback(
+    async ({ quiet = false } = {}) => {
+      if (!selectedBusinessId || !canUseDashboardApi()) {
+        setDashboardApiData(null);
+        setDashboardApiStatus("unavailable");
+        return null;
+      }
+
+      if (!quiet) setDashboardApiStatus("loading");
+      try {
+        const response = await dashboardApi.get(selectedBusinessId);
+        const mapped = applyDashboardResponse(response);
+        setDashboardApiStatus("success");
+        return mapped;
+      } catch (error) {
+        console.warn("Failed to load dashboard.", error);
+        setDashboardApiData(null);
+        setDashboardApiStatus("error");
+        throw error;
+      }
+    },
+    [applyDashboardResponse, selectedBusinessId],
+  );
+
+  const saveDashboardPreferences = useCallback(async () => {
+    if (!canUseDashboardApi()) {
+      showMessage("대시보드 설정을 저장할 수 없습니다.");
+      return false;
+    }
+
+    try {
+      const response = await dashboardApi.updatePreferences(
+        toDashboardPreferenceRequest(dashboardSummaryCards, dashboardWidgets),
+      );
+      const preferences = mapDashboardPreferences(response);
+      setDashboardSummaryCards(preferences.summaryCards);
+      setDashboardWidgets(preferences.widgets);
+      showMessage("대시보드 구성을 저장했습니다.");
+      return true;
+    } catch (error) {
+      console.error("Failed to save dashboard preferences.", error);
+      showMessage("대시보드 설정을 저장하지 못했습니다.");
+      return false;
+    }
+  }, [dashboardSummaryCards, dashboardWidgets, showMessage]);
+
+  const toggleDashboardApiChecklistItem = useCallback(
+    async (task, item) => {
+      if (!task?.taskId || !item?.dayNo) return false;
+      try {
+        await updatePlanTaskChecklist(task.taskId, {
+          dayNo: item.dayNo,
+          isCompleted: !item.isCompleted,
+          memo: "",
+        });
+        await refreshDashboardData({ quiet: true });
+        return true;
+      } catch (error) {
+        console.error("Failed to update dashboard checklist.", error);
+        showMessage(error?.message || "체크리스트를 저장하지 못했습니다.");
+        return false;
+      }
+    },
+    [refreshDashboardData, showMessage],
+  );
 
   const activeBusiness =
     businesses.find((item) => sameBusinessId(item.id, selectedBusinessId)) ||
@@ -550,6 +664,19 @@ export default function UserLayout() {
 
   useEffect(() => {
     let active = true;
+    const timerId = window.setTimeout(() => {
+      if (!active) return;
+      void refreshDashboardData().catch(() => undefined);
+    }, 0);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timerId);
+    };
+  }, [refreshDashboardData]);
+
+  useEffect(() => {
+    let active = true;
     queueMicrotask(() => {
       if (!active) return;
       if (!selectedBusinessId || !canUseDisposalApi()) {
@@ -621,6 +748,20 @@ export default function UserLayout() {
   };
   const activeClosedDays =
     activeBusinessData.closedDays || activeBusiness?.closedDays || [];
+  const activeDashboardWeeklyTasks = savedPlan
+    ? activeBusinessData.dashboardWeeklyTasks ||
+      activeRecommendedTasks.map((task) => ({
+        id: task.id,
+        title: task.title,
+        priority: task.priority,
+        source: "AI 진단",
+        period: task.period,
+        checkpoint: task.expected,
+        checklist: task.checklist,
+        checklistProgress: task.checklistProgress,
+        status: task.status,
+      }))
+    : [];
   const selectedPlanHistory =
     activePlanHistory.find((item) => item.id === selectedPlanHistoryId) ||
     activePlanHistory[0] ||
@@ -632,9 +773,11 @@ export default function UserLayout() {
     currentPlanComplete,
     currentPlanProgress,
     currentPlanResult,
+    currentWeekTaskForSummary,
     getChecklistItemKey,
     getChecklistItemsByOpenDays,
     getTaskChecklistProgress,
+    remainingThisWeekTodos,
     selectedPlanResult,
     selectedTasks,
     unassignedTasks,
@@ -650,6 +793,20 @@ export default function UserLayout() {
     selectedPlanHistory,
     selectedTaskIds,
   });
+  const dashboardSummaryData = {
+    ...(dashboardApiData?.summaryData || {}),
+    ...(savedPlan
+      ? {
+          remainingTasks: {
+            label: "이번 주 남은 할 일",
+            value: `${remainingThisWeekTodos}개`,
+            change: `${currentWeekTaskForSummary?.period || "현재 주차"} 체크리스트 기준`,
+            tone: "none",
+          },
+        }
+      : {}),
+  };
+
   const {
     activeBusinessPerformance,
     activeMarketBenchmark,
@@ -745,7 +902,6 @@ export default function UserLayout() {
     setSidebarHoverOpen(false);
   };
 
-  const showMessage = useCallback((message) => setToastMessage(message), []);
   const requestConfirm = ({
     title = "확인이 필요합니다.",
     message,
@@ -871,6 +1027,24 @@ export default function UserLayout() {
   const logout = () => {
     auth.logout().finally(() => {
       window.location.href = "/";
+    });
+  };
+
+  const toggleLimitedDashboardSelection = (
+    setter,
+    key,
+    maxCount,
+    sectionLabel,
+  ) => {
+    setter((prev) => {
+      if (prev.includes(key)) return prev.filter((item) => item !== key);
+      if (prev.length >= maxCount) {
+        showMessage(
+          `${sectionLabel}은 최대 ${maxCount}개까지 설정할 수 있습니다.`,
+        );
+        return prev;
+      }
+      return [...prev, key];
     });
   };
 
@@ -1095,6 +1269,18 @@ export default function UserLayout() {
     consumeRequestedPage,
     currentDiagnosisJob,
     currentPerformanceJob,
+    dashboardCustomizeOpen,
+    dashboardApiData,
+    dashboardApiStatus,
+    dashboardMainOptionLabels,
+    saveDashboardPreferences,
+    dashboardQuickLinkOptions,
+    dashboardQuickLinks,
+    dashboardSummaryCards,
+    dashboardSummaryData,
+    dashboardSummaryOptionLabels,
+    dashboardWeeklyTasks: activeDashboardWeeklyTasks,
+    dashboardWidgets,
     diagnosisConcern,
     diagnosisCustomPeriod,
     diagnosisHistory: activeDiagnosisHistory,
@@ -1217,6 +1403,10 @@ export default function UserLayout() {
     setChatPopupOpen,
     setCompletedTaskIds,
     setCurrentDiagnosisJob,
+    setDashboardCustomizeOpen,
+    setDashboardQuickLinks,
+    setDashboardSummaryCards,
+    setDashboardWidgets,
     setDiagnosisConcern,
     setDiagnosisCustomPeriod,
     setDiagnosisPeriod,
@@ -1287,6 +1477,8 @@ export default function UserLayout() {
     termsTab,
     toggleComplete,
     toggleChecklistItem,
+    toggleDashboardApiChecklistItem,
+    toggleLimitedDashboardSelection,
     toggleTask,
     uploadedFile,
     setUploadedFile,
