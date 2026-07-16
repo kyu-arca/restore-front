@@ -40,6 +40,21 @@ const getProductName = (product) =>
 const getCategoryName = (product) =>
   product?.categoryName ?? product?.productCategoryName ?? "";
 
+const getOptionSignature = (options = []) =>
+  options
+    .map((option) => ({
+      name: String(option.name || "").trim().toLowerCase(),
+      unitPrice: Math.max(0, Number(option.unitPrice) || 0),
+      quantity: Math.max(1, Number(option.quantity) || 1),
+    }))
+    .sort((left, right) =>
+      `${left.name}\u0000${left.unitPrice}\u0000${left.quantity}`.localeCompare(
+        `${right.name}\u0000${right.unitPrice}\u0000${right.quantity}`,
+      ),
+    )
+    .map((option) => `${option.name}\u0000${option.unitPrice}\u0000${option.quantity}`)
+    .join("\u0001");
+
 export default function SalesInputScreen({ ctx }) {
   const {
     Screen,
@@ -245,21 +260,44 @@ export default function SalesInputScreen({ ctx }) {
       showMessage("판매 상품을 선택해주세요.");
       return;
     }
-    directEntrySeq.current += 1;
-    const itemId = `MAIN-${selectedProduct.id}-${directEntrySeq.current}`;
-    setMainItems((current) => [
-      ...current,
-      {
-        id: itemId,
-        productId: selectedProduct.id,
-        category: getCategoryName(selectedProduct),
-        productName: getProductName(selectedProduct),
-        unitPrice: mainUnitPrice,
-        quantity: normalizedQuantity,
-        options: optionItems.map((item) => ({ ...item })),
-        amount: mainSalesAmount,
-      },
-    ]);
+    const nextOptions = optionItems.map((item) => ({ ...item }));
+    const nextOptionSignature = getOptionSignature(nextOptions);
+
+    setMainItems((current) => {
+      const existingItem = current.find(
+        (item) =>
+          String(item.productId) === String(selectedProduct.id) &&
+          item.unitPrice === mainUnitPrice &&
+          getOptionSignature(item.options) === nextOptionSignature,
+      );
+
+      if (existingItem) {
+        return current.map((item) =>
+          item.id === existingItem.id
+            ? {
+                ...item,
+                quantity: item.quantity + normalizedQuantity,
+                amount: item.amount + mainSalesAmount,
+              }
+            : item,
+        );
+      }
+
+      directEntrySeq.current += 1;
+      return [
+        ...current,
+        {
+          id: `MAIN-${selectedProduct.id}-${directEntrySeq.current}`,
+          productId: selectedProduct.id,
+          category: getCategoryName(selectedProduct),
+          productName: getProductName(selectedProduct),
+          unitPrice: mainUnitPrice,
+          quantity: normalizedQuantity,
+          options: nextOptions,
+          amount: mainSalesAmount,
+        },
+      ];
+    });
     setQuantity(1);
     setOptionItems([]);
     showMessage("상품 구성을 주문에 추가했습니다.");

@@ -128,21 +128,46 @@ const handleAddExpense = () => {
     categoryId,
     type: expenseType,
     amount: Number(expenseAmount),
-    memo: memo || "",
+    memo: memo.trim(),
     expenseDate: `${expenseDate}T00:00:00Z`,
   };
 
   const category = expenseCategories.find(
     (item) => String(getCategoryId(item)) === String(categoryId),
   );
-  setPendingExpenses((current) => [
-    ...current,
-    {
-      key: `${Date.now()}-${Math.random()}`,
-      payload,
-      categoryName: getCategoryName(category) || "-",
-    },
-  ]);
+  setPendingExpenses((current) => {
+    const existingItem = current.find(
+      (item) =>
+        item.payload.businessId === payload.businessId &&
+        item.payload.categoryId === payload.categoryId &&
+        item.payload.type === payload.type &&
+        item.payload.memo === payload.memo &&
+        item.payload.expenseDate === payload.expenseDate,
+    );
+
+    if (existingItem) {
+      return current.map((item) =>
+        item.key === existingItem.key
+          ? {
+              ...item,
+              payload: {
+                ...item.payload,
+                amount: item.payload.amount + payload.amount,
+              },
+            }
+          : item,
+      );
+    }
+
+    return [
+      ...current,
+      {
+        key: `${Date.now()}-${Math.random()}`,
+        payload,
+        categoryName: getCategoryName(category) || "-",
+      },
+    ];
+  });
   setExpenseAmount(0);
   setMemo("");
   showMessage("지출 목록에 추가했습니다.");
