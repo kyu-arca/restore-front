@@ -1,5 +1,169 @@
 @import "./LedgerSectionCommon.css";
 
-/* 손실 섹션 전용 보정 */
-.loss-line-graph-container .trend-line-svg path { stroke: #8b9467; }
-.loss-line-graph-container .trend-line-svg circle { fill: #556b2f; }
+.loss-top-row {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.loss-summary-filter-row {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 18px;
+  flex: 0 1 auto;
+  width: fit-content;
+  margin: 0;
+}
+
+.loss-date-controls,
+.loss-item-filters,
+.loss-item-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.compact-ledger-summary.loss-summary-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(180px, 1fr));
+  flex: 0 1 500px;
+  margin: 0;
+}
+
+.compact-loss-kpi {
+  min-width: 0;
+}
+
+.compact-loss-kpi strong {
+  font-size: 16px;
+}
+
+.loss-list-heading {
+  align-items: end;
+  gap: 16px;
+}
+
+.loss-item-filters select,
+.loss-item-filters input {
+  min-height: 40px;
+  border: 1px solid #ddd7cd;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0 12px;
+  color: #3d3a35;
+}
+
+.loss-item-filters input {
+  width: 210px;
+}
+
+.loss-item-row {
+  grid-template-columns: minmax(180px, 1.35fr) minmax(130px, .9fr) minmax(155px, 1fr) minmax(155px, 1fr) minmax(180px, 1.35fr) 74px;
+}
+
+.loss-item-name {
+  min-width: 0;
+  flex-direction: row !important;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  white-space: nowrap;
+}
+
+.loss-item-name .ledger-type,
+.loss-item-name strong {
+  flex: 0 0 auto;
+}
+
+.ledger-type.ingredient {
+  background: #e8f3ec;
+  color: #34704c;
+}
+
+.ledger-type.product {
+  background: #f7e9df;
+  color: #9a4f2d;
+}
+
+.loss-price-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.loss-price-unit {
+  margin-left: 4px;
+  color: #777168;
+  font-size: 12.5px;
+  font-weight: 400;
+}
+
+.loss-count-cell {
+  color: #777168;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.loss-count-cell span {
+  color: #665b50;
+}
+
+.loss-extreme-value {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.loss-extreme-value strong {
+  color: #b34b3f;
+}
+
+.loss-extreme-value small {
+  color: #777168;
+}
+
+.ledger-row-actions button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+
+.loss-item-row .ledger-row-actions {
+  box-sizing: border-box;
+  justify-content: flex-start;
+  margin-left: 0;
+  padding-right: 10px;
+}
+
+@media (max-width: 1100px) {
+  .loss-top-row {
+    flex-wrap: wrap;
+  }
+  .compact-loss-kpi {
+    flex: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .loss-date-controls,
+  .loss-item-filters {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .loss-item-filters input,
+  .loss-item-filters select {
+    flex: 1;
+    min-width: 150px;
+  }
+  .loss-item-table {
+    min-width: 980px;
+  }
+  .compact-ledger-summary.loss-summary-cards {
+    grid-template-columns: 1fr;
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .loss-summary-filter-row {
+    width: 100%;
+  }
+}
