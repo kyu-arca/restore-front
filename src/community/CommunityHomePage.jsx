@@ -235,7 +235,7 @@ export default function CommunityHomePage() {
       .then((res) => setSidebarInfo(res))
       .catch((error) => console.error("사이드바 정보 조회 실패", error));
   }, [effectiveSelectedBusinessId, loggedIn]);
-  
+
   const currentIndustry = BUSINESS_CATEGORY_LABEL[sidebarInfo?.businessType] || getBusinessIndustry(currentBusiness) || "업종 미등록";
 
   // ── 탭 & 검색 상태 ──
@@ -346,7 +346,7 @@ export default function CommunityHomePage() {
   const { sentApps, receivedApps } = useCollabApplications(
     activeTab,
     applicationsRefreshKey,
-    effectiveSelectedBusinessId, 
+    effectiveSelectedBusinessId,
   );
 
   // ── 화면 모드 ──

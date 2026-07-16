@@ -76,7 +76,7 @@ export default function CommunitySidebar({
             }))
           }
         >
-          {boardMenus.map(({ key, label }) => ( 
+          {boardMenus.map(({ key, label }) => (
             <SidebarSubItem
               key={key}
               active={selectedMenu === key}
