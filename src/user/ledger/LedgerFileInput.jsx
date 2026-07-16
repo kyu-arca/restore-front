@@ -761,7 +761,7 @@ const handleRegisterProduct = async () => {
     );
 
     showMessage?.(
-      `${productName} 상품이 DB에 등록되었고 매핑 상태가 갱신되었습니다.`,
+      `${productName} 상품이 등록되었고 상태가  등록 상품으로 갱신되었습니다.`,
     );
 
     setProductRegisterForm({
@@ -1427,7 +1427,7 @@ const handleCreateIngredient = async () => {
           }}
         >
           정산 명세서에서 확인된 미등록 상품을 현재 사업장의 상품으로
-          등록합니다. 등록 버튼을 누르면 DB에 즉시 저장되며, 성공 후 위 표도
+          등록합니다. <br/> <strong>'상품 등록'</strong> 버튼을 누르면 즉시 매장 데이터로 저장되며,  위 표에도
           자동으로 등록 상태로 변경됩니다.
         </p>
       </div>
@@ -1938,8 +1938,40 @@ const handleCreateIngredient = async () => {
                       : ["개"]
                   ).map((unit) => <option key={unit} value={unit}>{unit}</option>)}
                 </select>
-                <button type="button" onClick={saveIngredientUsage}>저장</button>
-                <button type="button" onClick={() => setIngredientUsageEditor(null)}>취소</button>
+                <button
+                  type="button"
+                  onClick={saveIngredientUsage}
+                  style={{
+                    minHeight: "36px",
+                    padding: "0 14px",
+                    border: "1px solid #6b5343",
+                    borderRadius: "8px",
+                    backgroundColor: "#6b5343",
+                    color: "#ffffff",
+                    fontSize: "13px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                  }}
+                >
+                  저장
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIngredientUsageEditor(null)}
+                  style={{
+                    minHeight: "36px",
+                    padding: "0 14px",
+                    border: "1px solid #d8d1c5",
+                    borderRadius: "8px",
+                    backgroundColor: "#ffffff",
+                    color: "#645d55",
+                    fontSize: "13px",
+                    fontWeight: "700",
+                    cursor: "pointer",
+                  }}
+                >
+                  취소
+                </button>
               </div>
             </div>
           )}

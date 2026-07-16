@@ -1238,7 +1238,7 @@ const toggleIngredientInForm = (ingredient) => {
             <div className="product-ingredient-box">
               <h4>사용 재료</h4>
               <p className="ingredient-help">
-                DB에 등록된 재료를 눌러 추가하거나 선택을 해제해 제거하세요. 선택한 재료에는 상품 1개를 만드는 데 필요한 사용량과 단위를 입력합니다.
+                등록된 재료를 눌러 추가하거나 선택을 해제해 제거하세요. 선택한 재료에는 상품 1개를 만드는 데 필요한 사용량과 단위를 입력합니다.
               </p>
               <div className="chip-row">
                 {productIngredients.map((ingredient) => {

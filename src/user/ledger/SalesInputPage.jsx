@@ -480,7 +480,7 @@ export default function SalesInputScreen({ ctx }) {
     <>
       <Screen
           title="매출 직접 입력"
-          subtitle="DB에 등록된 상품을 선택하여 매출 내역을 저장합니다."
+          subtitle="등록된 상품을 선택하여 매출 내역을 저장합니다."
         >
           <div className="expense-style-form-container">
             <section className="card form-block-card">
