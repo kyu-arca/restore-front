@@ -20,6 +20,14 @@ const MAPPING_GRID_PADDING = "7px 6px";
 
 const formatWon = (value) => `${Number(value || 0).toLocaleString()}원`;
 
+const readResponseText = async (response) => {
+  try {
+    return (await response?.text()) || "";
+  } catch {
+    return "";
+  }
+};
+
 const getInitialRows = (initialMappedData, parsedSalesData) => {
   if (Array.isArray(initialMappedData) && initialMappedData.length > 0) {
     return initialMappedData;
@@ -245,8 +253,12 @@ useEffect(() => {
 }, [businessId, showMessage]);
 
   useEffect(() => {
-    setMappedData(getInitialRows(initialMappedData, parsedSalesData));
-    setIsAnalyzing(false);
+    const timerId = window.setTimeout(() => {
+      setMappedData(getInitialRows(initialMappedData, parsedSalesData));
+      setIsAnalyzing(false);
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
   }, [initialMappedData, parsedSalesData]);
 
   const getRegisteredProductCategoryName = (product) =>
@@ -406,12 +418,7 @@ if (unresolvedItems.length > 0) {
       go?.("ledger-sales");
     } catch (error) {
       console.error("장부 저장 실패", error);
-      let serverMessage = "";
-      try {
-        serverMessage = await error?.response?.text();
-      } catch {
-        serverMessage = "";
-      }
+      const serverMessage = await readResponseText(error?.response);
       showMessage?.(
         serverMessage?.trim() ||
           error?.message ||
@@ -776,16 +783,12 @@ const handleRegisterProduct = async () => {
     });
   } catch (error) {
     console.error("상품 등록 실패", error);
-    let serverMessage = "";
+    let serverMessage;
     try {
       const errorBody = await error?.response?.json();
       serverMessage = errorBody?.message || errorBody?.error || "";
     } catch {
-      try {
-        serverMessage = await error?.response?.text();
-      } catch {
-        serverMessage = "";
-      }
+      serverMessage = await readResponseText(error?.response);
     }
     showMessage?.(
       serverMessage?.trim() || error?.message || "상품 등록에 실패했습니다.",

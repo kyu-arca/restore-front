@@ -527,11 +527,15 @@ export default function LedgerFactorsDetailPage({ ctx }) {
   useEffect(() => {
     if (currentFactor !== "sales") return;
 
-    setSalesFilters(DEFAULT_SALES_FILTERS);
-    setSalesProductPage(1);
-    setOrderFilters(DEFAULT_ORDER_FILTERS);
-    setOrderPage(1);
-    setExpandedOrderIds([]);
+    const timerId = window.setTimeout(() => {
+      setSalesFilters(DEFAULT_SALES_FILTERS);
+      setSalesProductPage(1);
+      setOrderFilters(DEFAULT_ORDER_FILTERS);
+      setOrderPage(1);
+      setExpandedOrderIds([]);
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
   }, [currentFactor, businessId, startDate, endDate]);
 
   const displayedSales = useMemo(() => {

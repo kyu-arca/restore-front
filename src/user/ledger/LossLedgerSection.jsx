@@ -153,7 +153,11 @@ export default function LossLedgerSection({ ctx, businessId }) {
   }, [businessId, endDate, startDate]);
 
   useEffect(() => {
-    void fetchLossData();
+    const timerId = window.setTimeout(() => {
+      void fetchLossData();
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
   }, [fetchLossData]);
 
   const itemRows = useMemo(() => {
@@ -237,10 +241,6 @@ export default function LossLedgerSection({ ctx, businessId }) {
         return a.type.localeCompare(b.type);
       });
   }, [itemRows, itemType, nameQuery]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [itemType, nameQuery]);
 
   const totalPages = Math.ceil(filteredRows.length / PAGE_SIZE);
   const pagedRows = filteredRows.slice(
@@ -342,7 +342,10 @@ export default function LossLedgerSection({ ctx, businessId }) {
           <div className="loss-item-filters">
             <select
               value={itemType}
-              onChange={(event) => setItemType(event.target.value)}
+              onChange={(event) => {
+                setItemType(event.target.value);
+                setCurrentPage(1);
+              }}
               aria-label="항목 종류"
             >
               <option value="">상품·재료 전체</option>
@@ -352,7 +355,10 @@ export default function LossLedgerSection({ ctx, businessId }) {
             <input
               type="search"
               value={nameQuery}
-              onChange={(event) => setNameQuery(event.target.value)}
+              onChange={(event) => {
+                setNameQuery(event.target.value);
+                setCurrentPage(1);
+              }}
               placeholder="이름으로 검색"
               aria-label="상품 또는 재료 이름 검색"
             />

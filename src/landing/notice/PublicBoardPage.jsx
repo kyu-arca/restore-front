@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import PublicHeader from "../PublicHeader";
 import "../../styles/landing/SupportPage.css";
 import { useAuth } from "@/auth/auth-context";
@@ -164,10 +164,6 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
     benefitPage * BENEFITS_PER_PAGE,
   );
 
-  useEffect(() => {
-    setBenefitPage(1);
-  }, [benefits, deadlineFilter]);
-
   const totalNoticePages = Math.max(
     1,
     Math.ceil(notices.length / NOTICES_PER_PAGE),
@@ -207,11 +203,12 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
     }
   };
 
-  const applyBenefits = (data) => {
+  const applyBenefits = useCallback((data) => {
   const result = Array.isArray(data) ? data : [];
 
   setBenefits(result);
   setExpandedId(null);
+  setBenefitPage(1);
 
   if (result.length > 0) {
     setCurrentRegion(
@@ -221,21 +218,7 @@ const [isCustomRegion, setIsCustomRegion] = useState(false);
           .join(" ")
     );
   }
-};
-
-// 게시글 상태 변수
-const getStatusLabel = (status) => {
-  switch (status) {
-    case "ACTIVE":
-      return "모집 중";
-    case "CLOSED":
-      return "마감";
-    case "UPCOMING":
-      return "모집 예정";
-    default:
-      return "지원 정보";
-  }
-};
+}, []);
 
 const formatNoticeDate = (value) => {
   if (!value) return "";
@@ -264,7 +247,7 @@ const formatBenefitPeriod = (benefit, detail) => {
 };
 
 // 사업장 추천 조회
-const fetchRecommendedBenefits = async () => {
+const fetchRecommendedBenefits = useCallback(async () => {
     if (!businessId) {
     setBenefits([]);
     setCurrentRegion("");
@@ -312,7 +295,7 @@ const fetchRecommendedBenefits = async () => {
 } finally {
     setLoading(false);
   }
-};
+}, [applyBenefits, businessId]);
 
 // 사용자 선택 지역 조회
 const fetchBenefitsByRegion = async () => {
@@ -350,34 +333,42 @@ const fetchBenefitsByRegion = async () => {
 // 초기 조회
   useEffect(() => {
   if (!isBenefit || !canViewBenefits) {
-    return;
+    return undefined;
   }
 
-  fetchRecommendedBenefits();
-}, [isBenefit, canViewBenefits, businessId]);
+  const timerId = window.setTimeout(() => {
+    void fetchRecommendedBenefits();
+  }, 0);
+
+  return () => window.clearTimeout(timerId);
+}, [isBenefit, canViewBenefits, fetchRecommendedBenefits]);
 
   useEffect(() => {
     if (isBenefit) return undefined;
     let ignore = false;
-    setLoading(true);
-    setError("");
-    apiClient.get("/notices")
-      .then((items) => {
-        if (ignore) return;
-        setNotices(Array.isArray(items) ? items : []);
-        setNoticePage(1);
-      })
-      .catch((requestError) => {
-        if (ignore) return;
-        console.error("공지사항 조회 실패", requestError);
-        setNotices([]);
-        setError("공지사항을 불러오지 못했습니다.");
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
-      });
+    const timerId = window.setTimeout(() => {
+      if (ignore) return;
+      setLoading(true);
+      setError("");
+      apiClient.get("/notices")
+        .then((items) => {
+          if (ignore) return;
+          setNotices(Array.isArray(items) ? items : []);
+          setNoticePage(1);
+        })
+        .catch((requestError) => {
+          if (ignore) return;
+          console.error("공지사항 조회 실패", requestError);
+          setNotices([]);
+          setError("공지사항을 불러오지 못했습니다.");
+        })
+        .finally(() => {
+          if (!ignore) setLoading(false);
+        });
+    }, 0);
     return () => {
       ignore = true;
+      window.clearTimeout(timerId);
     };
   }, [isBenefit]);
 
@@ -642,7 +633,10 @@ const fetchBenefitsByRegion = async () => {
                         key={value}
                         type="button"
                         className={deadlineFilter === value ? "is-active" : ""}
-                        onClick={() => setDeadlineFilter(value)}
+                        onClick={() => {
+                          setDeadlineFilter(value);
+                          setBenefitPage(1);
+                        }}
                       >
                         {label}
                       </button>
