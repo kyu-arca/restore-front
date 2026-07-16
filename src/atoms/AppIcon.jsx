@@ -30,8 +30,8 @@ import {
   UserCog,
   Wallet,
   LayoutList,
-  User, 
-  Handshake,          
+  User,
+  Handshake,
 } from "lucide-react";
 
 const iconMap = {
