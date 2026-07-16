@@ -1120,13 +1120,18 @@ const toggleIngredientInForm = (ingredient) => {
 
       {editorOpen && (
         <div className="product-layer">
-          <div className="product-panel">
+          <div className="product-panel product-editor-panel">
             <div className="product-panel-header">
               <h3>{editorMode === "create" ? "상품 등록" : "상품 수정"}</h3>
               <button onClick={closeEditor}>×</button>
             </div>
 
-            <div className="product-form-grid">
+            <div className="product-editor-layout">
+              <section className="product-editor-section product-details-section">
+                <h4 className="product-editor-section-title">
+                  {editorMode === "create" ? "상품 등록" : "상품 수정"}
+                </h4>
+                <div className="product-form-grid">
               <label>
                 상품명
                 <input
@@ -1204,9 +1209,9 @@ const toggleIngredientInForm = (ingredient) => {
                   <option value="판매 중지">판매 중지</option>
                 </select>
               </label>
-            </div>
+                </div>
 
-            <div className="product-editor-summary">
+                <div className="product-editor-summary">
               <div>
                 <small>예상 마진액</small>
                 <b>
@@ -1233,9 +1238,10 @@ const toggleIngredientInForm = (ingredient) => {
                 <small>목표 기준 권장 판매가</small>
                 <b>{recommendedSalePrice.toLocaleString()}원</b>
               </div>
-            </div>
+                </div>
+              </section>
 
-            <div className="product-ingredient-box">
+              <section className="product-editor-section product-ingredient-box">
               <h4>사용 재료</h4>
               <p className="ingredient-help">
                 등록된 재료를 눌러 추가하거나 선택을 해제해 제거하세요. 선택한 재료에는 상품 1개를 만드는 데 필요한 사용량과 단위를 입력합니다.
@@ -1290,6 +1296,7 @@ const toggleIngredientInForm = (ingredient) => {
                   </div>
                 );
               })}
+              </section>
             </div>
 
             <div className="product-panel-actions">
@@ -1853,6 +1860,38 @@ const toggleIngredientInForm = (ingredient) => {
           border: 1px solid #eadfca;
         }
 
+        .product-editor-panel {
+          width: min(1120px, calc(100vw - 48px));
+          max-height: calc(100vh - 48px);
+          box-sizing: border-box;
+          display: flex;
+          flex-direction: column;
+          overflow: hidden;
+        }
+
+        .product-editor-layout {
+          display: grid;
+          grid-template-columns: minmax(360px, 0.9fr) minmax(520px, 1.25fr);
+          gap: 20px;
+          min-height: 0;
+          overflow-y: auto;
+          padding: 2px 4px 4px 2px;
+        }
+
+        .product-editor-section {
+          min-width: 0;
+          padding: 20px;
+          border: 1px solid #eadfca;
+          border-radius: 14px;
+          background: #fff;
+        }
+
+        .product-editor-section-title {
+          margin: 0 0 16px;
+          color: #4a3b32;
+          font-size: 16px;
+        }
+
         .small-panel {
           width: 460px;
         }
@@ -1938,9 +1977,7 @@ const toggleIngredientInForm = (ingredient) => {
         }
 
         .product-ingredient-box {
-          margin-top: 18px;
-          padding-top: 18px;
-          border-top: 1px solid #e8e1d6;
+          margin: 0;
         }
 
         .recipe-row {
@@ -1959,6 +1996,10 @@ const toggleIngredientInForm = (ingredient) => {
         .recipe-row label, .recipe-name { display: flex; flex-direction: column; gap: 6px; }
         .recipe-row label > span, .recipe-name > span { color: #81756e; font-size: 12px; font-weight: 700; }
         .recipe-row input, .recipe-row select { width: 100%; height: 40px; box-sizing: border-box; }
+        .recipe-row select {
+        font-size: 12px;
+        padding: 0 32px 0 12px;
+        }
         .recipe-remove { height: 40px; padding: 0 12px; border: 1px solid #e2b8b5; border-radius: 7px; background: #fff; color: #b64b45; cursor: pointer; }
 
         .product-ingredient-box h4 {
@@ -1999,6 +2040,17 @@ const toggleIngredientInForm = (ingredient) => {
           justify-content: flex-end;
           gap: 8px;
           margin-top: 24px;
+        }
+
+        @media (max-width: 960px) {
+          .product-editor-panel {
+            width: min(680px, calc(100vw - 32px));
+            max-height: calc(100vh - 32px);
+          }
+
+          .product-editor-layout {
+            grid-template-columns: 1fr;
+          }
         }
 
         .inline-add-row {
