@@ -230,23 +230,22 @@ export default function LossInputScreen({ ctx }) {
       ? selectedProductIngredient
       : selectedStandaloneIngredient;
     const nextItem = {
-        key: `${Date.now()}-${Math.random()}`,
-        payload: {
-          businessId,
-          categoryId: Number(selectedReasonValue),
-          ...payload,
-          memo: memo.trim(),
-          lossDate: `${lossDate}T00:00:00Z`,
-        },
-        categoryName: getCategoryName(category) || "-",
-        itemName: isIngredientLoss
-          ? `${lossMode === "product" && selectedProduct ? `${selectedProduct.productName} > ` : ""}${ingredient?.ingredientName || "재료"}`
-          : selectedProduct?.productName || "상품",
-        quantityText: isIngredientLoss
-          ? `${payload.ingredientQuantity}${payload.ingredientUnit}`
-          : `${payload.quantity}개`,
-        expectedAmount,
-      };
+      payload: {
+        businessId,
+        categoryId: Number(selectedReasonValue),
+        ...payload,
+        memo: memo.trim(),
+        lossDate: `${lossDate}T00:00:00Z`,
+      },
+      categoryName: getCategoryName(category) || "-",
+      itemName: isIngredientLoss
+        ? `${lossMode === "product" && selectedProduct ? `${selectedProduct.productName} > ` : ""}${ingredient?.ingredientName || "재료"}`
+        : selectedProduct?.productName || "상품",
+      quantityText: isIngredientLoss
+        ? `${payload.ingredientQuantity}${payload.ingredientUnit}`
+        : `${payload.quantity}개`,
+      expectedAmount,
+    };
 
     setPendingLosses((current) => {
       const existingItem = current.find((item) => {
@@ -265,7 +264,10 @@ export default function LossInputScreen({ ctx }) {
       });
 
       if (!existingItem) {
-        return [...current, nextItem];
+        return [
+          ...current,
+          { key: `${Date.now()}-${Math.random()}`, ...nextItem },
+        ];
       }
 
       return current.map((item) => {
