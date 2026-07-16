@@ -128,6 +128,39 @@ const getCategoryName = (category) =>
 const getIngredientName = (ingredient) =>
   typeof ingredient === "string" ? ingredient : ingredient.ingredientName || ingredient.name;
 
+const findMasterIngredient = (ingredient) => {
+  const ingredientName = getIngredientName(ingredient);
+  return productIngredients.find((item) =>
+    (ingredient?.ingredientId != null && String(item.id) === String(ingredient.ingredientId)) ||
+    (ingredient?.id != null && String(item.id) === String(ingredient.id)) ||
+    (ingredientName && getIngredientName(item) === ingredientName),
+  );
+};
+
+const resolveIngredientId = (ingredient) => {
+  if (ingredient?.ingredientId != null) return ingredient.ingredientId;
+
+  return findMasterIngredient(ingredient)?.id ?? ingredient?.id ?? null;
+};
+
+const resolveIngredientUnit = (ingredient) => {
+  const masterIngredient = findMasterIngredient(ingredient);
+  return String(
+    ingredient?.unit ||
+    ingredient?.baseUnit ||
+    masterIngredient?.baseUnit ||
+    masterIngredient?.unit ||
+    "",
+  ).trim();
+};
+
+const buildIngredientRequest = (ingredient) => ({
+  businessId,
+  ingredientId: resolveIngredientId(ingredient),
+  quantity: Number(ingredient.quantity),
+  unit: resolveIngredientUnit(ingredient),
+});
+
 const calculateRecipeCost = (ingredient) => {
   const quantity = Number(ingredient.quantity) || 0;
   const unit = String(ingredient.unit || "").toLowerCase();
@@ -148,12 +181,7 @@ const buildProductRequest = () => ({
   price: Number(productForm.salePrice) || 0,
   cost: Number(productForm.costPrice) || 0,
   saleStatus: toServerSaleStatus(productForm.status),
-  ingredient: productForm.ingredients.map((ingredient) => ({
-    businessId,
-    ingredientId: ingredient.ingredientId || ingredient.id,
-    quantity: Number(ingredient.quantity),
-    unit: ingredient.unit,
-  })) 
+  ingredient: productForm.ingredients.map(buildIngredientRequest),
 });
 
   const recommendedCategories = useMemo(() => {
@@ -321,7 +349,12 @@ const openCreateEditor = () => {
           ingredientName: getIngredientName(masterIngredient || ingredient),
           totalPrice: masterIngredient?.totalPrice ?? ingredient.totalPrice ?? 0,
           quantity: ingredient.quantity || 0,
-          unit: ingredient.unit || "",
+          unit:
+            ingredient.unit ||
+            ingredient.baseUnit ||
+            masterIngredient?.baseUnit ||
+            masterIngredient?.unit ||
+            "",
           unitPrice: masterIngredient?.unitPrice ?? ingredient.unitPrice ?? 0,
           baseUnit: masterIngredient?.baseUnit || ingredient.baseUnit || "",
         };
@@ -351,6 +384,11 @@ const saveProduct = async () => {
     !Number.isFinite(Number(ingredient.quantity)) || Number(ingredient.quantity) <= 0 || !ingredient.unit
   )) {
     showMessage?.("모든 사용 재료의 사용량과 단위를 입력해주세요.");
+    return;
+  }
+
+  if (!businessId || productForm.ingredients.some((ingredient) => resolveIngredientId(ingredient) == null)) {
+    showMessage?.("재료 정보가 올바르지 않습니다. 재료를 다시 선택해주세요.");
     return;
   }
 
@@ -403,13 +441,21 @@ const toggleProductStatus = async (product) => {
     price: Number(product.salePrice) || 0,
     cost: Number(product.costPrice) || 0,
     saleStatus: toServerSaleStatus(nextStatus),
-    ingredient: (product.ingredients || []).map((ingredient) => ({
-      businessId,
-      ingredientId: ingredient.ingredientId,
-      quantity: Number(ingredient.quantity) || 0,
-      unit: ingredient.unit || "",
-    })),
+    ingredient: (product.ingredients || []).map(buildIngredientRequest),
   };
+
+  if (
+    !businessId ||
+    payload.ingredient.some((ingredient) =>
+      ingredient.ingredientId == null ||
+      !Number.isFinite(ingredient.quantity) ||
+      ingredient.quantity <= 0 ||
+      !ingredient.unit
+    )
+  ) {
+    showMessage?.("재료 정보가 올바르지 않습니다. 상품을 편집해 재료를 다시 선택해주세요.");
+    return;
+  }
 
   try {
     const response = await apiClient.put(
@@ -428,6 +474,14 @@ const toggleProductStatus = async (product) => {
     console.error(error);
     showMessage?.("판매 상태 변경에 실패했습니다.");
   }
+};
+
+const toggleProductSelection = (productId) => {
+  setSelectedProductIds((previousIds) =>
+    previousIds.includes(productId)
+      ? previousIds.filter((id) => id !== productId)
+      : [...previousIds, productId],
+  );
 };
 
 const handleBulkDeleteClick = () => {
@@ -616,7 +670,7 @@ const handleBulkDeleteClick = () => {
 
         const deleteProducts = async (productIds) => {
           try {
-            await Promise.all(
+            const results = await Promise.all(
               productIds.map((id) =>
                 apiClient.delete(`/product/${id}`, {
                   searchParams: { businessId },
@@ -624,15 +678,29 @@ const handleBulkDeleteClick = () => {
               ),
             );
 
+            const deletedProductIds = productIds.filter(
+              (_, index) => results[index]?.deleted,
+            );
+            const blockedResult = results.find((result) => !result?.deleted);
+
             setProducts((prev) =>
-              prev.filter((item) => !productIds.includes(item.id)),
+              prev.filter((item) => !deletedProductIds.includes(item.id)),
             );
 
             setSelectedProductIds([]);
             setIsSelectMode(false);
 
-            showMessage?.("상품이 삭제되었습니다.");
+            showMessage?.(
+              blockedResult?.message || "상품이 삭제되었습니다.",
+            );
           } catch (error) {
+            if (error?.response?.status === 409) {
+              showMessage?.(
+                "판매 또는 손실 이력이 있는 상품은 삭제할 수 없습니다. 상품을 판매 중지로 변경해 주세요.",
+              );
+              return;
+            }
+
             console.error(error);
             showMessage?.("상품 삭제에 실패했습니다.");
           }
@@ -777,10 +845,7 @@ const toggleIngredientInForm = (ingredient) => {
 
               <button
                 className="custom-btn btn-ghost"
-                onClick={async () => {
-                await fetchProductIngredients();
-                setIngredientManageOpen(true);
-              }}
+                onClick={() => ctx.go("ingredient-list")}
                 disabled={isSelectMode}
               >
                 재료 관리
@@ -903,7 +968,7 @@ const toggleIngredientInForm = (ingredient) => {
                     className={`modern-list-item ${
                       isSelectMode ? "clickable-mode" : ""
                     } ${isChecked ? "item-selected" : ""}`}
-                    onClick={() => isSelectMode && toggleProductStatus(product)}
+                    onClick={() => isSelectMode && toggleProductSelection(product.id)}
                   >
                     {isSelectMode && (
                       <div
@@ -913,7 +978,7 @@ const toggleIngredientInForm = (ingredient) => {
                         <input
                           type="checkbox"
                           checked={isChecked}
-                          onChange={() => toggleProductStatus(product)}
+                          onChange={() => toggleProductSelection(product.id)}
                           className="real-hidden-checkbox"
                         />
                         <div
@@ -997,21 +1062,7 @@ const toggleIngredientInForm = (ingredient) => {
                             className={`status-toggle-btn ${
                               product.status === "판매 중" ? "on" : ""
                             }`}
-                            onClick={() =>
-                              setProducts((prev) =>
-                                prev.map((item) =>
-                                  item.id === product.id
-                                    ? {
-                                        ...item,
-                                        status:
-                                          item.status === "판매 중"
-                                            ? "판매 중지"
-                                            : "판매 중",
-                                      }
-                                    : item,
-                                ),
-                              )
-                            }
+                            onClick={() => toggleProductStatus(product)}
                           >
                             {product.status}
                           </button>
