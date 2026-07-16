@@ -11,6 +11,16 @@ const PAYMENT_STATUS_LABELS = {
   REFUNDED: "환불완료",
 };
 
+const PAYMENT_METHOD_LABELS = {
+  PaymentMethodCard: "카드",
+  PaymentMethodEasyPay: "간편결제",
+};
+
+const CARD_PUBLISHER_LABELS = {
+  SAMSUNG_CARD: "삼성카드",
+  VISA: "비자",
+};
+
 const formatterCache = new Map();
 
 function normalizeNumber(value) {
@@ -230,11 +240,14 @@ export function formatPaymentMethod(value, options = {}) {
   const { fallback = DEFAULT_FORMAT_FALLBACK } = options;
   const source =
     value && typeof value === "object" ? value : { payMethod: value };
-  const cardName = String(source.cardName || "").trim();
-  if (cardName) return cardName;
-
   const payMethod = String(source.payMethod || "").trim();
-  return payMethod || fallback;
+  const cardPublisher = String(source.cardPublisher || "").trim();
+  const labels = [
+    payMethod && (PAYMENT_METHOD_LABELS[payMethod] || payMethod),
+    cardPublisher && (CARD_PUBLISHER_LABELS[cardPublisher] || cardPublisher),
+  ].filter(Boolean);
+
+  return labels.join(" · ") || fallback;
 }
 
 export function formatPercent(value, options = {}) {
