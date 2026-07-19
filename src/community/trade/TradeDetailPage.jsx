@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ReportButton } from "../common";
-import { resolvePostImageUrl } from "../common/postImageHtml";
+import { resolvePostImageUrl, sanitizeTextPostHtml } from "../common/postImageHtml";
 import { getTradePostImageAccess } from "./tradeApi";
 import { getTradeStatusClassName, getTradeStatusLabel } from "./tradeStatus";
 
@@ -10,6 +10,10 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
     imageUrl: null,
   });
   const refreshingImage = useRef(false);
+  const safeDescription = useMemo(
+    () => sanitizeTextPostHtml(post?.description),
+    [post?.description],
+  );
 
   if (!post) return null;
   const isMine = post.owner === nickname;
@@ -123,7 +127,9 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
 
         <div
           className="free-detail-content"
-          dangerouslySetInnerHTML={{ __html: post.description }}
+          role="region"
+          aria-label="거래글 본문"
+          dangerouslySetInnerHTML={{ __html: safeDescription }}
         />
 
         {/* 하단 푸터 */}

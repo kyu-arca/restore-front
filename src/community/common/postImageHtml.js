@@ -1,6 +1,29 @@
 import DOMPurify from "dompurify";
 import { getApiUrl } from "../../common/apiClient";
 
+const TEXT_POST_ALLOWED_TAGS = [
+  "p",
+  "br",
+  "strong",
+  "em",
+  "u",
+  "s",
+  "ul",
+  "ol",
+  "li",
+  "blockquote",
+  "pre",
+  "code",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "a",
+];
+
 function parseHtml(html) {
   const template = document.createElement("template");
   template.innerHTML = DOMPurify.sanitize(String(html ?? ""), {
@@ -59,6 +82,16 @@ export function removePostImages(html) {
   if (images.length === 0) return String(html ?? "");
   images.forEach((image) => image.remove());
   return template.innerHTML;
+}
+
+export function sanitizeTextPostHtml(html) {
+  return DOMPurify.sanitize(String(html ?? ""), {
+    ALLOWED_TAGS: TEXT_POST_ALLOWED_TAGS,
+    ALLOWED_ATTR: ["href"],
+    ALLOW_DATA_ATTR: false,
+    ALLOW_ARIA_ATTR: false,
+    ALLOWED_URI_REGEXP: /^https?:\/\//i,
+  });
 }
 
 export function hydratePostImages(html, files = []) {

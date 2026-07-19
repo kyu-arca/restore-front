@@ -1,6 +1,6 @@
 import communityApi from "../communityApi";
 import { formatRelativeDate } from "../common/dateFormat";
-import { removePostImages } from "../common/postImageHtml";
+import { sanitizeTextPostHtml } from "../common/postImageHtml";
 import { TRADE_STATUS_LABEL } from "./tradeStatus";
 export { TRADE_STATUS_LABEL } from "./tradeStatus";
 
@@ -36,7 +36,7 @@ function buildTradeFormData(form, tradeTagLabel) {
     quantity: form.quantity,
     price: form.price,
     location: form.region,
-    content: removePostImages(form.content),
+    content: sanitizeTextPostHtml(form.content),
     requiredDate: form.requiredDate ?? null,
     expirationDate: form.expirationDate ?? null,
     removeImage: !!form.removeImage,
