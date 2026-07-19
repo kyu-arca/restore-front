@@ -16,7 +16,4 @@ export const communityApi = {
   delete: (path, options) => apiClient.delete(communityPath(path), options),
 };
 
-export const getSidebarInfo = (businessId) =>
-  communityApi.get("/posts/sidebar", { params: { businessId } });
-
 export default communityApi;

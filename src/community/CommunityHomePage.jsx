@@ -38,7 +38,6 @@ import {
   cancelCollaborationApplication,
   decideCollaborationApplication,
 } from "./collab/collaborationParticipantApi";
-import { getSidebarInfo } from "./communityApi";
 import {
   createFreePost,
   deleteFreePost,
@@ -73,7 +72,6 @@ import CollaborationDetailPage from "./collab/CollaborationDetailPage";
 import FreeDetailPage from "./free/FreeDetailPage";
 import TradeDetailPage from "./trade/TradeDetailPage";
 
-import businessApi from "@/user/business/businessApi";
 import CollaborationEditPage from "./collab/CollaborationEditPage";
 import FreeEditPage from "./free/FreeEditPage";
 import TradeEditPage from "./trade/TradeEditPage";
@@ -194,13 +192,6 @@ export default function CommunityHomePage() {
   const queryTab = searchParams.get("tab");
   const queryPostId = Number(searchParams.get("postId"));
   const initialPostId = Number.isFinite(queryPostId) ? queryPostId : null;
-  let [headerBusinesses, setHeaderBusinesses] = useState([]);
-
-  useEffect(() => {
-    businessApi.list().then((nextBusinesses) => {
-      setHeaderBusinesses(nextBusinesses);
-    });
-  }, []);
   // ── 현재 사용자 ──
   const {
     auth,
@@ -215,14 +206,6 @@ export default function CommunityHomePage() {
   const currentOwnerId = auth.member?.memberId || auth.member?.id || null;
   const currentBusinessName = currentBusiness?.name || "등록된 사업장 없음";
   const currentDistrict = getBusinessDistrict(currentBusiness) || "지역 미등록";
-  // const headerBusiness = currentBusiness || null;
-  // const headerBusinesses =
-  //   ownerBusinesses.length > 0
-  //     ? ownerBusinesses
-  //     : headerBusiness
-  //       ? [headerBusiness]
-  //       : [];
-  const [sidebarInfo, setSidebarInfo] = useState(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
@@ -237,17 +220,7 @@ export default function CommunityHomePage() {
         window.clearTimeout(sidebarHoverCloseTimer.current);
     };
   }, []);
-  useEffect(() => {
-    if (!effectiveSelectedBusinessId || !loggedIn) return;
-    getSidebarInfo(effectiveSelectedBusinessId)
-      .then((res) => setSidebarInfo(res))
-      .catch((error) => console.error("사이드바 정보 조회 실패", error));
-  }, [effectiveSelectedBusinessId, loggedIn]);
-
-  const currentIndustry =
-    BUSINESS_CATEGORY_LABEL[sidebarInfo?.businessType] ||
-    getBusinessIndustry(currentBusiness) ||
-    "업종 미등록";
+  const currentIndustry = getBusinessIndustry(currentBusiness) || "업종 미등록";
 
   // ── 탭 & 검색 상태 ──
   const [activeTab, setActiveTab] = useState(() => {
@@ -829,7 +802,7 @@ export default function CommunityHomePage() {
   const myCollabPosts = myCollabList.posts;
 
   const headerProps = {
-    businesses: headerBusinesses,
+    businesses,
     currentBusinessName,
     navigate,
     nickname,
