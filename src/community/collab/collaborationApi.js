@@ -1,5 +1,6 @@
 import api from "../communityApi";
 import { formatRelativeDate } from "../common/dateFormat";
+import { removePostImages } from "../common/postImageHtml";
 
 export const COLLABORATION_TYPE_MAP = {
   "공동마케팅": "marketing",
@@ -106,7 +107,7 @@ export const BUSINESS_CATEGORY_CODE_TO_NAME = {
 
 const toCollaborationRequest = (form) => ({
   title: form.title,
-  content: form.content,
+  content: removePostImages(form.content),
   collaborationType: COLLABORATION_TYPE_MAP[form.type] ?? "marketing",
   recruitRole: form.recruitRole,
   recruitCount: Number(form.recruitCount),

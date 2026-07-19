@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ReportButton } from "../common";
+import { hydratePostImages } from "../common/postImageHtml";
 import { useComments } from "../hooks/useComments";
+import { getFreePostImageAccess } from "./freeApi";
 
 export default function FreeDetailPage({
   post,
@@ -15,11 +17,42 @@ export default function FreeDetailPage({
   const [commentText, setCommentText] = useState("");
   const [replyingTo, setReplyingTo] = useState(null);
   const [replyText, setReplyText] = useState("");
+  const [refreshedImages, setRefreshedImages] = useState({
+    postId: null,
+    files: null,
+  });
+  const refreshingImages = useRef(false);
 
   const { comments, addComment, addReply, removeComment, toggleLike } =
     useComments(post?.id, businessId);
 
+  const hydratedContent = useMemo(
+    () =>
+      hydratePostImages(
+        post?.content,
+        refreshedImages.postId === post?.id
+          ? refreshedImages.files
+          : (post?.files ?? []),
+      ),
+    [post?.content, post?.files, post?.id, refreshedImages],
+  );
+
   if (!post) return null;
+
+  const refreshImageAccess = async (event) => {
+    if (event.target.tagName !== "IMG" || refreshingImages.current) return;
+    refreshingImages.current = true;
+    try {
+      setRefreshedImages({
+        postId: post.id,
+        files: await getFreePostImageAccess(post.id),
+      });
+    } catch (error) {
+      console.error("자유글 이미지 URL 재발급 실패", error);
+    } finally {
+      refreshingImages.current = false;
+    }
+  };
 
   const submitComment = async (event) => {
     event.preventDefault();
@@ -107,7 +140,8 @@ export default function FreeDetailPage({
         {/* 본문 */}
         <div
           className="free-detail-content"
-          dangerouslySetInnerHTML={{ __html: post.content }}
+          dangerouslySetInnerHTML={{ __html: hydratedContent }}
+          onErrorCapture={refreshImageAccess}
         />
 
         {/* 하단 푸터 */}

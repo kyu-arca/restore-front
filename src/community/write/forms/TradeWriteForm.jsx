@@ -1,6 +1,8 @@
+import useObjectUrl from "../../hooks/useObjectUrl";
 import TiptapEditor from "../TiptapEditor";
 
 export default function TradeWriteForm({ form, update }) {
+  const previewUrl = useObjectUrl(form.images[0] ?? null);
 
   const handleImageChange = (e) => {
     const file = e.target.files[0];
@@ -107,7 +109,7 @@ export default function TradeWriteForm({ form, update }) {
           ) : (
             <div className="trade-image-single">
               <img
-                src={URL.createObjectURL(form.images[0])}
+                src={previewUrl}
                 alt="상품 이미지"
                 className="trade-image-preview"
               />

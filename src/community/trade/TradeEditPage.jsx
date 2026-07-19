@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { resolvePostImageUrl } from "../common/postImageHtml";
+import useObjectUrl from "../hooks/useObjectUrl";
 import TiptapEditor from "../write/TiptapEditor";
 import { getTradeStatusClassName, getTradeStatusLabel } from "./tradeStatus";
 import { updateTradePost } from "./tradeApi";
@@ -18,6 +20,7 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
     expirationDate: post.expirationDate || "", 
   });
   const [submitting, setSubmitting] = useState(false);
+  const newImagePreview = useObjectUrl(form.images[0] ?? null);
 
   const update = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -33,10 +36,10 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
 
   // previewSrc도 removeImage 반영
   const previewSrc = form.images.length > 0
-    ? URL.createObjectURL(form.images[0])
+    ? newImagePreview
     : form.removeImage
       ? null
-      : post.image || null;
+      : resolvePostImageUrl(post.image);
 
   const handleSubmit = async (e) => {
     e.preventDefault();

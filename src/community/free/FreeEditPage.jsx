@@ -1,10 +1,11 @@
 import { useState } from "react";
+import { hydratePostImages } from "../common/postImageHtml";
 import TiptapEditor from "../write/TiptapEditor";
 
 export default function FreeEditPage({ post, onSave, onCancel, memberId }) {
   const [form, setForm] = useState({
     title: post.title || "",
-    content: post.content || "",
+    content: hydratePostImages(post.content, post.files),
     type: post.type || "일상",
     fileIds: (post.files || []).map((f) => f.fileId), // ← 추가
   });
@@ -56,7 +57,6 @@ export default function FreeEditPage({ post, onSave, onCancel, memberId }) {
                 onChange={(value) => update("content", value)}
                 onFileIdsChange={(fileIds) => update("fileIds", fileIds)}
                 memberId={memberId}
-                initialFiles={post.files || []} 
               />
             </div>
           </div>

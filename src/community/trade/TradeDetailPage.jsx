@@ -1,9 +1,37 @@
+import { useRef, useState } from "react";
 import { ReportButton } from "../common";
+import { resolvePostImageUrl } from "../common/postImageHtml";
+import { getTradePostImageAccess } from "./tradeApi";
 import { getTradeStatusClassName, getTradeStatusLabel } from "./tradeStatus";
 
 export default function TradeDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike, onEdit, onDelete }) {
+  const [refreshedImage, setRefreshedImage] = useState({
+    postId: null,
+    imageUrl: null,
+  });
+  const refreshingImage = useRef(false);
+
   if (!post) return null;
   const isMine = post.owner === nickname;
+  const rawImageUrl =
+    refreshedImage.postId === post.id
+      ? refreshedImage.imageUrl
+      : post.image;
+  const imageUrl = resolvePostImageUrl(rawImageUrl);
+
+  const refreshImageAccess = async () => {
+    if (refreshingImage.current) return;
+    refreshingImage.current = true;
+    try {
+      const image = await getTradePostImageAccess(post.id);
+      setRefreshedImage({ postId: post.id, imageUrl: image?.imageUrl ?? null });
+    } catch (error) {
+      console.error("거래글 이미지 URL 재발급 실패", error);
+      setRefreshedImage({ postId: post.id, imageUrl: null });
+    } finally {
+      refreshingImage.current = false;
+    }
+  };
 
   return (
     <main className="community-detail-main">
@@ -85,12 +113,10 @@ export default function TradeDetailPage({ post, nickname, onBack, onInquiry, lik
             )}
           </dl>
 
-          {post.image && post.image.trim() !== "" && (
+          {imageUrl && imageUrl.trim() !== "" && (
             <div className="trade-detail-image-wrap">
-              <img src={post.image} alt={post.title} className="trade-detail-image"
-                onError={(e) => {
-                  e.currentTarget.closest(".trade-detail-image-wrap").style.display = "none";
-                }} />
+              <img src={imageUrl} alt={post.title} className="trade-detail-image"
+                onError={refreshImageAccess} />
             </div>
           )}
         </div>

@@ -1,5 +1,6 @@
 import communityApi from "../communityApi";
 import { formatRelativeDate } from "../common/dateFormat";
+import { dehydratePostImages } from "../common/postImageHtml";
 
 const FREE_TYPE_MAP = {
   일상: "DAILY",
@@ -37,6 +38,9 @@ export const getFreePosts = (params) =>
 export const getFreePost = (postId, memberId) =>
   communityApi.get(`/free-posts/${postId}`, { params: { memberId } });
 
+export const getFreePostImageAccess = (postId) =>
+  communityApi.get(`/free-posts/${postId}/images/access`);
+
 export const createFreePost = (
   form,
   memberId,
@@ -48,7 +52,7 @@ export const createFreePost = (
     "/free-posts",
     {
       title: form.title,
-      content: form.content,
+      content: dehydratePostImages(form.content),
       freeType: FREE_TYPE_MAP[form.type] || form.type || "DAILY",
       industry,
       fileIds,
@@ -61,7 +65,7 @@ export const updateFreePost = (postId, form, industry) => {
     `/free-posts/${postId}`,
     {
       title: form.title,
-      content: form.content,
+      content: dehydratePostImages(form.content),
       freeType: FREE_TYPE_MAP[form.type] ?? "DAILY",
       industry: industry,
       fileIds: form.fileIds || [],

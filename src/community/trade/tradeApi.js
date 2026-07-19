@@ -1,5 +1,6 @@
 import communityApi from "../communityApi";
 import { formatRelativeDate } from "../common/dateFormat";
+import { removePostImages } from "../common/postImageHtml";
 import { TRADE_STATUS_LABEL } from "./tradeStatus";
 export { TRADE_STATUS_LABEL } from "./tradeStatus";
 
@@ -35,7 +36,7 @@ function buildTradeFormData(form, tradeTagLabel) {
     quantity: form.quantity,
     price: form.price,
     location: form.region,
-    content: form.content,
+    content: removePostImages(form.content),
     requiredDate: form.requiredDate ?? null,
     expirationDate: form.expirationDate ?? null,
     removeImage: !!form.removeImage,
@@ -57,6 +58,9 @@ export const getTradePosts = (params) =>
 
 export const getTradePost = (postId, memberId) =>
   communityApi.get(`/trade-posts/${postId}`, { params: { memberId } });
+
+export const getTradePostImageAccess = (postId) =>
+  communityApi.get(`/trade-posts/${postId}/image/access`);
 
 export const createTradePost = (form, tradeTagLabel, memberId, businessId) =>
   communityApi.post(

@@ -1,8 +1,27 @@
-import { useEffect, useRef } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
+import { resolvePostImageUrl } from "../common/postImageHtml";
 import { uploadFreePostImage } from "../free/freeApi";
+
+const PostImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      fileId: {
+        default: null,
+        parseHTML: (element) => {
+          const value = Number(element.getAttribute("data-file-id"));
+          return Number.isSafeInteger(value) && value > 0 ? value : null;
+        },
+        renderHTML: ({ fileId }) =>
+          Number.isSafeInteger(fileId) && fileId > 0
+            ? { "data-file-id": String(fileId) }
+            : {},
+      },
+    };
+  },
+});
 
 export default function TiptapEditor({
   value,
@@ -10,43 +29,35 @@ export default function TiptapEditor({
   onFileIdsChange,
   memberId,
   showAttachment = true,
-  initialFiles = [], // ← 추가: [{ fileId, fileUrl }] — 수정 시 기존 이미지 매핑
 }) {
-  const uploadedFilesRef = useRef(new Map());
+  const syncFileIds = (editorInstance) => {
+    if (!onFileIdsChange) return;
 
-  // 최초 마운트 시, 기존 이미지들의 (fileUrl → fileId) 매핑을 미리 심어둠
-  useEffect(() => {
-    initialFiles.forEach(({ fileId, fileUrl }) => {
-      uploadedFilesRef.current.set(fileUrl, fileId);
+    const fileIds = new Set();
+    editorInstance.state.doc.descendants((node) => {
+      if (
+        node.type.name === "image" &&
+        Number.isSafeInteger(node.attrs.fileId) &&
+        node.attrs.fileId > 0
+      ) {
+        fileIds.add(node.attrs.fileId);
+      }
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    onFileIdsChange([...fileIds]);
+  };
 
   const editor = useEditor({
-    extensions: [StarterKit, Image],
+    extensions: [StarterKit, PostImage],
     content: value,
+    onCreate({ editor }) {
+      onChange(editor.getHTML());
+      syncFileIds(editor);
+    },
     onUpdate({ editor }) {
       onChange(editor.getHTML());
       syncFileIds(editor);
     },
   });
-
-  const syncFileIds = (editorInstance) => {
-    if (!onFileIdsChange) return;
-
-    const currentSrcs = new Set();
-    editorInstance.state.doc.descendants((node) => {
-      if (node.type.name === "image") {
-        currentSrcs.add(node.attrs.src);
-      }
-    });
-
-    const remainingFileIds = [...uploadedFilesRef.current.entries()]
-      .filter(([src]) => currentSrcs.has(src))
-      .map(([, fileId]) => fileId);
-
-    onFileIdsChange(remainingFileIds);
-  };
 
   const addImage = async (event) => {
     const file = event.target.files?.[0];
@@ -54,10 +65,9 @@ export default function TiptapEditor({
 
     try {
       const { fileId, fileUrl } = await uploadFreePostImage(file, memberId);
-
-      uploadedFilesRef.current.set(fileUrl, fileId);
-
-      editor.chain().focus().setImage({ src: fileUrl }).run();
+      const previewUrl = resolvePostImageUrl(fileUrl);
+      if (!previewUrl) throw new Error("Invalid post image URL");
+      editor.chain().focus().setImage({ src: previewUrl, fileId }).run();
       syncFileIds(editor);
     } catch (error) {
       alert("이미지 업로드에 실패했습니다.");
