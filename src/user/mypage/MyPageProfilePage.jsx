@@ -42,10 +42,6 @@ export default function AccountProfileScreen({ ctx }) {
   const { Screen, account, setAccount, showMessage, page, go } = ctx;
   const apiEnabled = canUseMypageApi();
 
-  const [verified, setVerified] = useState(false);
-  const [verifyPassword, setVerifyPassword] = useState("");
-  const [verifyError, setVerifyError] = useState("");
-  const [verifyingPassword, setVerifyingPassword] = useState(false);
   const [activeTab, setActiveTab] = useState("profile");
   const [profileEditing, setProfileEditing] = useState(false);
   const [consentDetailOpen, setConsentDetailOpen] = useState(false);
@@ -100,7 +96,7 @@ export default function AccountProfileScreen({ ctx }) {
   );
 
   useEffect(() => {
-    if (!verified || activeTab !== "profile" || !apiEnabled) return undefined;
+    if (activeTab !== "profile" || !apiEnabled) return undefined;
 
     let active = true;
     async function loadSocialAccounts() {
@@ -126,38 +122,7 @@ export default function AccountProfileScreen({ ctx }) {
     return () => {
       active = false;
     };
-  }, [activeTab, apiEnabled, verified]);
-
-  const handleVerify = async (event) => {
-    event.preventDefault();
-    const normalized = verifyPassword.trim();
-
-    if (!normalized) {
-      setVerifyError("비밀번호를 입력해 주세요.");
-      return;
-    }
-
-    const email = auth.member?.email || account.email;
-    if (!email || !apiEnabled) {
-      setVerifyError(
-        "비밀번호 확인을 사용할 수 없습니다. 잠시 후 다시 시도해 주세요.",
-      );
-      return;
-    }
-
-    setVerifyingPassword(true);
-    setVerifyError("");
-
-    try {
-      await auth.login({ email, password: normalized });
-      setVerified(true);
-      setVerifyPassword("");
-    } catch {
-      setVerifyError("비밀번호가 일치하지 않습니다.");
-    } finally {
-      setVerifyingPassword(false);
-    }
-  };
+  }, [activeTab, apiEnabled]);
 
   const updateAccountField = (field, value) => {
     setSaveStatus("");
@@ -418,57 +383,7 @@ export default function AccountProfileScreen({ ctx }) {
 
   return (
     <>
-      {page === "account-profile" && !verified && (
-        <Screen
-          title="개인정보 확인"
-          subtitle="개인정보 조회와 수정을 위해 비밀번호를 한 번 더 확인합니다."
-        >
-          <section className="account-auth-wrap">
-            <div className="account-sketch-card account-auth-card">
-              <div className="account-card-heading">
-                <span className="material-symbols-rounded" aria-hidden="true">
-                  lock_person
-                </span>
-                <div>
-                  <h3>비밀번호 재확인</h3>
-                  <p>
-                    소중한 개인정보 보호를 위해 화면 진입 전에 본인 확인을
-                    진행합니다.
-                  </p>
-                </div>
-              </div>
-              <form onSubmit={handleVerify} className="account-auth-form">
-                <label
-                  className="account-field-label"
-                  htmlFor="account-password-confirm"
-                >
-                  현재 비밀번호
-                </label>
-                <input
-                  id="account-password-confirm"
-                  type="password"
-                  value={verifyPassword}
-                  onChange={(event) => setVerifyPassword(event.target.value)}
-                  placeholder="현재 비밀번호를 입력하세요"
-                  autoComplete="current-password"
-                />
-                {verifyError && (
-                  <p className="account-form-message error">{verifyError}</p>
-                )}
-                <button
-                  className="account-dark-button"
-                  type="submit"
-                  disabled={verifyingPassword}
-                >
-                  {verifyingPassword ? "확인 중" : "확인하고 들어가기"}
-                </button>
-              </form>
-            </div>
-          </section>
-        </Screen>
-      )}
-
-      {page === "account-profile" && verified && (
+      {page === "account-profile" && (
         <Screen
           title="마이페이지"
           subtitle="내 프로필 설정과 보안, 소셜 계정을 한곳에서 관리합니다."
