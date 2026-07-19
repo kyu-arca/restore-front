@@ -52,7 +52,7 @@ export default function CommunitySidebar({
         <div className="sidebar-avatar">
           {profileImageUrl ? (
             <img
-              src={`http://localhost:8080${profileImageUrl}`}
+              src={profileImageUrl}
               alt={nickname}
               style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "12px" }}
             />

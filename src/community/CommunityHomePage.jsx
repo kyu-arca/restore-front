@@ -835,6 +835,7 @@ export default function CommunityHomePage() {
     nickname,
     notificationApiEnabled: loggedIn && isRealUser && canUseNotificationApi(),
     onLogout: logout,
+    profileImageUrl: auth.member?.profileImageUrl || null,
     selectBusiness,
     selectedBusinessId: effectiveSelectedBusinessId,
     setSidebarOpen,
