@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { AppIcon } from "../../atoms";
-import { writeStorage } from "../../common/storage";
+import {
+  getAdminPathForPage,
+  getAppPathForPage,
+} from "../../common/internalRoutes";
 import notificationApi, {
   getNotificationDestination,
 } from "../../user/notification/notificationApi";
@@ -9,6 +12,7 @@ import { fetchNotificationSummary } from "../../user/notification/notificationSt
 export default function CommunityHeader({
   businesses = [],
   currentBusinessName,
+  isAdmin = false,
   navigate,
   nickname,
   notificationApiEnabled = false,
@@ -59,11 +63,9 @@ export default function CommunityHeader({
   };
 
   const openAppPage = (page) => {
-    writeStorage("restore-open-page", page);
-    navigate("/app/mypage");
+    navigate(getAppPathForPage(page));
   };
   const openNotificationList = () => {
-    writeStorage("restore-open-page", "notifications");
     navigate("/app/notifications");
   };
 
@@ -142,7 +144,19 @@ export default function CommunityHeader({
             </span>
           </button>
           <div className="header-primary-actions community-header-actions-v86">
-            <button className="header-action-button" onClick={() => navigate("/app/dashboard")} type="button">내 관리 화면</button>
+            <button
+              className="header-action-button"
+              onClick={() =>
+                navigate(
+                  isAdmin
+                    ? getAdminPathForPage("dashboard")
+                    : getAppPathForPage("dashboard"),
+                )
+              }
+              type="button"
+            >
+              내 관리 화면
+            </button>
           </div>
         </div>
         <div className="header-right-zone community-header-right-v86">

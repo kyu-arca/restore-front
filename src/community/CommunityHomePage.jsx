@@ -221,6 +221,8 @@ export default function CommunityHomePage() {
     };
   }, []);
   const currentIndustry = getBusinessIndustry(currentBusiness) || "업종 미등록";
+  const hasBusinessContext = Boolean(effectiveSelectedBusinessId);
+  const canBrowsePosts = hasBusinessContext || auth.hasRole("admin");
 
   // ── 탭 & 검색 상태 ──
   const [activeTab, setActiveTab] = useState(() => {
@@ -238,11 +240,11 @@ export default function CommunityHomePage() {
   const [regionOnly, setRegionOnly] = useState(false);
 
   const commonSearchParams = {
-    businessId: effectiveSelectedBusinessId,
-    region: currentDistrict,
+    businessId: hasBusinessContext ? effectiveSelectedBusinessId : undefined,
+    region: hasBusinessContext ? currentDistrict : undefined,
     keyword,
-    sameBusiness: industryOnly,
-    sameRegion: regionOnly,
+    sameBusiness: hasBusinessContext && industryOnly,
+    sameRegion: hasBusinessContext && regionOnly,
   };
 
   // 글 등록/수정/삭제 후 해당 게시판 목록을 다시 불러오기 위한 트리거
@@ -254,21 +256,21 @@ export default function CommunityHomePage() {
 
   // ── 게시판 목록 (페이징 포함) ──
   const free = useBoardList({
-    enabled: activeTab === "free" && !!effectiveSelectedBusinessId,
+    enabled: activeTab === "free" && canBrowsePosts,
     fetchFn: getFreePosts,
     mapFn: toFreeListItem,
     searchParams: commonSearchParams,
     refreshKey: freeRefreshKey,
   });
   const trade = useBoardList({
-    enabled: activeTab === "trade" && !!effectiveSelectedBusinessId,
+    enabled: activeTab === "trade" && canBrowsePosts,
     fetchFn: getTradePosts,
     mapFn: toTradeListItem,
     searchParams: commonSearchParams,
     refreshKey: tradeRefreshKey,
   });
   const collab = useBoardList({
-    enabled: activeTab === "collab" && !!effectiveSelectedBusinessId,
+    enabled: activeTab === "collab" && canBrowsePosts,
     fetchFn: getCollaborationPosts,
     mapFn: toCollabListItem,
     searchParams: commonSearchParams,
@@ -542,7 +544,7 @@ export default function CommunityHomePage() {
 
   // ── 전체글보기 목록 조회 (세 게시판을 넉넉히 가져와 합치고 정렬) ──
   useEffect(() => {
-    if (activeTab !== "all" || !effectiveSelectedBusinessId) return;
+    if (activeTab !== "all" || !canBrowsePosts) return;
     let cancelled = false;
 
     Promise.all([
@@ -601,6 +603,7 @@ export default function CommunityHomePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     activeTab,
+    canBrowsePosts,
     keyword,
     industryOnly,
     regionOnly,
@@ -804,6 +807,7 @@ export default function CommunityHomePage() {
   const headerProps = {
     businesses,
     currentBusinessName,
+    isAdmin: auth.hasRole("admin"),
     navigate,
     nickname,
     notificationApiEnabled: loggedIn && isRealUser && canUseNotificationApi(),
@@ -1125,6 +1129,7 @@ export default function CommunityHomePage() {
                       <input
                         type="checkbox"
                         checked={industryOnly}
+                        disabled={!hasBusinessContext}
                         onChange={(e) => setIndustryOnly(e.target.checked)}
                       />
                       같은 업종
@@ -1133,6 +1138,7 @@ export default function CommunityHomePage() {
                       <input
                         type="checkbox"
                         checked={regionOnly}
+                        disabled={!hasBusinessContext}
                         onChange={(e) => setRegionOnly(e.target.checked)}
                       />
                       같은 지역
