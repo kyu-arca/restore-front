@@ -1,4 +1,4 @@
-﻿/* 2026-07-06 diagnosis request selection visibility */
+/* 2026-07-06 diagnosis request selection visibility */
 .diagnosis-request-screen .selection-chip-row {
   gap: 12px;
   margin-bottom: 6px;
@@ -21,18 +21,18 @@
 }
 
 .diagnosis-request-screen .selection-chip-row .chip:hover {
-  border-color: #8fb89a;
-  background: #f4faf5;
-  color: #245d36;
+  border-color: #b89c78;
+  background: #fffaf3;
+  color: #5d3d27;
 }
 
 .diagnosis-request-screen .selection-chip-row .chip.active,
 .diagnosis-request-screen .selection-chip-row .chip[aria-pressed="true"] {
-  border-color: #245d36;
-  background: #2f7d45;
+  border-color: #5d3d27;
+  background: #7a5434;
   color: #fff;
   box-shadow:
-    0 8px 18px rgba(47, 125, 69, 0.22),
+    0 8px 18px rgba(122, 84, 52, 0.22),
     inset 0 -2px 0 rgba(0, 0, 0, 0.12);
   transform: translateY(-1px);
 }
@@ -63,16 +63,16 @@
   width: fit-content;
   margin: 0 0 4px;
   padding: 7px 10px;
-  border: 1px solid #cfe2d3;
+  border: 1px solid #dccbbb;
   border-radius: 999px;
-  background: #f2f9f4;
-  color: #245d36;
+  background: #f7efe6;
+  color: #5d3d27;
   font-size: 12px;
   font-weight: 800;
 }
 
 .selection-state-text b {
-  color: #2f7d45;
+  color: #7a5434;
   font-size: 11px;
 }
 
@@ -87,14 +87,14 @@
 }
 
 .diagnosis-request-screen .market-diagnosis-toggle.available {
-  border-color: #a8cdb0;
-  background: #f4faf5;
+  border-color: #d8c1aa;
+  background: #fffaf3;
 }
 
 .diagnosis-request-screen .market-diagnosis-toggle.selected.available {
-  border-color: #245d36;
-  background: #eaf6ed;
-  box-shadow: 0 8px 18px rgba(47, 125, 69, 0.16);
+  border-color: #5d3d27;
+  background: #f3e7da;
+  box-shadow: 0 8px 18px rgba(122, 84, 52, 0.16);
 }
 
 .diagnosis-request-screen .market-diagnosis-toggle.need-analysis {
@@ -111,11 +111,11 @@
 .diagnosis-request-screen .market-diagnosis-toggle input {
   width: 18px;
   height: 18px;
-  accent-color: #2f7d45;
+  accent-color: #7a5434;
 }
 
 .diagnosis-request-screen .market-diagnosis-status {
-  border: 1px solid rgba(47, 125, 69, 0.18);
+  border: 1px solid rgba(122, 84, 52, 0.18);
 }
 
 .diagnosis-request-screen .market-diagnosis-status.need-analysis {
@@ -131,7 +131,7 @@
 }
 
 .diagnosis-request-screen .market-diagnosis-cta-button {
-  box-shadow: 0 7px 16px rgba(47, 125, 69, 0.18);
+  box-shadow: 0 7px 16px rgba(122, 84, 52, 0.18);
 }
 
 @media (max-width: 760px) {
@@ -160,17 +160,17 @@
 }
 
 .diagnosis-request-screen .selection-chip-row .chip:hover {
-  border-color: #8fb89a !important;
-  background: #f4faf5 !important;
-  color: #245d36 !important;
+  border-color: #b89c78 !important;
+  background: #fffaf3 !important;
+  color: #5d3d27 !important;
 }
 
 .diagnosis-request-screen .selection-chip-row .chip.active,
 .diagnosis-request-screen .selection-chip-row .chip[aria-pressed="true"] {
-  border-color: #245d36 !important;
-  background: #2f7d45 !important;
+  border-color: #5d3d27 !important;
+  background: #7a5434 !important;
   color: #ffffff !important;
-  box-shadow: 0 7px 16px rgba(47, 125, 69, 0.2) !important;
+  box-shadow: 0 7px 16px rgba(122, 84, 52, 0.2) !important;
   transform: none !important;
 }
 
@@ -378,5 +378,70 @@
 
   .diagnosis-period-option {
     min-height: 118px;
+  }
+}
+
+/* 2026-07-21 diagnosis generation page: scoped width and brown action states */
+.restore-app .diagnosis-request-screen .diagnosis-request-layout-single {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.restore-app .diagnosis-request-screen .diagnosis-request-single-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.restore-app .diagnosis-request-screen :where(.primary, button.primary) {
+  border-color: #765139 !important;
+  background: #765139 !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.restore-app
+  .diagnosis-request-screen
+  :where(.primary, button.primary):hover:not(:disabled) {
+  border-color: #5d3d27 !important;
+  background: #5d3d27 !important;
+}
+
+.restore-app .diagnosis-request-screen :where(.ghost, button.ghost) {
+  border-color: #d9c5b3 !important;
+  background: #fffdf9 !important;
+  color: #5d3d27 !important;
+}
+
+.restore-app
+  .diagnosis-request-screen
+  :where(.ghost, button.ghost):hover:not(:disabled) {
+  border-color: #b99778 !important;
+  background: #f3e8dc !important;
+  color: #5d3d27 !important;
+}
+
+.restore-app
+  .diagnosis-request-screen
+  :where(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+  border-color: #765139 !important;
+  box-shadow: 0 0 0 3px rgba(118, 81, 57, 0.14) !important;
+}
+
+.restore-app .diagnosis-request-screen .readiness-badge.ready,
+.restore-app .diagnosis-request-screen .diagnosis-confirm-bar.ready {
+  border-color: #d9c5b3 !important;
+  background: #f3e8dc !important;
+  color: #5d3d27 !important;
+}
+
+.restore-app .diagnosis-request-screen .diagnosis-confirm-bar.ready b {
+  color: #5d3d27 !important;
+}
+
+@media (max-width: 1180px) {
+  .restore-app .diagnosis-request-screen .diagnosis-request-layout-single {
+    max-width: 100% !important;
   }
 }
