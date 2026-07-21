@@ -1,19 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import apiClient from "../../common/apiClient";
 import { resolveBusinessId } from "../common/resolveBusinessId";
+import { calculateMargin, MARGIN_GUIDE_ITEMS } from "./productMargin";
 
 const DEFAULT_TARGET_MARGIN_RATE = 65;
-
-const calculateMargin = (costPrice, targetRate) => {
-  const cost = Number(costPrice) || 0;
-  const rate = Number(targetRate) || 0;
-  const price = Math.ceil(cost / (1 - rate / 100) / 100) * 100;
-  const marginAmount = price - cost;
-  const actualMarginRate = price > 0
-    ? Number(((marginAmount / price) * 100).toFixed(2))
-    : 0;
-  return { price, marginAmount, actualMarginRate };
-};
 
 export default function ProductMarginScreen({ ctx }) {
   const {
@@ -151,6 +141,14 @@ export default function ProductMarginScreen({ ctx }) {
       title="목표 마진 관리" 
       subtitle="현재 마진을 점검하고, 목표 마진율에 따른 권장 판매가를 시뮬레이션합니다."
     >
+      <section className="margin-calculation-guide" aria-label="목표 마진 계산 기준">
+        {MARGIN_GUIDE_ITEMS.map((item) => (
+          <article key={item.title}>
+            <strong>{item.title}</strong>
+            <p>{item.description}</p>
+          </article>
+        ))}
+      </section>
       
       {/* STEP 1: 현재 상품 마진 현황 및 계산기 */}
       <section className="card section-card step-one-card">
@@ -280,6 +278,33 @@ export default function ProductMarginScreen({ ctx }) {
 
     <style>{`
   /* 기본 카드 구성 및 숲/흙 톤 베이스 */
+.margin-calculation-guide {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.margin-calculation-guide article {
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid #ded8cf;
+  border-radius: 10px;
+  background: #fffdf9;
+}
+.margin-calculation-guide strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #365b45;
+  font-size: 14px;
+}
+.margin-calculation-guide p {
+  margin: 0;
+  color: #6f655e;
+  font-size: 13px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
 .section-card {
   background: #ffffff;
   border-radius: 12px;
@@ -511,6 +536,9 @@ export default function ProductMarginScreen({ ctx }) {
 
 /* 반응형 처리: 화면이 작아지면 다시 세로로 자연스럽게 떨어지도록 설정 */
 @media (max-width: 768px) {
+  .margin-calculation-guide {
+    grid-template-columns: 1fr;
+  }
   .step-one-header {
     min-height: 0;
     padding-right: 0;

@@ -261,30 +261,47 @@ const buildProductRequest = () => ({
 
   // 상품 목록 불러오기
   useEffect(() => {
-  if (!businessId) return;
+    if (!businessId) return undefined;
 
-  const fetchProducts = async () => {
-    try {
+    let isActive = true;
 
-      const productResponse = await apiClient.get(`/product?businessId=${businessId}`);
-      const categoryResponse = await apiClient.get(`/product/categories?businessId=${businessId}`);
-      const ingredientResponse = await apiClient.get(`/product/ingredients?businessId=${businessId}`);
+    const fetchProducts = async () => {
+      try {
+        const productResponse = await apiClient.get(
+          `/product?businessId=${businessId}`,
+        );
+        const categoryResponse = await apiClient.get(
+          `/product/categories?businessId=${businessId}`,
+        );
+        const ingredientResponse = await apiClient.get(
+          `/product/ingredients?businessId=${businessId}`,
+        );
 
-      const productList = unwrapList(productResponse);
-      const categoryList = unwrapList(categoryResponse);
-      const ingredientList = unwrapList(ingredientResponse);
+        const productList = unwrapList(productResponse);
+        const categoryList = unwrapList(categoryResponse);
+        const ingredientList = unwrapList(ingredientResponse);
 
-      setProducts(productList.map(normalizeProductFromServer));
-      setProductCategories(categoryList);
-      setProductIngredients(ingredientList.map(normalizeIngredientFromServer));
-    } catch (error) {
-      console.error(error);
-      showMessage?.("상품 관리 데이터를 불러오지 못했습니다.");
-    }
-  };
+        if (!isActive) return;
+        setProducts(productList.map(normalizeProductFromServer));
+        setProductCategories(categoryList);
+        setProductIngredients(
+          ingredientList.map(normalizeIngredientFromServer),
+        );
+      } catch (error) {
+        if (!isActive) return;
+        console.error(error);
+        showMessage?.("상품 관리 데이터를 불러오지 못했습니다.");
+      }
+    };
 
-  fetchProducts();
-}, [businessId]);
+    void fetchProducts();
+
+    return () => {
+      isActive = false;
+    };
+    // 사업장 변경만 상품 관리 데이터 재조회 조건입니다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [businessId]);
 
   const pagedProducts = finalFilteredProducts.slice(
     (productPage - 1) * 10,
