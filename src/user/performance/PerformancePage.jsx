@@ -9,6 +9,7 @@ import {
   getPerformanceTrackingRequestOptions,
 } from "./performanceApi";
 import { resolveBusinessId } from "../common/resolveBusinessId";
+import OwnerModalPortal from "../common/OwnerModalPortal";
 import {
   PERFORMANCE_JOB_STORAGE_KEY,
   getJudgementLabel,
@@ -693,271 +694,275 @@ export default function PerformancePage({ ctx }) {
       </section>
 
       {previewPlan && (
-        <div className="modal-backdrop" onMouseDown={closeTrackingPreview}>
-          <section
-            className="crud-modal wide-modal performance-preview-modal"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <div className="crud-modal-header">
-              <div>
-                <small>성과 확인</small>
-                <h2>성과 확인 기간 선택</h2>
-                <p>
-                  같은 실행계획도 완료된 월 범위 안에서 원하는 기간으로 다시
-                  확인할 수 있습니다.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeTrackingPreview}
-                aria-label="닫기"
-              >
-                ×
-              </button>
-            </div>
-            <div className="crud-modal-body performance-preview-body">
-              <section className="performance-period-selector-card">
+        <OwnerModalPortal>
+          <div className="modal-backdrop" onMouseDown={closeTrackingPreview}>
+            <section
+              className="crud-modal wide-modal performance-preview-modal"
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <div className="crud-modal-header">
                 <div>
-                  <small>선택 가능 기간</small>
-                  <b>{getTrackablePeriod(previewPlan)}</b>
+                  <small>성과 확인</small>
+                  <h2>성과 확인 기간 선택</h2>
                   <p>
-                    실행계획 종료 다음 달부터 마지막 완료 월까지만 선택할 수
-                    있습니다.
+                    같은 실행계획도 완료된 월 범위 안에서 원하는 기간으로 다시
+                    확인할 수 있습니다.
                   </p>
                 </div>
-                <div className="performance-period-fields">
-                  <label>
-                    <span>시작 월</span>
-                    <input
-                      type="month"
-                      min={
-                        resolveSelectableRange(previewPlan).minMonth ||
-                        undefined
-                      }
-                      max={
-                        trackingEndMonth ||
-                        resolveSelectableRange(previewPlan).maxMonth ||
-                        undefined
-                      }
-                      value={trackingStartMonth}
-                      onChange={(event) =>
-                        setTrackingStartMonth(event.target.value)
-                      }
-                    />
-                  </label>
-                  <i>~</i>
-                  <label>
-                    <span>종료 월</span>
-                    <input
-                      type="month"
-                      min={
-                        trackingStartMonth ||
-                        resolveSelectableRange(previewPlan).minMonth ||
-                        undefined
-                      }
-                      max={
-                        resolveSelectableRange(previewPlan).maxMonth ||
-                        undefined
-                      }
-                      value={trackingEndMonth}
-                      onChange={(event) =>
-                        setTrackingEndMonth(event.target.value)
-                      }
-                    />
-                  </label>
-                </div>
-                <div className="performance-period-comparison-note">
-                  <b>
-                    {monthCount(trackingStartMonth, trackingEndMonth) || 0}개월
-                    성과 확인
-                  </b>
-                  <span>
-                    계획 시작 전 동일한 개월 수의 장부 데이터와 비교합니다.
-                  </span>
-                </div>
-                {selectedPeriodError && (
-                  <p className="form-error-message">{selectedPeriodError}</p>
-                )}
-              </section>
-
-              <section className="performance-pricing-card">
-                <div className="performance-pricing-heading">
+                <button
+                  type="button"
+                  onClick={closeTrackingPreview}
+                  aria-label="닫기"
+                >
+                  ×
+                </button>
+              </div>
+              <div className="crud-modal-body performance-preview-body">
+                <section className="performance-period-selector-card">
                   <div>
-                    <small>성과분석 가격</small>
-                    <h3>선택한 개월 수에 맞는 요금이 자동 적용됩니다.</h3>
+                    <small>선택 가능 기간</small>
+                    <b>{getTrackablePeriod(previewPlan)}</b>
+                    <p>
+                      실행계획 종료 다음 달부터 마지막 완료 월까지만 선택할 수
+                      있습니다.
+                    </p>
                   </div>
-                  <span className="tag">
-                    {isLoadingRequestOptions
-                      ? "가격 확인 중"
-                      : "실행계획 1건 기준"}
-                  </span>
-                </div>
-                <div className="performance-price-product-grid">
-                  {(requestOptions?.products || []).map((product) => {
-                    const active =
-                      selectedQuote?.productCode === product.productCode;
-                    return (
-                      <article
-                        className={`performance-price-product${active ? " active" : ""}`}
-                        key={product.productCode || product.productName}
-                      >
-                        <small>
-                          {product.coverageLabel || product.periodLabel}
-                        </small>
-                        <b>{product.productName}</b>
-                        <strong>{formatPoint(product.price)}</strong>
-                        <span>{product.description}</span>
-                      </article>
-                    );
-                  })}
-                </div>
-                <div className="performance-selected-price-summary">
-                  <span>
-                    <small>선택 기간</small>
-                    <b>{selectedMonths || 0}개월</b>
-                  </span>
-                  <span>
-                    <small>적용 상품</small>
-                    <b>{selectedQuote?.productName || "기간 선택 필요"}</b>
-                  </span>
-                  <span>
-                    <small>보유 Point</small>
-                    <b>{formatPoint(requestOptions?.pointBalance)}</b>
-                  </span>
-                  <span>
-                    <small>차감 예정</small>
+                  <div className="performance-period-fields">
+                    <label>
+                      <span>시작 월</span>
+                      <input
+                        type="month"
+                        min={
+                          resolveSelectableRange(previewPlan).minMonth ||
+                          undefined
+                        }
+                        max={
+                          trackingEndMonth ||
+                          resolveSelectableRange(previewPlan).maxMonth ||
+                          undefined
+                        }
+                        value={trackingStartMonth}
+                        onChange={(event) =>
+                          setTrackingStartMonth(event.target.value)
+                        }
+                      />
+                    </label>
+                    <i>~</i>
+                    <label>
+                      <span>종료 월</span>
+                      <input
+                        type="month"
+                        min={
+                          trackingStartMonth ||
+                          resolveSelectableRange(previewPlan).minMonth ||
+                          undefined
+                        }
+                        max={
+                          resolveSelectableRange(previewPlan).maxMonth ||
+                          undefined
+                        }
+                        value={trackingEndMonth}
+                        onChange={(event) =>
+                          setTrackingEndMonth(event.target.value)
+                        }
+                      />
+                    </label>
+                  </div>
+                  <div className="performance-period-comparison-note">
+                    <b>
+                      {monthCount(trackingStartMonth, trackingEndMonth) || 0}
+                      개월 성과 확인
+                    </b>
+                    <span>
+                      계획 시작 전 동일한 개월 수의 장부 데이터와 비교합니다.
+                    </span>
+                  </div>
+                  {selectedPeriodError && (
+                    <p className="form-error-message">{selectedPeriodError}</p>
+                  )}
+                </section>
+
+                <section className="performance-pricing-card">
+                  <div className="performance-pricing-heading">
+                    <div>
+                      <small>성과분석 가격</small>
+                      <h3>선택한 개월 수에 맞는 요금이 자동 적용됩니다.</h3>
+                    </div>
+                    <span className="tag">
+                      {isLoadingRequestOptions
+                        ? "가격 확인 중"
+                        : "실행계획 1건 기준"}
+                    </span>
+                  </div>
+                  <div className="performance-price-product-grid">
+                    {(requestOptions?.products || []).map((product) => {
+                      const active =
+                        selectedQuote?.productCode === product.productCode;
+                      return (
+                        <article
+                          className={`performance-price-product${active ? " active" : ""}`}
+                          key={product.productCode || product.productName}
+                        >
+                          <small>
+                            {product.coverageLabel || product.periodLabel}
+                          </small>
+                          <b>{product.productName}</b>
+                          <strong>{formatPoint(product.price)}</strong>
+                          <span>{product.description}</span>
+                        </article>
+                      );
+                    })}
+                  </div>
+                  <div className="performance-selected-price-summary">
+                    <span>
+                      <small>선택 기간</small>
+                      <b>{selectedMonths || 0}개월</b>
+                    </span>
+                    <span>
+                      <small>적용 상품</small>
+                      <b>{selectedQuote?.productName || "기간 선택 필요"}</b>
+                    </span>
+                    <span>
+                      <small>보유 Point</small>
+                      <b>{formatPoint(requestOptions?.pointBalance)}</b>
+                    </span>
+                    <span>
+                      <small>차감 예정</small>
+                      <b>{formatPoint(selectedQuote?.price)}</b>
+                    </span>
+                    <span className={insufficientPoints ? "danger" : ""}>
+                      <small>차감 후 예상</small>
+                      <b>{formatPoint(remainingPoints)}</b>
+                    </span>
+                  </div>
+                  <p className="performance-price-rule-note">
+                    2개월은 기본 성과분석, 4~5개월은 심화 성과분석, 7~11개월은
+                    장기 성과분석 요금이 적용됩니다.
+                  </p>
+                  {pricingError && !isLoadingRequestOptions && (
+                    <p className="form-error-message">{pricingError}</p>
+                  )}
+                </section>
+
+                <div className="performance-preview-grid">
+                  <article>
+                    <small>선택한 실행계획</small>
+                    <b>{getPerformancePlanName(previewPlan)}</b>
+                    <span>선택한 계획 기준</span>
+                  </article>
+                  <article>
+                    <small>연결 진단</small>
+                    <b>{getPerformanceDiagnosisName(previewPlan)}</b>
+                    <span>연결된 진단 기준</span>
+                  </article>
+                  <article>
+                    <small>실행률</small>
+                    <b>
+                      {getTaskSummary(previewPlan).completionRate ||
+                        getTaskSummary(previewPlan).completion_rate ||
+                        0}
+                      %
+                    </b>
+                    <span>
+                      완료{" "}
+                      {getTaskSummary(previewPlan).completedTaskCount ||
+                        getTaskSummary(previewPlan).completed_task_count ||
+                        0}
+                      /
+                      {getTaskSummary(previewPlan).totalTaskCount ||
+                        getTaskSummary(previewPlan).total_task_count ||
+                        0}
+                      개
+                    </span>
+                  </article>
+                  <article>
+                    <small>선택한 확인 기간</small>
+                    <b>
+                      {trackingStartMonth || "-"} ~ {trackingEndMonth || "-"}
+                    </b>
+                    <span>동일 기간 중복 요청은 제한됩니다.</span>
+                  </article>
+                  <article>
+                    <small>성과 확인 요금</small>
                     <b>{formatPoint(selectedQuote?.price)}</b>
-                  </span>
-                  <span className={insufficientPoints ? "danger" : ""}>
-                    <small>차감 후 예상</small>
-                    <b>{formatPoint(remainingPoints)}</b>
-                  </span>
+                    <span>
+                      {selectedQuote?.productName || "기간을 선택해 주세요."}
+                    </span>
+                  </article>
                 </div>
-                <p className="performance-price-rule-note">
-                  2개월은 기본 성과분석, 4~5개월은 심화 성과분석, 7~11개월은
-                  장기 성과분석 요금이 적용됩니다.
-                </p>
-                {pricingError && !isLoadingRequestOptions && (
-                  <p className="form-error-message">{pricingError}</p>
-                )}
-              </section>
 
-              <div className="performance-preview-grid">
-                <article>
-                  <small>선택한 실행계획</small>
-                  <b>{getPerformancePlanName(previewPlan)}</b>
-                  <span>선택한 계획 기준</span>
-                </article>
-                <article>
-                  <small>연결 진단</small>
-                  <b>{getPerformanceDiagnosisName(previewPlan)}</b>
-                  <span>연결된 진단 기준</span>
-                </article>
-                <article>
-                  <small>실행률</small>
-                  <b>
-                    {getTaskSummary(previewPlan).completionRate ||
-                      getTaskSummary(previewPlan).completion_rate ||
-                      0}
-                    %
-                  </b>
-                  <span>
-                    완료{" "}
-                    {getTaskSummary(previewPlan).completedTaskCount ||
-                      getTaskSummary(previewPlan).completed_task_count ||
-                      0}
-                    /
-                    {getTaskSummary(previewPlan).totalTaskCount ||
-                      getTaskSummary(previewPlan).total_task_count ||
-                      0}
-                    개
-                  </span>
-                </article>
-                <article>
-                  <small>선택한 확인 기간</small>
-                  <b>
-                    {trackingStartMonth || "-"} ~ {trackingEndMonth || "-"}
-                  </b>
-                  <span>동일 기간 중복 요청은 제한됩니다.</span>
-                </article>
-                <article>
-                  <small>성과 확인 요금</small>
-                  <b>{formatPoint(selectedQuote?.price)}</b>
-                  <span>
-                    {selectedQuote?.productName || "기간을 선택해 주세요."}
-                  </span>
-                </article>
-              </div>
+                <div className="performance-preview-columns">
+                  <section>
+                    <h4>추적 지표</h4>
+                    <ul>
+                      {getTrackingMetricNames(previewPlan).map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  </section>
+                  <section>
+                    <h4>확인에 사용하는 데이터</h4>
+                    <ul>
+                      <li>
+                        매출 내역: 매출, 주문 수, 객단가, 상품별 판매 흐름
+                      </li>
+                      <li>지출 내역: 전체 지출과 주요 지출 항목</li>
+                      <li>손실 내역: 폐기·손실 금액과 주요 손실 항목</li>
+                      <li>상품 정보: 상품명, 원가, 판매 상태</li>
+                    </ul>
+                  </section>
+                  <section>
+                    <h4>비교 기준</h4>
+                    <ul>
+                      <li>
+                        선택한 기간은 실행계획 종료 이후 데이터만 사용합니다.
+                      </li>
+                      <li>
+                        비교 기간은 계획 시작 전 동일한 개월 수로 계산합니다.
+                      </li>
+                      <li>현재 진행 중인 월은 선택할 수 없습니다.</li>
+                    </ul>
+                  </section>
+                </div>
 
-              <div className="performance-preview-columns">
-                <section>
-                  <h4>추적 지표</h4>
-                  <ul>
-                    {getTrackingMetricNames(previewPlan).map((item) => (
-                      <li key={item}>{item}</li>
-                    ))}
-                  </ul>
-                </section>
-                <section>
-                  <h4>확인에 사용하는 데이터</h4>
-                  <ul>
-                    <li>매출 내역: 매출, 주문 수, 객단가, 상품별 판매 흐름</li>
-                    <li>지출 내역: 전체 지출과 주요 지출 항목</li>
-                    <li>손실 내역: 폐기·손실 금액과 주요 손실 항목</li>
-                    <li>상품 정보: 상품명, 원가, 판매 상태</li>
-                  </ul>
-                </section>
-                <section>
-                  <h4>비교 기준</h4>
-                  <ul>
-                    <li>
-                      선택한 기간은 실행계획 종료 이후 데이터만 사용합니다.
-                    </li>
-                    <li>
-                      비교 기간은 계획 시작 전 동일한 개월 수로 계산합니다.
-                    </li>
-                    <li>현재 진행 중인 월은 선택할 수 없습니다.</li>
-                  </ul>
-                </section>
+                <div className="performance-caution-box">
+                  <b>주의</b>
+                  <p>
+                    성과 확인 결과는 실행계획 이후 지표 흐름을 참고하는
+                    자료입니다. 특정 실행계획 하나가 매출이나 이익 변화를 직접
+                    발생시켰다고 단정하지 않습니다.
+                  </p>
+                </div>
               </div>
-
-              <div className="performance-caution-box">
-                <b>주의</b>
-                <p>
-                  성과 확인 결과는 실행계획 이후 지표 흐름을 참고하는
-                  자료입니다. 특정 실행계획 하나가 매출이나 이익 변화를 직접
-                  발생시켰다고 단정하지 않습니다.
-                </p>
+              <div className="modal-footer">
+                <button
+                  className="ghost"
+                  type="button"
+                  onClick={closeTrackingPreview}
+                >
+                  취소
+                </button>
+                <button
+                  className="primary"
+                  type="button"
+                  disabled={
+                    isSubmitting ||
+                    isLoadingRequestOptions ||
+                    Boolean(selectedPeriodError) ||
+                    Boolean(pricingError)
+                  }
+                  onClick={requestTracking}
+                >
+                  {isSubmitting
+                    ? "요청 접수 중..."
+                    : hasPointCost
+                      ? `${formatPoint(pointCost)}로 성과 확인`
+                      : "선택한 기간으로 성과 확인"}
+                </button>
               </div>
-            </div>
-            <div className="modal-footer">
-              <button
-                className="ghost"
-                type="button"
-                onClick={closeTrackingPreview}
-              >
-                취소
-              </button>
-              <button
-                className="primary"
-                type="button"
-                disabled={
-                  isSubmitting ||
-                  isLoadingRequestOptions ||
-                  Boolean(selectedPeriodError) ||
-                  Boolean(pricingError)
-                }
-                onClick={requestTracking}
-              >
-                {isSubmitting
-                  ? "요청 접수 중..."
-                  : hasPointCost
-                    ? `${formatPoint(pointCost)}로 성과 확인`
-                    : "선택한 기간으로 성과 확인"}
-              </button>
-            </div>
-          </section>
-        </div>
+            </section>
+          </div>
+        </OwnerModalPortal>
       )}
     </Screen>
   );

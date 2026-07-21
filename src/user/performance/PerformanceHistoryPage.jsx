@@ -194,18 +194,18 @@ export default function PerformanceHistoryPage({ ctx }) {
               className="performance-history-row owner-history-row"
               key={row.performance_tracking_id || row.performanceTrackingId}
             >
-              <span>
+              <span data-label="실행계획">
                 <b>{getNestedPlanName(row)}</b>
                 <small>{getNestedPlanGoal(row)}</small>
               </span>
-              <span>{getPerformancePeriod(row)}</span>
-              <span>
+              <span data-label="확인 기간">{getPerformancePeriod(row)}</span>
+              <span data-label="매출 변화">
                 {formatRate(row.sales_change_rate ?? row.salesChangeRate)}
               </span>
-              <span>
+              <span data-label="손실 변화">
                 {formatRate(row.loss_change_rate ?? row.lossChangeRate)}
               </span>
-              <span>
+              <span data-label="결과">
                 <em>
                   {getJudgementLabel(
                     row.ai_judgement || row.aiJudgement,
@@ -213,8 +213,8 @@ export default function PerformanceHistoryPage({ ctx }) {
                   )}
                 </em>
               </span>
-              <span>{getCreatedDate(row)}</span>
-              <span>
+              <span data-label="확인일">{getCreatedDate(row)}</span>
+              <span data-label="상세">
                 <button
                   className="ghost small"
                   type="button"
