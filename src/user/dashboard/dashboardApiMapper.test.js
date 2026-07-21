@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  mapDashboardPreferences,
   mapDashboardResponse,
   toDashboardPreferenceRequest,
 } from "./dashboardApiMapper";
@@ -58,6 +59,36 @@ describe("dashboardApiMapper", () => {
       "todaySales",
       "monthSales",
     ]);
+  });
+
+  it("removes overlapping legacy dashboard preferences", () => {
+    const result = mapDashboardResponse({
+      preferences: {
+        summaryCards: ["REMAINING_TASKS", "DIAGNOSIS_SCORE", "MONTH_PROFIT"],
+        widgets: ["CASHFLOW", "WASTE", "WEEKLY_PLAN", "TOP_PRODUCTS"],
+      },
+    });
+
+    expect(result.preferences.summaryCards).toEqual([
+      "todaySales",
+      "monthSales",
+      "monthProfit",
+      "wasteAmount",
+    ]);
+    expect(result.preferences.widgets).toEqual([
+      "diagnosis",
+      "weeklyPlan",
+      "topProducts",
+    ]);
+  });
+
+  it("preserves an explicitly empty dashboard configuration", () => {
+    expect(
+      mapDashboardPreferences({ summaryCards: [], widgets: [] }),
+    ).toEqual({
+      summaryCards: [],
+      widgets: [],
+    });
   });
 
   it("serializes frontend preference keys to backend enums", () => {

@@ -1,3 +1,11 @@
+import {
+  dashboardMainKeys,
+  dashboardMainSlotWeights,
+  dashboardSummaryKeys,
+  defaultDashboardSummaryCards,
+  defaultDashboardWidgets,
+} from "./dashboardUiData";
+
 const summaryCardBackendToFrontend = {
   TODAY_SALES: "todaySales",
   MONTH_SALES: "monthSales",
@@ -150,17 +158,56 @@ function mapPerformanceTracking(value) {
   };
 }
 
+function normalizeDashboardPreferenceKeys(
+  values,
+  backendToFrontend,
+  allowedKeys,
+  fallbackKeys,
+  maxSlots,
+  slotWeights = {},
+) {
+  const mappedValues = Array.isArray(values)
+    ? values.map((item) => backendToFrontend[item] || item)
+    : null;
+  const hasUnsupportedKey = mappedValues?.some(
+    (item) => !allowedKeys.includes(item),
+  );
+  const sourceKeys =
+    mappedValues === null || hasUnsupportedKey
+      ? fallbackKeys
+      : allowedKeys.filter((key) => mappedValues.includes(key));
+  const normalized = [];
+  let usedSlots = 0;
+
+  const appendWithinLimit = (key) => {
+    if (!allowedKeys.includes(key) || normalized.includes(key)) return;
+    const weight = slotWeights[key] || 1;
+    if (usedSlots + weight > maxSlots) return;
+    normalized.push(key);
+    usedSlots += weight;
+  };
+
+  sourceKeys.forEach(appendWithinLimit);
+
+  return normalized;
+}
+
 export function mapDashboardPreferences(preferences) {
-  const summaryCards = Array.isArray(preferences?.summaryCards)
-    ? preferences.summaryCards
-        .map((item) => summaryCardBackendToFrontend[item] || item)
-        .filter(Boolean)
-    : [];
-  const widgets = Array.isArray(preferences?.widgets)
-    ? preferences.widgets
-        .map((item) => widgetBackendToFrontend[item] || item)
-        .filter(Boolean)
-    : [];
+  const summaryCards = normalizeDashboardPreferenceKeys(
+    preferences?.summaryCards,
+    summaryCardBackendToFrontend,
+    dashboardSummaryKeys,
+    defaultDashboardSummaryCards,
+    4,
+  );
+  const widgets = normalizeDashboardPreferenceKeys(
+    preferences?.widgets,
+    widgetBackendToFrontend,
+    dashboardMainKeys,
+    defaultDashboardWidgets,
+    4,
+    dashboardMainSlotWeights,
+  );
 
   return { summaryCards, widgets };
 }
@@ -168,9 +215,11 @@ export function mapDashboardPreferences(preferences) {
 export function toDashboardPreferenceRequest(summaryCards, widgets) {
   return {
     summaryCards: (Array.isArray(summaryCards) ? summaryCards : [])
+      .filter((item) => dashboardSummaryKeys.includes(item))
       .map((item) => summaryCardFrontendToBackend[item])
       .filter(Boolean),
     widgets: (Array.isArray(widgets) ? widgets : [])
+      .filter((item) => dashboardMainKeys.includes(item))
       .map((item) => widgetFrontendToBackend[item])
       .filter(Boolean),
   };

@@ -1,10 +1,20 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { AppIcon } from "../../atoms";
 import {
   dashboardMainSlotWeights,
   dashboardSummaryIconMap,
+  formatDashboardDiagnosisStatus,
+  formatDashboardTrackingStatus,
 } from "./dashboardUiData";
+
+function DashboardModalPortal({ children }) {
+  if (typeof document === "undefined") return children;
+
+  const modalRoot = document.getElementById("owner-modal-root");
+  return modalRoot ? createPortal(children, modalRoot) : children;
+}
 
 const diagnosisPurposeLabels = {
   GENERAL: "전체",
@@ -13,6 +23,23 @@ const diagnosisPurposeLabels = {
   COST: "비용",
   LOSS: "손실",
 };
+
+function formatDashboardWon(value) {
+  if (value === undefined || value === null || value === "") return "-";
+
+  if (typeof value === "string") {
+    const normalized = value.trim();
+    const numericText = normalized.replaceAll(",", "");
+    if (/^-?\d+(?:\.\d+)?$/.test(numericText)) {
+      const amount = Number(numericText);
+      return Number.isFinite(amount) ? `${amount.toLocaleString()}원` : "-";
+    }
+    return normalized;
+  }
+
+  const amount = Number(value);
+  return Number.isFinite(amount) ? `${amount.toLocaleString()}원` : "-";
+}
 
 function formatDiagnosisPurpose(purpose) {
   if (Array.isArray(purpose)) {
@@ -33,7 +60,6 @@ export default function DashboardScreen({ ctx }) {
   const {
     DashboardOptionGroup,
     Screen,
-    InfoTable,
     activeDiagnosis,
     currentPlanResult,
     dashboardCustomizeOpen,
@@ -54,8 +80,6 @@ export default function DashboardScreen({ ctx }) {
     savedPlan,
     selectedTasks = [],
     setDashboardCustomizeOpen,
-    setDashboardSummaryCards,
-    setDashboardWidgets,
     saveDashboardPreferences,
     setSelectedHistoryDiagnosis,
     setSelectedPerformanceResultId,
@@ -63,19 +87,22 @@ export default function DashboardScreen({ ctx }) {
     showMessage,
     toggleChecklistItem,
     toggleDashboardApiChecklistItem,
-    toggleLimitedDashboardSelection,
   } = ctx;
 
   const [dashboardDetailModal, setDashboardDetailModal] = useState(null);
   const [savingPreferences, setSavingPreferences] = useState(false);
+  const [draftSummaryCards, setDraftSummaryCards] = useState(() => [
+    ...dashboardSummaryCards,
+  ]);
+  const [draftWidgets, setDraftWidgets] = useState(() => [...dashboardWidgets]);
 
   const getDashboardMainSlotWeight = (key) =>
     dashboardMainSlotWeights[key] || 1;
-  const getDashboardMainUsedSlots = (items = dashboardWidgets) =>
+  const getDashboardMainUsedSlots = (items = draftWidgets) =>
     items.reduce((sum, key) => sum + getDashboardMainSlotWeight(key), 0);
   const dashboardMainUsedSlots = getDashboardMainUsedSlots();
   const toggleDashboardMainWidget = (key) => {
-    setDashboardWidgets((prev) => {
+    setDraftWidgets((prev) => {
       if (prev.includes(key)) return prev.filter((item) => item !== key);
 
       const nextSlotCount =
@@ -87,6 +114,27 @@ export default function DashboardScreen({ ctx }) {
         return prev;
       }
 
+      return [...prev, key];
+    });
+  };
+
+  const openDashboardCustomizer = () => {
+    setDraftSummaryCards([...dashboardSummaryCards]);
+    setDraftWidgets([...dashboardWidgets]);
+    setDashboardCustomizeOpen(true);
+  };
+
+  const closeDashboardCustomizer = () => {
+    setDashboardCustomizeOpen(false);
+  };
+
+  const toggleDashboardSummaryCard = (key) => {
+    setDraftSummaryCards((prev) => {
+      if (prev.includes(key)) return prev.filter((item) => item !== key);
+      if (prev.length >= 4) {
+        showMessage?.("요약 카드는 최대 4개까지 설정할 수 있습니다.");
+        return prev;
+      }
       return [...prev, key];
     });
   };
@@ -139,6 +187,10 @@ export default function DashboardScreen({ ctx }) {
 
   const trackingStatus =
     effectivePerformance?.trackingStatus || effectivePerformance?.status || "";
+  const trackingStatusLabel = formatDashboardTrackingStatus(trackingStatus);
+  const diagnosisStatusLabel = formatDashboardDiagnosisStatus(
+    effectiveDiagnosis?.status || effectiveDiagnosis?.grade,
+  );
   const trackingTitle =
     effectivePerformance?.trackingSummary?.title ||
     effectivePerformance?.title ||
@@ -172,8 +224,11 @@ export default function DashboardScreen({ ctx }) {
     if (savingPreferences) return;
     setSavingPreferences(true);
     try {
-      const saved = await saveDashboardPreferences?.();
-      if (saved !== false) setDashboardCustomizeOpen(false);
+      const saved = await saveDashboardPreferences?.(
+        draftSummaryCards,
+        draftWidgets,
+      );
+      if (saved !== false) closeDashboardCustomizer();
     } finally {
       setSavingPreferences(false);
     }
@@ -202,12 +257,7 @@ export default function DashboardScreen({ ctx }) {
         ? [
             ["진단 기간", effectiveDiagnosis?.period || "-"],
             ["진단 목적", formatDiagnosisPurpose(effectiveDiagnosis?.purpose)],
-            [
-              "상태",
-              effectiveDiagnosis?.status ||
-                effectiveDiagnosis?.grade ||
-                "확인 필요",
-            ],
+            ["상태", diagnosisStatusLabel],
             ["점수", `${effectiveDiagnosis?.score || "-"}점`],
           ]
         : [],
@@ -279,7 +329,10 @@ export default function DashboardScreen({ ctx }) {
       },
       rows: topProducts.map((item, index) => [
         `${index + 1}위`,
-        [item.name || item.productName, item.value || item.salesAmount]
+        [
+          item.name || item.productName,
+          formatDashboardWon(item.value ?? item.salesAmount),
+        ]
           .filter(Boolean)
           .join(" · "),
       ]),
@@ -288,7 +341,7 @@ export default function DashboardScreen({ ctx }) {
       eyebrow: "이전 실행계획 성과 추적 중",
       title: [trackingStartMonth, trackingTitle].filter(Boolean).join(" "),
       description: [
-        trackingStatus ? `현재 상태: ${trackingStatus}.` : "",
+        trackingStatus ? `현재 상태: ${trackingStatusLabel}.` : "",
         "여러 실행이 함께 진행되었을 수 있어 특정 계획의 단독 효과로 단정하지 않습니다.",
       ]
         .filter(Boolean)
@@ -319,7 +372,7 @@ export default function DashboardScreen({ ctx }) {
         ? effectiveDiagnosis?.oneLine
         : "아직 생성된 AI 진단 결과가 없습니다.",
       description: hasDiagnosis
-        ? `${effectiveDiagnosis?.status || effectiveDiagnosis?.grade || "확인 필요"} · ${effectiveDiagnosis?.period || "최근 기간"} 기준`
+        ? `${diagnosisStatusLabel} · ${effectiveDiagnosis?.period || "최근 기간"} 기준`
         : "진단을 요청하면 확인 포인트와 실행 후보가 표시됩니다.",
       onOpen: () => setDashboardDetailModal("diagnosis"),
     });
@@ -348,53 +401,24 @@ export default function DashboardScreen({ ctx }) {
     });
   }
 
-  if (
-    dashboardWidgets.includes("cashflow") &&
-    (monthProfit || monthSales || monthExpense)
-  ) {
-    mainCards.push({
-      key: "cashflow",
-      icon: "account_balance_wallet",
-      tone: "green",
-      badge: monthProfit?.change || "손익",
-      eyebrow: "이번 달 손익",
-      title: monthProfit?.value || "순이익 확인 필요",
-      description: [
-        monthSales?.value && `매출 ${monthSales.value}`,
-        monthExpense?.value && `지출 ${monthExpense.value}`,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-      onOpen: () => setDashboardDetailModal("cashflow"),
-    });
-  }
-
-  if (dashboardWidgets.includes("waste") && wasteAmount) {
-    mainCards.push({
-      key: "waste",
-      icon: "warning",
-      tone: "sand",
-      badge: wasteAmount.change || "손실",
-      eyebrow: "이번 달 손실 현황",
-      title: wasteAmount.value || "손실 금액 확인 필요",
-      description: "손실 내역과 사유별 비중은 상세 팝업에서 확인합니다.",
-      onOpen: () => setDashboardDetailModal("waste"),
-    });
-  }
-
-  if (dashboardWidgets.includes("topProducts") && topProducts.length > 0) {
+  if (dashboardWidgets.includes("topProducts")) {
     mainCards.push({
       key: "topProducts",
       icon: "sell",
       tone: "green",
-      badge: `TOP ${Math.min(3, topProducts.length)}`,
+      badge:
+        topProducts.length > 0
+          ? `TOP ${Math.min(3, topProducts.length)}`
+          : "데이터 없음",
       eyebrow: "판매 상위 상품",
-      title: topProducts
-        .slice(0, 3)
-        .map((item) => item.name || item.productName)
-        .filter(Boolean)
-        .join(" · "),
-      description: "판매액 기준 상위 상품을 요약했습니다.",
+      title:
+        topProducts.length > 0
+          ? "이번 달 판매 흐름이 좋은 상품"
+          : "판매 상위 상품 데이터가 없습니다.",
+      description:
+        topProducts.length > 0
+          ? "판매액 기준 상위 상품입니다."
+          : "매출 장부에 상품을 연결하면 순위가 표시됩니다.",
       onOpen: () => setDashboardDetailModal("topProducts"),
     });
   }
@@ -405,7 +429,7 @@ export default function DashboardScreen({ ctx }) {
       icon: "query_stats",
       tone: "green",
       layout: "wide",
-      badge: trackingStatus || "상태 확인 필요",
+      badge: trackingStatusLabel,
       eyebrow: "이전 실행계획 성과 추적 중",
       title: trackingEndMonth
         ? `${[trackingStartMonth, trackingTitle].filter(Boolean).join(" ")}의 관련 지표를 ${trackingEndMonth}까지 확인 중입니다.`
@@ -430,12 +454,22 @@ export default function DashboardScreen({ ctx }) {
           actions={
             <button
               className="ghost dashboard-customize-button stationery-dashboard-edit"
-              onClick={() => setDashboardCustomizeOpen(true)}
+              onClick={openDashboardCustomizer}
             >
               편집
             </button>
           }
         >
+          <div className="dashboard-section-heading">
+            <div>
+              <small>숫자로 빠르게 확인</small>
+              <h2>핵심 요약</h2>
+            </div>
+            <p>
+              매출·지출·순이익·손실처럼 즉시 비교할 수 있는 수치만 표시합니다.
+            </p>
+          </div>
+
           <div
             className="dashboard-kpis dashboard-summary-grid"
             style={{
@@ -487,6 +521,17 @@ export default function DashboardScreen({ ctx }) {
             </section>
           )}
 
+          <div className="dashboard-section-heading dashboard-main-section-heading">
+            <div>
+              <small>내용을 확인하고 바로 실행</small>
+              <h2>운영 메인</h2>
+            </div>
+            <p>
+              진단·실행 계획·성과·상품처럼 상세 내용과 다음 행동이 필요한
+              항목입니다.
+            </p>
+          </div>
+
           <div className="dashboard-widget-grid dashboard-main-2x2-grid">
             {mainCards.map((card) => (
               <section
@@ -512,14 +557,49 @@ export default function DashboardScreen({ ctx }) {
                     <small>{card.eyebrow}</small>
                   </div>
                   <div className="dashboard-card-meta-group">
-                    <span className="dashboard-card-meta-text">
-                      {card.description}
-                    </span>
                     <span className="dashboard-card-badge">{card.badge}</span>
                   </div>
                 </div>
                 <div className="dashboard-card-summary-body">
                   <h3>{card.title}</h3>
+                  {(card.layout === "wide" ||
+                    (card.key === "diagnosis" && !hasDiagnosis) ||
+                    (card.key === "topProducts" &&
+                      topProducts.length === 0)) && (
+                    <p className="dashboard-card-description">
+                      {card.description}
+                    </p>
+                  )}
+                  {card.key === "diagnosis" && hasDiagnosis && (
+                    <div className="dashboard-diagnosis-preview">
+                      <span>
+                        <small>진단 점수</small>
+                        <b>{effectiveDiagnosis?.score ?? "-"}점</b>
+                      </span>
+                      <span>
+                        <small>분석 기간</small>
+                        <b>{effectiveDiagnosis?.period || "최근 기간"}</b>
+                      </span>
+                    </div>
+                  )}
+                  {card.key === "topProducts" && topProducts.length > 0 && (
+                    <div className="dashboard-top-products-preview">
+                      {topProducts.slice(0, 3).map((item, index) => (
+                        <div
+                          className={`dashboard-top-product-row dashboard-top-product-position-${index + 1}`}
+                          key={item.productId ?? item.rank ?? index}
+                        >
+                          <span className="dashboard-top-product-rank">
+                            {item.rank || index + 1}위
+                          </span>
+                          <b>{item.name || item.productName}</b>
+                          <strong>
+                            {formatDashboardWon(item.value ?? item.salesAmount)}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                   {card.key === "weeklyPlan" &&
                     hasSavedPlan &&
                     dashboardCurrentTask &&
@@ -571,220 +651,227 @@ export default function DashboardScreen({ ctx }) {
       )}
 
       {dashboardCustomizeOpen && (
-        <div
-          className="dashboard-detail-modal-backdrop dashboard-customize-modal-backdrop"
-          role="presentation"
-          onMouseDown={() => setDashboardCustomizeOpen(false)}
-        >
-          <section
-            className="dashboard-detail-modal-card dashboard-customize-modal-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dashboard-customize-modal-title"
-            onMouseDown={(event) => event.stopPropagation()}
+        <DashboardModalPortal>
+          <div
+            className="dashboard-detail-modal-backdrop dashboard-customize-modal-backdrop"
+            role="presentation"
+            onMouseDown={closeDashboardCustomizer}
           >
-            <div className="dashboard-detail-modal-header dashboard-customize-modal-header">
-              <div>
-                <small>화면 구성 설정</small>
-                <h2 id="dashboard-customize-modal-title">
-                  대시보드에 표시할 카드를 골라 주세요.
-                </h2>
+            <section
+              className="dashboard-detail-modal-card dashboard-customize-modal-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="dashboard-customize-modal-title"
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <div className="dashboard-detail-modal-header dashboard-customize-modal-header">
+                <div>
+                  <small>화면 구성 설정</small>
+                  <h2 id="dashboard-customize-modal-title">
+                    대시보드에 표시할 카드를 골라 주세요.
+                  </h2>
+                </div>
+                <button
+                  className="dashboard-detail-modal-close dashboard-modal-x"
+                  onClick={closeDashboardCustomizer}
+                  aria-label="편집 취소"
+                >
+                  ×
+                </button>
               </div>
-              <button
-                className="dashboard-detail-modal-close dashboard-modal-x"
-                onClick={() => setDashboardCustomizeOpen(false)}
-                aria-label="닫기"
-              >
-                ×
-              </button>
-            </div>
-            <p className="dashboard-detail-modal-description dashboard-customize-modal-description">
-              요약 카드는 최대 4개까지 선택할 수 있습니다. 메인 카드는 총 4칸
-              기준이며, 넓은 카드는 2칸으로 계산됩니다.
-            </p>
-            <div className="dashboard-customize-slot-summary">
-              <span>
-                요약 카드 <b>{dashboardSummaryCards.length}/4개</b>
-              </span>
-              <span>
-                메인 카드 <b>{dashboardMainUsedSlots}/4칸</b>
-              </span>
-            </div>
-            <div className="dashboard-customize-groups dashboard-customize-modal-groups">
-              <DashboardOptionGroup
-                title="요약 카드"
-                description="매출·지출·수익처럼 매일 빠르게 확인할 수치"
-                maxCount={4}
-                selected={dashboardSummaryCards}
-                options={dashboardSummaryOptionLabels}
-                onToggle={(key) =>
-                  toggleLimitedDashboardSelection(
-                    setDashboardSummaryCards,
-                    key,
-                    4,
-                    "요약 카드",
-                  )
-                }
-              />
-              <section className="dashboard-option-group dashboard-main-slot-option-group">
-                <div className="dashboard-option-group-head">
-                  <div>
-                    <b>메인 카드</b>
-                    <small>카드 폭에 따라 1칸 또는 2칸으로 계산됩니다.</small>
+              <p className="dashboard-detail-modal-description dashboard-customize-modal-description">
+                같은 정보가 두 번 보이지 않도록 요약은 수치, 메인은 실행과 상세
+                내용으로 구분했습니다. 각 영역에서 필요한 카드만 선택해 주세요.
+              </p>
+              <div className="dashboard-customize-slot-summary">
+                <span>
+                  요약 카드 <b>{draftSummaryCards.length}/4개</b>
+                </span>
+                <span>
+                  메인 카드 <b>{dashboardMainUsedSlots}/4칸</b>
+                </span>
+              </div>
+              <div className="dashboard-customize-groups dashboard-customize-modal-groups">
+                <DashboardOptionGroup
+                  title="요약 카드"
+                  description="금액과 증감률처럼 한눈에 비교할 수 있는 수치"
+                  maxCount={4}
+                  selected={draftSummaryCards}
+                  options={dashboardSummaryOptionLabels}
+                  onToggle={toggleDashboardSummaryCard}
+                />
+                <section className="dashboard-option-group dashboard-main-slot-option-group">
+                  <div className="dashboard-option-group-head">
+                    <div>
+                      <b>메인 카드</b>
+                      <small>
+                        진단·계획·성과·상품처럼 상세 확인이 필요한 내용
+                      </small>
+                    </div>
+                    <span>{dashboardMainUsedSlots}/4칸</span>
                   </div>
-                  <span>{dashboardMainUsedSlots}/4칸</span>
-                </div>
-                <div className="dashboard-option-list dashboard-main-slot-option-list">
-                  {dashboardMainOptionLabels.map(([key, label]) => {
-                    const weight = getDashboardMainSlotWeight(key);
-                    const selected = dashboardWidgets.includes(key);
-                    const disabled =
-                      !selected && dashboardMainUsedSlots + weight > 4;
-                    return (
-                      <label
-                        key={key}
-                        className={clsx(
-                          selected && "selected",
-                          disabled && "disabled",
-                        )}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={selected}
-                          disabled={disabled}
-                          onChange={() => toggleDashboardMainWidget(key)}
-                        />
-                        <span className="dashboard-main-slot-label">
-                          {label}
-                        </span>
-                        <em>{weight}칸</em>
-                      </label>
-                    );
-                  })}
-                </div>
-                <p className="dashboard-main-slot-guide">
-                  2칸 카드 2개를 선택하면 총 4칸으로 계산되어 추가 배치할 수
-                  없습니다. 2칸 1개와 1칸 2개도 총 4칸입니다.
-                </p>
-              </section>
-            </div>
-            <div className="dashboard-detail-modal-actions dashboard-customize-modal-actions">
-              <button
-                className="ghost"
-                onClick={() => setDashboardCustomizeOpen(false)}
-              >
-                닫기
-              </button>
-              <button
-                className="primary"
-                type="button"
-                disabled={savingPreferences}
-                onClick={handleSavePreferences}
-              >
-                {savingPreferences ? "저장 중..." : "적용하기"}
-              </button>
-            </div>
-          </section>
-        </div>
+                  <div className="dashboard-option-list dashboard-main-slot-option-list">
+                    {dashboardMainOptionLabels.map(([key, label]) => {
+                      const weight = getDashboardMainSlotWeight(key);
+                      const selected = draftWidgets.includes(key);
+                      const disabled =
+                        !selected && dashboardMainUsedSlots + weight > 4;
+                      return (
+                        <label
+                          key={key}
+                          className={clsx(
+                            selected && "selected",
+                            disabled && "disabled",
+                          )}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selected}
+                            disabled={disabled}
+                            onChange={() => toggleDashboardMainWidget(key)}
+                          />
+                          <span className="dashboard-main-slot-label">
+                            {label}
+                          </span>
+                          <em>{weight}칸</em>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="dashboard-main-slot-guide">
+                    실행 계획과 성과 확인은 내용이 많아 2칸을 사용합니다. 최근
+                    진단과 판매 상위 상품은 각각 1칸을 사용합니다.
+                  </p>
+                </section>
+              </div>
+              <div className="dashboard-detail-modal-actions dashboard-customize-modal-actions">
+                <button className="ghost" onClick={closeDashboardCustomizer}>
+                  취소
+                </button>
+                <button
+                  className="primary"
+                  type="button"
+                  disabled={savingPreferences}
+                  onClick={handleSavePreferences}
+                >
+                  {savingPreferences ? "저장 중..." : "적용하기"}
+                </button>
+              </div>
+            </section>
+          </div>
+        </DashboardModalPortal>
       )}
 
       {activeModal && (
-        <div
-          className="dashboard-detail-modal-backdrop"
-          role="presentation"
-          onMouseDown={() => setDashboardDetailModal(null)}
-        >
-          <section
-            className="dashboard-detail-modal-card"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="dashboard-detail-modal-title"
-            onMouseDown={(event) => event.stopPropagation()}
+        <DashboardModalPortal>
+          <div
+            className="dashboard-detail-modal-backdrop"
+            role="presentation"
+            onMouseDown={() => setDashboardDetailModal(null)}
           >
-            <div className="dashboard-detail-modal-header">
-              <div>
-                <small>{activeModal.eyebrow}</small>
-                <h2 id="dashboard-detail-modal-title">{activeModal.title}</h2>
+            <section
+              className="dashboard-detail-modal-card"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="dashboard-detail-modal-title"
+              onMouseDown={(event) => event.stopPropagation()}
+            >
+              <div className="dashboard-detail-modal-header">
+                <div>
+                  <small>{activeModal.eyebrow}</small>
+                  <h2 id="dashboard-detail-modal-title">{activeModal.title}</h2>
+                </div>
+                <button
+                  className="dashboard-detail-modal-close dashboard-modal-x"
+                  onClick={() => setDashboardDetailModal(null)}
+                  aria-label="닫기"
+                >
+                  ×
+                </button>
               </div>
-              <button
-                className="dashboard-detail-modal-close dashboard-modal-x"
-                onClick={() => setDashboardDetailModal(null)}
-                aria-label="닫기"
-              >
-                ×
-              </button>
-            </div>
-            <p className="dashboard-detail-modal-description">
-              {activeModal.description}
-            </p>
+              <p className="dashboard-detail-modal-description">
+                {activeModal.description}
+              </p>
 
-            {dashboardDetailModal === "weeklyPlan" &&
-              hasSavedPlan &&
-              dashboardCurrentTask && (
-                <div className="dashboard-detail-modal-plan">
-                  <div className="today-action-box">
-                    <small>오늘 할 일</small>
-                    <p>{dashboardTodayAction}</p>
-                  </div>
-                  <div className="dashboard-detail-modal-two-column">
-                    <div>
-                      <h4>매일 지켜야 할 루틴</h4>
-                      <ol>
-                        {dashboardRoutines.slice(0, 3).map((routine) => (
-                          <li key={routine}>{routine}</li>
-                        ))}
-                      </ol>
+              {dashboardDetailModal === "weeklyPlan" &&
+                hasSavedPlan &&
+                dashboardCurrentTask && (
+                  <div className="dashboard-detail-modal-plan">
+                    <div className="today-action-box">
+                      <small>오늘 할 일</small>
+                      <p>{dashboardTodayAction}</p>
                     </div>
-                    <div>
-                      <h4>이번 주 체크리스트</h4>
-                      <div className="visual-checklist-list structured-checklist-list">
-                        {dashboardChecklist.slice(0, 4).map((item) => (
-                          <label
-                            key={item.id}
-                            className={`structured-checklist-item ${item.isCompleted ? "checklist-item-done" : ""}`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={item.isCompleted}
-                              onChange={() =>
-                                handleChecklistToggle(
-                                  dashboardCurrentTask,
-                                  item,
-                                )
-                              }
-                              aria-label={`${item.label} ${item.content}`}
-                            />
-                            <span className="checklist-day-label">
-                              {item.label}
-                            </span>
-                            <span className="checklist-content-text">
-                              {item.content}
-                            </span>
-                          </label>
-                        ))}
+                    <div className="dashboard-detail-modal-two-column">
+                      <div>
+                        <h4>매일 지켜야 할 루틴</h4>
+                        <ol>
+                          {dashboardRoutines.slice(0, 3).map((routine) => (
+                            <li key={routine}>{routine}</li>
+                          ))}
+                        </ol>
+                      </div>
+                      <div>
+                        <h4>이번 주 체크리스트</h4>
+                        <div className="visual-checklist-list structured-checklist-list">
+                          {dashboardChecklist.slice(0, 4).map((item) => (
+                            <label
+                              key={item.id}
+                              className={`structured-checklist-item ${item.isCompleted ? "checklist-item-done" : ""}`}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={item.isCompleted}
+                                onChange={() =>
+                                  handleChecklistToggle(
+                                    dashboardCurrentTask,
+                                    item,
+                                  )
+                                }
+                                aria-label={`${item.label} ${item.content}`}
+                              />
+                              <span className="checklist-day-label">
+                                {item.label}
+                              </span>
+                              <span className="checklist-content-text">
+                                {item.content}
+                              </span>
+                            </label>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
+                )}
+
+              {activeModal.rows?.length > 0 && (
+                <div className="dashboard-modal-info-list">
+                  {activeModal.rows.map(([label, value]) => (
+                    <div className="dashboard-modal-info-row" key={label}>
+                      <span className="dashboard-modal-info-label">
+                        {label}
+                      </span>
+                      <strong className="dashboard-modal-info-value">
+                        {value}
+                      </strong>
+                    </div>
+                  ))}
                 </div>
               )}
 
-            {activeModal.rows?.length > 0 && (
-              <InfoTable rows={activeModal.rows} />
-            )}
-
-            <div className="dashboard-detail-modal-actions">
-              <button
-                className="ghost"
-                onClick={() => setDashboardDetailModal(null)}
-              >
-                닫기
-              </button>
-              <button className="primary" onClick={activeModal.onAction}>
-                {activeModal.actionLabel}
-              </button>
-            </div>
-          </section>
-        </div>
+              <div className="dashboard-detail-modal-actions">
+                <button
+                  className="ghost"
+                  onClick={() => setDashboardDetailModal(null)}
+                >
+                  닫기
+                </button>
+                <button className="primary" onClick={activeModal.onAction}>
+                  {activeModal.actionLabel}
+                </button>
+              </div>
+            </section>
+          </div>
+        </DashboardModalPortal>
       )}
     </>
   );

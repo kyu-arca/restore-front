@@ -15,6 +15,8 @@ import {
   dashboardMainOptionLabels,
   dashboardQuickLinkOptions,
   dashboardSummaryOptionLabels,
+  defaultDashboardSummaryCards,
+  defaultDashboardWidgets,
 } from "../dashboard/dashboardUiData";
 import dashboardApi, { canUseDashboardApi } from "../dashboard/dashboardApi";
 import {
@@ -336,16 +338,11 @@ export default function UserLayout() {
   const [notifications, setNotifications] = useState([]);
   const [unreadNotificationCount, setUnreadNotificationCount] = useState(0);
   const [dashboardCustomizeOpen, setDashboardCustomizeOpen] = useState(false);
-  const [dashboardSummaryCards, setDashboardSummaryCards] = useState([
-    "todaySales",
-    "monthSales",
-    "monthExpense",
-    "remainingTasks",
+  const [dashboardSummaryCards, setDashboardSummaryCards] = useState(() => [
+    ...defaultDashboardSummaryCards,
   ]);
-  const [dashboardWidgets, setDashboardWidgets] = useState([
-    "diagnosis",
-    "weeklyPlan",
-    "waste",
+  const [dashboardWidgets, setDashboardWidgets] = useState(() => [
+    ...defaultDashboardWidgets,
   ]);
   const [dashboardQuickLinks, setDashboardQuickLinks] = useState([
     "diagnosis-start",
@@ -437,10 +434,10 @@ export default function UserLayout() {
   const applyDashboardResponse = useCallback((response) => {
     const mapped = mapDashboardResponse(response);
     setDashboardApiData(mapped);
-    if (mapped?.preferences?.summaryCards?.length) {
+    if (Array.isArray(mapped?.preferences?.summaryCards)) {
       setDashboardSummaryCards(mapped.preferences.summaryCards);
     }
-    if (mapped?.preferences?.widgets?.length) {
+    if (Array.isArray(mapped?.preferences?.widgets)) {
       setDashboardWidgets(mapped.preferences.widgets);
     }
     return mapped;
@@ -470,27 +467,33 @@ export default function UserLayout() {
     [applyDashboardResponse, selectedBusinessId],
   );
 
-  const saveDashboardPreferences = useCallback(async () => {
-    if (!canUseDashboardApi()) {
-      showMessage("대시보드 설정을 저장할 수 없습니다.");
-      return false;
-    }
+  const saveDashboardPreferences = useCallback(
+    async (
+      nextSummaryCards = dashboardSummaryCards,
+      nextWidgets = dashboardWidgets,
+    ) => {
+      if (!canUseDashboardApi()) {
+        showMessage("대시보드 설정을 저장할 수 없습니다.");
+        return false;
+      }
 
-    try {
-      const response = await dashboardApi.updatePreferences(
-        toDashboardPreferenceRequest(dashboardSummaryCards, dashboardWidgets),
-      );
-      const preferences = mapDashboardPreferences(response);
-      setDashboardSummaryCards(preferences.summaryCards);
-      setDashboardWidgets(preferences.widgets);
-      showMessage("대시보드 구성을 저장했습니다.");
-      return true;
-    } catch (error) {
-      console.error("Failed to save dashboard preferences.", error);
-      showMessage("대시보드 설정을 저장하지 못했습니다.");
-      return false;
-    }
-  }, [dashboardSummaryCards, dashboardWidgets, showMessage]);
+      try {
+        const response = await dashboardApi.updatePreferences(
+          toDashboardPreferenceRequest(nextSummaryCards, nextWidgets),
+        );
+        const preferences = mapDashboardPreferences(response);
+        setDashboardSummaryCards(preferences.summaryCards);
+        setDashboardWidgets(preferences.widgets);
+        showMessage("대시보드 구성을 저장했습니다.");
+        return true;
+      } catch (error) {
+        console.error("Failed to save dashboard preferences.", error);
+        showMessage("대시보드 설정을 저장하지 못했습니다.");
+        return false;
+      }
+    },
+    [dashboardSummaryCards, dashboardWidgets, showMessage],
+  );
 
   const toggleDashboardApiChecklistItem = useCallback(
     async (task, item) => {
@@ -663,6 +666,10 @@ export default function UserLayout() {
   }, [auth.member?.memberId, resetBusinessScopedState, shouldUseBusinessApi]);
 
   useEffect(() => {
+    if (page !== "dashboard") {
+      return undefined;
+    }
+
     let active = true;
     const timerId = window.setTimeout(() => {
       if (!active) return;
@@ -673,7 +680,7 @@ export default function UserLayout() {
       active = false;
       window.clearTimeout(timerId);
     };
-  }, [refreshDashboardData]);
+  }, [page, refreshDashboardData]);
 
   useEffect(() => {
     let active = true;
@@ -1027,24 +1034,6 @@ export default function UserLayout() {
   const logout = () => {
     auth.logout().finally(() => {
       window.location.href = "/";
-    });
-  };
-
-  const toggleLimitedDashboardSelection = (
-    setter,
-    key,
-    maxCount,
-    sectionLabel,
-  ) => {
-    setter((prev) => {
-      if (prev.includes(key)) return prev.filter((item) => item !== key);
-      if (prev.length >= maxCount) {
-        showMessage(
-          `${sectionLabel}은 최대 ${maxCount}개까지 설정할 수 있습니다.`,
-        );
-        return prev;
-      }
-      return [...prev, key];
     });
   };
 
@@ -1478,7 +1467,6 @@ export default function UserLayout() {
     toggleComplete,
     toggleChecklistItem,
     toggleDashboardApiChecklistItem,
-    toggleLimitedDashboardSelection,
     toggleTask,
     uploadedFile,
     setUploadedFile,
