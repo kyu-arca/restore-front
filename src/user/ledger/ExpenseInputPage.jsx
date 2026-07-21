@@ -1,4 +1,5 @@
 import {  useEffect, useState } from "react";
+import DateField from "../../atoms/DateField";
 import { getTodayDateInput } from "../../common/dateRangeUtils.js";
 import { apiClient } from "../../common/apiClient.js";
 
@@ -205,8 +206,11 @@ const handleSaveExpenses = async () => {
             
             <div className="input-grid-two-column">
               <div className="form-control-group">
-                <label>지출 일자</label>
-                <input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} />
+                <DateField
+                  label="지출 일자"
+                  value={expenseDate}
+                  onChange={setExpenseDate}
+                />
               </div>
 
               <div className="form-control-group">

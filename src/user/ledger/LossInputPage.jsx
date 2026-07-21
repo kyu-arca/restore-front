@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 import { getTodayDateInput } from "../../common/dateRangeUtils.js";
 
@@ -326,8 +327,11 @@ export default function LossInputScreen({ ctx }) {
           <section className="card form-block-card common-fields">
             <div className="input-grid-two-column">
               <div className="form-control-group">
-                <label>손실/폐기 일자</label>
-                <input type="date" value={lossDate} onChange={(event) => setLossDate(event.target.value)} />
+                <DateField
+                  label="손실/폐기 일자"
+                  value={lossDate}
+                  onChange={setLossDate}
+                />
               </div>
               <div className="form-control-group">
                 <label>손실 사유 유형</label>

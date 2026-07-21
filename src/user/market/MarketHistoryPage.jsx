@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
+import Pagination from "../../common/Pagination";
 import marketApi, { canUseMarketApi, toMarketStatusLabel } from "./marketApi";
 import { toContentArray } from "../../common/apiResponseMapper";
 
@@ -244,34 +245,16 @@ export default function MarketHistoryScreen({ ctx }) {
             ))}
         </div>
 
-        <div className="footer-actions">
-          <button
-            className="btn ghost"
-            type="button"
-            disabled={loading || pageInfo.first}
-            onClick={() =>
-              setHistoryRequest({
-                businessId,
-                page: Math.max(pageInfo.number - 1, 0),
-              })
-            }
-          >
-            이전
-          </button>
-          <button
-            className="btn ghost"
-            type="button"
-            disabled={loading || pageInfo.last}
-            onClick={() =>
-              setHistoryRequest({
-                businessId,
-                page: pageInfo.number + 1,
-              })
-            }
-          >
-            다음
-          </button>
-        </div>
+        <Pagination
+          page={pageInfo.number}
+          totalPages={pageInfo.totalPages}
+          pageBase={0}
+          disabled={loading}
+          onChange={(nextPage) =>
+            setHistoryRequest({ businessId, page: nextPage })
+          }
+          ariaLabel="상권분석 이력 페이지 이동"
+        />
       </section>
     </Screen>
   );

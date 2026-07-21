@@ -1,13 +1,22 @@
 import { useState } from "react";
+import DateField from "../../atoms/DateField";
 import { BUSINESS_CATEGORY_OPTIONS, COLLABORATION_STATUS_LABEL, updateCollaborationPost } from "./collaborationApi";
+import {
+  formatCollaborationPeriod,
+  isCollaborationContentEmpty,
+  normalizeCollaborationContent,
+  parseCollaborationPeriod,
+} from "./collaborationFormUtils";
 
 export default function CollaborationEditPage({ post, onSave, onCancel }) {
+  const initialPeriod = parseCollaborationPeriod(post.period);
   const [form, setForm] = useState({
     title: post.title || "",
-    description: post.description || "",
+    description: normalizeCollaborationContent(post.description),
     role: post.role || "",
     recruitCount: post.recruitCount || 1,
-    period: post.period || "",
+    periodStart: initialPeriod.periodStart,
+    periodEnd: initialPeriod.periodEnd,
     deadline: post.deadline || "",
     category: post.category || "",
     place: post.place || "",
@@ -22,8 +31,10 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
     e.preventDefault();
     if (!isEditable) return;
     if (!form.title.trim()) return alert("제목을 입력하세요.");
-    if (!form.description.trim()) return alert("모집 내용을 입력하세요.");
+    if (isCollaborationContentEmpty(form.description)) return alert("모집 내용을 입력하세요.");
     if (!form.recruitCount || form.recruitCount < 1) return alert("모집 인원을 입력하세요.");
+    if (!form.periodStart || !form.periodEnd) return alert("진행 시작일과 종료일을 선택하세요.");
+    if (form.periodStart > form.periodEnd) return alert("진행 종료일은 시작일 이후로 선택하세요.");
 
     setSubmitting(true);
     try {
@@ -34,7 +45,9 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
         recruitRole: form.role,
         recruitCount: form.recruitCount,
         deadline: form.deadline,
-        period: form.period,
+        period: formatCollaborationPeriod(form.periodStart, form.periodEnd),
+        periodStart: form.periodStart,
+        periodEnd: form.periodEnd,
         businessType: form.category,
         region: form.place,
       });
@@ -118,23 +131,36 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
           {/* 마감일 / 진행기간 */}
           <div className="write-category-row">
             <div className="form-group">
-              <label>모집 마감일</label>
-              <input
-                type="date"
+              <DateField
+                label="모집 마감일"
                 value={form.deadline}
-                onChange={(e) => update("deadline", e.target.value)}
+                onChange={(value) => update("deadline", value)}
                 disabled={!isEditable}
               />
             </div>
             <div className="form-group">
               <label>진행 기간</label>
-              <input
-                type="text"
-                value={form.period}
-                onChange={(e) => update("period", e.target.value)}
-                disabled={!isEditable}
-                placeholder="예) 2026.07 ~ 2026.08"
-              />
+              <div className="collaboration-period-range">
+                <DateField
+                  value={form.periodStart}
+                  onChange={(value) => update("periodStart", value)}
+                  max={form.periodEnd || undefined}
+                  placeholder="시작일 선택"
+                  ariaLabel="협업 진행 시작일"
+                  disabled={!isEditable}
+                />
+                <span className="collaboration-period-separator" aria-hidden="true">
+                  ~
+                </span>
+                <DateField
+                  value={form.periodEnd}
+                  onChange={(value) => update("periodEnd", value)}
+                  min={form.periodStart || undefined}
+                  placeholder="종료일 선택"
+                  ariaLabel="협업 진행 종료일"
+                  disabled={!isEditable}
+                />
+              </div>
             </div>
           </div>
 

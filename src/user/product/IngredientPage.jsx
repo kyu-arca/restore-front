@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import apiClient from "../../common/apiClient";
 import { resolveBusinessId } from "../common/resolveBusinessId";
+import Pagination from "../../common/Pagination";
 import "./IngredientPage.css";
 
 const PAGE_SIZE = 10;
@@ -427,42 +428,12 @@ export default function IngredientPage({ ctx }) {
             )}
           </div>
           {filteredIngredients.length > 0 && (
-            <nav
-              className="ingredient-pagination"
-              aria-label="재료 목록 페이지"
-            >
-              <button
-                type="button"
-                onClick={() => setPage(Math.max(1, currentPage - 1))}
-                disabled={currentPage === 1}
-                aria-label="이전 페이지"
-              >
-                ‹
-              </button>
-              {Array.from({ length: totalPages }, (_, index) => index + 1).map(
-                (pageNumber) => (
-                  <button
-                    type="button"
-                    key={pageNumber}
-                    className={pageNumber === currentPage ? "active" : ""}
-                    onClick={() => setPage(pageNumber)}
-                    aria-current={
-                      pageNumber === currentPage ? "page" : undefined
-                    }
-                  >
-                    {pageNumber}
-                  </button>
-                ),
-              )}
-              <button
-                type="button"
-                onClick={() => setPage(Math.min(totalPages, currentPage + 1))}
-                disabled={currentPage === totalPages}
-                aria-label="다음 페이지"
-              >
-                ›
-              </button>
-            </nav>
+            <Pagination
+              page={currentPage}
+              totalPages={totalPages}
+              onChange={setPage}
+              ariaLabel="재료 목록 페이지 이동"
+            />
           )}
         </section>
       </div>

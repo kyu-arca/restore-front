@@ -1,4 +1,5 @@
 import useObjectUrl from "../../hooks/useObjectUrl";
+import DateField from "../../../atoms/DateField";
 import TiptapEditor from "../TiptapEditor";
 
 export default function TradeWriteForm({ form, update }) {
@@ -71,21 +72,19 @@ export default function TradeWriteForm({ form, update }) {
       {/* 유통기한 / 필요일자 — 타입에 따라 다르게 표시 */}
       {form.type === "제공" && (
         <div className="form-group">
-          <label>유통기한</label>
-          <input
-            type="date"
+          <DateField
+            label="유통기한"
             value={form.expirationDate || ""}
-            onChange={(e) => update("expirationDate", e.target.value)}
+            onChange={(value) => update("expirationDate", value)}
           />
         </div>
       )}
       {form.type === "요청" && (
         <div className="form-group">
-          <label>필요일자</label>
-          <input
-            type="date"
+          <DateField
+            label="필요일자"
             value={form.requiredDate || ""}
-            onChange={(e) => update("requiredDate", e.target.value)}
+            onChange={(value) => update("requiredDate", value)}
           />
         </div>
       )}

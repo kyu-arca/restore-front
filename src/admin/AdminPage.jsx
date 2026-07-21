@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/auth/auth-context";
+import Pagination from "../common/Pagination";
 import "../styles/admin/AdminPage.css";
 import AdminPointPage from "./point/AdminPointPage";
 import adminReportApi, { canUseAdminReportApi } from "./report/adminReportApi";
@@ -1095,31 +1096,12 @@ export default function AdminPage() {
               })}
             </div>
             {adminApiEnabled && page === "members" && (
-              <div className="admin-pagination">
-                <button
-                  type="button"
-                  disabled={memberPageInfo.first}
-                  onClick={() => setMemberPage((prev) => Math.max(prev - 1, 1))}
-                >
-                  이전
-                </button>
-                <span>
-                  {memberPageInfo.page} / {memberPageInfo.totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={
-                    memberPageInfo.last || memberPageInfo.totalElements === 0
-                  }
-                  onClick={() =>
-                    setMemberPage((prev) =>
-                      Math.min(prev + 1, memberPageInfo.totalPages),
-                    )
-                  }
-                >
-                  다음
-                </button>
-              </div>
+              <Pagination
+                page={memberPageInfo.page}
+                totalPages={memberPageInfo.totalPages}
+                onChange={setMemberPage}
+                ariaLabel="회원 목록 페이지 이동"
+              />
             )}
           </Panel>
         </>
@@ -1320,33 +1302,12 @@ export default function AdminPage() {
               ))}
             </div>
             {inquiryApiEnabled && page === "inquiries" && (
-              <div className="admin-pagination">
-                <button
-                  type="button"
-                  disabled={inquiryPageInfo.first}
-                  onClick={() =>
-                    setInquiryPage((prev) => Math.max(prev - 1, 1))
-                  }
-                >
-                  이전
-                </button>
-                <span>
-                  {inquiryPageInfo.page} / {inquiryPageInfo.totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={
-                    inquiryPageInfo.last || inquiryPageInfo.totalElements === 0
-                  }
-                  onClick={() =>
-                    setInquiryPage((prev) =>
-                      Math.min(prev + 1, inquiryPageInfo.totalPages),
-                    )
-                  }
-                >
-                  다음
-                </button>
-              </div>
+              <Pagination
+                page={inquiryPageInfo.page}
+                totalPages={inquiryPageInfo.totalPages}
+                onChange={setInquiryPage}
+                ariaLabel="문의 목록 페이지 이동"
+              />
             )}
           </Panel>
         </>
@@ -1461,31 +1422,12 @@ export default function AdminPage() {
               ))}
             </div>
             {reportApiEnabled && page === "board" && (
-              <div className="admin-pagination">
-                <button
-                  type="button"
-                  disabled={reportPageInfo.first}
-                  onClick={() => setReportPage((prev) => Math.max(prev - 1, 1))}
-                >
-                  이전
-                </button>
-                <span>
-                  {reportPageInfo.page} / {reportPageInfo.totalPages}
-                </span>
-                <button
-                  type="button"
-                  disabled={
-                    reportPageInfo.last || reportPageInfo.totalElements === 0
-                  }
-                  onClick={() =>
-                    setReportPage((prev) =>
-                      Math.min(prev + 1, reportPageInfo.totalPages),
-                    )
-                  }
-                >
-                  다음
-                </button>
-              </div>
+              <Pagination
+                page={reportPageInfo.page}
+                totalPages={reportPageInfo.totalPages}
+                onChange={setReportPage}
+                ariaLabel="신고 목록 페이지 이동"
+              />
             )}
           </Panel>
         </>

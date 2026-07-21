@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import DateField from "../../atoms/DateField";
+import Pagination from "../../common/Pagination";
 import {
   formatNumericDateTime,
   formatPoint,
@@ -483,29 +484,12 @@ export default function AdminPointPage({
               })()}
             />
 
-            <div className="admin-pagination">
-              <button
-                type="button"
-                disabled={safePage === 1}
-                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-              >
-                이전
-              </button>
-              <span>
-                {safePage} / {totalPages}
-              </span>
-              <button
-                type="button"
-                disabled={
-                  safePage === totalPages || filteredPointRows.length === 0
-                }
-                onClick={() =>
-                  setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                }
-              >
-                다음
-              </button>
-            </div>
+            <Pagination
+              page={safePage}
+              totalPages={totalPages}
+              onChange={setCurrentPage}
+              ariaLabel="관리자 포인트 내역 페이지 이동"
+            />
           </Panel>
         </>
       )}
@@ -663,32 +647,12 @@ export default function AdminPointPage({
               })()}
             />
 
-            <div className="admin-pagination">
-              <button
-                type="button"
-                disabled={safePaymentPage === 1}
-                onClick={() => setPaymentPage((prev) => Math.max(prev - 1, 1))}
-              >
-                이전
-              </button>
-              <span>
-                {safePaymentPage} / {paymentTotalPages}
-              </span>
-              <button
-                type="button"
-                disabled={
-                  safePaymentPage === paymentTotalPages ||
-                  filteredPaymentRows.length === 0
-                }
-                onClick={() =>
-                  setPaymentPage((prev) =>
-                    Math.min(prev + 1, paymentTotalPages),
-                  )
-                }
-              >
-                다음
-              </button>
-            </div>
+            <Pagination
+              page={safePaymentPage}
+              totalPages={paymentTotalPages}
+              onChange={setPaymentPage}
+              ariaLabel="관리자 결제 내역 페이지 이동"
+            />
           </Panel>
         </>
       )}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 import { getTodayDateInput } from "../../common/dateRangeUtils.js";
 import {
@@ -528,11 +529,10 @@ export default function SalesInputScreen({ ctx }) {
 
               <div className="input-grid-two-column">
                 <div className="form-control-group">
-                  <label>판매 일자</label>
-                  <input
-                    type="date"
+                  <DateField
+                    label="판매 일자"
                     value={salesDate}
-                    onChange={(event) => setSalesDate(event.target.value)}
+                    onChange={setSalesDate}
                   />
                 </div>
 

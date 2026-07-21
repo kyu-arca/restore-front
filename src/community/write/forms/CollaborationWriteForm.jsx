@@ -1,4 +1,5 @@
 import { BUSINESS_CATEGORY_OPTIONS } from "../../collab/collaborationApi";
+import DateField from "../../../atoms/DateField";
 
 export default function CollaborationWriteForm({ form, update }) {
   return (
@@ -49,21 +50,33 @@ export default function CollaborationWriteForm({ form, update }) {
       {/* 마감일 / 진행기간 */}
       <div className="write-category-row">
         <div className="form-group">
-          <label>모집 마감일</label>
-          <input
-            type="date"
+          <DateField
+            label="모집 마감일"
             value={form.deadline}
-            onChange={(e) => update("deadline", e.target.value)}
+            onChange={(value) => update("deadline", value)}
           />
         </div>
         <div className="form-group">
           <label>진행 기간</label>
-          <input
-            type="text"
-            value={form.period}
-            onChange={(e) => update("period", e.target.value)}
-            placeholder="예) 2026.07 ~ 2026.08"
-          />
+          <div className="collaboration-period-range">
+            <DateField
+              value={form.periodStart}
+              onChange={(value) => update("periodStart", value)}
+              max={form.periodEnd || undefined}
+              placeholder="시작일 선택"
+              ariaLabel="협업 진행 시작일"
+            />
+            <span className="collaboration-period-separator" aria-hidden="true">
+              ~
+            </span>
+            <DateField
+              value={form.periodEnd}
+              onChange={(value) => update("periodEnd", value)}
+              min={form.periodStart || undefined}
+              placeholder="종료일 선택"
+              ariaLabel="협업 진행 종료일"
+            />
+          </div>
         </div>
       </div>
 

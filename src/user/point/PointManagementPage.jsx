@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import DateField from "../../atoms/DateField";
+import Pagination from "../../common/Pagination";
 import {
   formatNumericDateTime,
   formatPoint,
@@ -678,29 +679,12 @@ export default function PointManagementScreen({ ctx }) {
               </div>
             )}
 
-            <div className="pagination-row point-history-pagination">
-              <button
-                className="ghost"
-                disabled={safePointPage === 1}
-                onClick={() => setPointPage((prev) => Math.max(prev - 1, 1))}
-                type="button"
-              >
-                이전
-              </button>
-              <span>
-                {safePointPage} / {pointTotalPages}
-              </span>
-              <button
-                className="ghost"
-                disabled={safePointPage === pointTotalPages}
-                onClick={() =>
-                  setPointPage((prev) => Math.min(prev + 1, pointTotalPages))
-                }
-                type="button"
-              >
-                다음
-              </button>
-            </div>
+            <Pagination
+              page={safePointPage}
+              totalPages={pointTotalPages}
+              onChange={setPointPage}
+              ariaLabel="포인트 내역 페이지 이동"
+            />
           </section>
         </div>
       )}
@@ -835,29 +819,12 @@ export default function PointManagementScreen({ ctx }) {
             )}
           </div>
 
-          <div className="pagination-row point-history-pagination">
-            <button
-              className="ghost"
-              disabled={safePaymentPage === 1}
-              onClick={() => setPaymentPage((prev) => Math.max(prev - 1, 1))}
-              type="button"
-            >
-              이전
-            </button>
-            <span>
-              {safePaymentPage} / {paymentTotalPages}
-            </span>
-            <button
-              className="ghost"
-              disabled={safePaymentPage === paymentTotalPages}
-              onClick={() =>
-                setPaymentPage((prev) => Math.min(prev + 1, paymentTotalPages))
-              }
-              type="button"
-            >
-              다음
-            </button>
-          </div>
+          <Pagination
+            page={safePaymentPage}
+            totalPages={paymentTotalPages}
+            onChange={setPaymentPage}
+            ariaLabel="결제 내역 페이지 이동"
+          />
         </section>
       )}
 

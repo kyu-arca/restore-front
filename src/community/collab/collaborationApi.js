@@ -1,6 +1,7 @@
 import api from "../communityApi";
 import { formatRelativeDate } from "../common/dateFormat";
 import { removePostImages } from "../common/postImageHtml";
+import { formatCollaborationPeriod } from "./collaborationFormUtils";
 
 export const COLLABORATION_TYPE_MAP = {
   "공동마케팅": "marketing",
@@ -112,7 +113,8 @@ const toCollaborationRequest = (form) => ({
   recruitRole: form.recruitRole,
   recruitCount: Number(form.recruitCount),
   recruitDeadline: form.deadline,
-  period: form.period,
+  period:
+    formatCollaborationPeriod(form.periodStart, form.periodEnd) || form.period || "",
   businessType: form.businessType,
   region: form.region,
 });

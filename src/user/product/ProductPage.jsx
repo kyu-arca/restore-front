@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import apiClient from "../../common/apiClient";
 import { resolveBusinessId } from "../common/resolveBusinessId";
+import Pagination from "../../common/Pagination";
 
 
 export default function ProductListScreen({ ctx }) {
@@ -1118,20 +1119,12 @@ const toggleIngredientInForm = (ingredient) => {
             )}
           </div>
 
-          <div className="pagination-buttons">
-            {Array.from({ length: totalProductPages }, (_, index) => index + 1).map(
-              (pageNumber) => (
-                <button
-                  key={pageNumber}
-                  type="button"
-                  className={productPage === pageNumber ? "active" : ""}
-                  onClick={() => setProductPage(pageNumber)}
-                >
-                  {pageNumber}
-                </button>
-              ),
-            )}
-          </div>
+          <Pagination
+            page={productPage}
+            totalPages={totalProductPages}
+            onChange={setProductPage}
+            ariaLabel="상품 목록 페이지 이동"
+          />
         </section>
       </Screen>
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DateField from "../../atoms/DateField";
+import Pagination from "../../common/Pagination";
 import { apiClient } from "../../common/apiClient.js";
 import "./SalesLedgerSection.css";
 import "./LossLedgerSection.css";
@@ -447,20 +448,12 @@ export default function LossLedgerSection({ ctx, businessId }) {
         </div>
 
         {totalPages > 1 && (
-          <div className="ledger-pagination">
-            {Array.from({ length: totalPages }, (_, index) => index + 1).map(
-              (pageNo) => (
-                <button
-                  key={pageNo}
-                  type="button"
-                  className={`ghost small ${currentPage === pageNo ? "active" : ""}`}
-                  onClick={() => setCurrentPage(pageNo)}
-                >
-                  {pageNo}
-                </button>
-              ),
-            )}
-          </div>
+          <Pagination
+          page={currentPage}
+          totalPages={totalPages}
+          onChange={setCurrentPage}
+          ariaLabel="손실 장부 페이지 이동"
+        />
         )}
       </section>
     </>

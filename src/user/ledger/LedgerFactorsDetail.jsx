@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import Pagination from "../../common/Pagination";
+import DateField from "../../atoms/DateField";
 import { apiClient } from "../../common/apiClient.js";
 
 const DEFAULT_SALES_FILTERS = {
@@ -1545,35 +1547,12 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                 )}
               </div>
               {displayedSales.length > 0 && (
-                <div className="sales-product-pagination">
-                  <button
-                    type="button"
-                    className="custom-btn btn-ghost"
-                    disabled={currentSalesProductPage === 1}
-                    onClick={() =>
-                      setSalesProductPage((pageNumber) =>
-                        Math.max(1, pageNumber - 1),
-                      )
-                    }
-                  >
-                    이전
-                  </button>
-                  <span>
-                    {currentSalesProductPage} / {salesProductPageCount}
-                  </span>
-                  <button
-                    type="button"
-                    className="custom-btn btn-ghost"
-                    disabled={currentSalesProductPage === salesProductPageCount}
-                    onClick={() =>
-                      setSalesProductPage((pageNumber) =>
-                        Math.min(salesProductPageCount, pageNumber + 1),
-                      )
-                    }
-                  >
-                    다음
-                  </button>
-                </div>
+                <Pagination
+                  page={currentSalesProductPage}
+                  totalPages={salesProductPageCount}
+                  onChange={setSalesProductPage}
+                  ariaLabel="상품별 매출 페이지 이동"
+                />
               )}
             </section>
 
@@ -2235,21 +2214,12 @@ export default function LedgerFactorsDetailPage({ ctx }) {
                   </tbody>
                 </table>
               </div>
-              <div className="order-pagination" aria-label="주문 내역 페이지">
-                {Array.from(
-                  { length: orderPageCount },
-                  (_, index) => index + 1,
-                ).map((pageNumber) => (
-                  <button
-                    key={pageNumber}
-                    type="button"
-                    className={`custom-btn ${pageNumber === currentOrderPage ? "btn-danger-solid" : "btn-ghost"}`}
-                    onClick={() => setOrderPage(pageNumber)}
-                  >
-                    {pageNumber}
-                  </button>
-                ))}
-              </div>
+              <Pagination
+                page={currentOrderPage}
+                totalPages={orderPageCount}
+                onChange={setOrderPage}
+                ariaLabel="주문 내역 페이지 이동"
+              />
             </section>
           </>
         )}
@@ -2450,23 +2420,23 @@ export default function LedgerFactorsDetailPage({ ctx }) {
             </div>
 
             <div className="ledger-detail-filters">
-              <input
-                type="date"
-                aria-label="손실 조회 시작일"
+              <DateField
+                className="ledger-detail-date-field"
+                ariaLabel="손실 조회 시작일"
                 value={lossFilters.startDate}
                 max={lossFilters.endDate || undefined}
-                onChange={(e) =>
-                  setLossFilters({ ...lossFilters, startDate: e.target.value })
+                onChange={(value) =>
+                  setLossFilters({ ...lossFilters, startDate: value })
                 }
               />
               <span className="filter-date-separator">~</span>
-              <input
-                type="date"
-                aria-label="손실 조회 종료일"
+              <DateField
+                className="ledger-detail-date-field"
+                ariaLabel="손실 조회 종료일"
                 value={lossFilters.endDate}
                 min={lossFilters.startDate || undefined}
-                onChange={(e) =>
-                  setLossFilters({ ...lossFilters, endDate: e.target.value })
+                onChange={(value) =>
+                  setLossFilters({ ...lossFilters, endDate: value })
                 }
               />
               <select
@@ -2608,12 +2578,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
               <h3>지출 내역 수정</h3>
               <div className="form-grid" style={{ marginBottom: "16px" }}>
                 <div>
-                  <label>지출 일자</label>
-                  <input
-                    type="date"
+                  <DateField
+                    label="지출 일자"
                     value={editingItem.date}
-                    onChange={(e) =>
-                      setEditingItem({ ...editingItem, date: e.target.value })
+                    onChange={(value) =>
+                      setEditingItem({ ...editingItem, date: value })
                     }
                   />
                 </div>
@@ -2764,12 +2733,11 @@ export default function LedgerFactorsDetailPage({ ctx }) {
               <h3>손실 내역 수정</h3>
               <div className="form-grid" style={{ marginBottom: "16px" }}>
                 <div>
-                  <label>폐기일</label>
-                  <input
-                    type="date"
+                  <DateField
+                    label="폐기일"
                     value={editingItem.date}
-                    onChange={(e) =>
-                      setEditingItem({ ...editingItem, date: e.target.value })
+                    onChange={(value) =>
+                      setEditingItem({ ...editingItem, date: value })
                     }
                   />
                 </div>

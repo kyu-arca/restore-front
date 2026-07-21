@@ -1219,11 +1219,6 @@ export default function CommunityHomePage() {
                     })}
                   </tbody>
                 </table>
-                <Pagination
-                  page={allPage}
-                  totalPages={allTotalPages}
-                  onChange={setAllPage}
-                />
                 <div className="board-write-wrap">
                   <button
                     className="board-write-btn"
@@ -1239,6 +1234,11 @@ export default function CommunityHomePage() {
                     글쓰기
                   </button>
                 </div>
+                <Pagination
+                  page={allPage}
+                  totalPages={allTotalPages}
+                  onChange={setAllPage}
+                />
               </>
             )}
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Pagination from "../../common/Pagination";
 import { writeJsonStorage } from "../../common/storage";
 import { LAST_ACTION_PLAN_STORAGE_KEY } from "../aiDiagnosis/diagnosisStorage";
 import { getPlans } from "./actionPlanApi";
@@ -245,29 +246,12 @@ export default function PlanHistoryScreen({ ctx }) {
         </div>
 
         {items.length > PAGE_SIZE && (
-          <div className="seller-history-pagination">
-            <button
-              className="ghost"
-              type="button"
-              disabled={safeCurrentPage <= 1}
-              onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-            >
-              이전
-            </button>
-            <span>
-              {safeCurrentPage} / {totalPages}
-            </span>
-            <button
-              className="ghost"
-              type="button"
-              disabled={safeCurrentPage >= totalPages}
-              onClick={() =>
-                setCurrentPage((prev) => Math.min(totalPages, prev + 1))
-              }
-            >
-              다음
-            </button>
-          </div>
+          <Pagination
+            page={safeCurrentPage}
+            totalPages={totalPages}
+            onChange={setCurrentPage}
+            ariaLabel="실행계획 이력 페이지 이동"
+          />
         )}
       </section>
     </Screen>

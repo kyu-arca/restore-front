@@ -3,6 +3,10 @@ import { useState } from "react";
 import FreeWriteForm from "./forms/FreeWriteForm";
 import CollaborationWriteForm from "./forms/CollaborationWriteForm";
 import TradeWriteForm from "./forms/TradeWriteForm";
+import {
+  isCollaborationContentEmpty,
+  normalizeCollaborationContent,
+} from "../collab/collaborationFormUtils";
 
 const tagOptions = {
   free: ["일상", "질문", "정보공유", "후기"],
@@ -31,7 +35,8 @@ export default function CommunityWritePage({
     recruitRole: "",
     recruitCount: 1,
     deadline: "",
-    period: "",
+    periodStart: "",
+    periodEnd: "",
     businessType: "",
     region: currentDistrict,
 
@@ -54,6 +59,10 @@ export default function CommunityWritePage({
       ...prev,
       category,
       type: tagOptions[category][0],
+      content:
+        category === "collab"
+          ? normalizeCollaborationContent(prev.content)
+          : prev.content,
     }));
   };
 
@@ -62,6 +71,20 @@ export default function CommunityWritePage({
     if (!form.title.trim()) {
       alert("제목을 입력하세요.");
       return;
+    }
+    if (form.category === "collab") {
+      if (isCollaborationContentEmpty(form.content)) {
+        alert("모집 내용을 입력하세요.");
+        return;
+      }
+      if (!form.periodStart || !form.periodEnd) {
+        alert("진행 시작일과 종료일을 선택하세요.");
+        return;
+      }
+      if (form.periodStart > form.periodEnd) {
+        alert("진행 종료일은 시작일 이후로 선택하세요.");
+        return;
+      }
     }
     onSubmit(form);
   };

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DateField from "../../atoms/DateField";
 import { Panel, PageTitle } from "../common/AdminPageComponents";
 
 const styles = {
@@ -682,19 +683,23 @@ function LocalBenefitFormBody({ item, onClose, onSave, normalizeStatus }) {
           <div style={{ ...styles.formGroup, flex: 2 }}>
             <label style={styles.label}>공고 신청 기간 (시작일 ~ 종료일)</label>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                style={{ ...styles.input, flex: 1, backgroundColor: "#fff" }}
-              />
+              <div style={{ flex: 1 }}>
+                <DateField
+                  value={startDate}
+                  onChange={setStartDate}
+                  max={endDate || undefined}
+                  ariaLabel="공고 신청 시작일"
+                />
+              </div>
               <span style={{ color: "#64748b", fontWeight: "600" }}>~</span>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                style={{ ...styles.input, flex: 1, backgroundColor: "#fff" }}
-              />
+              <div style={{ flex: 1 }}>
+                <DateField
+                  value={endDate}
+                  onChange={setEndDate}
+                  min={startDate || undefined}
+                  ariaLabel="공고 신청 종료일"
+                />
+              </div>
             </div>
           </div>
         </div>

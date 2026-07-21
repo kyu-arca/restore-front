@@ -13,24 +13,33 @@ body{min-width:320px;min-height:100vh;}
 .nav-chevron.app-lucide-icon.open,.header-business-chevron.app-lucide-icon.open{transform:rotate(180deg);}
 .mini-line-chart{margin:12px 0 4px;color:var(--restore-green, #3f6f52);}
 .mini-line-chart .recharts-line-curve{stroke:currentColor;}
+
 .restore-date-field{display:flex;flex-direction:column;gap:7px;width:100%;min-width:0;}
 .restore-date-field>span:empty{display:none;}
 .restore-date-picker-wrapper,.restore-date-picker-wrapper .react-datepicker__input-container{display:block;width:100%;}
-.restore-date-input{width:100%;min-height:42px;border:1px solid rgba(63, 111, 82, 0.22);border-radius:12px;background:#fff;color:#25352d;font-family:inherit;font-size:14px;font-weight:600;line-height:1.35;padding:11px 38px 11px 13px;outline:none;transition:border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;background-image:linear-gradient(transparent, transparent), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%233f6f52' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:17px 17px;}
-.restore-date-input:hover{border-color:rgba(63, 111, 82, 0.38);background-color:#fbfdf9;}
-.restore-date-input:focus{border-color:#5f8f70;box-shadow:0 0 0 3px rgba(95, 143, 112, 0.14);}
-.restore-date-input:disabled{cursor:not-allowed;color:#8a988f;background-color:#f4f6f4;}
-.restore-date-popper{z-index:1200;}
-.restore-date-calendar.react-datepicker{overflow:hidden;border:1px solid rgba(63, 111, 82, 0.18);border-radius:18px;box-shadow:0 18px 44px rgba(34, 53, 43, 0.18);font-family:inherit;}
-.restore-date-calendar .react-datepicker__header{border-bottom:1px solid rgba(63, 111, 82, 0.14);background:linear-gradient(135deg, #eff7ef, #f8fbf6);padding-top:14px;}
-.restore-date-calendar .react-datepicker__current-month,.restore-date-calendar .react-datepicker-time__header,.restore-date-calendar .react-datepicker-year-header{color:#25352d;font-weight:800;}
-.restore-date-calendar .react-datepicker__day-name,.restore-date-calendar .react-datepicker__day,.restore-date-calendar .react-datepicker__time-name{width:2.15rem;line-height:2.15rem;margin:0.08rem;color:#33463a;}
-.restore-date-calendar .react-datepicker__day-name{color:#6b7c70;font-weight:700;}
-.restore-date-calendar .react-datepicker__day:hover{border-radius:999px;background:#eef6ed;}
-.restore-date-calendar .react-datepicker__day--selected,.restore-date-calendar .react-datepicker__day--keyboard-selected,.restore-date-calendar .react-datepicker__day--in-selecting-range,.restore-date-calendar .react-datepicker__day--in-range{border-radius:999px;background:#3f6f52;color:#fff;font-weight:800;}
-.restore-date-calendar .react-datepicker__day--disabled{color:#c3cbc6;}
-.restore-date-calendar .react-datepicker__navigation{top:12px;}
-.restore-date-calendar .react-datepicker__close-icon::after{background-color:#7f9587;font-size:13px;line-height:17px;height:17px;width:17px;}
+.restore-date-input{width:100%;min-height:42px;border:1px solid rgba(118,81,57,.24);border-radius:12px;background:#fffdf9;color:#3f3129;font-family:inherit;font-size:14px;font-weight:700;line-height:1.35;padding:11px 38px 11px 13px;outline:none;transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;background-image:linear-gradient(transparent,transparent),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23765139' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2v4'/%3E%3Cpath d='M16 2v4'/%3E%3Crect width='18' height='18' x='3' y='4' rx='2'/%3E%3Cpath d='M3 10h18'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:17px 17px;}
+.restore-date-input:hover{border-color:rgba(118,81,57,.42);background-color:#fffaf4;}
+.restore-date-input:focus{border-color:#8a6044;box-shadow:0 0 0 3px rgba(118,81,57,.14);}
+.restore-date-input:disabled{cursor:not-allowed;color:#9b8f87;background-color:#f5f1ed;}
+.restore-date-popper{z-index:40;}
+.restore-date-calendar.react-datepicker{overflow:hidden;border:1px solid rgba(118,81,57,.20);border-radius:18px;background:#fffdf9;box-shadow:0 18px 44px rgba(67,48,36,.18);font-family:inherit;}
+.restore-date-calendar .react-datepicker__header{border-bottom:1px solid rgba(118,81,57,.14);background:linear-gradient(135deg,#f7efe7,#fffaf4);padding:12px 12px 8px;}
+.restore-date-calendar-header{display:grid;grid-template-columns:36px 1fr 36px;align-items:center;gap:8px;margin-bottom:8px;}
+.restore-date-calendar-header strong{color:#3f3129;font-size:15px;font-weight:900;letter-spacing:.04em;text-align:center;}
+.restore-date-calendar-nav{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border:1px solid rgba(118,81,57,.18);border-radius:10px;background:#fffdf9;color:#765139;font:inherit;font-size:22px;font-weight:700;line-height:1;cursor:pointer;transition:border-color .16s ease,background .16s ease,color .16s ease;}
+.restore-date-calendar-nav:hover:not(:disabled){border-color:#a98a72;background:#f8eee5;color:#5f3d28;}
+.restore-date-calendar-nav:disabled{cursor:not-allowed;opacity:.35;}
+.restore-date-calendar .react-datepicker__current-month,.restore-date-calendar .react-datepicker-time__header,.restore-date-calendar .react-datepicker-year-header{color:#3f3129;font-weight:900;}
+.restore-date-calendar .react-datepicker__day-names{margin-top:2px;}
+.restore-date-calendar .react-datepicker__day-name,.restore-date-calendar .react-datepicker__day,.restore-date-calendar .react-datepicker__time-name{width:2.15rem;line-height:2.15rem;margin:.08rem;color:#4c4038;}
+.restore-date-calendar .react-datepicker__day-name{color:#897970;font-weight:800;}
+.restore-date-calendar .react-datepicker__day:hover{border-radius:999px;background:#f4e8de;}
+.restore-date-calendar .react-datepicker__day--selected,.restore-date-calendar .react-datepicker__day--keyboard-selected,.restore-date-calendar .react-datepicker__day--in-selecting-range,.restore-date-calendar .react-datepicker__day--in-range{border-radius:999px;background:#765139;color:#fff;font-weight:900;}
+.restore-date-calendar .react-datepicker__day--today{font-weight:900;box-shadow:inset 0 0 0 1px rgba(118,81,57,.32);border-radius:999px;}
+.restore-date-calendar .react-datepicker__day--outside-month{color:#bfb5ae;}
+.restore-date-calendar .react-datepicker__day--disabled{color:#d2cbc6;}
+.restore-date-calendar .react-datepicker__navigation{display:none;}
+.restore-date-calendar .react-datepicker__close-icon::after{background-color:#8a6044;font-size:13px;line-height:17px;height:17px;width:17px;}
 :root{--restore-logo-font:"Space Grotesk", "Noto Sans KR", system-ui, sans-serif;--restore-logo-color:#5d4037;--restore-logo-dot:#79542e;}
 .header-logo-button,.admin-brand,.community-header-logo-v86,.community-header-logo-v87,.community-header-logo-v88{font-family:var(--restore-logo-font) !important;}
 .header-logo-button .header-logo-text,.community-header-logo-v86 .header-logo-text,.community-header-logo-v87 .header-logo-text,.community-header-logo-v88 .header-logo-text,.admin-brand{color:var(--restore-logo-color) !important;font-family:var(--restore-logo-font) !important;font-weight:900 !important;letter-spacing:-0.04em !important;text-transform:uppercase !important;}

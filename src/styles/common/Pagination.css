@@ -1,0 +1,105 @@
+.restore-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  margin-top: 22px;
+}
+
+.restore-pagination-pages {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.restore-pagination .restore-pagination-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 11px;
+  border: 1px solid #ded4cc;
+  border-radius: 11px;
+  background: #fffdf9;
+  color: #5d514a;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 7px rgba(75, 56, 43, 0.04);
+  transition:
+    border-color 0.16s ease,
+    background 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease,
+    transform 0.16s ease;
+}
+
+.restore-pagination .restore-pagination-button:hover:not(:disabled):not(.active) {
+  border-color: #a98a72;
+  background: #f8f1ea;
+  color: #6b452d;
+  transform: translateY(-1px);
+}
+
+.restore-pagination .restore-pagination-button.active {
+  border-color: #765139;
+  background: #765139;
+  color: #fff;
+  box-shadow: 0 7px 16px rgba(118, 81, 57, 0.18);
+}
+
+.restore-pagination .restore-pagination-button:focus-visible {
+  outline: 3px solid rgba(118, 81, 57, 0.2);
+  outline-offset: 2px;
+}
+
+.restore-pagination .restore-pagination-button:disabled {
+  cursor: not-allowed;
+  border-color: #ebe4de;
+  background: #f7f4f1;
+  color: #b6aaa1;
+  box-shadow: none;
+  transform: none;
+}
+
+.restore-pagination-nav {
+  min-width: 72px !important;
+}
+
+.restore-pagination-ellipsis {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 38px;
+  color: #9a8b80;
+  font-weight: 800;
+}
+
+@media (max-width: 560px) {
+  .restore-pagination {
+    gap: 6px;
+  }
+
+  .restore-pagination .restore-pagination-button {
+    min-width: 34px;
+    height: 36px;
+    padding: 0 9px;
+  }
+
+  .restore-pagination-nav {
+    min-width: 38px !important;
+  }
+
+  .restore-pagination-nav span:not([aria-hidden="true"]) {
+    display: none;
+  }
+}
