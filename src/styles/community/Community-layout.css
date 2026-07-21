@@ -8,19 +8,82 @@
    ========================================================= */
 
 /* 전체 페이지 */
-.community-page {}
+.community-page {
+}
 
-/* 중앙 컨테이너 */
+/* 중앙 컨테이너
+   - 관리 화면과 비슷한 최대 1280px 작업 영역을 사용합니다.
+   - 사이드바가 열리면 사이드바를 제외한 영역에서 가운데 정렬합니다. */
 .community-center-wrap {
-  max-width: 1100px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none !important;
+  margin: 0;
+  padding: 24px 0 32px;
+}
+
+.community-layout {
+  width: min(1280px, calc(100% - 64px)) !important;
+  max-width: 1280px !important;
   margin: 0 auto;
-  padding: 24px 16px;
+}
+
+.community-page .community-center-wrap {
+  max-width: none !important;
+}
+
+.community-page .community-layout,
+.community-page .community-main {
+  min-width: 0;
+}
+
+@media (min-width: 981px) {
+  .community-page.community-sidebar-open .community-center-wrap {
+    padding-left: 284px;
+    padding-right: 32px;
+  }
+
+  .community-page.community-sidebar-open .community-layout {
+    width: min(1280px, 100%) !important;
+    max-width: 1280px !important;
+    margin-right: auto;
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 1280px) {
+  .community-layout {
+    width: calc(100% - 40px) !important;
+  }
+
+  .community-page.community-sidebar-open .community-center-wrap {
+    padding-left: 272px;
+    padding-right: 20px;
+  }
+
+  .community-page.community-sidebar-open .community-layout {
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 980px) {
+  .community-center-wrap,
+  .community-page.community-sidebar-open .community-center-wrap {
+    padding: 18px 0 28px;
+  }
+
+  .community-layout,
+  .community-page.community-sidebar-open .community-layout {
+    width: calc(100% - 32px) !important;
+    margin-right: auto;
+    margin-left: auto;
+  }
 }
 
 /* 배너 */
 .community-banner {
-  width: 100%;
-  max-width: 1100px;
+  width: min(1280px, calc(100% - 64px));
+  max-width: 1280px;
   margin: 0 auto;
   overflow: hidden;
   border-radius: 0 0 12px 12px; /* 상단은 헤더에 붙으므로 하단만 */
@@ -37,7 +100,7 @@
 .community-layout {
   display: flex;
   align-items: stretch;
-  gap: 0px;
+  gap: 0;
 }
 
 .restore-app.community-app-sidebar-shell {
@@ -67,7 +130,7 @@
   top: 92px;
   height: calc(100vh - 92px);
   overflow-y: auto;
-  border-right: 1px solid #e5e7eb
+  border-right: 1px solid #e5e7eb;
 }
 
 .sidebar-profile-card {

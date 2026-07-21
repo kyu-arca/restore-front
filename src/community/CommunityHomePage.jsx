@@ -10,6 +10,8 @@ import "../styles/community/Community-layout.css";
 import "../styles/community/Community-Search.css";
 import "../styles/community/Community-write.css";
 import "../styles/community/CommunityPage.css";
+import "../styles/community/CommunityTheme.css";
+import "../styles/community/CommunityTypography.css";
 import useCurrentBusiness from "../user/business/useCurrentBusiness";
 import { canUseNotificationApi } from "../user/notification/notificationApi";
 
@@ -171,9 +173,19 @@ function getBusinessDistrict(business) {
   );
 }
 
-function PageLayout({ headerProps, appSidebarProps, chatProps, children }) {
+function PageLayout({
+  headerProps,
+  appSidebarProps,
+  chatProps,
+  isSidebarOpen,
+  children,
+}) {
   return (
-    <div className="community-page community-flow-page v80">
+    <div
+      className={`community-page community-flow-page v80 ${
+        isSidebarOpen ? "community-sidebar-open" : ""
+      }`.trim()}
+    >
       <AppSidebarShell sidebarProps={appSidebarProps} />
       <CommunityHeader {...headerProps} />
       <div className="community-center-wrap">
@@ -236,6 +248,8 @@ export default function CommunityHomePage() {
 
   const [searchVal, setSearchVal] = useState("");
   const [keyword, setKeyword] = useState("");
+  const [industryFilterDraft, setIndustryFilterDraft] = useState(false);
+  const [regionFilterDraft, setRegionFilterDraft] = useState(false);
   const [industryOnly, setIndustryOnly] = useState(false);
   const [regionOnly, setRegionOnly] = useState(false);
 
@@ -487,6 +501,8 @@ export default function CommunityHomePage() {
   const handleSearchSubmit = (e) => {
     e.preventDefault();
     setKeyword(searchVal.trim());
+    setIndustryOnly(industryFilterDraft);
+    setRegionOnly(regionFilterDraft);
     setAllPage(0);
     // free/trade/collab 페이지는 useBoardList 내부에서 검색어 변경 시 자동으로 0으로 리셋됩니다.
   };
@@ -848,7 +864,12 @@ export default function CommunityHomePage() {
     openRoomId: openChatRoomId,
   };
 
-  const layoutProps = { headerProps, appSidebarProps, chatProps };
+  const layoutProps = {
+    headerProps,
+    appSidebarProps,
+    chatProps,
+    isSidebarOpen: sidebarOpen,
+  };
 
   if (writeMode) {
     return (
@@ -1104,7 +1125,11 @@ export default function CommunityHomePage() {
           : free.total;
 
   return (
-    <div className="community-page community-flow-page v80">
+    <div
+      className={`community-page community-flow-page v80 ${
+        sidebarOpen ? "community-sidebar-open" : ""
+      }`.trim()}
+    >
       <AppSidebarShell sidebarProps={appSidebarProps} />
       <CommunityHeader {...headerProps} />
       <div className="community-center-wrap">
@@ -1128,18 +1153,18 @@ export default function CommunityHomePage() {
                     <label className="community-check">
                       <input
                         type="checkbox"
-                        checked={industryOnly}
+                        checked={industryFilterDraft}
                         disabled={!hasBusinessContext}
-                        onChange={(e) => setIndustryOnly(e.target.checked)}
+                        onChange={(e) => setIndustryFilterDraft(e.target.checked)}
                       />
                       같은 업종
                     </label>
                     <label className="community-check">
                       <input
                         type="checkbox"
-                        checked={regionOnly}
+                        checked={regionFilterDraft}
                         disabled={!hasBusinessContext}
-                        onChange={(e) => setRegionOnly(e.target.checked)}
+                        onChange={(e) => setRegionFilterDraft(e.target.checked)}
                       />
                       같은 지역
                     </label>

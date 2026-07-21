@@ -1,0 +1,89 @@
+/* Community body theme. Header and sidebar active colors remain unchanged. */
+.community-page {
+  --community-brand: #765139;
+  --community-brand-dark: #5d3d27;
+  --community-brand-soft: #f3e9df;
+  --community-border: #e4d8cc;
+  --community-surface: #fffdf9;
+  --community-muted-surface: #faf5ef;
+  --community-text: #2d241e;
+  --community-muted: #75685f;
+  background: #f5f0e8;
+  color: var(--community-text);
+}
+
+.community-page .community-main,
+.community-page :where(.card, .free-detail-page.card, .community-write-page.card) {
+  border-color: var(--community-border) !important;
+  background: var(--community-surface) !important;
+  box-shadow: 0 10px 28px rgba(70, 48, 33, 0.07) !important;
+}
+
+.community-page .community-main::before {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #dacbbb 0,
+    #dacbbb 8px,
+    transparent 8px,
+    transparent 18px
+  ) !important;
+}
+
+.community-page :where(
+  .board-write-btn,
+  .primary,
+  button.primary,
+  .community-primary-button,
+  .write-submit-button,
+  .comment-submit-button
+) {
+  border-color: var(--community-brand) !important;
+  background: var(--community-brand) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.community-page :where(
+  .board-write-btn,
+  .primary,
+  button.primary,
+  .community-primary-button,
+  .write-submit-button,
+  .comment-submit-button
+):hover:not(:disabled) {
+  border-color: var(--community-brand-dark) !important;
+  background: var(--community-brand-dark) !important;
+}
+
+.community-page :where(.outline, .secondary, .comment-action-btn) {
+  border-color: #d7c3b1 !important;
+  background: var(--community-surface) !important;
+  color: var(--community-brand-dark) !important;
+}
+
+.community-page :where(.outline, .secondary, .comment-action-btn):hover:not(:disabled) {
+  border-color: #b58f71 !important;
+  background: var(--community-brand-soft) !important;
+}
+
+.community-page :where(.community-tab.active, .board-tab.active, .tab-button.active) {
+  border-color: var(--community-brand) !important;
+  color: var(--community-brand-dark) !important;
+}
+
+.community-page :where(input, textarea, select):focus {
+  border-color: var(--community-brand) !important;
+  box-shadow: 0 0 0 3px rgba(118, 81, 57, 0.12) !important;
+  outline: none;
+}
+
+.community-page .board-table tbody tr:hover {
+  background: var(--community-muted-surface);
+}
+
+.community-page .free-detail-like-btn.liked,
+.community-page .liked {
+  border-color: #e4b5b4 !important;
+  background: #fff0ef !important;
+  color: #a94744 !important;
+}

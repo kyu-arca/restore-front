@@ -491,3 +491,44 @@
         display:none;
     }
 }
+
+/* Community write validation */
+.community-write-error-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  border: 1px solid #d8a49b;
+  border-radius: 10px;
+  background: #fff5f3;
+  color: #8a3f35;
+}
+
+.community-write-error-summary strong {
+  font-size: 15px;
+}
+
+.community-write-error-summary span,
+.community-field-error {
+  font-size: 13px;
+}
+
+.community-required-mark {
+  margin-left: 4px;
+  color: #a84a3f;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.community-field-error {
+  margin: -4px 0 0;
+  color: #a84a3f;
+  font-weight: 600;
+}
+
+.community-write-panel :is(input, textarea, select)[aria-invalid="true"],
+.community-write-panel .restore-date-input[aria-invalid="true"] {
+  border-color: #bd6a5e !important;
+  box-shadow: 0 0 0 3px rgba(189, 106, 94, 0.12) !important;
+}

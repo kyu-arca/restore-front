@@ -66,6 +66,8 @@ export default function DateField({
   isClearable = false,
   required = false,
   ariaLabel,
+  ariaInvalid,
+  ariaDescribedBy,
 }) {
   return (
     <label className={`restore-date-field ${className}`.trim()}>
@@ -85,6 +87,8 @@ export default function DateField({
       <DatePicker
         selected={toDate(value)}
         aria-label={ariaLabel || label || placeholder}
+        aria-invalid={ariaInvalid || undefined}
+        aria-describedby={ariaDescribedBy}
         onChange={(date) => onChange?.(toDateValue(date))}
         minDate={toDate(min)}
         maxDate={toDate(max)}
