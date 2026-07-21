@@ -683,6 +683,10 @@ export default function UserLayout() {
   }, [page, refreshDashboardData]);
 
   useEffect(() => {
+    if (!page.startsWith("waste")) {
+      return undefined;
+    }
+
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
@@ -692,19 +696,23 @@ export default function UserLayout() {
         return;
       }
 
-      disposalApi
-        .list({ businessId: selectedBusinessId })
-        .then((response) => {
+      Promise.all([
+        disposalApi.list({ businessId: selectedBusinessId }),
+        disposalApi.listCategories(selectedBusinessId),
+      ])
+        .then(([items, categories]) => {
           if (!active) return;
-          const items = Array.isArray(response)
-            ? response
-            : Array.isArray(response?.items)
-              ? response.items
-              : [];
-          setWasteHistory(items);
-          setWasteReasons([]);
+          setWasteHistory(Array.isArray(items) ? items : []);
+          setWasteReasons(
+            (Array.isArray(categories) ? categories : [])
+              .map(
+                (category) => category.categoryName || category.category_name,
+              )
+              .filter(Boolean),
+          );
         })
-        .catch(() => {
+        .catch((error) => {
+          console.warn("Failed to load loss ledger data.", error);
           if (!active) return;
           setWasteHistory([]);
           setWasteReasons([]);
@@ -714,7 +722,7 @@ export default function UserLayout() {
     return () => {
       active = false;
     };
-  }, [selectedBusinessId]);
+  }, [page, selectedBusinessId]);
 
   useEffect(() => {
     const openCurrentPageHelp = (event) => {
