@@ -33,9 +33,8 @@ import {
   getExecutionOrderLabel,
   getChecklistItemDisplay,
   getActionPlanSummary,
-  getPlanWeekLockMessage,
+  getChecklistEditPolicy,
   getRecommendedTaskGroups,
-  isEditablePlanWeek,
 } from "./actionPlanHelpers";
 
 function normalizePlanPayload(payload) {
@@ -247,8 +246,7 @@ function ApiPlanDetail({
           <div>
             <h3>4주 실행 계획</h3>
             <p className="muted">
-              주차를 펼치면 해당 주차의 일별 실행 계획이 바로 보입니다. 체크는
-              현재 주차에서만 수정할 수 있습니다.
+              주차를 펼치면 해당 주차의 일별 실행 계획이 바로 보입니다. 체크는 현재 주차에서만 가능하며, 해당 요일이 된 뒤 수정할 수 있습니다.
             </p>
           </div>
           <span className="tag green">{currentWeekText}</span>
@@ -260,15 +258,6 @@ function ApiPlanDetail({
             const weekNo = Number(
               (firstTask?.weekNo ?? group.title.replace(/\D/g, "")) || 1,
             );
-            const isEditableWeek = isEditablePlanWeek(weekNo, currentWeekNo);
-            const lockMessage = isEditableWeek
-              ? ""
-              : getPlanWeekLockMessage(
-                  weekNo,
-                  currentWeekNo,
-                  plan.startDate,
-                  plan.endDate,
-                );
             const weekChecklistSummary = getWeekChecklistSummary(
               group.tasks,
               (task, item, index) => {
@@ -322,6 +311,14 @@ function ApiPlanDetail({
                         <div className="api-plan-checklist-list compact-checklist-list week-daily-plan-list">
                           {checklistItems.map((item, index) => {
                             const dayNo = item.dayNo || index + 1;
+                            const editPolicy = getChecklistEditPolicy({
+                              planStartDate: plan.startDate,
+                              planEndDate: plan.endDate,
+                              weekNo,
+                              item,
+                              itemIndex: index,
+                            });
+                            const itemLockMessage = editPolicy.message;
                             const checked =
                               Boolean(item.isCompleted) ||
                               (!isBackendSource &&
@@ -334,15 +331,15 @@ function ApiPlanDetail({
 
                             return (
                               <label
-                                className={`api-plan-checklist-item executable ${checked ? "done" : ""} ${isEditableWeek ? "" : "locked"}`}
+                                className={`api-plan-checklist-item executable ${checked ? "done" : ""} ${editPolicy.editable ? "" : "locked"}`}
                                 key={itemKey}
-                                title={lockMessage || undefined}
+                                title={itemLockMessage || undefined}
                               >
                                 <input
                                   type="checkbox"
                                   checked={checked}
                                   disabled={
-                                    updatingKey === itemKey || !isEditableWeek
+                                    updatingKey === itemKey || !editPolicy.editable
                                   }
                                   onChange={(event) =>
                                     handleChecklistToggle(
@@ -353,7 +350,7 @@ function ApiPlanDetail({
                                   }
                                 />
                                 <span className="history-task-status">
-                                  {item.dayOfWeek || `DAY ${dayNo}`}
+                                  {editPolicy.label || `${dayNo}일차`}
                                 </span>
                                 <div>
                                   {(() => {
@@ -376,9 +373,9 @@ function ApiPlanDetail({
                                       </>
                                     );
                                   })()}
-                                  {lockMessage && (
+                                  {itemLockMessage && (
                                     <em className="plan-week-lock-message">
-                                      {lockMessage}
+                                      {itemLockMessage}
                                     </em>
                                   )}
                                 </div>

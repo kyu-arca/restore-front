@@ -393,6 +393,229 @@ export function getPlanWeekLockMessage(
   return "해당 주차가 시작되면 체크할 수 있습니다.";
 }
 
+const WEEKDAY_LABELS = [
+  "일요일",
+  "월요일",
+  "화요일",
+  "수요일",
+  "목요일",
+  "금요일",
+  "토요일",
+];
+
+const WEEKDAY_ALIASES = {
+  일: 0,
+  일요일: 0,
+  SUNDAY: 0,
+  SUN: 0,
+  월: 1,
+  월요일: 1,
+  MONDAY: 1,
+  MON: 1,
+  화: 2,
+  화요일: 2,
+  TUESDAY: 2,
+  TUE: 2,
+  수: 3,
+  수요일: 3,
+  WEDNESDAY: 3,
+  WED: 3,
+  목: 4,
+  목요일: 4,
+  THURSDAY: 4,
+  THU: 4,
+  금: 5,
+  금요일: 5,
+  FRIDAY: 5,
+  FRI: 5,
+  토: 6,
+  토요일: 6,
+  SATURDAY: 6,
+  SAT: 6,
+};
+
+function addLocalDays(date, days) {
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function getWeekdayIndex(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return null;
+  return WEEKDAY_ALIASES[raw] ?? WEEKDAY_ALIASES[raw.toUpperCase()] ?? null;
+}
+
+export function formatChecklistWeekdayLabel(value, fallback = "") {
+  const index = getWeekdayIndex(value);
+  if (index !== null) return WEEKDAY_LABELS[index];
+  return String(value || fallback || "").trim();
+}
+
+export function resolveChecklistExecutionDate({
+  planStartDate,
+  weekNo,
+  item = {},
+  itemIndex = 0,
+}) {
+  const explicitDate = toLocalDateOnly(
+    item.date ||
+      item.executionDate ||
+      item.execution_date ||
+      item.scheduledDate ||
+      item.scheduled_date,
+  );
+  if (explicitDate) return explicitDate;
+
+  const planStart = toLocalDateOnly(planStartDate);
+  const normalizedWeekNo = Number(weekNo);
+  if (!planStart || !Number.isFinite(normalizedWeekNo) || normalizedWeekNo < 1) {
+    return null;
+  }
+
+  const weekStart = addLocalDays(planStart, (normalizedWeekNo - 1) * 7);
+  const weekdayIndex = getWeekdayIndex(
+    item.dayOfWeek ||
+      item.day_of_week ||
+      item.weekday ||
+      item.dayLabel ||
+      item.day_label ||
+      item.label,
+  );
+
+  if (weekdayIndex !== null) {
+    const offset = (weekdayIndex - weekStart.getDay() + 7) % 7;
+    return addLocalDays(weekStart, offset);
+  }
+
+  const dayNo = Number(item.dayNo ?? item.day_no ?? itemIndex + 1);
+  const fallbackOffset = Number.isFinite(dayNo)
+    ? Math.min(6, Math.max(0, dayNo - 1))
+    : Math.min(6, Math.max(0, itemIndex));
+  return addLocalDays(weekStart, fallbackOffset);
+}
+
+export function getChecklistEditPolicy({
+  planStartDate,
+  planEndDate,
+  weekNo,
+  item = {},
+  itemIndex = 0,
+  baseDate = new Date(),
+}) {
+  const currentWeekNo = getCurrentPlanWeekNo(
+    planStartDate,
+    planEndDate,
+    baseDate,
+  );
+  const weekMessage = getPlanWeekLockMessage(
+    weekNo,
+    currentWeekNo,
+    planStartDate,
+    planEndDate,
+  );
+  const executionDate = resolveChecklistExecutionDate({
+    planStartDate,
+    weekNo,
+    item,
+    itemIndex,
+  });
+  const rawWeekday =
+    item.dayOfWeek ||
+    item.day_of_week ||
+    item.weekday ||
+    item.dayLabel ||
+    item.day_label ||
+    item.label;
+  const label = formatChecklistWeekdayLabel(
+    rawWeekday,
+    executionDate ? WEEKDAY_LABELS[executionDate.getDay()] : "",
+  );
+
+  if (weekMessage) {
+    return { editable: false, message: weekMessage, executionDate, label };
+  }
+
+  const today = toLocalDateOnly(baseDate);
+  if (executionDate && today && executionDate > today) {
+    return {
+      editable: false,
+      message: `${label || "해당 요일"} 계획은 실행일이 된 뒤 체크할 수 있습니다.`,
+      executionDate,
+      label,
+    };
+  }
+
+  return { editable: true, message: "", executionDate, label };
+}
+
+export function getCurrentWeekChecklistEditPolicy({
+  currentWeekNo,
+  weekNo,
+  item = {},
+  itemIndex = 0,
+  baseDate = new Date(),
+}) {
+  const normalizedCurrentWeekNo = Number(currentWeekNo);
+  const normalizedWeekNo = Number(weekNo);
+  const rawWeekday =
+    item.dayOfWeek ||
+    item.day_of_week ||
+    item.weekday ||
+    item.dayLabel ||
+    item.day_label ||
+    item.label;
+  const explicitWeekdayIndex = getWeekdayIndex(rawWeekday);
+  const fallbackDayNo = Number(item.dayNo ?? item.day_no ?? itemIndex + 1);
+  const fallbackWeekdayIndex = Number.isFinite(fallbackDayNo)
+    ? Math.min(7, Math.max(1, fallbackDayNo)) % 7
+    : null;
+  const weekdayIndex =
+    explicitWeekdayIndex !== null ? explicitWeekdayIndex : fallbackWeekdayIndex;
+  const label =
+    formatChecklistWeekdayLabel(rawWeekday) ||
+    (weekdayIndex !== null ? WEEKDAY_LABELS[weekdayIndex] : "");
+
+  if (
+    !Number.isFinite(normalizedCurrentWeekNo) ||
+    !Number.isFinite(normalizedWeekNo)
+  ) {
+    return {
+      editable: false,
+      message: "실행 주차 정보 확인 후 체크할 수 있습니다.",
+      label,
+    };
+  }
+
+  if (normalizedWeekNo < normalizedCurrentWeekNo) {
+    return { editable: false, message: "지난 주차는 수정할 수 없습니다.", label };
+  }
+  if (normalizedWeekNo > normalizedCurrentWeekNo) {
+    return {
+      editable: false,
+      message: "해당 주차가 시작되면 체크할 수 있습니다.",
+      label,
+    };
+  }
+
+  const today = toLocalDateOnly(baseDate);
+  if (!today || weekdayIndex === null) {
+    return { editable: true, message: "", label };
+  }
+
+  const todayMondayBased = today.getDay() === 0 ? 7 : today.getDay();
+  const targetMondayBased = weekdayIndex === 0 ? 7 : weekdayIndex;
+  if (targetMondayBased > todayMondayBased) {
+    return {
+      editable: false,
+      message: `${label || "해당 요일"} 계획은 실행일이 된 뒤 체크할 수 있습니다.`,
+      label,
+    };
+  }
+
+  return { editable: true, message: "", label };
+}
+
 export function isEditablePlanWeek(weekNo, currentWeekNo) {
   return Number(weekNo) === Number(currentWeekNo);
 }
