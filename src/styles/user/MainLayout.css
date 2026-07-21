@@ -13,3 +13,8 @@
 @import "./screens/action-plan.css";
 @import "./screens/ai-diagnosis.css";
 @import "./base/typography.css";
+
+/* Keep user date-picker poppers below the sticky management header while scrolling. */
+.restore-date-popper {
+  z-index: 40 !important;
+}
