@@ -1937,7 +1937,14 @@
 .performance-history-screen .owner-history-row {
   grid-template-columns:
     minmax(260px, 1.8fr) minmax(150px, 0.9fr) minmax(100px, 0.65fr)
-    minmax(100px, 0.65fr) minmax(138px, 0.8fr) 96px 108px;
+    minmax(100px, 0.65fr) minmax(138px, 0.8fr) 116px 108px;
+}
+
+.performance-history-screen .owner-history-row > span[data-label="확인일"] {
+  white-space: nowrap;
+  word-break: normal;
+  overflow-wrap: normal;
+  font-variant-numeric: tabular-nums;
 }
 
 .performance-history-screen .owner-history-row > span:first-child small {
