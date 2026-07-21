@@ -3,8 +3,9 @@ import { BUSINESS_CATEGORY_OPTIONS } from "../../collab/collaborationApi";
 
 function RequiredLabel({ htmlFor, children }) {
   return (
-    <label htmlFor={htmlFor}>
-      {children} <span className="community-required-mark">필수</span>
+    <label className="community-field-label" htmlFor={htmlFor}>
+      <span>{children}</span>
+      <span className="community-required-mark">필수</span>
     </label>
   );
 }
@@ -79,11 +80,10 @@ export default function CollaborationWriteForm({ form, update, errors = {} }) {
 
       <div className="write-category-row">
         <div className="form-group">
+          <RequiredLabel>모집 마감일</RequiredLabel>
           <DateField
-            label="모집 마감일"
             value={form.deadline}
             onChange={(value) => update("deadline", value)}
-            required
             ariaLabel="모집 마감일"
             ariaInvalid={Boolean(errors.deadline)}
             ariaDescribedBy={errors.deadline ? "collab-write-deadline-error" : undefined}
