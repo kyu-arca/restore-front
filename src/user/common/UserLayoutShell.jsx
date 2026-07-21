@@ -81,6 +81,7 @@ export default function UserLayoutShell({
         />
       </main>
 
+      <div id="owner-modal-root" className="owner-modal-root" />
       <UserLayoutModals {...modals} />
     </div>
   );

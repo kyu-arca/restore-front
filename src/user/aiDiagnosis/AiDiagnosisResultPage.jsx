@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   readStorage,
   writeJsonStorage,
@@ -54,34 +55,44 @@ function DiagnosisDetailCard({
   );
 }
 
+function OwnerModalPortal({ children }) {
+  if (typeof document === "undefined") return children;
+
+  const modalRoot = document.getElementById("owner-modal-root");
+  return modalRoot ? createPortal(children, modalRoot) : children;
+}
+
 function DiagnosisDetailModal({ detail, onClose }) {
   if (!detail) return null;
+
   return (
-    <div
-      className="diagnosis-detail-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-label={`${detail.title} 상세 내용`}
-      onClick={onClose}
-    >
-      <section
-        className="diagnosis-detail-modal"
-        onClick={(event) => event.stopPropagation()}
+    <OwnerModalPortal>
+      <div
+        className="diagnosis-detail-overlay"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`${detail.title} 상세 내용`}
+        onClick={onClose}
       >
-        <div className="diagnosis-detail-head">
-          <div>
-            <small>AI 진단 상세</small>
-            <h3>{detail.title}</h3>
+        <section
+          className="diagnosis-detail-modal"
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="diagnosis-detail-head">
+            <div>
+              <small>AI 진단 상세</small>
+              <h3>{detail.title}</h3>
+            </div>
+            <button type="button" onClick={onClose} aria-label="상세 내용 닫기">
+              ×
+            </button>
           </div>
-          <button type="button" onClick={onClose} aria-label="상세 내용 닫기">
-            ×
-          </button>
-        </div>
-        <div className="diagnosis-detail-body diagnosis-preline">
-          {detail.content}
-        </div>
-      </section>
-    </div>
+          <div className="diagnosis-detail-body diagnosis-preline">
+            {detail.content}
+          </div>
+        </section>
+      </div>
+    </OwnerModalPortal>
   );
 }
 

@@ -6,6 +6,7 @@ import {
 } from "./diagnosisDisplayUtils";
 import { resolveBusinessId } from "../common/resolveBusinessId";
 import { toContentArray } from "../../common/apiResponseMapper";
+import { getDiagnosisHistoryEmptyState } from "./diagnosisHistoryEmptyState";
 
 const PAGE_SIZE = 5;
 
@@ -226,6 +227,7 @@ export default function DiagnosisHistoryScreen({ ctx }) {
     (safeCurrentPage - 1) * PAGE_SIZE,
     safeCurrentPage * PAGE_SIZE,
   );
+  const emptyState = getDiagnosisHistoryEmptyState(diagnoses.length, keyword);
 
   if (page !== "diagnosis-history") return null;
 
@@ -291,8 +293,8 @@ export default function DiagnosisHistoryScreen({ ctx }) {
             ))
           ) : (
             <section className="empty-state inline">
-              <h3>조회된 진단 이력이 없습니다.</h3>
-              <p>현재 선택된 사업장에서 완료된 AI 진단이 아직 없습니다.</p>
+              <h3>{emptyState.title}</h3>
+              <p>{emptyState.description}</p>
             </section>
           )}
         </div>
