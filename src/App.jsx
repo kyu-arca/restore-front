@@ -3,6 +3,7 @@ import Router from "./router";
 import { AuthProvider } from "@/auth/AuthProvider";
 import "./styles/legacy/index.css";
 import "./styles/common/HeaderUnification.css";
+import "./styles/common/OwnerBrownTheme.css";
 
 const selectDefaultZero = (event) => {
   const input = event.target;

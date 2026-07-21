@@ -7,6 +7,7 @@ import {
   formatSignedPoint,
 } from "../../common/format.js";
 import { getAppPathForPage } from "../../common/internalRoutes";
+import OwnerModalPortal from "../common/OwnerModalPortal";
 import {
   buildPaymentSearchParams,
   buildPointHistorySearchParams,
@@ -861,10 +862,11 @@ export default function PointManagementScreen({ ctx }) {
       )}
 
       {paymentOpen && (
-        <div
-          className="modal-backdrop"
-          onMouseDown={() => setPaymentOpen(false)}
-        >
+        <OwnerModalPortal>
+          <div
+            className="modal-backdrop"
+            onMouseDown={() => setPaymentOpen(false)}
+          >
           <section
             className="crud-modal point-payment-modal"
             onMouseDown={(event) => event.stopPropagation()}
@@ -916,8 +918,9 @@ export default function PointManagementScreen({ ctx }) {
                 </button>
               </div>
             </div>
-          </section>
-        </div>
+            </section>
+          </div>
+        </OwnerModalPortal>
       )}
     </Screen>
   );

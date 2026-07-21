@@ -1,0 +1,494 @@
+/*
+ * Owner workspace color contract.
+ * - Main content uses the same warm brown family as "진단 및 계획 생성하기".
+ * - Ledger pages keep their sales/expense/loss semantic colors.
+ * - The left sidebar intentionally keeps its green navigation identity.
+ */
+
+.owner-workspace-content.owner-brown-theme {
+  --owner-accent: #765139;
+  --owner-accent-dark: #5d3d27;
+  --owner-accent-deep: #4b2f1f;
+  --owner-accent-soft: #f3e8dc;
+  --owner-accent-softer: #faf4ed;
+  --owner-accent-pale: #fffaf3;
+  --owner-accent-border: #d9c5b3;
+  --owner-accent-border-strong: #b99778;
+  --owner-accent-muted: #786a5a;
+  --owner-accent-shadow: rgba(118, 81, 57, 0.14);
+
+  --ui-success: var(--owner-accent);
+  --ui-success-soft: var(--owner-accent-soft);
+  --restore-success: var(--owner-accent);
+  --restore-success-soft: var(--owner-accent-soft);
+  --restore-green: var(--owner-accent);
+  --restore-green-dark: var(--owner-accent-dark);
+  --restore-green-soft: var(--owner-accent-soft);
+}
+
+/* Shared controls and active states */
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .primary,
+    button.primary,
+    .btn-primary,
+    .custom-btn.primary,
+    .ingredient-btn-create
+  ) {
+  border-color: var(--owner-accent) !important;
+  background: var(--owner-accent) !important;
+  color: #fff !important;
+  box-shadow: none !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .primary,
+    button.primary,
+    .btn-primary,
+    .custom-btn.primary,
+    .ingredient-btn-create
+  ):hover:not(:disabled) {
+  border-color: var(--owner-accent-dark) !important;
+  background: var(--owner-accent-dark) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .ghost,
+    .btn-ghost,
+    .btn-brown-secondary,
+    .ingredient-btn-back,
+    .ingredient-btn-cancel
+  ) {
+  border-color: var(--owner-accent-border) !important;
+  background: #fffdf9 !important;
+  color: var(--owner-accent-dark) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .ghost,
+    .btn-ghost,
+    .btn-brown-secondary,
+    .ingredient-btn-back,
+    .ingredient-btn-cancel
+  ):hover:not(:disabled) {
+  border-color: var(--owner-accent-border-strong) !important;
+  background: var(--owner-accent-soft) !important;
+  color: var(--owner-accent-dark) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea
+  ):focus {
+  border-color: var(--owner-accent) !important;
+  box-shadow: 0 0 0 3px var(--owner-accent-shadow) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--owner-accent) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .tab-row button.active,
+    .summary-card.active,
+    .business-card.selected,
+    .assignment-task-option.selected,
+    .dashboard-option-list label.selected,
+    .selectable-purpose-row .chip.active,
+    .market-diagnosis-toggle.selected,
+    .chip.active,
+    .chip.selected,
+    .status-toggle.on,
+    .performance-plan-picker-item.active,
+    .performance-price-product.active,
+    .ingredient-pagination button.active,
+    .chip-btn.selected
+  ) {
+  border-color: var(--owner-accent) !important;
+  background: var(--owner-accent-soft) !important;
+  color: var(--owner-accent-dark) !important;
+  box-shadow: inset 0 0 0 1px rgba(118, 81, 57, 0.14) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .pagination-buttons button.active,
+    .seller-history-pagination button.active,
+    .ingredient-pagination button.active
+  ) {
+  border-color: var(--owner-accent) !important;
+  background: var(--owner-accent) !important;
+  color: #fff !important;
+}
+
+/* Generic badges that previously used green/purple as decorative accents */
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .tag.green,
+    .tag.success,
+    .saved-status,
+    .plan-format-badge,
+    .week-number-badge,
+    .week-badge,
+    .readiness-badge.ready,
+    .history-task-status.done,
+    .verification-state.verified,
+    .source-tag.pos,
+    .status-toggle.on,
+    .performance-status,
+    .performance-history-row em,
+    .performance-month-status,
+    .performance-execution-link-status,
+    .market-diagnosis-status,
+    .detail-more-badge
+  ) {
+  border-color: var(--owner-accent-border) !important;
+  background: var(--owner-accent-soft) !important;
+  color: var(--owner-accent-dark) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .step-card > span,
+    .plan-step > span,
+    .plan-step.active > span,
+    .plan-step.done > span,
+    .ai-job-step-item.done .ai-job-step-icon
+  ) {
+  background: var(--owner-accent) !important;
+  color: #fff !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .score-card strong,
+    .score-card span,
+    .mini-stat b,
+    .seller-history-card-side strong,
+    .diagnosis-score-side strong,
+    .metric.up span,
+    .sales-color,
+    .expense-color,
+    .loss-color,
+    .success-color,
+    .text-accent
+  ) {
+  color: var(--owner-accent) !important;
+}
+
+/* History screens */
+.owner-workspace-content.owner-brown-theme
+  :where(.seller-history-intro, .history-intro) {
+  border-color: var(--owner-accent-border) !important;
+  background: linear-gradient(135deg, #fffaf3, #f7ede3) !important;
+}
+
+.owner-workspace-content.owner-brown-theme .seller-history-card {
+  border-color: #e4d8cc !important;
+  background: #fffdf9 !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .seller-history-meta-list span,
+    .seller-history-card-side,
+    .history-toolbar,
+    .seller-history-list-card
+  ) {
+  border-color: #e5d9ce !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  .plan-execution-history-card
+  .plan-history-progress {
+  background: #eee4da !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  .plan-execution-history-card
+  .plan-history-progress
+  span {
+  background: var(--owner-accent) !important;
+}
+
+/* AI diagnosis / action plan loading and detail states */
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .ai-job-loading-orb,
+    .ai-job-step-item.active .ai-job-step-icon,
+    .ai-job-status-panel,
+    .ai-job-info-card
+  ) {
+  border-color: var(--owner-accent-border) !important;
+  background: var(--owner-accent-soft) !important;
+  color: var(--owner-accent-dark) !important;
+}
+
+.owner-workspace-content.owner-brown-theme .ai-job-loading-hero h3,
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .ai-job-status-panel .section-heading-row.compact small,
+    .ai-job-info-card h4
+  ) {
+  color: var(--owner-accent-dark) !important;
+}
+
+.owner-workspace-content.owner-brown-theme .ai-loading-spinner {
+  border-color: rgba(118, 81, 57, 0.22) !important;
+  border-top-color: var(--owner-accent) !important;
+}
+
+.owner-workspace-content.owner-brown-theme .ai-job-step-item.done {
+  border-color: var(--owner-accent-border) !important;
+  background: var(--owner-accent-pale) !important;
+}
+
+.owner-workspace-content.owner-brown-theme .ai-job-step-item.active {
+  border-color: var(--owner-accent-border-strong) !important;
+  box-shadow: 0 10px 24px rgba(118, 81, 57, 0.12) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .api-plan-checklist-item.executable.done,
+    .week-daily-plan-card,
+    .grouped-week-task-card
+  ) {
+  border-color: var(--owner-accent-border) !important;
+  background: var(--owner-accent-pale) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  .api-plan-checklist-item.executable.done
+  :where(b, small) {
+  color: var(--owner-accent-dark) !important;
+}
+
+/* Performance screens: all decorative accents follow the brown diagnosis tone. */
+.owner-workspace-content.owner-brown-theme .performance-screen {
+  --restore-perf-green: var(--owner-accent);
+  --restore-perf-green-soft: var(--owner-accent-soft);
+  --restore-perf-brown: var(--owner-accent-dark);
+  --restore-perf-brown-soft: var(--owner-accent-pale);
+  --restore-perf-border: #e4d8cc;
+  --restore-perf-card: #fffdf9;
+  --restore-perf-text: #2b211b;
+  --restore-perf-muted: #786b61;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .performance-guide-card,
+    .performance-result-hero,
+    .performance-detail-hero,
+    .performance-conclusion-banner
+  ) {
+  border-color: rgba(118, 81, 57, 0.2) !important;
+  background: linear-gradient(135deg, #fffaf3, #f3e8dc) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .performance-plan-list,
+    .performance-history-list,
+    .performance-flow-list,
+    .performance-preview-columns section,
+    .performance-progress-panel,
+    .performance-period-selector-card,
+    .performance-pricing-card,
+    .performance-price-product,
+    .performance-selected-plan-card
+  ) {
+  border-color: #e4d8cc !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .performance-plan-row.head,
+    .performance-history-row.head,
+    .performance-flow-row.head
+  ) {
+  background: #faf4ed !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .performance-plan-picker-item:hover,
+    .performance-plan-picker-item.active
+  ) {
+  border-color: rgba(118, 81, 57, 0.42) !important;
+  box-shadow: 0 10px 24px rgba(118, 81, 57, 0.1) !important;
+}
+
+.owner-workspace-content.owner-brown-theme .performance-progress-track i {
+  background: linear-gradient(90deg, #c49e7f, var(--owner-accent)) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .performance-metric-card.positive b,
+    .performance-metric-card.success b,
+    .performance-metric-card-head span,
+    .performance-execution-circle span,
+    .performance-target-metric-list span,
+    .performance-related-metric-chips span,
+    .performance-finance-mini-card b,
+    .performance-finance-mini-card span,
+    .performance-metric-change-explanation article.positive b,
+    .performance-metric-card-action span,
+    .performance-metric-card-action i,
+    .performance-finance-card-action span,
+    .performance-finance-card-action i,
+    .performance-selected-metric-period-badge,
+    .performance-granularity-toggle button.active
+  ) {
+  color: var(--owner-accent-dark) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .performance-metric-card-head span,
+    .performance-target-metric-list span,
+    .performance-related-metric-chips span,
+    .performance-finance-mini-card span,
+    .performance-selected-metric-period-badge,
+    .performance-granularity-toggle button.active
+  ) {
+  border-color: var(--owner-accent-border) !important;
+  background: var(--owner-accent-soft) !important;
+}
+
+.owner-workspace-content.owner-brown-theme .performance-price-product.active {
+  border-color: var(--owner-accent) !important;
+  background: var(--owner-accent-pale) !important;
+  box-shadow: 0 8px 22px rgba(118, 81, 57, 0.13) !important;
+}
+
+.owner-workspace-content.owner-brown-theme .performance-price-product strong {
+  color: var(--owner-accent) !important;
+}
+
+/* Products, ingredients and general management screens */
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .recommendation-row span,
+    .channel-badge,
+    .status-toggle-btn.on,
+    .chip-btn.selected,
+    .ingredient-product-chip,
+    .step-badge-success,
+    .badge-good,
+    .highlight-cell
+  ) {
+  border-color: var(--owner-accent-border) !important;
+  background: var(--owner-accent-soft) !important;
+  color: var(--owner-accent-dark) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .ingredient-btn-create,
+    .ingredient-checkbox-input:checked + .ingredient-checkbox-visual,
+    .step-badge-accent
+  ) {
+  border-color: var(--owner-accent) !important;
+  background: var(--owner-accent) !important;
+  color: #fff !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .ingredient-checkbox-input:hover + .ingredient-checkbox-visual,
+    .ingredient-checkbox-input:checked + .ingredient-checkbox-visual
+  ) {
+  border-color: var(--owner-accent) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  .ingredient-checkbox-input:focus-visible
+  + .ingredient-checkbox-visual {
+  outline-color: rgba(118, 81, 57, 0.22) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .dashboard-option-list label.selected,
+    .business-verification-card .verification-state.verified,
+    .account-form-message.checked,
+    .account-form-message.verified,
+    .account-form-message.save
+  ) {
+  border-color: var(--owner-accent-border) !important;
+  background: var(--owner-accent-soft) !important;
+  color: var(--owner-accent-dark) !important;
+}
+
+/* SVG/chart accents outside ledger pages */
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .trend-line,
+    .mini-line-path,
+    .performance-chart-line,
+    .plan-tracking-line
+  ) {
+  stroke: var(--owner-accent) !important;
+}
+
+.owner-workspace-content.owner-brown-theme
+  :where(.chart-dot, .trend-dot, .performance-chart-dot) {
+  fill: var(--owner-accent) !important;
+}
+
+/* Preserve red only for true error/destructive semantics. */
+.owner-workspace-content.owner-brown-theme
+  :where(
+    .danger-button,
+    .danger-outline,
+    .danger-text-button,
+    .form-error-message,
+    .tag.danger,
+    .ingredient-btn-delete,
+    .ingredient-btn-delete-solid
+  ) {
+  --owner-danger-keep: 1;
+}
+
+/* Sidebar is deliberately green and is outside owner-workspace-content. */
+.restore-app:not(.community-app-sidebar-shell)
+  .sidebar
+  :where(
+    .nav-item.active,
+    .sidebar-sub-item.active,
+    .sidebar-group-button.active
+  ) {
+  background: #eaf3ec !important;
+  color: #2f7d45 !important;
+  box-shadow: inset 4px 0 0 #2f7d45 !important;
+}
+
+.restore-app:not(.community-app-sidebar-shell)
+  .sidebar
+  :where(.nav-item, .sidebar-sub-item, .sidebar-group-button):hover {
+  background: #f2f7f2 !important;
+  color: #246b3a !important;
+}
+
+.restore-app:not(.community-app-sidebar-shell)
+  .sidebar
+  :where(
+    .sidebar-brand,
+    .sidebar-logo,
+    .sidebar-logo-text,
+    .sidebar-section-label,
+    .sidebar-group-icon,
+    .sidebar-sub-icon
+  ) {
+  color: #2f7d45 !important;
+}

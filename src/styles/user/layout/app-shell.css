@@ -3,6 +3,15 @@
   display: flex;
 }
 
+.restore-app > .owner-modal-root {
+  position: relative;
+  z-index: 20000;
+}
+
+.restore-app > .owner-modal-root:empty {
+  display: none;
+}
+
 
 .avatar {
   width: 38px;
@@ -226,7 +235,7 @@
   left: var(--help-panel-left, auto) !important;
   right: auto !important;
   z-index: 180 !important;
-  width: min(390px, calc(100vw - 40px)) !important;
+  width: min(560px, calc(100vw - 32px)) !important;
   background: #fff !important;
   border: 1px solid #dfe8dc !important;
   border-radius: 22px !important;

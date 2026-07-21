@@ -87,6 +87,10 @@ import {
   removeStorage,
 } from "../../common/storage";
 import { consumeRequestedPage, getInitialWorkflow } from "./userLayoutState";
+import {
+  readSidebarOpenPreference,
+  writeSidebarOpenPreference,
+} from "../../common/sidebarPreference";
 import useUserRouteSync, { getInitialUserPage } from "./useUserRouteSync";
 import usePlanChecklistState from "../actionPlan/usePlanChecklistState";
 import useLedgerSummaryData from "../ledger/useLedgerSummaryData";
@@ -329,9 +333,25 @@ export default function UserLayout() {
     top: 108,
     left: null,
   });
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpenPreference);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
+
+  useEffect(() => {
+    writeSidebarOpenPreference(sidebarOpen);
+  }, [sidebarOpen]);
+
+  const updateSidebarOpen = useCallback(
+    (nextValue) => {
+      const nextOpen =
+        typeof nextValue === "function"
+          ? Boolean(nextValue(sidebarOpen))
+          : Boolean(nextValue);
+      if (nextOpen) setSidebarHoverOpen(false);
+      setSidebarOpen(nextOpen);
+    },
+    [sidebarOpen],
+  );
   const shouldUseNotificationApi =
     auth.isAuthenticated && isUser && canUseNotificationApi();
   const shouldUsePointApi = auth.isAuthenticated && isUser && canUsePointApi();
@@ -696,23 +716,19 @@ export default function UserLayout() {
         return;
       }
 
-      Promise.all([
-        disposalApi.list({ businessId: selectedBusinessId }),
-        disposalApi.listCategories(selectedBusinessId),
-      ])
-        .then(([items, categories]) => {
+      disposalApi
+        .list({ businessId: selectedBusinessId })
+        .then((response) => {
           if (!active) return;
-          setWasteHistory(Array.isArray(items) ? items : []);
-          setWasteReasons(
-            (Array.isArray(categories) ? categories : [])
-              .map(
-                (category) => category.categoryName || category.category_name,
-              )
-              .filter(Boolean),
-          );
+          const items = Array.isArray(response)
+            ? response
+            : Array.isArray(response?.items)
+              ? response.items
+              : [];
+          setWasteHistory(items);
+          setWasteReasons([]);
         })
-        .catch((error) => {
-          console.warn("Failed to load loss ledger data.", error);
+        .catch(() => {
           if (!active) return;
           setWasteHistory([]);
           setWasteReasons([]);
@@ -728,7 +744,7 @@ export default function UserLayout() {
     const openCurrentPageHelp = (event) => {
       const anchor = event.detail?.anchor;
       if (anchor && typeof window !== "undefined") {
-        const panelWidth = 390;
+        const panelWidth = Math.min(560, window.innerWidth - 32);
         const margin = 16;
         const nextLeft = Math.max(
           margin,
@@ -1090,6 +1106,9 @@ export default function UserLayout() {
     markNotificationRead(notification);
     setNotificationOpen(false);
     const destination = getNotificationDestination(notification);
+    if (notification?.targetType === "TODO" && notification?.targetId) {
+      setSelectedPlanHistoryId(String(notification.targetId));
+    }
     if (destination.type === "path") {
       navigate(destination.path);
       closeTransientUi();
@@ -1541,7 +1560,7 @@ export default function UserLayout() {
     setNotificationOpen,
     setOpenMenu,
     setProfileMenuOpen,
-    setSidebarOpen,
+    setSidebarOpen: updateSidebarOpen,
     sidebarHoverOpen,
     sidebarOpen,
     showAccountSwitcher: false,

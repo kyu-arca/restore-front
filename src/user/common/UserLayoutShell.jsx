@@ -5,6 +5,20 @@ import UserContextHelpPanel from "./UserContextHelpPanel";
 import UserLayoutModals from "./UserLayoutModals";
 import { getPageHelp } from "./pageHelp";
 
+const LEDGER_THEME_PAGES = new Set([
+  "ledger",
+  "ledger-main",
+  "ledger-entry",
+  "ledger-sales",
+  "ledger-expense",
+  "ledger-loss",
+  "ledger-factor-detail",
+  "sales-input",
+  "sales-mapping-review",
+  "expense-input",
+  "loss-input",
+]);
+
 export default function UserLayoutShell({
   layout,
   modals,
@@ -12,6 +26,9 @@ export default function UserLayoutShell({
   screenContext,
 }) {
   const currentPageHelp = getPageHelp(layout.page);
+  const workspaceThemeClass = LEDGER_THEME_PAGES.has(layout.page)
+    ? "owner-ledger-theme"
+    : "owner-brown-theme";
 
   return (
     <div
@@ -73,12 +90,16 @@ export default function UserLayoutShell({
           />
         )}
 
-        <OwnerWorkspaceScreens
-          key={screenContext.selectedBusinessId || "no-business"}
-          screenContext={screenContext}
-          page={layout.page}
-          navItems={navItems}
-        />
+        <div
+          className={`owner-workspace-content owner-page-${layout.page} ${workspaceThemeClass}`}
+        >
+          <OwnerWorkspaceScreens
+            key={screenContext.selectedBusinessId || "no-business"}
+            screenContext={screenContext}
+            page={layout.page}
+            navItems={navItems}
+          />
+        </div>
       </main>
 
       <div id="owner-modal-root" className="owner-modal-root" />

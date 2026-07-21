@@ -6,6 +6,7 @@ import {
   WasteEditor,
 } from "../../atoms";
 import disposalApi, { canUseDisposalApi } from "../disposal/disposalApi";
+import OwnerModalPortal from "./OwnerModalPortal";
 
 const PRODUCT_MODAL_DEFAULT = { open: false, mode: "create", productId: null };
 const WASTE_MODAL_DEFAULT = { open: false, mode: "create", wasteId: null };
@@ -46,7 +47,8 @@ export default function UserLayoutModals({
   wasteReasons,
 }) {
   return (
-    <>
+    <OwnerModalPortal>
+      <>
       {productModal.open && (
         <div
           className="modal-backdrop"
@@ -364,6 +366,7 @@ export default function UserLayoutModals({
           {toastMessage}
         </div>
       )}
-    </>
+      </>
+    </OwnerModalPortal>
   );
 }
