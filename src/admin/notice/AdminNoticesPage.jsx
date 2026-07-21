@@ -7,6 +7,8 @@ const styles = {
   activeTab: { color: "#2e7d32", fontWeight: "700", borderBottom: "3px solid #2e7d32" },
   pinnedTag: { display: "inline-block", padding: "3px 8px", backgroundColor: "#fef2f2", color: "#ef4444", borderRadius: "4px", fontSize: "12px", fontWeight: "700", marginBottom: "8px" },
   normalTag: { display: "inline-block", padding: "3px 8px", backgroundColor: "#f1f5f9", color: "#64748b", borderRadius: "4px", fontSize: "12px", fontWeight: "500", marginBottom: "8px" },
+  faqPublicTag: { display: "inline-block", padding: "3px 8px", backgroundColor: "#ecfdf3", color: "#237a45", border: "1px solid #bbebcb", borderRadius: "999px", fontSize: "12px", fontWeight: "700", marginBottom: "8px" },
+  faqPrivateTag: { display: "inline-block", padding: "3px 8px", backgroundColor: "#fff7ed", color: "#b45309", border: "1px solid #fed7aa", borderRadius: "999px", fontSize: "12px", fontWeight: "700", marginBottom: "8px" },
   noticeCard: { padding: "20px", borderBottom: "1px solid #94a3b8", display: "flex", flexDirection: "column", gap: "8px", position: "relative" },
   noticeMeta: { display: "flex", alignItems: "center", gap: "12px", color: "#64748b", fontSize: "13px" },
   cardTitle: { margin: 0, fontSize: "16px", fontWeight: "600", color: "#1e293b", cursor: "pointer" },
@@ -29,6 +31,7 @@ const styles = {
   // 🚨 [요구사항] 내용 입력란 세로 크기 대폭 확장 (160px -> 320px)
   textarea: { padding: "14px", border: "1px solid #cbd5e1", borderRadius: "6px", fontSize: "14px", height: "320px", resize: "vertical", outline: "none", fontFamily: "inherit", lineHeight: "1.6" },
   checkboxLabel: { display: "flex", alignItems: "center", gap: "8px", fontSize: "14px", color: "#334155", cursor: "pointer", userSelect: "none" },
+  checkboxInput: { position: "absolute", width: "1px", height: "1px", opacity: 0, pointerEvents: "none" },
   
   // 🚨 [요구사항] 테두리 투명화 유지하되 확실한 체크 형태(☑)가 나타나도록 수정
   checkboxCustom: { display: "inline-flex", alignItems: "center", justifyContent: "center", width: "20px", height: "20px", fontSize: "20px", lineHeight: "1" }
@@ -93,7 +96,7 @@ export default function AdminNoticesScreen(props) {
                 {faqs.length === 0 ? <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>등록된 FAQ가 없습니다.</div> : (
                   faqs.map((faq) => (
                     <div key={faq.id} style={styles.noticeCard}>
-                      <div style={styles.noticeMeta}><span style={{ fontWeight: "600", color: "#2e7d32" }}>{faq.id}</span><span>•</span><span style={styles.normalTag}>고객센터 FAQ</span></div>
+                      <div style={styles.noticeMeta}><span style={{ fontWeight: "600", color: "#2e7d32" }}>{faq.id}</span><span>•</span><span style={styles.normalTag}>고객센터 FAQ</span><FaqVisibilityBadge active={faq.active} /></div>
                       <h4 style={styles.cardTitle} onClick={() => setContentModal({ type: "faq", item: faq })}>Q. {faq.title}</h4>
                       <p style={{ ...styles.cardContent, color: "#475569", backgroundColor: "#f8fafc", padding: "16px", borderRadius: "8px", marginTop: "4px" }}><strong>A.</strong> {faq.content}</p>
                       <div style={styles.cardActions}>
@@ -136,6 +139,7 @@ export default function AdminNoticesScreen(props) {
                 {faqs.length === 0 ? <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>등록된 FAQ가 없습니다.</div> : (
                   faqs.map(faq => (
                     <div key={faq.id} style={styles.noticeCard}>
+                      <div style={styles.noticeMeta}><span style={{ fontWeight: "600", color: "#2e7d32" }}>{faq.id}</span><span>•</span><span style={styles.normalTag}>고객센터 FAQ</span><FaqVisibilityBadge active={faq.active} /></div>
                       <h4 style={styles.cardTitle} onClick={() => setContentModal({ type: "faq", item: faq })}>Q. {faq.title}</h4>
                       <p style={{ ...styles.cardContent, backgroundColor: "#f8fafc", padding: "16px", borderRadius: "8px" }}><strong>A.</strong> {faq.content}</p>
                       <div style={styles.cardActions}>
@@ -158,6 +162,16 @@ export default function AdminNoticesScreen(props) {
         <LocalFaqEditor item={contentModal.item} onClose={() => setContentModal(null)} onSave={(data) => { saveFaq?.(data); setContentModal(null); }} />
       )}
     </>
+  );
+}
+
+function FaqVisibilityBadge({ active }) {
+  const isPublic = active !== false;
+
+  return (
+    <span style={isPublic ? styles.faqPublicTag : styles.faqPrivateTag}>
+      {isPublic ? "공개" : "비공개"}
+    </span>
   );
 }
 
@@ -188,9 +202,9 @@ function LocalNoticeEditor({ item, onClose, onSave }) {
         </div>
         <div style={styles.modalBody}>
           <label style={styles.checkboxLabel}>
-            <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} style={{ display: "none" }} />
+            <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} style={styles.checkboxInput} />
             {/* 원래 체크박스는 가리되, 투명 테두리 내부에 ☑ 와 ☐ 문자를 동적으로 띄워 가시성을 확보 */}
-            <span style={{ ...styles.checkboxCustom, color: pinned ? "#2e7d32" : "#94a3b8" }}>
+            <span aria-hidden="true" style={{ ...styles.checkboxCustom, color: pinned ? "#2e7d32" : "#94a3b8" }}>
               {pinned ? "☑" : "☐"}
             </span>
             <span style={{ fontWeight: pinned ? "600" : "normal" }}>최상단 중요 공지로 고정 (📌)</span>
@@ -237,9 +251,9 @@ function LocalFaqEditor({ item, onClose, onSave }) {
               type="checkbox"
               checked={active}
               onChange={(e) => setActive(e.target.checked)}
-              style={{ display: "none" }}
+              style={styles.checkboxInput}
             />
-            <span style={{ ...styles.checkboxCustom, color: active ? "#2e7d32" : "#94a3b8" }}>
+            <span aria-hidden="true" style={{ ...styles.checkboxCustom, color: active ? "#2e7d32" : "#94a3b8" }}>
               {active ? "☑" : "☐"}
             </span>
             <span style={{ fontWeight: active ? "600" : "normal" }}>공개 FAQ로 노출</span>

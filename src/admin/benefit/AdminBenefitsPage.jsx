@@ -1,6 +1,7 @@
 import { useState } from "react";
 import DateField from "../../atoms/DateField";
 import { Panel, PageTitle } from "../common/AdminPageComponents";
+import { getBenefitStatusLabel } from "./benefitStatus";
 
 const styles = {
   tabContainer: {
@@ -360,22 +361,14 @@ export default function AdminBenefitsPage(props) {
 
   if (page !== "admin-benefits" && page !== "benefits") return null;
 
-  // 🛠️ 3. 탭 필터링 완전 해결: 데이터 상태 기반 필터링 적용
-  // 기존 DB 데이터에 '접수중'이 섞여있을 수 있으므로 하위 호환 처리도 포함
-  const normalizeStatus = (status) => {
-    const normalized = String(status || "").trim();
-    if (
-      normalized === "접수중" ||
-      normalized === "접수 중" ||
-      normalized === "진행 중"
-    )
-      return "진행중";
-    if (normalized === "마감임박" || normalized === "마감 임박") return "마감";
-    return normalized;
-  };
+  const normalizeStatus = (status, benefit = {}) =>
+    getBenefitStatusLabel(status, {
+      startAt: benefit.startAt,
+      endAt: benefit.endAt,
+    });
 
   const filteredBenefits = benefits.filter((b) => {
-    const currentStatus = normalizeStatus(b.status);
+    const currentStatus = normalizeStatus(b.status, b);
     return activeTab === "전체" || currentStatus === activeTab;
   });
 
@@ -410,8 +403,8 @@ export default function AdminBenefitsPage(props) {
   };
 
   // 개별 카드 내 태그 스타일 분기 헬퍼 함수
-  const getTagStyleAndLabel = (rawStatus) => {
-    const status = normalizeStatus(rawStatus);
+  const getTagStyleAndLabel = (benefit) => {
+    const status = normalizeStatus(benefit.status, benefit);
     if (status === "진행중")
       return { style: styles.tagActive, label: "🟢 진행중" };
     if (status === "예정")
@@ -426,7 +419,7 @@ export default function AdminBenefitsPage(props) {
           const count =
             status === "전체"
               ? benefits.length
-              : benefits.filter((b) => normalizeStatus(b.status) === status)
+              : benefits.filter((b) => normalizeStatus(b.status, b) === status)
                   .length;
 
           return (
@@ -474,7 +467,7 @@ export default function AdminBenefitsPage(props) {
             </div>
           ) : (
             filteredBenefits.map((benefit) => {
-              const tagConfig = getTagStyleAndLabel(benefit.status);
+              const tagConfig = getTagStyleAndLabel(benefit);
               return (
                 <div
                   key={benefit.id}

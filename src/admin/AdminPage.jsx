@@ -3,8 +3,13 @@ import { useLocation, useNavigate } from "react-router";
 import { useAuth } from "@/auth/auth-context";
 import Pagination from "../common/Pagination";
 import "../styles/admin/AdminPage.css";
+import "../styles/admin/AdminTheme.css";
 import AdminPointPage from "./point/AdminPointPage";
 import adminReportApi, { canUseAdminReportApi } from "./report/adminReportApi";
+import {
+  getReportStatusLabel,
+  isActionableReportStatus,
+} from "./report/reportStatus";
 import {
   getAdminPageFromPath,
   getAdminPathForPage,
@@ -68,12 +73,6 @@ const BOARD_TYPE_TO_TAB = {
   COLLABORATION: "collab",
 };
 
-const REPORT_STATUS_LABELS = {
-  PENDING: "검토 필요",
-  RESOLVED: "처리 완료",
-  REJECTED: "반려",
-};
-
 const REPORT_REASON_LABELS = {
   SPAM: "광고/도배",
   ABUSE: "욕설/비방",
@@ -128,7 +127,7 @@ function toAdminReportViewModel(item) {
     targetMember: item.targetMemberNickname,
     reason: REPORT_REASON_LABELS[item.reason] || item.reason,
     createdAt: formatInquiryDate(item.createdAt),
-    status: REPORT_STATUS_LABELS[item.status] || item.status,
+    status: getReportStatusLabel(item.status),
     rawStatus: item.status,
     action: item.actionMemo || item.actionType || "미조치",
     linkedPostId: item.linkedPostId,
@@ -713,7 +712,7 @@ export default function AdminPage() {
           item.id === id
             ? {
                 ...item,
-                status: REPORT_STATUS_LABELS[status] || status,
+                status: getReportStatusLabel(status),
                 rawStatus: status,
                 action: actionMemo,
               }
@@ -1353,73 +1352,97 @@ export default function AdminPage() {
               >
                 <option value="all">전체 상태</option>
                 <option value="PENDING">검토 필요</option>
+                <option value="PROCESSING">처리 중</option>
                 <option value="RESOLVED">처리 완료</option>
                 <option value="REJECTED">반려</option>
               </select>
             }
           >
-            <div className="admin-report-list">
-              {boardItems.map((item) => (
-                <article key={item.id}>
-                  <div>
-                    <span>{item.targetType}</span>
-                    <button
-                      type="button"
-                      className="admin-report-title-link"
-                      onClick={() => goToCommunityPost(item)}
-                      disabled={!item.linkedPostId}
-                    >
-                      {item.title}
-                    </button>
-                    <small>{item.createdAt || "2026.06.11"}</small>
-                  </div>
-                  <p>
-                    <b>신고자</b>
-                    {item.reporter || "-"}
-                    {item.targetMember ? ` → ${item.targetMember}` : ""}
-                  </p>
-                  <p>
-                    <b>신고 사유</b>
-                    {item.reason || "확인 필요"}
-                  </p>
-                  <em className={`admin-status ${item.status}`}>
-                    {item.status}
-                  </em>
-                  {item.status === "검토 필요" ? (
-                    <div className="admin-report-actions">
+            <div className="admin-report-table">
+              <div className="admin-report-table-head" aria-hidden="true">
+                <span>신고 대상</span>
+                <span>신고자 → 대상 회원</span>
+                <span>신고 사유</span>
+                <span>상태</span>
+                <span>관리자 조치</span>
+                <span>처리 결과</span>
+              </div>
+              <div className="admin-report-list">
+                {boardItems.map((item) => (
+                  <article key={item.id}>
+                    <div className="admin-report-target">
+                      <span>{item.targetType}</span>
                       <button
-                        onClick={() =>
-                          updateReportAction(
-                            item.id,
-                            "RESOLVED",
-                            "DELETE",
-                            "삭제 처리",
-                          )
-                        }
+                        type="button"
+                        className="admin-report-title-link"
+                        onClick={() => goToCommunityPost(item)}
+                        disabled={!item.linkedPostId}
                       >
-                        삭제
+                        {item.title}
                       </button>
-                      <button
-                        onClick={() =>
-                          updateReportAction(
-                            item.id,
-                            "REJECTED",
-                            "REJECT",
-                            "반려",
-                          )
-                        }
-                      >
-                        반려
-                      </button>
+                      <small>{item.createdAt || "2026.06.11"}</small>
                     </div>
-                  ) : (
-                    <span className="admin-report-processed-note">
-                      처리 완료
-                    </span>
-                  )}
-                  <strong>{item.action || "미조치"}</strong>
-                </article>
-              ))}
+                    <p className="admin-report-meta">
+                      <b>신고자</b>
+                      <span>
+                        {item.reporter || "-"}
+                        {item.targetMember ? ` → ${item.targetMember}` : ""}
+                      </span>
+                    </p>
+                    <p className="admin-report-meta">
+                      <b>신고 사유</b>
+                      <span>{item.reason || "확인 필요"}</span>
+                    </p>
+                    <em
+                      className={`admin-status ${String(
+                        item.rawStatus || "",
+                      ).toLowerCase()}`}
+                    >
+                      {item.status}
+                    </em>
+                    <div className="admin-report-control">
+                      {isActionableReportStatus(item.rawStatus) ? (
+                        <div className="admin-report-actions">
+                          <button
+                            type="button"
+                            className="danger"
+                            onClick={() =>
+                              updateReportAction(
+                                item.id,
+                                "RESOLVED",
+                                "DELETE",
+                                "삭제 처리",
+                              )
+                            }
+                          >
+                            삭제
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateReportAction(
+                                item.id,
+                                "REJECTED",
+                                "REJECT",
+                                "반려",
+                              )
+                            }
+                          >
+                            반려
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="admin-report-processed-note">
+                          처리됨
+                        </span>
+                      )}
+                    </div>
+                    <strong className="admin-report-result">
+                      {item.action || "미조치"}
+                    </strong>
+                  </article>
+                ))}
+              </div>
             </div>
             {reportApiEnabled && page === "board" && (
               <Pagination

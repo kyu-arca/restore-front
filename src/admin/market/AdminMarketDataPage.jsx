@@ -2,16 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import adminMarketDataApi, {
   canUseAdminMarketDataApi,
 } from "./adminMarketDataApi";
-
-const STATUS_LABELS = {
-  READY: "사용 가능",
-  INCOMPLETE: "일부 누락",
-  NOT_READY: "미수집",
-  PROCESSING: "진행 중",
-  COMPLETED: "완료",
-  FAILED: "실패",
-  ERROR: "확인 오류",
-};
+import {
+  getMarketApiPresentation,
+  getSyncProgressDetail,
+  MARKET_STATUS_LABELS,
+} from "./marketStatus";
 
 const SYNC_POLL_DELAY = 5000;
 const SYNC_POLL_RETRY_DELAY = 10000;
@@ -27,13 +22,6 @@ function formatDateTime(value) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
-}
-
-function pageText(api) {
-  const saved = Number(api?.savedPageCount) || 0;
-  const expected = Number(api?.expectedPageCount) || 0;
-  if (!expected) return saved ? `${saved}페이지 저장` : "저장 내역 없음";
-  return `${saved} / ${expected}페이지`;
 }
 
 async function readApiError(error) {
@@ -71,13 +59,13 @@ function SyncProgress({ sync }) {
       className={`admin-market-sync-banner ${String(sync.status || "").toLowerCase()}`}
     >
       <div>
-        <span>{STATUS_LABELS[sync.status] || sync.status}</span>
+        <span>{MARKET_STATUS_LABELS[sync.status] || sync.status}</span>
         <b>{sync.message || "상권 데이터 작업 상태를 확인하고 있습니다."}</b>
         <small>
           {sync.year && sync.quarter
             ? `${sync.year}년 ${sync.quarter}분기 · `
             : ""}
-          {sync.currentApiName || "대기"}
+          {getSyncProgressDetail(sync)}
         </small>
       </div>
       <div className="admin-market-progress" aria-label={`진행률 ${ratio}%`}>
@@ -276,7 +264,7 @@ export default function AdminMarketDataPage() {
         <article className="admin-kpi">
           <small>최근 작업</small>
           <strong>
-            {STATUS_LABELS[status?.latestSync?.status] || "작업 없음"}
+            {MARKET_STATUS_LABELS[status?.latestSync?.status] || "작업 없음"}
           </strong>
           <span>{formatDateTime(status?.latestSync?.startedAt)}</span>
         </article>
@@ -360,57 +348,54 @@ export default function AdminMarketDataPage() {
           </div>
         ) : (
           <div className="admin-market-api-list">
-            {(status?.apis || []).map((api) => (
-              <article
-                key={api.apiName}
-                className={`admin-market-api-card ${String(api.status || "").toLowerCase()}`}
-              >
-                <div className="admin-market-api-head">
-                  <div>
-                    <span className="admin-market-api-code">{api.apiName}</span>
-                    <h4>{api.displayName}</h4>
+            {(status?.apis || []).map((api) => {
+              const presentation = getMarketApiPresentation(api);
+              return (
+                <article
+                  key={api.apiName}
+                  className={`admin-market-api-card ${String(api.status || "").toLowerCase()}`}
+                >
+                  <div className="admin-market-api-head">
+                    <div>
+                      <span className="admin-market-api-code">
+                        {api.apiName}
+                      </span>
+                      <h4>{api.displayName}</h4>
+                    </div>
+                    <em>{presentation.statusLabel}</em>
                   </div>
-                  <em>{STATUS_LABELS[api.status] || api.status}</em>
-                </div>
-                <p>{api.description}</p>
-                <dl>
-                  <div>
-                    <dt>저장 페이지</dt>
-                    <dd>{pageText(api)}</dd>
+                  <p>{api.description}</p>
+                  <dl>
+                    <div>
+                      <dt>{presentation.pageLabel}</dt>
+                      <dd>{presentation.pageText}</dd>
+                    </div>
+                    <div>
+                      <dt>{presentation.totalLabel}</dt>
+                      <dd>{presentation.totalText}</dd>
+                    </div>
+                    <div>
+                      <dt>{presentation.rangeLabel}</dt>
+                      <dd>{presentation.rangeText}</dd>
+                    </div>
+                    <div>
+                      <dt>최근 저장</dt>
+                      <dd>{formatDateTime(api.lastFetchedAt)}</dd>
+                    </div>
+                  </dl>
+                  <small>{api.message}</small>
+                  <div className="admin-market-api-actions">
+                    <button
+                      type="button"
+                      disabled={loading || actionLoading || processing}
+                      onClick={() => runSync("api", api.apiName)}
+                    >
+                      {year}년 {quarter}분기 이 API 누락 데이터 저장
+                    </button>
                   </div>
-                  <div>
-                    <dt>전체 데이터</dt>
-                    <dd>
-                      {api.totalCount
-                        ? `${Number(api.totalCount).toLocaleString()}건`
-                        : "-"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>저장 범위</dt>
-                    <dd>
-                      {api.minStartIndex
-                        ? `${api.minStartIndex.toLocaleString()} ~ ${(api.maxEndIndex || 0).toLocaleString()}`
-                        : "-"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>최근 저장</dt>
-                    <dd>{formatDateTime(api.lastFetchedAt)}</dd>
-                  </div>
-                </dl>
-                <small>{api.message}</small>
-                <div className="admin-market-api-actions">
-                  <button
-                    type="button"
-                    disabled={loading || actionLoading || processing}
-                    onClick={() => runSync("api", api.apiName)}
-                  >
-                    {year}년 {quarter}분기 이 API 누락 데이터 저장
-                  </button>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

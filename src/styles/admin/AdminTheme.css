@@ -1,0 +1,388 @@
+/* Admin design unification: dark brown sidebar, green active accent, brown controls. */
+.admin-app,
+.admin-shell {
+  --admin-brand: #765139;
+  --admin-brand-dark: #5d3d27;
+  --admin-brand-soft: #f3e9df;
+  --admin-border: #e4d8cc;
+  --admin-page: #f5f0e8;
+  --admin-surface: #fffdf9;
+  --admin-text: #2d241e;
+  --admin-muted: #75685f;
+  background: var(--admin-page) !important;
+  color: var(--admin-text) !important;
+}
+
+.admin-sidebar {
+  background: #30241d !important;
+  color: #f4eee8 !important;
+}
+
+.admin-brand,
+.admin-brand-main { color: #fffaf5 !important; }
+.admin-brand span,
+.admin-brand-sub { color: #a9c3a7 !important; }
+
+.admin-nav button {
+  color: #d2c8c0 !important;
+}
+
+.admin-nav button:hover,
+.admin-nav button.active {
+  background: #49362b !important;
+  color: #d8ead7 !important;
+}
+
+.admin-nav button:hover .admin-nav-icon,
+.admin-nav button.active .admin-nav-icon,
+.admin-nav button:hover .material-symbols-outlined,
+.admin-nav button.active .material-symbols-outlined {
+  color: #a9c3a7 !important;
+}
+
+.admin-sidebar-bottom {
+  border-top-color: rgba(222, 234, 220, 0.16) !important;
+}
+.admin-sidebar-bottom small { color: #b5aaa1 !important; }
+.admin-sidebar-bottom button {
+  border-color: rgba(222, 234, 220, 0.22) !important;
+  background: transparent !important;
+  color: #eef5ed !important;
+}
+
+.admin-main,
+.admin-content { background: var(--admin-page) !important; }
+.admin-topbar {
+  border-bottom-color: var(--admin-border) !important;
+  background: rgba(255, 253, 249, 0.98) !important;
+}
+.admin-topbar button,
+.admin-icon-button {
+  border-color: #d7c3b1 !important;
+  background: var(--admin-surface) !important;
+  color: var(--admin-brand-dark) !important;
+}
+
+.admin-page-title h1,
+.admin-panel-head h3,
+.admin-kpi strong { color: var(--admin-text) !important; }
+.admin-page-title p,
+.admin-topbar small,
+.admin-panel-head p,
+.admin-kpi small,
+.admin-kpi span,
+.admin-list-row small,
+.admin-empty-text { color: var(--admin-muted) !important; }
+
+.admin-kpi,
+.admin-panel,
+.admin-member-card,
+.admin-market-api-card,
+.admin-content-list,
+.notice-card {
+  border-color: var(--admin-border) !important;
+  background: var(--admin-surface) !important;
+  box-shadow: 0 10px 28px rgba(70, 48, 33, 0.07) !important;
+}
+
+.admin-primary,
+.admin-toolbar button,
+.admin-editor-actions .admin-primary,
+.admin-panel-head > button.admin-primary {
+  border-color: var(--admin-brand) !important;
+  background: var(--admin-brand) !important;
+  color: #fff !important;
+}
+.admin-primary:hover:not(:disabled),
+.admin-toolbar button:hover:not(:disabled),
+.admin-editor-actions .admin-primary:hover:not(:disabled) {
+  border-color: var(--admin-brand-dark) !important;
+  background: var(--admin-brand-dark) !important;
+}
+
+.admin-panel button:not(.admin-primary):not(.danger):not(.admin-danger):not(.admin-report-title-link),
+.admin-list-row > button:not(.admin-primary):not(.admin-report-title-link) {
+  border: 1px solid #d7c3b1 !important;
+  background: var(--admin-surface) !important;
+  color: var(--admin-brand-dark) !important;
+  box-shadow: none !important;
+}
+.admin-panel button:not(.admin-primary):not(.danger):not(.admin-danger):not(.admin-report-title-link):hover:not(:disabled),
+.admin-list-row > button:not(.admin-primary):not(.admin-report-title-link):hover:not(:disabled) {
+  border-color: #b58f71 !important;
+  background: var(--admin-brand-soft) !important;
+}
+
+.admin-toolbar :where(input, select):focus,
+.admin-panel :where(input, select, textarea):focus {
+  border-color: var(--admin-brand) !important;
+  box-shadow: 0 0 0 3px rgba(118, 81, 57, 0.12) !important;
+  outline: none;
+}
+
+.admin-table .head,
+.admin-table-row.head,
+.admin-table thead,
+.simple-rows > div:first-child {
+  background: #faf5ef !important;
+  color: #5f5148 !important;
+}
+.admin-table-row,
+.admin-list-row,
+.simple-rows > div,
+.admin-member-business { border-color: var(--admin-border) !important; }
+
+.admin-status {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 800;
+}
+.admin-status.pending {
+  background: #fff7e7 !important;
+  color: #9a650f !important;
+}
+.admin-status.processing,
+.admin-status.in-progress {
+  background: #edf4ff !important;
+  color: #3868a8 !important;
+}
+.admin-status.resolved,
+.admin-status.completed,
+.admin-status.active,
+.admin-status.approved {
+  background: #edf8ef !important;
+  color: #347447 !important;
+}
+.admin-status.rejected,
+.admin-status.suspended {
+  background: #fff0ef !important;
+  color: #a94744 !important;
+}
+
+/* Report management: keep the brown theme without turning title links into buttons. */
+.admin-report-table {
+  overflow: hidden;
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  background: var(--admin-surface);
+}
+
+.admin-report-table-head,
+.admin-report-list article {
+  display: grid;
+  grid-template-columns:
+    minmax(280px, 1.55fr)
+    minmax(190px, 1fr)
+    minmax(130px, 0.72fr)
+    112px
+    minmax(132px, 0.72fr)
+    minmax(120px, 0.68fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.admin-report-table-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--admin-border);
+  background: #faf5ef;
+  color: #685b52;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.admin-report-list {
+  display: block;
+}
+
+.admin-report-list article {
+  padding: 14px;
+  border: 0;
+  border-bottom: 1px solid #eee4da;
+  border-radius: 0;
+  background: transparent;
+}
+
+.admin-report-list article:last-child {
+  border-bottom: 0;
+}
+
+.admin-report-target {
+  display: grid;
+  min-width: 0;
+  gap: 5px;
+}
+
+.admin-report-target > span {
+  justify-self: start;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #315e9b;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.admin-panel .admin-report-title-link,
+.admin-panel .admin-report-title-link:hover:not(:disabled),
+.admin-panel .admin-report-title-link:focus,
+.admin-panel .admin-report-title-link:focus-visible {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--admin-text) !important;
+  font: inherit;
+  font-weight: 900;
+  line-height: 1.45;
+  text-align: left;
+  text-decoration: none;
+}
+
+.admin-panel .admin-report-title-link:hover:not(:disabled) {
+  color: var(--admin-brand) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.admin-panel .admin-report-title-link:disabled {
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #9a918a !important;
+}
+
+.admin-report-target small {
+  color: var(--admin-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-report-meta {
+  min-width: 0;
+  margin: 0;
+  color: #6f6259;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-report-meta b {
+  display: none;
+}
+
+.admin-report-meta > span {
+  display: block;
+}
+
+.admin-report-list .admin-status {
+  width: 100%;
+  min-height: 28px;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.admin-report-control {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+}
+
+.admin-report-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 7px;
+}
+
+.admin-panel .admin-report-actions button {
+  min-width: 52px;
+  padding: 7px 10px !important;
+  border: 1px solid #d7c3b1 !important;
+  border-radius: 9px !important;
+  background: var(--admin-surface) !important;
+  color: var(--admin-brand-dark) !important;
+  box-shadow: none !important;
+  white-space: nowrap;
+}
+
+.admin-panel .admin-report-actions button:hover:not(:disabled) {
+  border-color: #b58f71 !important;
+  background: var(--admin-brand-soft) !important;
+}
+
+.admin-panel .admin-report-actions button.danger {
+  border-color: #e5b8b4 !important;
+  color: #a94744 !important;
+}
+
+.admin-panel .admin-report-actions button.danger:hover:not(:disabled) {
+  border-color: #cf8f89 !important;
+  background: #fff0ef !important;
+}
+
+.admin-report-processed-note {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1ede8;
+  color: #71665f;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.admin-report-result {
+  color: #3f704b;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1240px) {
+  .admin-report-table-head {
+    display: none;
+  }
+
+  .admin-report-list article {
+    grid-template-columns: minmax(240px, 1.35fr) minmax(180px, 1fr) minmax(140px, 0.8fr);
+    gap: 12px 18px;
+  }
+
+  .admin-report-meta b {
+    display: block;
+    margin-bottom: 3px;
+    color: #91857c;
+    font-size: 11px;
+  }
+
+  .admin-report-list .admin-status,
+  .admin-report-control,
+  .admin-report-result {
+    justify-self: start;
+    width: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .admin-report-list article {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .admin-report-actions {
+    flex-wrap: wrap;
+  }
+}
