@@ -1152,21 +1152,31 @@ export default function CommunityHomePage() {
                   <div className="community-search-filter">
                     <label className="community-check">
                       <input
+                        className="community-filter-checkbox-input"
                         type="checkbox"
                         checked={industryFilterDraft}
                         disabled={!hasBusinessContext}
                         onChange={(e) => setIndustryFilterDraft(e.target.checked)}
                       />
-                      같은 업종
+                      <span
+                        className="community-filter-checkbox-box"
+                        aria-hidden="true"
+                      />
+                      <span>같은 업종</span>
                     </label>
                     <label className="community-check">
                       <input
+                        className="community-filter-checkbox-input"
                         type="checkbox"
                         checked={regionFilterDraft}
                         disabled={!hasBusinessContext}
                         onChange={(e) => setRegionFilterDraft(e.target.checked)}
                       />
-                      같은 지역
+                      <span
+                        className="community-filter-checkbox-box"
+                        aria-hidden="true"
+                      />
+                      <span>같은 지역</span>
                     </label>
                   </div>
                   <form

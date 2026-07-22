@@ -16,34 +16,128 @@
 .community-search-filter{
     display:flex;
     align-items:center;
-    gap:14px;
+    gap:12px;
 }
 
-.community-check{
-    display:flex;
+.community-page .community-check{
+    display:inline-flex;
     align-items:center;
-    gap:8px;
-    font-size:10px;
-    color:#666;
+    gap:6px;
+    min-height:28px !important;
+    height:28px !important;
+    padding:0 9px !important;
+    border:1px solid #d9c9bb !important;
+    border-radius:999px !important;
+    background:#fffaf5 !important;
+    box-shadow:0 1px 2px rgba(73,48,31,.05) !important;
+    color:#5f5148;
+    font-size:12px !important;
+    font-weight:700;
+    line-height:1 !important;
     white-space:nowrap;
     cursor:pointer;
-    -webkit-tap-highlight-color: transparent;
+    transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease;
+    -webkit-tap-highlight-color:transparent;
 }
 
-.community-check input{
-    width:17px;
-    height:17px;
-    appearance:auto; 
-    outline: none !important;
-    box-shadow: none !important;
-    -webkit-tap-highlight-color: transparent;
+.community-page .community-check:hover{
+    border-color:#a98669 !important;
+    background:#f8f0e8 !important;
 }
 
-.community-check input:focus,
-.community-check input:focus-visible,
-.community-check input:active{
-    outline: none !important;
-    box-shadow: none !important;
+.community-page .community-check:has(input:checked){
+    border-color:#8a6245 !important;
+    background:#efe2d6 !important;
+    color:#60412d;
+    box-shadow:0 1px 3px rgba(73,48,31,.1) !important;
+}
+
+
+/*
+ * 실제 checkbox input은 접근성용으로만 남기고 화면 밖으로 숨깁니다.
+ * 화면에 보이는 14px 박스는 span으로 그려 전역 input CSS의 영향을 차단합니다.
+ */
+.community-page .community-check {
+    position:relative;
+}
+
+.community-page input.community-filter-checkbox-input{
+    position:absolute !important;
+    inline-size:1px !important;
+    block-size:1px !important;
+    width:1px !important;
+    height:1px !important;
+    min-width:1px !important;
+    min-height:1px !important;
+    max-width:1px !important;
+    max-height:1px !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:0 !important;
+    opacity:0 !important;
+    overflow:hidden !important;
+    clip:rect(0 0 0 0) !important;
+    clip-path:inset(50%) !important;
+    white-space:nowrap !important;
+    pointer-events:none !important;
+}
+
+.community-page .community-filter-checkbox-box{
+    box-sizing:border-box !important;
+    display:inline-grid !important;
+    place-items:center !important;
+    flex:0 0 14px !important;
+    width:14px !important;
+    min-width:14px !important;
+    max-width:14px !important;
+    height:14px !important;
+    min-height:14px !important;
+    max-height:14px !important;
+    margin:0 !important;
+    padding:0 !important;
+    border:1.5px solid #aa8d76 !important;
+    border-radius:4px !important;
+    background:#fff !important;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.45) !important;
+    transition:background-color .16s ease,border-color .16s ease,transform .16s ease;
+}
+
+.community-page .community-filter-checkbox-box::after{
+    content:"";
+    width:6px;
+    height:3px;
+    border-left:2px solid #fff;
+    border-bottom:2px solid #fff;
+    transform:rotate(-45deg) translate(1px,-1px) scale(0);
+    transform-origin:center;
+}
+
+.community-page input.community-filter-checkbox-input:checked
+    + .community-filter-checkbox-box{
+    border-color:#765139 !important;
+    background:#765139 !important;
+    transform:scale(.96);
+}
+
+.community-page input.community-filter-checkbox-input:checked
+    + .community-filter-checkbox-box::after{
+    transform:rotate(-45deg) translate(1px,-1px) scale(1);
+}
+
+.community-page input.community-filter-checkbox-input:focus-visible
+    + .community-filter-checkbox-box{
+    outline:2px solid rgba(118,81,57,.28) !important;
+    outline-offset:2px !important;
+}
+
+.community-page input.community-filter-checkbox-input:disabled
+    + .community-filter-checkbox-box{
+    opacity:.45 !important;
+}
+
+.community-page .community-check:has(input:disabled){
+    opacity:.65;
+    cursor:not-allowed;
 }
 
 
