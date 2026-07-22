@@ -78,11 +78,11 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
           </button>
         </div>
 
-        <form className="community-write-panel" onSubmit={handleSubmit}>
+        <form className="community-write-panel community-edit-panel" onSubmit={handleSubmit} noValidate>
 
           {/* 제목 */}
           <div className="form-group">
-            <label>제목</label>
+            <label className="community-required-label">제목 <span>필수</span></label>
             <input
               value={form.title}
               onChange={(e) => update("title", e.target.value)}
@@ -93,7 +93,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
 
           {/* 모집 내용 */}
           <div className="form-group">
-            <label>모집 내용</label>
+            <label className="community-required-label">모집 내용 <span>필수</span></label>
             <textarea
               className="recruit-content"
               value={form.description}
@@ -107,7 +107,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
           {/* 모집 역할 / 모집 인원 */}
           <div className="write-category-row">
             <div className="form-group">
-              <label>모집 역할</label>
+              <label className="community-required-label">모집 역할 <span>필수</span></label>
               <input
                 value={form.role}
                 onChange={(e) => update("role", e.target.value)}
@@ -116,7 +116,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
               />
             </div>
             <div className="form-group">
-              <label>모집 인원</label>
+              <label className="community-required-label">모집 인원 <span>필수</span></label>
               <input
                 type="number"
                 min={1}
@@ -133,13 +133,14 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
             <div className="form-group">
               <DateField
                 label="모집 마감일"
+                required
                 value={form.deadline}
                 onChange={(value) => update("deadline", value)}
                 disabled={!isEditable}
               />
             </div>
             <div className="form-group">
-              <label>진행 기간</label>
+              <label className="community-required-label">진행 기간 <span>필수</span></label>
               <div className="collaboration-period-range">
                 <DateField
                   value={form.periodStart}
@@ -167,7 +168,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
           {/* 업종 / 지역 */}
           <div className="write-category-row">
             <div className="form-group">
-              <label>업종</label>
+              <label className="community-required-label">업종 <span>필수</span></label>
               <select
                 value={form.category}
                 onChange={(e) => update("category", e.target.value)}
@@ -182,7 +183,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
               </select>
             </div>
             <div className="form-group">
-              <label>지역</label>
+              <label className="community-required-label">지역 <span>필수</span></label>
               <input
                 value={form.place}
                 onChange={(e) => update("place", e.target.value)}

@@ -76,11 +76,11 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
           </button>
         </div>
 
-        <form className="community-write-panel" onSubmit={handleSubmit}>
+        <form className="community-write-panel community-edit-panel" onSubmit={handleSubmit} noValidate>
 
           {/* 제목 */}
           <div className="form-group">
-            <label>제목</label>
+            <label className="community-required-label">제목 <span>필수</span></label>
             <input
               value={form.title}
               onChange={(e) => update("title", e.target.value)}
@@ -91,7 +91,7 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
           {/* 품목 / 수량 */}
           <div className="write-category-row">
             <div className="form-group">
-              <label>품목</label>
+              <label className="community-required-label">품목 <span>필수</span></label>
               <input
                 value={form.product}
                 onChange={(e) => update("product", e.target.value)}
@@ -99,7 +99,7 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
               />
             </div>
             <div className="form-group">
-              <label>수량</label>
+              <label className="community-required-label">수량 <span>필수</span></label>
               <input
                 type="number"
                 value={form.quantity}
@@ -112,7 +112,7 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
           {/* 가격 / 거래지역 */}
           <div className="write-category-row">
             <div className="form-group">
-              <label>가격</label>
+              <label className="community-required-label">가격 <span>필수</span></label>
               <input
                 type="number"
                 value={form.price}
@@ -121,7 +121,7 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
               />
             </div>
             <div className="form-group">
-              <label>거래지역</label>
+              <label className="community-required-label">거래지역 <span>필수</span></label>
               <input
                 value={form.region}
                 onChange={(e) => update("region", e.target.value)}
@@ -135,6 +135,7 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
             <div className="form-group">
               <DateField
                 label="유통기한"
+                required
                 value={form.expirationDate}
                 onChange={(value) => update("expirationDate", value)}
               />
@@ -144,6 +145,7 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
             <div className="form-group">
               <DateField
                 label="필요일자"
+                required
                 value={form.requiredDate}
                 onChange={(value) => update("requiredDate", value)}
               />
@@ -198,7 +200,7 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
 
           {/* 상세 설명 */}
           <div className="form-group">
-            <label>상세 설명</label>
+            <label className="community-required-label">상세 설명 <span>필수</span></label>
             <div className="editor-wrapper trade-editor">
               <TiptapEditor
                 value={form.content}
