@@ -763,3 +763,65 @@
   opacity: 0.6;
   cursor: default;
 }
+
+
+/* targeted: consistent action hierarchy on free/trade/collaboration detail */
+.community-detail-main .detail-page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.community-detail-main .detail-page-head-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.community-detail-main .detail-page-head > button,
+.community-detail-main .detail-page-head-right > button,
+.community-detail-main .community-report-button {
+  min-height: 36px !important;
+  padding: 0 14px !important;
+  border-radius: 10px !important;
+  white-space: nowrap;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+}
+.community-detail-main .detail-page-head > button {
+  border: 1px solid #d9cabc !important;
+  background: #fffdf9 !important;
+  color: #5f4a3d !important;
+}
+.community-detail-main .detail-page-head-right .outline {
+  border: 1px solid #cdbbaa !important;
+  background: #fffdf9 !important;
+  color: #694d3b !important;
+}
+.community-detail-main .detail-page-head-right .outline:last-of-type {
+  border-color: #e1b9b2 !important;
+  color: #a74438 !important;
+  background: #fff8f6 !important;
+}
+.community-detail-main .community-report-button {
+  border: 1px solid #e1b9b2 !important;
+  color: #a74438 !important;
+  background: #fff8f6 !important;
+}
+.community-detail-main .free-detail-like-btn {
+  min-height: 38px;
+  border-radius: 999px;
+}
+.community-detail-main .free-detail-footer-right .primary,
+.community-detail-main .collab-apply-actions .primary {
+  min-height: 40px;
+  border-radius: 10px;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .community-detail-main .detail-page-head { align-items: flex-start; }
+  .community-detail-main .detail-page-head-right { width: 100%; }
+  .community-detail-main .detail-page-head-right > button,
+  .community-detail-main .detail-page-head-right .community-report-button { flex: 1; }
+}
