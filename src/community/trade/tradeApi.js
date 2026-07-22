@@ -1,8 +1,12 @@
 import communityApi from "../communityApi";
 import { formatRelativeDate } from "../common/dateFormat";
 import { sanitizeTextPostHtml } from "../common/postImageHtml";
-import { TRADE_STATUS_LABEL } from "./tradeStatus";
-export { TRADE_STATUS_LABEL } from "./tradeStatus";
+import { getTradeStatusLabel } from "./tradeStatus";
+export {
+  TRADE_STATUS_LABEL,
+  getTradeStatusClassName,
+  getTradeStatusLabel,
+} from "./tradeStatus";
 
 const TRADE_TYPE_MAP = {
   "요청": "REQUEST",
@@ -22,7 +26,7 @@ export const toTradeListItem = (res) => ({
   place: res.location,
   item: res.productName,
   price: res.price,
-  status: TRADE_STATUS_LABEL[res.tradeStatus] ?? res.tradeStatus,
+  status: getTradeStatusLabel(res.tradeStatus ?? res.status),
   views: res.viewCount ?? 0,
   likes: res.likeCount ?? 0,
   createdAt: formatRelativeDate(res.createdAt),

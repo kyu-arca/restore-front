@@ -64,3 +64,103 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Weekly plan card readability */
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan {
+  min-height: 300px !important;
+  padding: 26px 24px 20px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-summary-body {
+  display: block !important;
+  width: 100%;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-summary-body h3 {
+  font-size: 20px !important;
+  line-height: 1.4 !important;
+  -webkit-line-clamp: 2 !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-description {
+  display: block !important;
+  margin-top: 8px !important;
+  max-width: none;
+  color: #6f5f55 !important;
+  font-size: 13px !important;
+  line-height: 1.6 !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-weekly-overview {
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
+  gap: 18px;
+  margin-top: 16px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-inline-checklist {
+  gap: 10px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-checklist-item {
+  min-height: 52px !important;
+  grid-template-columns: 18px auto minmax(0, 1fr);
+  gap: 9px;
+  padding: 11px 12px !important;
+  border-radius: 14px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-checklist-item input {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-checklist-day {
+  font-size: 12px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-checklist-text {
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-routine-panel {
+  padding: 15px 16px;
+  border-radius: 14px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-routine-panel small {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-routine-panel ul {
+  gap: 8px;
+  padding-left: 20px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-routine-panel li,
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-routine-panel p {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-detail-button {
+  margin-top: 14px !important;
+}
+
+@media (max-width: 1080px) {
+  .restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan {
+    min-height: 0 !important;
+  }
+
+  .restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-weekly-overview {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .restore-app .dashboard-reference-screen .dashboard-card-weeklyPlan .dashboard-card-inline-checklist {
+    grid-template-columns: 1fr;
+  }
+}

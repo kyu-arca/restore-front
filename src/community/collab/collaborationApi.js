@@ -17,8 +17,15 @@ export const COLLABORATION_TYPE_LABEL = Object.fromEntries(
 export const COLLABORATION_STATUS_LABEL = {
   RECRUITING: "모집중",
   CLOSED: "마감",
+  COMPLETED: "협업완료",
   CANCELLED: "취소됨",
 };
+
+export function getCollaborationStatusLabel(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) return "모집중";
+  return COLLABORATION_STATUS_LABEL[raw.toUpperCase()] ?? raw;
+}
 
 export const BUSINESS_CATEGORY_OPTIONS = [
   { value: "CAFE", label: "카페" },
@@ -127,7 +134,7 @@ export const toCollabListItem = (res) => ({
   title: res.title,
   owner: res.authorNickname,
   place: res.region,
-  status: COLLABORATION_STATUS_LABEL[res.status] ?? res.status,
+  status: getCollaborationStatusLabel(res.status ?? res.collaborationStatus),
   inquiries: res.applicationCount ?? 0,
   views: res.viewCount ?? 0,
   likes: res.likeCount ?? 0,

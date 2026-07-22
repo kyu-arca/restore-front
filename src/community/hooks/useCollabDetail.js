@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import {
   getCollaborationPost,
   COLLABORATION_TYPE_LABEL,
-  COLLABORATION_STATUS_LABEL,
+  getCollaborationStatusLabel,
   BUSINESS_CATEGORY_LABEL,
   BUSINESS_CATEGORY_CODE_TO_NAME,
 } from "../collab/collaborationApi";
@@ -24,7 +24,7 @@ function toCollabDetailItem(res) {
     period: res.period,
     category: BUSINESS_CATEGORY_CODE_TO_NAME[res.category] ?? res.category, 
     categoryLabel: BUSINESS_CATEGORY_LABEL[res.category] ?? res.category,   // 상세페이지 표시용 한글 라벨
-    status: COLLABORATION_STATUS_LABEL[res.collaborationStatus] ?? res.collaborationStatus,
+    status: getCollaborationStatusLabel(res.collaborationStatus ?? res.status),
     collaborationStatus: res.collaborationStatus, // raw enum — 수정 가능 여부 판단용
     description: res.content,
     isOwner: res.isOwner,

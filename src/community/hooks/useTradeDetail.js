@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getTradePost, TRADE_TYPE_LABEL, TRADE_STATUS_LABEL } from "../trade/tradeApi";
+import { getTradePost, TRADE_TYPE_LABEL, getTradeStatusLabel } from "../trade/tradeApi";
 import { formatRelativeDate } from "../common/dateFormat";
 
 function toTradeDetailItem(res) {
@@ -17,7 +17,7 @@ function toTradeDetailItem(res) {
     item: res.productName,
     quantity: res.quantity,
     price: res.price,
-    status: TRADE_STATUS_LABEL?.[res.tradeStatus] ?? res.tradeStatus,
+    status: getTradeStatusLabel(res.tradeStatus ?? res.status),
     image: res.imageUrl,
     description: res.content,
     isOwner: res.isOwner,

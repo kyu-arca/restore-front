@@ -1,6 +1,10 @@
 import { useState } from "react";
 import DateField from "../../atoms/DateField";
-import { BUSINESS_CATEGORY_OPTIONS, COLLABORATION_STATUS_LABEL, updateCollaborationPost } from "./collaborationApi";
+import {
+  BUSINESS_CATEGORY_OPTIONS,
+  getCollaborationStatusLabel,
+  updateCollaborationPost,
+} from "./collaborationApi";
 import {
   formatCollaborationPeriod,
   isCollaborationContentEmpty,
@@ -255,7 +259,7 @@ export default function CollaborationEditPage({ post, onSave, onCancel }) {
           <div className="form-group">
             <label>진행 상태</label>
             <span className={`collab-status-badge collab-status-${post.collaborationStatus?.toLowerCase()}`}>
-              {COLLABORATION_STATUS_LABEL[post.collaborationStatus]}
+              {getCollaborationStatusLabel(post.collaborationStatus)}
             </span>
             {!isEditable && (
               <p className="write-form-hint">모집이 종료된 협업글은 수정할 수 없습니다.</p>
