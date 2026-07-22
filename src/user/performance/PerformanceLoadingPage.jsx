@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import AiJobLoadingChecklist from "../common/AiJobLoadingChecklist";
+import { sanitizeAiJobMessage } from "../common/aiJobErrorUtils";
 import { getPerformanceTrackingStatus } from "./performanceApi";
 import {
   readJsonStorage,
@@ -23,6 +24,11 @@ const PERFORMANCE_STEPS = [
     key: "CALLING_LLM",
     label: "AI 성과 해석",
     description: "AI가 실행계획 이후 관찰된 지표 변화를 해석합니다.",
+  },
+  {
+    key: "RETRYING_LLM",
+    label: "AI 응답 자동 재시도",
+    description: "일시적인 AI 오류가 발생하면 같은 요청으로 다시 시도합니다.",
   },
   {
     key: "PARSING_RESULT",
@@ -59,10 +65,38 @@ function normalizePerformanceJob(response = {}, fallback = {}) {
     step: String(response.step || fallback.step || "COLLECTING_DATA")
       .trim()
       .toUpperCase(),
-    message:
-      response.message ||
-      fallback.message ||
-      "성과 확인 요청을 처리하고 있습니다.",
+    failureCode:
+      response.failureCode ??
+      response.failure_code ??
+      fallback.failureCode ??
+      null,
+    failedStep:
+      response.failedStep ??
+      response.failed_step ??
+      fallback.failedStep ??
+      null,
+    retryCount: Number(
+      response.retryCount ??
+        response.retry_count ??
+        fallback.retryCount ??
+        0,
+    ),
+    maxRetries: Number(
+      response.maxRetries ??
+        response.max_retries ??
+        fallback.maxRetries ??
+        0,
+    ),
+    retryable:
+      response.retryable ??
+      fallback.retryable ??
+      true,
+    message: sanitizeAiJobMessage({
+      message: response.message || fallback.message,
+      failureCode:
+        response.failureCode ?? response.failure_code ?? fallback.failureCode,
+      fallback: "성과 확인 요청을 처리하고 있습니다.",
+    }),
     createdAt:
       fallback.createdAt || response.createdAt || new Date().toISOString(),
     completedAt: response.completedAt || fallback.completedAt || null,
@@ -282,6 +316,9 @@ export default function PerformanceLoadingPage({ ctx }) {
         pointRefunded: job.pointRefunded,
         refundedPoints: job.refundedPoints,
       }}
+      retryCount={job.retryCount}
+      maxRetries={job.maxRetries}
+      retryable={job.retryable}
       onBack={() => goRef.current("performance")}
       onPointHistory={() => goRef.current("points")}
       onRetry={() => {

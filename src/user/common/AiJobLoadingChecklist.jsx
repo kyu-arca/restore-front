@@ -1,3 +1,9 @@
+import {
+  canRetryAiJob,
+  getRetryProgressText,
+  isRetryingAiJob,
+} from "./aiJobErrorUtils";
+
 const STEP_STATE = {
   DONE: "done",
   ACTIVE: "active",
@@ -113,6 +119,9 @@ export default function AiJobLoadingChecklist({
   steps = [],
   errorMessage,
   refundDetails,
+  retryCount,
+  maxRetries,
+  retryable = true,
   onBack,
   onPointHistory,
   onRetry,
@@ -123,18 +132,25 @@ export default function AiJobLoadingChecklist({
   const isFailed =
     FAILURE_STATUSES.has(normalizedStatus) || Boolean(errorMessage);
   const isCompleted = SUCCESS_STATUSES.has(normalizedStatus) && !isFailed;
+  const isRetrying = isRetryingAiJob(step, normalizedStatus) && !isFailed;
+  const retryProgressText = getRetryProgressText(retryCount, maxRetries);
+  const showRetryButton = Boolean(onRetry) && canRetryAiJob(retryable);
   const screenClassName = ["ai-job-loading-screen", className]
     .filter(Boolean)
     .join(" ");
 
   const resolvedNoteTitle = isFailed
     ? "요청은 안전하게 종료되었습니다."
-    : noteTitle;
+    : isRetrying
+      ? retryProgressText
+      : noteTitle;
   const resolvedNoteDescription = isFailed
     ? refundDetails?.pointRefunded
       ? "차감된 Point는 자동으로 환불되었습니다. 아래 내역을 확인한 뒤 다시 요청할 수 있습니다."
-      : "처리 실패 내역과 Point 환불 상태를 확인한 뒤 다시 요청해 주세요."
-    : noteDescription;
+      : "처리 실패 내역과 Point 환불 상태를 확인해 주세요."
+    : isRetrying
+      ? "같은 요청으로 내부 재시도 중이며 Point는 추가로 차감되지 않습니다. 화면을 닫아도 서버 처리는 계속됩니다."
+      : noteDescription;
 
   return (
     <Screen className={screenClassName} title={title} subtitle={subtitle}>
@@ -157,16 +173,20 @@ export default function AiJobLoadingChecklist({
                 ? "처리 실패"
                 : isCompleted
                   ? "처리 완료"
-                  : "AI 분석 중"}
+                  : isRetrying
+                    ? retryProgressText
+                    : "AI 분석 중"}
             </span>
             <h3>
               {isFailed
                 ? `${featureName} 처리에 실패했습니다.`
                 : isCompleted
                   ? message || `${featureName} 결과 생성이 완료되었습니다.`
-                  : message ||
-                    currentStep?.label ||
-                    `${featureName} 요청을 처리하고 있습니다.`}
+                  : isRetrying
+                    ? message || "AI 응답을 다시 요청하고 있습니다."
+                    : message ||
+                      currentStep?.label ||
+                      `${featureName} 요청을 처리하고 있습니다.`}
             </h3>
             <p className="muted">
               {isFailed
@@ -202,6 +222,7 @@ export default function AiJobLoadingChecklist({
 
         {isFailed && <RefundSummary details={refundDetails} />}
 
+
         <div className="ai-job-loading-actions">
           {isFailed ? (
             <>
@@ -214,9 +235,11 @@ export default function AiJobLoadingChecklist({
                   Point 내역 확인
                 </button>
               )}
-              <button className="primary" type="button" onClick={onRetry}>
-                다시 요청하기
-              </button>
+              {showRetryButton && (
+                <button className="primary" type="button" onClick={onRetry}>
+                  다시 요청하기
+                </button>
+              )}
             </>
           ) : (
             onBack && (

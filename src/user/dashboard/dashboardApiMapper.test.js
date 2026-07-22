@@ -30,8 +30,6 @@ describe("dashboardApiMapper", () => {
       weeklyPlan: {
         availability: "AVAILABLE",
         planId: 11,
-        startDate: "2026-07-20",
-        endDate: "2026-08-16",
         currentWeekNo: 1,
         tasks: [
           {
@@ -55,8 +53,6 @@ describe("dashboardApiMapper", () => {
 
     expect(result.summaryData.todaySales.value).toBe("120,000원");
     expect(result.latestDiagnosis.period).toBe("2026-04-01 ~ 2026-06-30");
-    expect(result.weeklyPlan.startDate).toBe("2026-07-20");
-    expect(result.weeklyPlan.endDate).toBe("2026-08-16");
     expect(result.weeklyPlan.tasks[0].checklist[0].isCompleted).toBe(true);
     expect(result.topProducts[0].productName).toBe("라떼");
     expect(result.preferences.summaryCards).toEqual([

@@ -6,6 +6,11 @@ import {
   writeStorage,
 } from "../../common/storage";
 import AiJobLoadingChecklist from "../common/AiJobLoadingChecklist";
+import {
+  getRetryProgressText,
+  isRetryingAiJob,
+  sanitizeAiJobMessage,
+} from "../common/aiJobErrorUtils";
 import { getDiagnosisStatus } from "./aiDiagnosisApi";
 import {
   DIAGNOSIS_JOB_STORAGE_KEY,
@@ -19,6 +24,7 @@ const STEP_LABELS = {
   PROCESSING: "AI 분석 중",
   ANALYZING: "AI 분석 중",
   CALLING_LLM: "AI 진단/계획 생성",
+  RETRYING_LLM: "AI 응답 자동 재시도",
   SAVING_RESULT: "결과 저장",
   COMPLETED: "완료",
   FAILED: "실패",
@@ -75,6 +81,7 @@ function normalizeStep(step, status) {
 
   if (rawStatus === "COMPLETED" || rawStep === "COMPLETED") return "COMPLETED";
   if (rawStatus === "FAILED" || rawStep === "FAILED") return "FAILED";
+  if (rawStep === "RETRYING_LLM") return "CALLING_LLM";
   if (rawStep === "PROCESSING" || rawStep === "ANALYZING") return "CALLING_LLM";
   if (STEP_FLOW.some((item) => item.key === rawStep)) return rawStep;
   if (rawStatus === "PROCESSING") return "CALLING_LLM";
@@ -199,7 +206,38 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
             response?.refunded_points ??
             baseJob.refundedPoints ??
             0,
-          message: response?.message || "AI 진단을 진행하고 있습니다.",
+          failureCode:
+            response?.failureCode ??
+            response?.failure_code ??
+            baseJob.failureCode ??
+            null,
+          failedStep:
+            response?.failedStep ??
+            response?.failed_step ??
+            baseJob.failedStep ??
+            null,
+          retryCount: Number(
+            response?.retryCount ??
+              response?.retry_count ??
+              baseJob.retryCount ??
+              0,
+          ),
+          maxRetries: Number(
+            response?.maxRetries ??
+              response?.max_retries ??
+              baseJob.maxRetries ??
+              0,
+          ),
+          retryable:
+            response?.retryable ??
+            baseJob.retryable ??
+            true,
+          message: sanitizeAiJobMessage({
+            message: response?.message,
+            failureCode:
+              response?.failureCode ?? response?.failure_code ?? baseJob.failureCode,
+            fallback: "AI 진단을 진행하고 있습니다.",
+          }),
           request: requestInfoRef.current,
         };
 
@@ -282,9 +320,14 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
   const processingFailed = status === "FAILED" || step === "FAILED";
   const hasStatusWarning = Boolean(errorMessage) && !processingFailed;
   const isFailed = processingFailed;
-  const currentMessage =
-    statusInfo?.message ||
-    "장부 데이터와 사업장 정보를 기준으로 AI 진단을 생성하고 있습니다.";
+  const retrying = isRetryingAiJob(step, status);
+  const currentMessage = sanitizeAiJobMessage({
+    message: statusInfo?.message,
+    failureCode: statusInfo?.failureCode,
+    fallback: retrying
+      ? "AI 응답을 다시 요청하고 있습니다."
+      : "장부 데이터와 사업장 정보를 기준으로 AI 진단을 생성하고 있습니다.",
+  });
 
   if (processingFailed) {
     return (
@@ -305,6 +348,9 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
           pointRefunded: statusInfo?.pointRefunded,
           refundedPoints: statusInfo?.refundedPoints,
         }}
+        retryCount={statusInfo?.retryCount}
+        maxRetries={statusInfo?.maxRetries}
+        retryable={statusInfo?.retryable}
         onPointHistory={() => go("points")}
         onRetry={() => {
           removeStorage(DIAGNOSIS_JOB_STORAGE_KEY);
@@ -336,14 +382,21 @@ export default function AiDiagnosisLoadingPage({ ctx }) {
             >
               {hasStatusWarning
                 ? "상태 확인 지연"
-                : getStatusLabel(status, isFailed)}
+                : retrying
+                  ? getRetryProgressText(
+                      statusInfo?.retryCount,
+                      statusInfo?.maxRetries,
+                    )
+                  : getStatusLabel(status, isFailed)}
             </span>
             <h3>
               {isFailed
                 ? "AI 진단 처리 실패"
                 : hasStatusWarning
                   ? "진행 상태를 다시 확인하고 있습니다."
-                  : getStepLabel(step)}
+                  : retrying
+                    ? "동일 요청으로 자동 재시도 중입니다."
+                    : getStepLabel(step)}
             </h3>
             <p className="muted">
               {isFailed
