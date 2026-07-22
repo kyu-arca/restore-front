@@ -16,49 +16,73 @@
 .community-search-filter{
     display:flex;
     align-items:center;
-    gap:12px;
+    gap:8px;
 }
 
+/*
+ * 검색 조건은 작은 checkbox 박스가 아니라 compact toggle chip으로 표시합니다.
+ * 실제 input은 접근성/상태 관리용으로만 유지합니다.
+ */
 .community-page .community-check{
+    position:relative;
     display:inline-flex;
     align-items:center;
-    gap:6px;
-    min-height:28px !important;
-    height:28px !important;
-    padding:0 9px !important;
-    border:1px solid #d9c9bb !important;
+    justify-content:center;
+    gap:7px;
+    min-height:30px !important;
+    height:30px !important;
+    padding:0 11px !important;
+    border:1px solid #d6c3b3 !important;
     border-radius:999px !important;
-    background:#fffaf5 !important;
-    box-shadow:0 1px 2px rgba(73,48,31,.05) !important;
-    color:#5f5148;
+    background:#f8f1ea !important;
+    color:#5f493b !important;
+    box-shadow:0 2px 5px rgba(73,48,31,.06) !important;
     font-size:12px !important;
-    font-weight:700;
+    font-weight:800 !important;
     line-height:1 !important;
     white-space:nowrap;
     cursor:pointer;
-    transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease;
+    transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease,transform .16s ease;
     -webkit-tap-highlight-color:transparent;
 }
 
+.community-page .community-check::before{
+    content:"";
+    flex:0 0 6px;
+    width:6px;
+    height:6px;
+    border-radius:999px;
+    background:#b39782;
+    box-shadow:0 0 0 3px rgba(179,151,130,.14);
+}
+
 .community-page .community-check:hover{
-    border-color:#a98669 !important;
-    background:#f8f0e8 !important;
+    border-color:#aa8568 !important;
+    background:#f2e6dc !important;
+    box-shadow:0 4px 9px rgba(73,48,31,.09) !important;
+    transform:translateY(-1px);
 }
 
 .community-page .community-check:has(input:checked){
-    border-color:#8a6245 !important;
-    background:#efe2d6 !important;
-    color:#60412d;
-    box-shadow:0 1px 3px rgba(73,48,31,.1) !important;
+    border-color:#765139 !important;
+    background:#765139 !important;
+    color:#fff !important;
+    box-shadow:0 5px 11px rgba(118,81,57,.20) !important;
 }
 
-
-/*
- * 실제 checkbox input은 접근성용으로만 남기고 화면 밖으로 숨깁니다.
- * 화면에 보이는 14px 박스는 span으로 그려 전역 input CSS의 영향을 차단합니다.
- */
-.community-page .community-check {
-    position:relative;
+.community-page .community-check:has(input:checked)::before{
+    content:"✓";
+    display:inline-grid;
+    place-items:center;
+    flex-basis:15px;
+    width:15px;
+    height:15px;
+    background:#fff;
+    color:#765139;
+    box-shadow:none;
+    font-size:10px;
+    font-weight:950;
+    line-height:1;
 }
 
 .community-page input.community-filter-checkbox-input{
@@ -79,65 +103,23 @@
     clip:rect(0 0 0 0) !important;
     clip-path:inset(50%) !important;
     white-space:nowrap !important;
-    pointer-events:none !important;
 }
 
+/* 기존 checkbox 사각형은 더 이상 노출하지 않습니다. */
 .community-page .community-filter-checkbox-box{
-    box-sizing:border-box !important;
-    display:inline-grid !important;
-    place-items:center !important;
-    flex:0 0 14px !important;
-    width:14px !important;
-    min-width:14px !important;
-    max-width:14px !important;
-    height:14px !important;
-    min-height:14px !important;
-    max-height:14px !important;
-    margin:0 !important;
-    padding:0 !important;
-    border:1.5px solid #aa8d76 !important;
-    border-radius:4px !important;
-    background:#fff !important;
-    box-shadow:inset 0 0 0 1px rgba(255,255,255,.45) !important;
-    transition:background-color .16s ease,border-color .16s ease,transform .16s ease;
+    display:none !important;
 }
 
-.community-page .community-filter-checkbox-box::after{
-    content:"";
-    width:6px;
-    height:3px;
-    border-left:2px solid #fff;
-    border-bottom:2px solid #fff;
-    transform:rotate(-45deg) translate(1px,-1px) scale(0);
-    transform-origin:center;
-}
-
-.community-page input.community-filter-checkbox-input:checked
-    + .community-filter-checkbox-box{
-    border-color:#765139 !important;
-    background:#765139 !important;
-    transform:scale(.96);
-}
-
-.community-page input.community-filter-checkbox-input:checked
-    + .community-filter-checkbox-box::after{
-    transform:rotate(-45deg) translate(1px,-1px) scale(1);
-}
-
-.community-page input.community-filter-checkbox-input:focus-visible
-    + .community-filter-checkbox-box{
-    outline:2px solid rgba(118,81,57,.28) !important;
+.community-page .community-check:has(input:focus-visible){
+    outline:3px solid rgba(118,81,57,.20) !important;
     outline-offset:2px !important;
 }
 
-.community-page input.community-filter-checkbox-input:disabled
-    + .community-filter-checkbox-box{
-    opacity:.45 !important;
-}
-
 .community-page .community-check:has(input:disabled){
-    opacity:.65;
+    opacity:.48;
     cursor:not-allowed;
+    transform:none;
+    box-shadow:none !important;
 }
 
 
