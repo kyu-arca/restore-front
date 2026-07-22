@@ -386,3 +386,46 @@
     flex-wrap: wrap;
   }
 }
+
+
+/* targeted: keep report rows stable with long titles and member names */
+.admin-report-table-head,
+.admin-report-list article {
+  grid-template-columns:
+    minmax(260px, 1.5fr) minmax(220px, 1.1fr) minmax(150px, .75fr)
+    minmax(110px, .55fr) minmax(132px, .65fr) minmax(120px, .6fr);
+}
+.admin-report-list article > * { min-width: 0; }
+.admin-report-target { min-width: 0; }
+.admin-report-title-link {
+  display: block !important;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+.admin-report-meta span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-report-actions { flex-wrap: nowrap; }
+.admin-report-actions button { flex: 0 0 auto; white-space: nowrap; }
+.admin-report-result {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.35;
+}
+@media (max-width: 1180px) {
+  .admin-report-table-head { display: none; }
+  .admin-report-list article {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px 18px;
+  }
+  .admin-report-target, .admin-report-meta { grid-column: 1; }
+  .admin-report-control, .admin-report-result, .admin-report-list article > .admin-status { grid-column: 2; }
+}

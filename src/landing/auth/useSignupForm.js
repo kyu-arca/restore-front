@@ -203,8 +203,12 @@ export function useSignupForm() {
     clearFeedback();
   };
 
-  const handleBirthDateChange = (event) => {
-    setBirthDate(event.target.value);
+  const handleBirthDateChange = (eventOrValue) => {
+    const nextValue =
+      typeof eventOrValue === "string"
+        ? eventOrValue
+        : eventOrValue?.target?.value || "";
+    setBirthDate(nextValue);
     clearFeedback();
   };
 

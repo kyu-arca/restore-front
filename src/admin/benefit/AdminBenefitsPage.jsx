@@ -8,7 +8,7 @@ const styles = {
     display: "flex",
     gap: "4px",
     marginBottom: "24px",
-    borderBottom: "2px solid #e2e8f0",
+    borderBottom: "2px solid #eadfd5",
     paddingBottom: "0px",
   },
   tabButton: {
@@ -17,20 +17,20 @@ const styles = {
     fontWeight: "600",
     border: "none",
     background: "none",
-    color: "#64748b",
+    color: "#817166",
     cursor: "pointer",
     borderBottom: "3px solid transparent",
     transition: "all 0.2s",
     marginBottom: "-2px",
   },
   activeTab: {
-    color: "#2e7d32",
+    color: "#765139",
     fontWeight: "700",
-    borderBottom: "3px solid #2e7d32",
+    borderBottom: "3px solid #765139",
   },
   noticeCard: {
     padding: "20px",
-    borderBottom: "1px solid #94a3b8",
+    borderBottom: "1px solid #c9b9ab",
     display: "flex",
     flexDirection: "column",
     gap: "8px",
@@ -41,7 +41,7 @@ const styles = {
     display: "inline-block",
     padding: "4px 10px",
     backgroundColor: "#e8f5e9",
-    color: "#2e7d32",
+    color: "#765139",
     borderRadius: "4px",
     fontSize: "12px",
     fontWeight: "700",
@@ -77,20 +77,20 @@ const styles = {
     display: "flex",
     alignItems: "center",
     gap: "12px",
-    color: "#64748b",
+    color: "#817166",
     fontSize: "13px",
   },
   cardTitle: {
     margin: 0,
     fontSize: "16px",
     fontWeight: "600",
-    color: "#1e293b",
+    color: "#342820",
     cursor: "pointer",
   },
   cardContent: {
     margin: 0,
     fontSize: "14px",
-    color: "#475569",
+    color: "#6f5f55",
     lineHeight: "1.6",
     whiteSpace: "pre-wrap",
   },
@@ -104,7 +104,7 @@ const styles = {
     background: "none",
     border: "none",
     fontSize: "13px",
-    color: "#2e7d32",
+    color: "#765139",
     cursor: "pointer",
     padding: "4px 8px",
     borderRadius: "4px",
@@ -126,7 +126,7 @@ const styles = {
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(52,40,32,0.36)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -134,8 +134,8 @@ const styles = {
     padding: "20px",
   },
   modalContainer: {
-    backgroundColor: "#ffffff",
-    borderRadius: "12px",
+    backgroundColor: "#fffdf9",
+    borderRadius: "18px",
     width: "100%",
     maxWidth: "800px",
     minHeight: "550px",
@@ -145,7 +145,7 @@ const styles = {
   },
   modalHeader: {
     padding: "20px 24px",
-    borderBottom: "1px solid #e2e8f0",
+    borderBottom: "1px solid #eadfd5",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
@@ -160,7 +160,7 @@ const styles = {
   },
   modalFooter: {
     padding: "16px 24px",
-    borderTop: "1px solid #e2e8f0",
+    borderTop: "1px solid #eadfd5",
     display: "flex",
     justifyContent: "flex-end",
     gap: "12px",
@@ -171,18 +171,18 @@ const styles = {
     gap: "8px",
     textAlign: "left",
   },
-  label: { fontSize: "14px", fontWeight: "600", color: "#334155" },
+  label: { fontSize: "14px", fontWeight: "600", color: "#4f4036" },
   input: {
     padding: "12px 14px",
-    border: "1px solid #cbd5e1",
-    borderRadius: "6px",
+    border: "1px solid #d9cbbf",
+    borderRadius: "10px",
     fontSize: "14px",
     outline: "none",
   },
   textarea: {
     padding: "14px",
-    border: "1px solid #cbd5e1",
-    borderRadius: "6px",
+    border: "1px solid #d9cbbf",
+    borderRadius: "10px",
     fontSize: "14px",
     height: "240px",
     resize: "vertical",
@@ -444,11 +444,11 @@ export default function AdminBenefitsPage(props) {
             className="admin-primary"
             style={{
               padding: "8px 16px",
-              borderRadius: "6px",
+              borderRadius: "10px",
               fontSize: "14px",
               fontWeight: "600",
               cursor: "pointer",
-              backgroundColor: "#2e7d32",
+              backgroundColor: "#765139",
               color: "#fff",
               border: "none",
             }}
@@ -461,7 +461,7 @@ export default function AdminBenefitsPage(props) {
         <div className="admin-content-list">
           {filteredBenefits.length === 0 ? (
             <div
-              style={{ padding: "40px", textAlign: "center", color: "#64748b" }}
+              style={{ padding: "40px", textAlign: "center", color: "#817166" }}
             >
               등록된 지원 혜택 정보가 없습니다.
             </div>
@@ -508,7 +508,7 @@ export default function AdminBenefitsPage(props) {
                   <div
                     style={{
                       fontSize: "13px",
-                      color: "#64748b",
+                      color: "#817166",
                       margin: "-2px 0 4px 0",
                     }}
                   >
@@ -564,7 +564,7 @@ export default function AdminBenefitsPage(props) {
         <div style={styles.modalOverlay}>
           <div style={styles.modalContainer}>
             <div style={styles.modalHeader}>
-              <h2 style={{ margin: 0, fontSize: "18px", color: "#1e293b" }}>
+              <h2 style={{ margin: 0, fontSize: "18px", color: "#342820" }}>
                 {contentModal.item
                   ? "정부 지원 혜택 정보 수정"
                   : "새 정부 지원 혜택 등록"}
@@ -575,7 +575,7 @@ export default function AdminBenefitsPage(props) {
                   background: "none",
                   border: "none",
                   fontSize: "24px",
-                  color: "#94a3b8",
+                  color: "#c9b9ab",
                   cursor: "pointer",
                 }}
               >
@@ -684,7 +684,7 @@ function LocalBenefitFormBody({ item, onClose, onSave, normalizeStatus }) {
                   ariaLabel="공고 신청 시작일"
                 />
               </div>
-              <span style={{ color: "#64748b", fontWeight: "600" }}>~</span>
+              <span style={{ color: "#817166", fontWeight: "600" }}>~</span>
               <div style={{ flex: 1 }}>
                 <DateField
                   value={endDate}
@@ -789,11 +789,11 @@ function LocalBenefitFormBody({ item, onClose, onSave, normalizeStatus }) {
           onClick={onClose}
           style={{
             padding: "10px 18px",
-            border: "1px solid #cbd5e1",
+            border: "1px solid #d9cbbf",
             background: "#fff",
-            borderRadius: "6px",
+            borderRadius: "10px",
             cursor: "pointer",
-            color: "#475569",
+            color: "#6f5f55",
           }}
         >
           취소
@@ -803,9 +803,9 @@ function LocalBenefitFormBody({ item, onClose, onSave, normalizeStatus }) {
           style={{
             padding: "10px 20px",
             border: "none",
-            background: "#2e7d32",
+            background: "#765139",
             color: "#fff",
-            borderRadius: "6px",
+            borderRadius: "10px",
             fontWeight: "600",
             cursor: "pointer",
           }}

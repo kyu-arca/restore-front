@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { CheckCircle2, Circle, Eye, EyeOff } from "lucide-react";
+import DateField from "../../atoms/DateField";
 
 import { ROUTE_PATHS } from "../../config";
 import {
@@ -451,23 +452,20 @@ function ProfileFields({ form }) {
 
       <div className="auth-form-grid two">
         <div>
-          <label htmlFor="signup-birth-date">생년월일 (선택)</label>
-          <input
-            id="signup-birth-date"
-            className={getValidationInputClassName(
-              invalid.birthDateInputInvalid ? "mismatch" : "",
-            )}
-            type="date"
+          <DateField
+            label="생년월일 (선택)"
             value={values.birthDate}
             onChange={handlers.handleBirthDateChange}
-            autoComplete="bday"
             max={flags.maxBirthDate}
-            aria-describedby={
+            placeholder="생년월일 선택"
+            className="signup-birth-date-field"
+            ariaLabel="생년월일 선택"
+            ariaDescribedBy={
               fieldErrors.birthDateFieldError
                 ? "signup-birth-date-error"
                 : undefined
             }
-            aria-invalid={invalid.birthDateInputInvalid ? "true" : undefined}
+            ariaInvalid={invalid.birthDateInputInvalid ? "true" : undefined}
           />
           {fieldErrors.birthDateFieldError && (
             <small className="auth-field-error" id="signup-birth-date-error">

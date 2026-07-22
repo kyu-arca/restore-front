@@ -533,3 +533,21 @@
     margin-left: 26px;
   }
 }
+
+
+/* targeted: common numeric-month calendar on signup */
+.signup-birth-date-field {
+  width: 100%;
+  gap: 8px;
+}
+.signup-birth-date-field > span {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+.signup-birth-date-field .restore-date-picker-wrapper,
+.signup-birth-date-field .react-datepicker__input-container { width: 100%; }
+.signup-birth-date-field .restore-date-input {
+  width: 100% !important;
+  min-height: 46px !important;
+}
