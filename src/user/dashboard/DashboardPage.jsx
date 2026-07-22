@@ -9,6 +9,10 @@ import {
   formatDashboardDiagnosisStatus,
   formatDashboardTrackingStatus,
 } from "./dashboardUiData";
+import {
+  getChecklistEditPolicy,
+  getCurrentWeekChecklistEditPolicy,
+} from "../actionPlan/actionPlanHelpers";
 
 function DashboardModalPortal({ children }) {
   if (typeof document === "undefined") return children;
@@ -40,6 +44,28 @@ function formatDashboardWon(value) {
 
   const amount = Number(value);
   return Number.isFinite(amount) ? `${amount.toLocaleString()}원` : "-";
+}
+
+function formatDashboardPlanDate(value) {
+  const matched = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!matched) return "";
+  return `${matched[1]}.${matched[2]}.${matched[3]}`;
+}
+
+function formatDashboardPlanPeriod(startDate, endDate) {
+  const start = formatDashboardPlanDate(startDate);
+  const end = formatDashboardPlanDate(endDate);
+  if (start && end) return `${start} ~ ${end}`;
+  if (start) return `${start}부터`;
+  if (end) return `${end}까지`;
+  return "기간 정보 없음";
+}
+
+function resolveDashboardTaskWeekNo(task) {
+  const direct = Number(task?.weekNo);
+  if (Number.isFinite(direct) && direct > 0) return direct;
+  const matched = String(task?.period || "").match(/\d+/);
+  return matched ? Number(matched[0]) : 1;
 }
 
 
@@ -105,6 +131,7 @@ export default function DashboardScreen({ ctx }) {
     go,
     goLedger,
     page,
+    planConfig,
     savedPlan,
     selectedTasks = [],
     setDashboardCustomizeOpen,
@@ -207,6 +234,42 @@ export default function DashboardScreen({ ctx }) {
     apiWeeklyPlan?.tasks || [],
   );
   const dashboardChecklist = getDashboardChecklistItems(dashboardCurrentTask);
+  const dashboardPlanStartDate =
+    apiWeeklyPlan?.startDate ||
+    apiWeeklyPlan?.periodStart ||
+    planConfig?.periodStart ||
+    planConfig?.startDate ||
+    dashboardCurrentTask?.startDate ||
+    "";
+  const dashboardPlanEndDate =
+    apiWeeklyPlan?.endDate ||
+    apiWeeklyPlan?.periodEnd ||
+    planConfig?.periodEnd ||
+    planConfig?.endDate ||
+    dashboardCurrentTask?.endDate ||
+    "";
+  const dashboardPlanPeriodLabel = formatDashboardPlanPeriod(
+    dashboardPlanStartDate,
+    dashboardPlanEndDate,
+  );
+  const getDashboardChecklistPolicy = (task, item, itemIndex = 0) => {
+    const weekNo = resolveDashboardTaskWeekNo(task);
+    if (apiWeeklyPlan?.currentWeekNo) {
+      return getCurrentWeekChecklistEditPolicy({
+        currentWeekNo: apiWeeklyPlan.currentWeekNo,
+        weekNo,
+        item,
+        itemIndex,
+      });
+    }
+    return getChecklistEditPolicy({
+      planStartDate: dashboardPlanStartDate,
+      planEndDate: dashboardPlanEndDate,
+      weekNo,
+      item,
+      itemIndex,
+    });
+  };
   const dashboardTodayAction =
     dashboardCurrentTask?.todayAction ||
     dashboardCurrentTask?.description ||
@@ -242,7 +305,12 @@ export default function DashboardScreen({ ctx }) {
     ([, value]) => value !== undefined && value !== null && value !== "",
   );
 
-  const handleChecklistToggle = (task, item) => {
+  const handleChecklistToggle = (task, item, itemIndex = 0) => {
+    const policy = getDashboardChecklistPolicy(task, item, itemIndex);
+    if (!policy.editable) {
+      showMessage?.(policy.message || "아직 체크할 수 없는 실행 항목입니다.");
+      return;
+    }
     if (apiWeeklyPlan) {
       void toggleDashboardApiChecklistItem?.(task, item);
       return;
@@ -633,39 +701,61 @@ export default function DashboardScreen({ ctx }) {
                   {card.key === "weeklyPlan" &&
                     hasSavedPlan &&
                     dashboardCurrentTask && (
-                      <div className="dashboard-card-weekly-overview">
+                      <>
+                        <div className="dashboard-card-plan-period">
+                          <span>실행 기간</span>
+                          <strong>{dashboardPlanPeriodLabel}</strong>
+                        </div>
+                        <div className="dashboard-card-weekly-overview">
                         <div
                           className="dashboard-card-inline-checklist"
                           aria-label="이번 주 체크리스트 바로 처리"
                         >
                           {dashboardChecklist.length > 0 ? (
-                            dashboardChecklist.slice(0, 4).map((item) => (
-                              <label
-                                key={item.id}
-                                className={clsx(
-                                  "dashboard-card-checklist-item",
-                                  item.isCompleted && "is-done",
-                                )}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={item.isCompleted}
-                                  onChange={() =>
-                                    handleChecklistToggle(
-                                      dashboardCurrentTask,
-                                      item,
-                                    )
-                                  }
-                                  aria-label={`${item.label} ${item.content}`}
-                                />
-                                <span className="dashboard-card-checklist-day">
-                                  {item.label}
-                                </span>
-                                <span className="dashboard-card-checklist-text">
-                                  {item.content}
-                                </span>
-                              </label>
-                            ))
+                            dashboardChecklist.slice(0, 4).map((item, index) => {
+                              const policy = getDashboardChecklistPolicy(
+                                dashboardCurrentTask,
+                                item,
+                                index,
+                              );
+                              return (
+                                <label
+                                  key={item.id}
+                                  className={clsx(
+                                    "dashboard-card-checklist-item",
+                                    item.isCompleted && "is-done",
+                                    !policy.editable && "is-locked",
+                                  )}
+                                  title={!policy.editable ? policy.message : undefined}
+                                  onClick={(event) => {
+                                    if (!policy.editable) {
+                                      event.preventDefault();
+                                      showMessage?.(policy.message);
+                                    }
+                                  }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={item.isCompleted}
+                                    disabled={!policy.editable}
+                                    onChange={() =>
+                                      handleChecklistToggle(
+                                        dashboardCurrentTask,
+                                        item,
+                                        index,
+                                      )
+                                    }
+                                    aria-label={`${item.label} ${item.content}`}
+                                  />
+                                  <span className="dashboard-card-checklist-day">
+                                    {item.label}
+                                  </span>
+                                  <span className="dashboard-card-checklist-text">
+                                    {item.content}
+                                  </span>
+                                </label>
+                              );
+                            })
                           ) : (
                             <p className="dashboard-card-weekly-empty">
                               등록된 이번 주 체크리스트가 없습니다.
@@ -684,7 +774,8 @@ export default function DashboardScreen({ ctx }) {
                             <p>등록된 매일 루틴이 없습니다.</p>
                           )}
                         </aside>
-                      </div>
+                        </div>
+                      </>
                     )}
                 </div>
                 <button
@@ -846,6 +937,10 @@ export default function DashboardScreen({ ctx }) {
                 hasSavedPlan &&
                 dashboardCurrentTask && (
                   <div className="dashboard-detail-modal-plan">
+                    <div className="dashboard-detail-plan-period">
+                      <span>실행 기간</span>
+                      <strong>{dashboardPlanPeriodLabel}</strong>
+                    </div>
                     <div className="today-action-box">
                       <small>오늘 할 일</small>
                       <p>{dashboardTodayAction}</p>
@@ -868,30 +963,50 @@ export default function DashboardScreen({ ctx }) {
                       <div>
                         <h4>이번 주 체크리스트</h4>
                         <div className="visual-checklist-list structured-checklist-list">
-                          {dashboardChecklist.slice(0, 4).map((item) => (
-                            <label
-                              key={item.id}
-                              className={`structured-checklist-item ${item.isCompleted ? "checklist-item-done" : ""}`}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={item.isCompleted}
-                                onChange={() =>
-                                  handleChecklistToggle(
-                                    dashboardCurrentTask,
-                                    item,
-                                  )
-                                }
-                                aria-label={`${item.label} ${item.content}`}
-                              />
-                              <span className="checklist-day-label">
-                                {item.label}
-                              </span>
-                              <span className="checklist-content-text">
-                                {item.content}
-                              </span>
-                            </label>
-                          ))}
+                          {dashboardChecklist.slice(0, 4).map((item, index) => {
+                            const policy = getDashboardChecklistPolicy(
+                              dashboardCurrentTask,
+                              item,
+                              index,
+                            );
+                            return (
+                              <label
+                                key={item.id}
+                                className={clsx(
+                                  "structured-checklist-item",
+                                  item.isCompleted && "checklist-item-done",
+                                  !policy.editable && "checklist-item-locked",
+                                )}
+                                title={!policy.editable ? policy.message : undefined}
+                                onClick={(event) => {
+                                  if (!policy.editable) {
+                                    event.preventDefault();
+                                    showMessage?.(policy.message);
+                                  }
+                                }}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={item.isCompleted}
+                                  disabled={!policy.editable}
+                                  onChange={() =>
+                                    handleChecklistToggle(
+                                      dashboardCurrentTask,
+                                      item,
+                                      index,
+                                    )
+                                  }
+                                  aria-label={`${item.label} ${item.content}`}
+                                />
+                                <span className="checklist-day-label">
+                                  {item.label}
+                                </span>
+                                <span className="checklist-content-text">
+                                  {item.content}
+                                </span>
+                              </label>
+                            );
+                          })}
                         </div>
                       </div>
                     </div>

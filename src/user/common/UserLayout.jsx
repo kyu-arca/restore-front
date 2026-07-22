@@ -528,7 +528,14 @@ export default function UserLayout() {
         return true;
       } catch (error) {
         console.error("Failed to update dashboard checklist.", error);
-        showMessage(error?.message || "체크리스트를 저장하지 못했습니다.");
+        const status = error?.response?.status;
+        const responseMessage =
+          error?.response?.data?.message || error?.response?.data?.error || "";
+        showMessage(
+          status === 409
+            ? responseMessage || "아직 실행일이 아닌 계획은 체크할 수 없습니다."
+            : "체크리스트를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+        );
         return false;
       }
     },

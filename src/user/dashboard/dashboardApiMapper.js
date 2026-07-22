@@ -142,6 +142,8 @@ function mapWeeklyPlan(value) {
     planId: value.planId,
     planName: value.planName || "실행계획",
     status: value.status || "",
+    startDate: value.startDate || value.periodStart || "",
+    endDate: value.endDate || value.periodEnd || "",
     currentWeekNo: finiteNumber(value.currentWeekNo, 1),
     dailyRoutines: mapDailyRoutines(
       value.dailyRoutines || value.daily_routines || [],
