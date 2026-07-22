@@ -719,7 +719,6 @@ function LedgerMainHome({ ctx, businessId }) {
           </div>
 
           <div className="beautiful-summary-badge positive-badge wide-badge-box">
-            <span className="badge-icon">📈</span>
             <p className="ledger-summary-line">
               선택 구간 내 총 조회 일수는{" "}
               <strong>{dynamicSalesChart.length}일</strong>이며, 일별 최고 거래
@@ -749,7 +748,6 @@ function LedgerMainHome({ ctx, businessId }) {
             )}
           </div>
           <div className="beautiful-summary-badge negative-badge">
-            <span className="badge-icon">⚠️</span>
             <p className="ledger-summary-line">
               조회된 지출 내역을 카테고리별로 합산한 누적 현황입니다.
             </p>
@@ -859,7 +857,6 @@ function LedgerMainHome({ ctx, businessId }) {
           </div>
 
           <div className="beautiful-summary-badge loss-badge">
-            <span className="badge-icon">📉</span>
             <p className="ledger-summary-line">
               선택하신 <strong>{searchedLossItemName}</strong>의 날짜별 손실
               금액 흐름입니다.

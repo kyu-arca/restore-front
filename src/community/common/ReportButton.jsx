@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { createReport } from "./reportApi";
+import { AppIcon } from "../../atoms";
 
 const REPORT_REASON_OPTIONS = [
   ["ABUSE", "욕설/비방"],
@@ -10,7 +11,7 @@ const REPORT_REASON_OPTIONS = [
   ["ETC", "기타"],
 ];
 
-export default function ReportButton({ label = "신고", targetType, targetId }) {
+export default function ReportButton({ label = "신고", targetType, targetId, className = "" }) {
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -41,8 +42,13 @@ export default function ReportButton({ label = "신고", targetType, targetId })
 
   return (
     <>
-      <button type="button" className="community-report-button" onClick={handleOpen}>
-        {label}
+      <button
+        type="button"
+        className={`community-report-button community-detail-action-button is-danger ${className}`.trim()}
+        onClick={handleOpen}
+      >
+        <AppIcon name="report" size={15} />
+        <span>{label}</span>
       </button>
 
       {open &&

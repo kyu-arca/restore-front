@@ -5,7 +5,7 @@
 }
 
 textarea,
-input:not([type="checkbox"]):not([type="radio"]),
+input,
 select {
   width: 100%;
   border: 1px solid #d9ded7;
@@ -232,7 +232,7 @@ textarea {
   box-shadow: 0 0 0 3px rgba(47, 125, 69, 0.12);
 }
 
-input:not([type="checkbox"]):not([type="radio"]),
+input,
 select,
 textarea {
   border-color: #d7dfd4 !important;
@@ -244,7 +244,7 @@ textarea {
     background 0.14s ease !important;
 }
 
-input:not([type="checkbox"]):not([type="radio"]):focus,
+input:focus,
 select:focus,
 textarea:focus {
   outline: none !important;
@@ -372,7 +372,7 @@ textarea:focus {
   gap: 18px 20px !important;
 }
 
-input:not([type="checkbox"]):not([type="radio"]),
+input,
 select,
 textarea {
   min-height: 42px !important;
@@ -2101,5 +2101,28 @@ textarea {
   .market-quarterly-trend-bars b {
     grid-column: 1 / -1;
     text-align: left;
+  }
+}
+
+
+/* 상권분석 상세 헤더 액션 */
+.market-detail-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.market-detail-header-actions .btn {
+  min-height: 40px;
+  padding: 0 16px;
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .market-detail-header-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 }

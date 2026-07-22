@@ -5,6 +5,7 @@ import useObjectUrl from "../hooks/useObjectUrl";
 import TiptapEditor from "../write/TiptapEditor";
 import { getTradeStatusClassName, getTradeStatusLabel } from "./tradeStatus";
 import { updateTradePost } from "./tradeApi";
+import { isCommunityContentEmpty } from "../common/communityContent";
 
 export default function TradeEditPage({ post, onSave, onCancel }) {
   const [form, setForm] = useState({
@@ -45,8 +46,8 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.title.trim()) return alert("제목을 입력하세요.");
-    const isEmpty = !form.content || form.content === "<p></p>" || form.content.trim() === "";
-    if (isEmpty) return alert("상세 설명을 입력하세요.");
+    if (isCommunityContentEmpty(form.content))
+      return alert("내용을 작성해 주세요.");
 
     setSubmitting(true);
     try {
@@ -67,11 +68,11 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
         {/* 헤더 */}
         <div className="write-page-head">
           <div>
-            <span className="write-badge">✏️ 게시글 수정</span>
+            <span className="write-badge">게시글 수정</span>
             <h1>재고거래 게시글 수정</h1>
             <p className="write-description">내용을 수정한 후 저장하세요.</p>
           </div>
-          <button type="button" className="outline" onClick={onCancel}>
+          <button type="button" className="outline community-edit-back-button" onClick={onCancel}>
             ← 돌아가기
           </button>
         </div>
@@ -169,8 +170,7 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
             <div className="trade-image-upload">
               {!previewSrc ? (
                 <label className="trade-upload-box">
-                  <span className="upload-icon">📷</span>
-                  <span>사진 추가</span>
+                                    <span>사진 추가</span>
                   <small>JPG, PNG</small>
                   <input
                     type="file"
@@ -212,12 +212,12 @@ export default function TradeEditPage({ post, onSave, onCancel }) {
 
           {/* 안내 */}
           <div className="write-form-notice">
-            <p>📦 재고거래 수정 안내</p>
+            <p>재고거래 수정 안내</p>
             <ul>
               <li>실제 상품 사진을 등록해주세요.</li>
               <li>수량과 가격을 정확하게 입력해주세요.</li>
-              <li>상품 상태를 상세 설명에 함께 작성해주세요.</li>
-              <li>거래 완료 시 상태를 "거래완료"로 변경해주세요.</li>
+              <li>상품 상태를 상세 설명에 함께 작성해 주세요.</li>
+              <li>거래 상태는 채팅방의 거래 진행 결과에 따라 자동으로 변경됩니다.</li>
             </ul>
           </div>
 

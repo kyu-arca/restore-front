@@ -1,0 +1,41 @@
+/* Market history values available directly in the list */
+.restore-app .market-history-row > span:nth-child(4),
+.restore-app .market-history-row > span:nth-child(5),
+.restore-app .market-history-row > span:nth-child(6),
+.restore-app .market-history-row > span:nth-child(7) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 1280px) {
+  .restore-app .market-history-row:not(.head) > span::before {
+    content: attr(data-label);
+    color: #8a7565;
+    font-size: 10px;
+    font-weight: 900;
+  }
+}
+
+.restore-app .market-history-empty-card {
+  min-height: 280px;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.restore-app .market-history-empty-card h3,
+.restore-app .market-history-empty-card p {
+  margin: 0;
+}
+
+.restore-app .market-history-empty-card p {
+  max-width: 520px;
+}
+
+.restore-app .market-history-empty-card .btn {
+  width: auto;
+  min-width: 170px;
+  margin-top: 6px;
+}

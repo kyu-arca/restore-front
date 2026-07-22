@@ -1,0 +1,66 @@
+/* Dashboard weekly task card: checklist + daily routine */
+.restore-app .dashboard-reference-screen .dashboard-card-weekly-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(210px, 0.8fr);
+  gap: 10px;
+  margin-top: 10px;
+  align-items: stretch;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weekly-overview .dashboard-card-inline-checklist {
+  margin-top: 0;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-routine-panel {
+  min-width: 0;
+  padding: 11px 12px;
+  border: 1px solid #dfd2c4;
+  border-radius: 12px;
+  background: #f8f2e9;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-routine-panel small {
+  display: block;
+  margin-bottom: 7px;
+  color: #765139;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-routine-panel ul {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding-left: 17px;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-routine-panel li,
+.restore-app .dashboard-reference-screen .dashboard-card-routine-panel p,
+.restore-app .dashboard-reference-screen .dashboard-card-weekly-empty,
+.restore-app .dashboard-detail-empty-copy {
+  margin: 0;
+  color: #5f5148;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-routine-panel li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.restore-app .dashboard-reference-screen .dashboard-card-weekly-empty {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  border: 1px dashed #dfd2c4;
+  border-radius: 12px;
+  background: #fffaf4;
+}
+
+@media (max-width: 1080px) {
+  .restore-app .dashboard-reference-screen .dashboard-card-weekly-overview {
+    grid-template-columns: 1fr;
+  }
+}

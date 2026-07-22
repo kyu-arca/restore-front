@@ -3,6 +3,10 @@ import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { getAccessToken } from "../common/apiClient";
 import { getAppPathForPage } from "../common/internalRoutes";
 import { removeStorage } from "../common/storage";
+import {
+  readSidebarOpenPreference,
+  writeSidebarOpenPreference,
+} from "../common/sidebarPreference";
 import "../styles/community/Community-board.css";
 import "../styles/community/Community-chat.css";
 import "../styles/community/Community-detail.css";
@@ -366,7 +370,7 @@ export default function CommunityHomePage() {
   const currentOwnerId = auth.member?.memberId || auth.member?.id || null;
   const currentBusinessName = currentBusiness?.name || "등록된 사업장 없음";
   const currentDistrict = getBusinessDistrict(currentBusiness) || "지역 미등록";
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(readSidebarOpenPreference);
   const [sidebarHoverOpen, setSidebarHoverOpen] = useState(false);
   const sidebarHoverCloseTimer = useRef(null);
   const [openMenu, setOpenMenu] = useState({
@@ -374,6 +378,10 @@ export default function CommunityHomePage() {
     communityActivity: false,
     communityApplications: false,
   });
+  useEffect(() => {
+    writeSidebarOpenPreference(sidebarOpen);
+  }, [sidebarOpen]);
+
   useEffect(() => {
     return () => {
       if (sidebarHoverCloseTimer.current)

@@ -790,6 +790,8 @@ export default function UserLayout() {
         checkpoint: task.expected,
         checklist: task.checklist,
         checklistProgress: task.checklistProgress,
+        dailyRoutines: task.dailyRoutines || task.routines || task.daily_routines || [],
+        routines: task.routines || task.dailyRoutines || task.daily_routines || [],
         status: task.status,
       }))
     : [];

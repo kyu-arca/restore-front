@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ReportButton } from "../common";
+import { AppIcon } from "../../atoms";
 
 export default function CollaborationDetailPage({ post, nickname, onBack, onInquiry, liked, likeCount, onLike, onEdit, onDelete }) {
   const isMine = post.owner === nickname;
@@ -22,16 +23,25 @@ export default function CollaborationDetailPage({ post, nickname, onBack, onInqu
 
         {/* 상단 네비 */}
         <div className="detail-page-head free-detail-actions-v87">
-          <button type="button" onClick={onBack}>← 목록으로</button>
+          <button type="button" className="community-detail-action-button is-back" onClick={onBack}>
+            <AppIcon name="arrow_back" size={15} />
+            <span>목록으로</span>
+          </button>
           <div className="detail-page-head-right">
             {isMine ? (
               <>
-                <button type="button" className="outline" onClick={onEdit}>수정</button>
-                <button type="button" className="outline" onClick={onDelete}>삭제</button>
+                <button type="button" className="community-detail-action-button is-edit" onClick={onEdit}>
+                  <AppIcon name="edit" size={15} />
+                  <span>수정</span>
+                </button>
+                <button type="button" className="community-detail-action-button is-danger" onClick={onDelete}>
+                  <AppIcon name="delete" size={15} />
+                  <span>삭제</span>
+                </button>
               </>
             ) : (
               <>
-                <ReportButton label="신고" />
+                <ReportButton label="신고" targetType="POST" targetId={post.id} />
                 <span className={`application-status ${post.status === "모집 중" ? "승인" : ""}`}>
                   {post.status}
                 </span>

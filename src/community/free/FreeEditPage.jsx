@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { hydratePostImages } from "../common/postImageHtml";
 import TiptapEditor from "../write/TiptapEditor";
+import { isCommunityContentEmpty } from "../common/communityContent";
 
 export default function FreeEditPage({ post, onSave, onCancel, memberId }) {
   const [form, setForm] = useState({
@@ -15,8 +16,8 @@ export default function FreeEditPage({ post, onSave, onCancel, memberId }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.title.trim()) return alert("제목을 입력하세요.");
-    const isEmpty = !form.content || form.content === "<p></p>" || form.content.trim() === "";
-    if (isEmpty) return alert("내용을 입력하세요.");
+    if (isCommunityContentEmpty(form.content))
+      return alert("내용을 작성해 주세요.");
     onSave(post.id, form);
   };
 
@@ -27,11 +28,11 @@ export default function FreeEditPage({ post, onSave, onCancel, memberId }) {
         {/* 헤더 */}
         <div className="write-page-head">
           <div>
-            <span className="write-badge">✏️ 게시글 수정</span>
+            <span className="write-badge">게시글 수정</span>
             <h1>자유게시판 게시글 수정</h1>
             <p className="write-description">내용을 수정한 후 저장하세요.</p>
           </div>
-          <button type="button" className="outline" onClick={onCancel}>
+          <button type="button" className="outline community-edit-back-button" onClick={onCancel}>
             ← 돌아가기
           </button>
         </div>
@@ -63,7 +64,7 @@ export default function FreeEditPage({ post, onSave, onCancel, memberId }) {
 
           {/* 안내 */}
           <div className="write-form-notice">
-            <p>💬 자유게시판은 이런 글을 작성하면 좋아요.</p>
+            <p>자유게시판 작성 안내</p>
             <ul>
               <li>오늘 있었던 일이나 경험 공유</li>
               <li>다른 사장님들에게 궁금한 점 질문</li>

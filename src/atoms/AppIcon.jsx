@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import {
   AlertTriangle,
+  ArrowLeft,
   BarChart3,
   Bell,
   CalendarCheck,
@@ -19,7 +20,9 @@ import {
   Map,
   Menu,
   Package,
+  Pencil,
   ReceiptText,
+  Trash2,
   Search,
   Settings,
   Sparkles,
@@ -75,6 +78,9 @@ const iconMap = {
   forum: LayoutList,
   person: User,
   handshake: Handshake,
+  arrow_back: ArrowLeft,
+  edit: Pencil,
+  delete: Trash2,
 };
 
 export default function AppIcon({ name, size = 20, className, strokeWidth = 2, ...props }) {

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import clsx from "clsx";
 import { AppIcon } from "../../atoms";
+import "../../styles/user/screens/dashboard-weekly-routine.css";
 import {
   dashboardMainSlotWeights,
   dashboardSummaryIconMap,
@@ -39,6 +40,27 @@ function formatDashboardWon(value) {
 
   const amount = Number(value);
   return Number.isFinite(amount) ? `${amount.toLocaleString()}원` : "-";
+}
+
+
+function normalizeDashboardRoutineTexts(...sources) {
+  const result = [];
+
+  sources.flat().forEach((source) => {
+    const routines =
+      source?.dailyRoutines || source?.routines || source?.daily_routines || [];
+
+    (Array.isArray(routines) ? routines : []).forEach((routine) => {
+      const value =
+        typeof routine === "string"
+          ? routine
+          : routine?.content || routine?.routineContent || routine?.title || "";
+      const normalized = String(value || "").trim();
+      if (normalized && !result.includes(normalized)) result.push(normalized);
+    });
+  });
+
+  return result;
 }
 
 function formatDiagnosisPurpose(purpose) {
@@ -171,11 +193,12 @@ export default function DashboardScreen({ ctx }) {
     dashboardPlanTasks[0];
   const dashboardCurrentWeekNumber =
     dashboardCurrentTask?.period?.match(/\d+/)?.[0] || "1";
-  const dashboardRoutines = (
-    dashboardCurrentTask?.dailyRoutines ||
-    dashboardCurrentTask?.routines ||
-    []
-  ).map((routine) => (typeof routine === "string" ? routine : routine.content));
+  const dashboardRoutines = normalizeDashboardRoutineTexts(
+    dashboardCurrentTask,
+    selectedTasks,
+    dashboardWeeklyTasks,
+    apiWeeklyPlan?.tasks || [],
+  );
   const dashboardChecklist = getDashboardChecklistItems(dashboardCurrentTask);
   const dashboardTodayAction =
     dashboardCurrentTask?.todayAction ||
@@ -602,39 +625,58 @@ export default function DashboardScreen({ ctx }) {
                   )}
                   {card.key === "weeklyPlan" &&
                     hasSavedPlan &&
-                    dashboardCurrentTask &&
-                    dashboardChecklist.length > 0 && (
-                      <div
-                        className="dashboard-card-inline-checklist"
-                        aria-label="이번 주 체크리스트 바로 처리"
-                      >
-                        {dashboardChecklist.slice(0, 4).map((item) => (
-                          <label
-                            key={item.id}
-                            className={clsx(
-                              "dashboard-card-checklist-item",
-                              item.isCompleted && "is-done",
-                            )}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={item.isCompleted}
-                              onChange={() =>
-                                handleChecklistToggle(
-                                  dashboardCurrentTask,
-                                  item,
-                                )
-                              }
-                              aria-label={`${item.label} ${item.content}`}
-                            />
-                            <span className="dashboard-card-checklist-day">
-                              {item.label}
-                            </span>
-                            <span className="dashboard-card-checklist-text">
-                              {item.content}
-                            </span>
-                          </label>
-                        ))}
+                    dashboardCurrentTask && (
+                      <div className="dashboard-card-weekly-overview">
+                        <div
+                          className="dashboard-card-inline-checklist"
+                          aria-label="이번 주 체크리스트 바로 처리"
+                        >
+                          {dashboardChecklist.length > 0 ? (
+                            dashboardChecklist.slice(0, 4).map((item) => (
+                              <label
+                                key={item.id}
+                                className={clsx(
+                                  "dashboard-card-checklist-item",
+                                  item.isCompleted && "is-done",
+                                )}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={item.isCompleted}
+                                  onChange={() =>
+                                    handleChecklistToggle(
+                                      dashboardCurrentTask,
+                                      item,
+                                    )
+                                  }
+                                  aria-label={`${item.label} ${item.content}`}
+                                />
+                                <span className="dashboard-card-checklist-day">
+                                  {item.label}
+                                </span>
+                                <span className="dashboard-card-checklist-text">
+                                  {item.content}
+                                </span>
+                              </label>
+                            ))
+                          ) : (
+                            <p className="dashboard-card-weekly-empty">
+                              등록된 이번 주 체크리스트가 없습니다.
+                            </p>
+                          )}
+                        </div>
+                        <aside className="dashboard-card-routine-panel">
+                          <small>매일 지켜야 할 루틴</small>
+                          {dashboardRoutines.length > 0 ? (
+                            <ul>
+                              {dashboardRoutines.slice(0, 3).map((routine) => (
+                                <li key={routine}>{routine}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p>등록된 매일 루틴이 없습니다.</p>
+                          )}
+                        </aside>
                       </div>
                     )}
                 </div>
@@ -804,11 +846,17 @@ export default function DashboardScreen({ ctx }) {
                     <div className="dashboard-detail-modal-two-column">
                       <div>
                         <h4>매일 지켜야 할 루틴</h4>
-                        <ol>
-                          {dashboardRoutines.slice(0, 3).map((routine) => (
-                            <li key={routine}>{routine}</li>
-                          ))}
-                        </ol>
+                        {dashboardRoutines.length > 0 ? (
+                          <ol>
+                            {dashboardRoutines.slice(0, 3).map((routine) => (
+                              <li key={routine}>{routine}</li>
+                            ))}
+                          </ol>
+                        ) : (
+                          <p className="dashboard-detail-empty-copy">
+                            등록된 매일 루틴이 없습니다.
+                          </p>
+                        )}
                       </div>
                       <div>
                         <h4>이번 주 체크리스트</h4>

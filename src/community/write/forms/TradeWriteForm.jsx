@@ -95,8 +95,7 @@ export default function TradeWriteForm({ form, update }) {
         <div className="trade-image-upload">
           {form.images.length === 0 ? (
             <label className="trade-upload-box">
-              <span className="upload-icon">📷</span>
-              <span>사진 추가</span>
+                            <span>사진 추가</span>
               <small>JPG, PNG</small>
               <input
                 type="file"
@@ -138,7 +137,7 @@ export default function TradeWriteForm({ form, update }) {
 
       {/* 안내 */}
       <div className="write-form-notice">
-        <p>📦 재고거래 작성 안내</p>
+        <p>재고거래 작성 안내</p>
         <ul>
           <li>실제 상품 사진을 등록해주세요.</li>
           <li>수량과 가격을 정확하게 입력해주세요.</li>

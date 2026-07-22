@@ -3,6 +3,7 @@ import { ReportButton } from "../common";
 import { hydratePostImages } from "../common/postImageHtml";
 import { useComments } from "../hooks/useComments";
 import { getFreePostImageAccess } from "./freeApi";
+import { AppIcon } from "../../atoms";
 
 export default function FreeDetailPage({
   post,
@@ -76,17 +77,20 @@ export default function FreeDetailPage({
       <article className="free-detail-page card">
         {/* 상단 네비 */}
         <div className="detail-page-head free-detail-actions-v87">
-          <button type="button" onClick={onBack}>
-            ← 목록으로
+          <button type="button" className="community-detail-action-button is-back" onClick={onBack}>
+            <AppIcon name="arrow_back" size={15} />
+            <span>목록으로</span>
           </button>
           <div className="detail-page-head-right">
             {onEdit ? (
               <>
-                <button type="button" className="outline" onClick={onEdit}>
-                  수정
+                <button type="button" className="community-detail-action-button is-edit" onClick={onEdit}>
+                  <AppIcon name="edit" size={15} />
+                  <span>수정</span>
                 </button>
-                <button type="button" className="outline" onClick={onDelete}>
-                  삭제
+                <button type="button" className="community-detail-action-button is-danger" onClick={onDelete}>
+                  <AppIcon name="delete" size={15} />
+                  <span>삭제</span>
                 </button>
               </>
             ) : (

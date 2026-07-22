@@ -9,6 +9,15 @@ function getPeriodLabel(analysis) {
   return start === end ? start : `${start} ~ ${end}`;
 }
 
+function getLatestDataBaseLabel(analysis) {
+  const year = Number(analysis?.dataBaseYear);
+  const quarter = Number(analysis?.dataBaseQuarter);
+  if (!Number.isFinite(year) || !Number.isFinite(quarter)) {
+    return "제공 기준 정보 없음";
+  }
+  return `${year}년 ${quarter}분기`;
+}
+
 function getQuarterCount(analysis) {
   const startYear = Number(analysis?.startYear);
   const startQuarter = Number(analysis?.startQuarter);
@@ -642,7 +651,7 @@ export default function MarketAnalysisResultView({ analysis, businessName }) {
             </span>
             <span>
               <b>최신 제공 기준</b>
-              {analysis?.dataBaseYear}년 {analysis?.dataBaseQuarter}분기
+              {getLatestDataBaseLabel(analysis)}
             </span>
           </div>
         </div>

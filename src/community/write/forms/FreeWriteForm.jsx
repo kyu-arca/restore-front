@@ -25,7 +25,7 @@ export default function FreeWriteForm({ form, update, memberId }) {
       </div>
 
       <div className="write-form-notice">
-        <p>💬 자유게시판은 이런 글을 작성하면 좋아요.</p>
+        <p>자유게시판 작성 안내</p>
         <ul>
           <li>오늘 있었던 일이나 경험 공유</li>
           <li>다른 사장님들에게 궁금한 점 질문</li>

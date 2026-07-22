@@ -764,14 +764,15 @@
   cursor: default;
 }
 
-
-/* targeted: consistent action hierarchy on free/trade/collaboration detail */
+/* Community detail action buttons */
 .community-detail-main .detail-page-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  margin-bottom: 24px;
 }
+
 .community-detail-main .detail-page-head-right {
   display: flex;
   align-items: center;
@@ -779,49 +780,71 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.community-detail-main .detail-page-head > button,
-.community-detail-main .detail-page-head-right > button,
-.community-detail-main .community-report-button {
-  min-height: 36px !important;
+
+.community-detail-main .community-detail-action-button {
+  width: auto !important;
+  min-width: 76px;
+  min-height: 38px !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   padding: 0 14px !important;
+  border: 1px solid #d8c8b8 !important;
   border-radius: 10px !important;
-  white-space: nowrap;
+  background: #fffdf8 !important;
+  color: #604637 !important;
+  box-shadow: 0 3px 0 rgba(118, 81, 57, 0.08);
   font-size: 13px !important;
   font-weight: 800 !important;
+  line-height: 1 !important;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
-.community-detail-main .detail-page-head > button {
-  border: 1px solid #d9cabc !important;
-  background: #fffdf9 !important;
-  color: #5f4a3d !important;
+
+.community-detail-main .community-detail-action-button:hover {
+  border-color: #a98970 !important;
+  background: #f7efe5 !important;
+  transform: translateY(-1px);
 }
-.community-detail-main .detail-page-head-right .outline {
-  border: 1px solid #cdbbaa !important;
-  background: #fffdf9 !important;
-  color: #694d3b !important;
+
+.community-detail-main .community-detail-action-button.is-back {
+  min-width: 98px;
 }
-.community-detail-main .detail-page-head-right .outline:last-of-type {
-  border-color: #e1b9b2 !important;
-  color: #a74438 !important;
+
+.community-detail-main .community-detail-action-button.is-edit {
+  border-color: #bda58f !important;
+  background: #f8f1e8 !important;
+}
+
+.community-detail-main .community-detail-action-button.is-danger {
+  border-color: #deb8af !important;
   background: #fff8f6 !important;
+  color: #a24437 !important;
+  box-shadow: none;
 }
-.community-detail-main .community-report-button {
-  border: 1px solid #e1b9b2 !important;
-  color: #a74438 !important;
-  background: #fff8f6 !important;
+
+.community-detail-main .community-detail-action-button.is-danger:hover {
+  border-color: #bd7568 !important;
+  background: #fff0ec !important;
 }
+
 .community-detail-main .free-detail-like-btn {
   min-height: 38px;
-  border-radius: 999px;
 }
-.community-detail-main .free-detail-footer-right .primary,
-.community-detail-main .collab-apply-actions .primary {
-  min-height: 40px;
-  border-radius: 10px;
-  white-space: nowrap;
-}
+
 @media (max-width: 640px) {
-  .community-detail-main .detail-page-head { align-items: flex-start; }
-  .community-detail-main .detail-page-head-right { width: 100%; }
-  .community-detail-main .detail-page-head-right > button,
-  .community-detail-main .detail-page-head-right .community-report-button { flex: 1; }
+  .community-detail-main .detail-page-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .community-detail-main .detail-page-head-right {
+    width: 100%;
+  }
+
+  .community-detail-main .detail-page-head-right .community-detail-action-button {
+    flex: 1;
+  }
 }

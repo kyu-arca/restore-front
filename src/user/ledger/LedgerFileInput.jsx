@@ -512,7 +512,7 @@ if (unresolvedItems.length > 0) {
               marginBottom: "16px",
             }}
           >
-            📄 {uploadedFile?.name || "업로드된 명세서 파일"}
+            {uploadedFile?.name || "업로드된 명세서 파일"}
           </p>
           <p
             style={{
@@ -884,7 +884,7 @@ const handleCreateIngredient = async () => {
               gap: "8px",
             }}
           >
-            📂 정산 내역 매핑 가상 검토
+            정산 내역 매핑 가상 검토
           </h3>
           <p
             className="section-desc"

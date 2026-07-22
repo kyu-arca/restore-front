@@ -576,3 +576,41 @@
   width: 100%;
   align-items: center;
 }
+
+
+/* 게시글 수정 화면 상단 돌아가기 버튼 */
+.write-page-head .community-edit-back-button {
+    flex: 0 0 auto;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-width: 112px;
+    min-height: 40px !important;
+    padding: 0 16px !important;
+    border: 1px solid #d7c3b1 !important;
+    border-radius: 12px !important;
+    background: #fffdfa !important;
+    color: #5f5148 !important;
+    box-shadow: none !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    white-space: nowrap;
+}
+
+.write-page-head .community-edit-back-button:hover:not(:disabled) {
+    border-color: #b58f71 !important;
+    background: #f4e9df !important;
+    color: #4c3426 !important;
+    transform: none !important;
+}
+
+@media (max-width: 720px) {
+    .write-page-head {
+        align-items: stretch;
+    }
+
+    .write-page-head .community-edit-back-button {
+        align-self: flex-start;
+    }
+}

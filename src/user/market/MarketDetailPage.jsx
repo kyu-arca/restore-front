@@ -72,35 +72,26 @@ export default function MarketDetailScreen({ ctx }) {
   return (
     <Screen
       title="상권분석 결과 상세"
-      subtitle="생성된 상권분석 결과와 이력 상세 조회가 같은 화면으로 표시됩니다."
-    >
-      <section className="card market-period-card">
-        <div className="section-heading-row">
-          <div>
-            <span className="tag green">상세 결과</span>
-            <h3>{analysis?.periodLabel || "상권분석 결과"}</h3>
-            <p className="muted">
-              저장된 기준 기간과 비교 지표를 다시 확인합니다.
-            </p>
-          </div>
-          <div className="button-row">
-            <button
-              className="btn ghost"
-              type="button"
-              onClick={() => navigate("/app/market-history")}
-            >
-              이력으로
-            </button>
-            <button
-              className="btn ghost"
-              type="button"
-              onClick={() => navigate("/app/market")}
-            >
-              새 분석
-            </button>
-          </div>
+      subtitle="저장된 상권분석 결과와 비교 지표를 다시 확인합니다."
+      actions={
+        <div className="button-row market-detail-header-actions">
+          <button
+            className="btn ghost"
+            type="button"
+            onClick={() => navigate("/app/market-history")}
+          >
+            이력으로
+          </button>
+          <button
+            className="btn ghost"
+            type="button"
+            onClick={() => navigate("/app/market")}
+          >
+            새 분석
+          </button>
         </div>
-      </section>
+      }
+    >
 
       {loading && (
         <section className="card">

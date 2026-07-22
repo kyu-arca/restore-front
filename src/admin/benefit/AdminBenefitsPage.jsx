@@ -406,10 +406,10 @@ export default function AdminBenefitsPage(props) {
   const getTagStyleAndLabel = (benefit) => {
     const status = normalizeStatus(benefit.status, benefit);
     if (status === "진행중")
-      return { style: styles.tagActive, label: "🟢 진행중" };
+      return { style: styles.tagActive, label: "진행중" };
     if (status === "예정")
-      return { style: styles.tagPending, label: "🔵 예정" };
-    return { style: styles.tagClosed, label: "⚪ 마감" };
+      return { style: styles.tagPending, label: "예정" };
+    return { style: styles.tagClosed, label: "마감" };
   };
 
   const renderContent = () => (
@@ -512,7 +512,7 @@ export default function AdminBenefitsPage(props) {
                       margin: "-2px 0 4px 0",
                     }}
                   >
-                    🗓️ <strong>신청 기간:</strong>{" "}
+                    <strong>신청 기간:</strong>{" "}
                     {benefit.period || "상시 접수"}
                   </div>
 

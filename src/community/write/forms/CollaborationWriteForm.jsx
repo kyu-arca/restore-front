@@ -171,7 +171,7 @@ export default function CollaborationWriteForm({ form, update, errors = {} }) {
       </div>
 
       <div className="write-form-notice">
-        <p>🤝 협업 모집 작성 안내</p>
+        <p>협업 모집 작성 안내</p>
         <ul>
           <li>모집 목적과 진행 방식을 구체적으로 작성해주세요.</li>
           <li>참여 대상과 역할을 명확하게 작성하면 모집에 도움이 됩니다.</li>

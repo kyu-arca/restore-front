@@ -57,8 +57,8 @@ export default function AdminNoticesScreen(props) {
 
   const renderTabs = () => (
     <div style={styles.tabContainer}>
-      <button style={{ ...styles.tabButton, ...(activeTab === "notice" ? styles.activeTab : {}) }} onClick={() => setActiveTab("notice")}>📌 공지사항 관리</button>
-      <button style={{ ...styles.tabButton, ...(activeTab === "faq" ? styles.activeTab : {}) }} onClick={() => setActiveTab("faq")}>❓ 자주 묻는 질문 (FAQ)</button>
+      <button style={{ ...styles.tabButton, ...(activeTab === "notice" ? styles.activeTab : {}) }} onClick={() => setActiveTab("notice")}>공지사항 관리</button>
+      <button style={{ ...styles.tabButton, ...(activeTab === "faq" ? styles.activeTab : {}) }} onClick={() => setActiveTab("faq")}>자주 묻는 질문 (FAQ)</button>
     </div>
   );
 
@@ -76,7 +76,7 @@ export default function AdminNoticesScreen(props) {
                       <div style={styles.noticeMeta}>
                         <span style={{ fontWeight: "600", color: notice.pinned ? "#ef4444" : "#817166" }}>{notice.id}</span><span>•</span><span>{notice.createdAt || "방금 전"}</span>
                       </div>
-                      {notice.pinned && <span style={styles.pinnedTag}>📌 중요 공지</span>}
+                      {notice.pinned && <span style={styles.pinnedTag}>중요 공지</span>}
                       <h4 style={styles.cardTitle} onClick={() => setContentModal({ type: "notice", item: notice })}>{notice.title}</h4>
                       <p style={styles.cardContent}>{notice.content}</p>
                       <div style={styles.cardActions}>
@@ -120,7 +120,7 @@ export default function AdminNoticesScreen(props) {
                 {notices.length === 0 ? <div style={{ padding: "40px", textAlign: "center", color: "#817166" }}>등록된 공지사항이 없습니다.</div> : (
                   notices.map(notice => (
                     <div key={notice.id} style={styles.noticeCard}>
-                      {notice.pinned && <span style={styles.pinnedTag}>📌 중요 공지</span>}
+                      {notice.pinned && <span style={styles.pinnedTag}>중요 공지</span>}
                       <h4 style={styles.cardTitle} onClick={() => setContentModal({ type: "notice", item: notice })}>{notice.title}</h4>
                       <p style={styles.cardContent}>{notice.content}</p>
                       <div style={styles.cardActions}>
@@ -207,7 +207,7 @@ function LocalNoticeEditor({ item, onClose, onSave }) {
             <span aria-hidden="true" style={{ ...styles.checkboxCustom, color: pinned ? "#765139" : "#c9b9ab" }}>
               {pinned ? "☑" : "☐"}
             </span>
-            <span style={{ fontWeight: pinned ? "600" : "normal" }}>최상단 중요 공지로 고정 (📌)</span>
+            <span style={{ fontWeight: pinned ? "600" : "normal" }}>최상단 중요 공지로 고정</span>
           </label>
           <div style={styles.formGroup}>
             <label style={styles.label}>공지 제목</label>

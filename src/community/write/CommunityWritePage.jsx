@@ -95,7 +95,7 @@ export default function CommunityWritePage({
         </div>
 
         <div className="write-tip">
-          <h3>💡 작성 TIP</h3>
+          <h3>작성 안내</h3>
           <ul>
             <li>다른 사장님들도 이해하기 쉽게 작성해주세요.</li>
             <li>개인정보는 입력하지 않는 것을 권장합니다.</li>
