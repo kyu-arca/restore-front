@@ -976,10 +976,7 @@ export default function AdminPage() {
 
       {page === "members" && (
         <>
-          <PageTitle
-            title="회원 관리"
-            subtitle="회원 정보는 최소 항목만 확인하고, 등록 사업장 운영 정보 중심으로 조회합니다."
-          />
+          <PageTitle title="회원 관리" />
           <section className="admin-toolbar">
             <input
               value={query}
@@ -1043,11 +1040,6 @@ export default function AdminPage() {
                     </div>
                     {opened && (
                       <div className="admin-member-expand">
-                        <div className="admin-privacy-note">
-                          개인 연락처, 주소, 민감 정보는 표시하지 않고 서비스
-                          운영에 필요한 계정 포인트와 사업장 기본 정보만
-                          표시합니다.
-                        </div>
                         <div className="admin-member-business-list">
                           {memberBusinesses.map((business) => {
                             const detailOpen =

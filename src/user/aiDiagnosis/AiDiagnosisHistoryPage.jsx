@@ -77,7 +77,6 @@ function DiagnosisHistoryCard({ item, onOpen }) {
             <span className="tag green">{item.status}</span>
             {item.hasPlan && <span className="tag">실행계획 있음</span>}
           </div>
-          <small>{item.createdAt}</small>
         </div>
 
         <h3 title={item.diagnosisName}>{item.diagnosisName}</h3>

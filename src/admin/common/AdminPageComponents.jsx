@@ -4,7 +4,7 @@ export function PageTitle({ title, subtitle }) {
   return (
     <div className="admin-page-title">
       <h1>{title}</h1>
-      <p>{subtitle}</p>
+      {subtitle ? <p>{subtitle}</p> : null}
     </div>
   );
 }

@@ -862,9 +862,14 @@ export default function PointManagementScreen({ ctx }) {
                   <option>TossPayments 카드 결제</option>
                 </select>
               </label>
-              <label className="check-row">
-                <input type="checkbox" defaultChecked /> 결제 조건과 포인트 충전
-                정책을 확인했습니다.
+              <label className="check-row point-payment-consent">
+                <input
+                  className="point-payment-consent-input"
+                  type="checkbox"
+                  defaultChecked
+                />
+                <span className="point-payment-consent-box" aria-hidden="true" />
+                <span>결제 조건과 포인트 충전 정책을 확인했습니다.</span>
               </label>
               <div className="footer-actions">
                 <button

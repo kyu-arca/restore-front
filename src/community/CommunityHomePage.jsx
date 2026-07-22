@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { useLocation, useNavigate, useSearchParams } from "react-router";
 import { getAccessToken } from "../common/apiClient";
 import { getAppPathForPage } from "../common/internalRoutes";
-import { readStorage, removeStorage } from "../common/storage";
+import { removeStorage } from "../common/storage";
 import "../styles/community/Community-board.css";
 import "../styles/community/Community-chat.css";
 import "../styles/community/Community-detail.css";
@@ -82,6 +82,152 @@ import TradeEditPage from "./trade/TradeEditPage";
 // 프론트에서 정렬·페이징합니다. 게시글이 아주 많아지면 백엔드에 통합 엔드포인트를
 // 만드는 걸 권장합니다.
 const ALL_TAB_FETCH_SIZE = 50;
+
+
+const COMMUNITY_BOARD_TABS = new Set(["all", "free", "trade", "collab"]);
+const COMMUNITY_ACTIVITY_ROUTES = {
+  "my-posts": "posts",
+  "my-comments": "comments",
+  "my-commented": "commented",
+  "my-liked": "liked",
+};
+
+function normalizeCommunityPostId(value) {
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+}
+
+function getCommunityRouteState(pathname = "", legacySearchParams = null) {
+  const parts = String(pathname)
+    .replace(/^\/community\/?/, "")
+    .split("/")
+    .filter(Boolean);
+  const [first = "", second = "", third = ""] = parts;
+
+  if (first === "write") {
+    const mode = ["free", "trade", "collab"].includes(second)
+      ? second
+      : "free";
+    return {
+      activeTab: mode,
+      myPostTab: "posts",
+      writeMode: mode,
+      detailBoard: null,
+      detailId: null,
+      editBoard: null,
+      editId: null,
+    };
+  }
+
+  if (first === "posts") {
+    const activityTab = ["comments", "commented", "liked"].includes(second)
+      ? second
+      : "posts";
+    return {
+      activeTab: "applications",
+      myPostTab: activityTab,
+      writeMode: null,
+      detailBoard: null,
+      detailId: null,
+      editBoard: null,
+      editId: null,
+    };
+  }
+
+  if (COMMUNITY_ACTIVITY_ROUTES[first]) {
+    return {
+      activeTab: "applications",
+      myPostTab: COMMUNITY_ACTIVITY_ROUTES[first],
+      writeMode: null,
+      detailBoard: null,
+      detailId: null,
+      editBoard: null,
+      editId: null,
+    };
+  }
+
+  if (first === "received-applications" || first === "sent-applications") {
+    return {
+      activeTab: first,
+      myPostTab: "posts",
+      writeMode: null,
+      detailBoard: null,
+      detailId: null,
+      editBoard: null,
+      editId: null,
+    };
+  }
+
+  if (first === "messages") {
+    return {
+      activeTab: "messages",
+      myPostTab: "posts",
+      writeMode: null,
+      detailBoard: null,
+      detailId: null,
+      editBoard: null,
+      editId: null,
+    };
+  }
+
+  if (COMMUNITY_BOARD_TABS.has(first)) {
+    const postId = first === "all" ? null : normalizeCommunityPostId(second);
+    const isEdit = Boolean(postId && third === "edit");
+    return {
+      activeTab: first,
+      myPostTab: "posts",
+      writeMode: null,
+      detailBoard: postId && !isEdit ? first : null,
+      detailId: postId && !isEdit ? postId : null,
+      editBoard: postId && isEdit ? first : null,
+      editId: postId && isEdit ? postId : null,
+    };
+  }
+
+  const legacyTab = legacySearchParams?.get?.("tab");
+  const legacyPostId = normalizeCommunityPostId(
+    legacySearchParams?.get?.("postId"),
+  );
+  const safeLegacyTab = ["free", "trade", "collab"].includes(legacyTab)
+    ? legacyTab
+    : "free";
+
+  return {
+    activeTab: safeLegacyTab,
+    myPostTab: "posts",
+    writeMode: null,
+    detailBoard: legacyPostId ? safeLegacyTab : null,
+    detailId: legacyPostId,
+    editBoard: null,
+    editId: null,
+  };
+}
+
+function getCommunityMenuPath(menu = "free") {
+  if (COMMUNITY_ACTIVITY_ROUTES[menu]) return `/community/${menu}`;
+  if (menu === "applications") return "/community/my-posts";
+  if (menu === "received-applications" || menu === "sent-applications") {
+    return `/community/${menu}`;
+  }
+  if (menu === "messages") return "/community/messages";
+  if (COMMUNITY_BOARD_TABS.has(menu)) return `/community/${menu}`;
+  return "/community/free";
+}
+
+function getCommunityPostPath(board, postId, { edit = false } = {}) {
+  const safeBoard = ["free", "trade", "collab"].includes(board)
+    ? board
+    : "free";
+  const suffix = edit ? "/edit" : "";
+  return `/community/${safeBoard}/${postId}${suffix}`;
+}
+
+function getCommunityWritePath(mode = "free") {
+  const safeMode = ["free", "trade", "collab"].includes(mode)
+    ? mode
+    : "free";
+  return `/community/write/${safeMode}`;
+}
 
 function AppSidebarShell({ sidebarProps }) {
   return (
@@ -199,11 +345,13 @@ function PageLayout({
 }
 
 export default function CommunityHomePage() {
+  const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const queryTab = searchParams.get("tab");
-  const queryPostId = Number(searchParams.get("postId"));
-  const initialPostId = Number.isFinite(queryPostId) ? queryPostId : null;
+  const initialRouteState = getCommunityRouteState(
+    location.pathname,
+    searchParams,
+  );
   // ── 현재 사용자 ──
   const {
     auth,
@@ -237,14 +385,8 @@ export default function CommunityHomePage() {
   const canBrowsePosts = hasBusinessContext || auth.hasRole("admin");
 
   // ── 탭 & 검색 상태 ──
-  const [activeTab, setActiveTab] = useState(() => {
-    if (["free", "trade", "collab"].includes(queryTab) && initialPostId) {
-      return queryTab;
-    }
-    const stored = readStorage("restore-community-tab");
-    return tabItems.some(([key]) => key === stored) ? stored : "free";
-  });
-  const [myPostTab, setMyPostTab] = useState("posts");
+  const [activeTab, setActiveTab] = useState(initialRouteState.activeTab);
+  const [myPostTab, setMyPostTab] = useState(initialRouteState.myPostTab);
 
   const [searchVal, setSearchVal] = useState("");
   const [keyword, setKeyword] = useState("");
@@ -255,10 +397,13 @@ export default function CommunityHomePage() {
 
   const commonSearchParams = {
     businessId: hasBusinessContext ? effectiveSelectedBusinessId : undefined,
-    region: hasBusinessContext ? currentDistrict : undefined,
-    keyword,
-    sameBusiness: hasBusinessContext && industryOnly,
-    sameRegion: hasBusinessContext && regionOnly,
+    keyword: keyword || undefined,
+    industry:
+      hasBusinessContext && industryOnly ? currentIndustry : undefined,
+    region: hasBusinessContext && regionOnly ? currentDistrict : undefined,
+    sameBusiness:
+      hasBusinessContext && industryOnly ? true : undefined,
+    sameRegion: hasBusinessContext && regionOnly ? true : undefined,
   };
 
   // 글 등록/수정/삭제 후 해당 게시판 목록을 다시 불러오기 위한 트리거
@@ -351,18 +496,55 @@ export default function CommunityHomePage() {
 
   // ── 화면 모드 ──
   const [freeDetailId, setFreeDetailId] = useState(
-    queryTab === "free" ? initialPostId : null,
+    initialRouteState.detailBoard === "free"
+      ? initialRouteState.detailId
+      : null,
   );
   const [collabDetailId, setCollabDetailId] = useState(
-    queryTab === "collab" ? initialPostId : null,
+    initialRouteState.detailBoard === "collab"
+      ? initialRouteState.detailId
+      : null,
   );
   const [tradeDetailId, setTradeDetailId] = useState(
-    queryTab === "trade" ? initialPostId : null,
+    initialRouteState.detailBoard === "trade"
+      ? initialRouteState.detailId
+      : null,
   );
-  const [freeEditId, setFreeEditId] = useState(null);
-  const [collabEditId, setCollabEditId] = useState(null);
-  const [tradeEditId, setTradeEditId] = useState(null);
-  const [writeMode, setWriteMode] = useState(null);
+  const [freeEditId, setFreeEditId] = useState(
+    initialRouteState.editBoard === "free" ? initialRouteState.editId : null,
+  );
+  const [collabEditId, setCollabEditId] = useState(
+    initialRouteState.editBoard === "collab"
+      ? initialRouteState.editId
+      : null,
+  );
+  const [tradeEditId, setTradeEditId] = useState(
+    initialRouteState.editBoard === "trade" ? initialRouteState.editId : null,
+  );
+  const [writeMode, setWriteMode] = useState(initialRouteState.writeMode);
+
+  useEffect(() => {
+    const next = getCommunityRouteState(
+      location.pathname,
+      new URLSearchParams(location.search),
+    );
+
+    setActiveTab(next.activeTab);
+    setMyPostTab(next.myPostTab);
+    setWriteMode(next.writeMode);
+    setFreeDetailId(
+      next.detailBoard === "free" ? next.detailId : null,
+    );
+    setCollabDetailId(
+      next.detailBoard === "collab" ? next.detailId : null,
+    );
+    setTradeDetailId(
+      next.detailBoard === "trade" ? next.detailId : null,
+    );
+    setFreeEditId(next.editBoard === "free" ? next.editId : null);
+    setCollabEditId(next.editBoard === "collab" ? next.editId : null);
+    setTradeEditId(next.editBoard === "trade" ? next.editId : null);
+  }, [location.pathname, location.search]);
 
   // ── 상세 조회 ({id, data} 파생 패턴 훅들) ──
   const activeTradeId = tradeDetailId ?? tradeEditId;
@@ -403,16 +585,29 @@ export default function CommunityHomePage() {
     return boardTab;
   };
 
+  const openBoardDetail = (board, postId) => {
+    navigate(getCommunityPostPath(board, postId));
+  };
+
+  const openBoardEdit = (board, postId) => {
+    navigate(getCommunityPostPath(board, postId, { edit: true }));
+  };
+
+  const returnToBoard = (board, options) => {
+    navigate(getCommunityMenuPath(board), options);
+  };
+
+  const openWritePage = (mode) => {
+    navigate(getCommunityWritePath(mode));
+  };
+
   // ── "내 활동"에서 게시판별로 알맞은 상세로 이동 ──
   const openActivityPost = (post) => {
     if (!post) return;
-    if (post.boardType === "trade") {
-      setTradeDetailId(post.id);
-    } else if (post.boardType === "collab") {
-      setCollabDetailId(post.id);
-    } else {
-      setFreeDetailId(post.id);
-    }
+    const board = ["trade", "collab"].includes(post.boardType)
+      ? post.boardType
+      : "free";
+    openBoardDetail(board, post.id);
   };
 
   // ── 좋아요 (게시판 목록 컬럼 표시용 로컬 프리뷰) ──
@@ -476,6 +671,9 @@ export default function CommunityHomePage() {
     setFreeDetailId(null);
     setCollabDetailId(null);
     setTradeDetailId(null);
+    setFreeEditId(null);
+    setCollabEditId(null);
+    setTradeEditId(null);
     setSearchVal("");
     setKeyword("");
     setWriteMode(null);
@@ -496,6 +694,8 @@ export default function CommunityHomePage() {
     } else {
       setActiveTab(tab);
     }
+
+    navigate(getCommunityMenuPath(tab));
   };
 
   const handleSearchSubmit = (e) => {
@@ -624,6 +824,7 @@ export default function CommunityHomePage() {
     industryOnly,
     regionOnly,
     effectiveSelectedBusinessId,
+    currentIndustry,
     currentDistrict,
     freeRefreshKey,
     tradeRefreshKey,
@@ -709,6 +910,7 @@ export default function CommunityHomePage() {
   // 해당 게시판의 첫 페이지를 다시 조회해서 서버 값을 그대로 반영합니다.
   const addPost = async (form) => {
     try {
+      let completedBoard = null;
       switch (form.category) {
         case "free": {
           await createFreePost(
@@ -725,6 +927,7 @@ export default function CommunityHomePage() {
           free.setPage(0);
           setFreeRefreshKey((k) => k + 1);
           setActiveTab("free");
+          completedBoard = "free";
           break;
         }
 
@@ -734,6 +937,7 @@ export default function CommunityHomePage() {
           collab.setPage(0);
           setCollabRefreshKey((k) => k + 1);
           setActiveTab("collab");
+          completedBoard = "collab";
           break;
         }
 
@@ -748,6 +952,7 @@ export default function CommunityHomePage() {
           trade.setPage(0);
           setTradeRefreshKey((k) => k + 1);
           setActiveTab("trade");
+          completedBoard = "trade";
           break;
         }
 
@@ -757,6 +962,9 @@ export default function CommunityHomePage() {
       }
 
       setWriteMode(null);
+      if (completedBoard) {
+        returnToBoard(completedBoard, { replace: true });
+      }
     } catch (error) {
       console.error(error);
       alert("게시글 등록에 실패했습니다.");
@@ -771,6 +979,7 @@ export default function CommunityHomePage() {
       await deleteFreePost(id, currentOwnerId);
       setFreeDetailId(null);
       setFreeRefreshKey((k) => k + 1);
+      returnToBoard("free", { replace: true });
 
       alert("게시글이 삭제되었습니다.");
     } catch (error) {
@@ -788,6 +997,7 @@ export default function CommunityHomePage() {
       await deleteTradePost(id, currentOwnerId);
       setTradeDetailId(null);
       setTradeRefreshKey((k) => k + 1);
+      returnToBoard("trade", { replace: true });
 
       alert("게시글이 삭제되었습니다.");
     } catch (error) {
@@ -805,6 +1015,7 @@ export default function CommunityHomePage() {
       await deleteCollaborationPost(id);
       setCollabDetailId(null);
       setCollabRefreshKey((k) => k + 1);
+      returnToBoard("collab", { replace: true });
 
       alert("게시글이 삭제되었습니다.");
     } catch (error) {
@@ -887,7 +1098,7 @@ export default function CommunityHomePage() {
           currentDistrict={currentDistrict}
           memberId={currentOwnerId}
           onSubmit={addPost}
-          onCancel={() => setWriteMode(null)}
+          onCancel={() => returnToBoard(writeMode || activeTab, { replace: true })}
         />
       </PageLayout>
     );
@@ -914,6 +1125,7 @@ export default function CommunityHomePage() {
                 setFreeEditId(null);
                 setFreeDetailId(id);
                 setFreeRefreshKey((k) => k + 1);
+                navigate(getCommunityPostPath("free", id), { replace: true });
 
                 alert("게시글이 수정되었습니다.");
               } catch (error) {
@@ -926,6 +1138,7 @@ export default function CommunityHomePage() {
             onCancel={() => {
               setFreeEditId(null);
               setFreeDetailId(freeEditId);
+              navigate(getCommunityPostPath("free", freeEditId), { replace: true });
             }}
           />
         )}
@@ -955,12 +1168,14 @@ export default function CommunityHomePage() {
             onBack={() => {
               setFreeDetailId(null);
               setFreeRefreshKey((k) => k + 1);
+              returnToBoard("free", { replace: true });
             }}
             onEdit={
               freeDetail.isOwner
                 ? () => {
                     setFreeDetailId(null);
                     setFreeEditId(freeDetailId);
+                    openBoardEdit("free", freeDetailId);
                   }
                 : null
             }
@@ -991,10 +1206,12 @@ export default function CommunityHomePage() {
               setCollabEditId(null);
               setCollabDetailId(id);
               setCollabRefreshKey((k) => k + 1);
+              navigate(getCommunityPostPath("collab", id), { replace: true });
             }}
             onCancel={() => {
               setCollabEditId(null);
               setCollabDetailId(collabEditId);
+              navigate(getCommunityPostPath("collab", collabEditId), { replace: true });
             }}
           />
         )}
@@ -1023,6 +1240,7 @@ export default function CommunityHomePage() {
             onBack={() => {
               setCollabDetailId(null);
               setCollabRefreshKey((k) => k + 1);
+              returnToBoard("collab", { replace: true });
             }}
             onInquiry={(message) => handleCollabApply(collabDetail, message)}
             onEdit={
@@ -1030,6 +1248,7 @@ export default function CommunityHomePage() {
                 ? () => {
                     setCollabDetailId(null);
                     setCollabEditId(collabDetailId);
+                    openBoardEdit("collab", collabDetailId);
                   }
                 : null
             }
@@ -1062,10 +1281,12 @@ export default function CommunityHomePage() {
               setTradeEditId(null);
               setTradeDetailId(id);
               setTradeRefreshKey((k) => k + 1);
+              navigate(getCommunityPostPath("trade", id), { replace: true });
             }}
             onCancel={() => {
               setTradeEditId(null);
               setTradeDetailId(tradeEditId);
+              navigate(getCommunityPostPath("trade", tradeEditId), { replace: true });
             }}
           />
         )}
@@ -1094,6 +1315,7 @@ export default function CommunityHomePage() {
             onBack={() => {
               setTradeDetailId(null);
               setTradeRefreshKey((k) => k + 1);
+              returnToBoard("trade", { replace: true });
             }}
             onInquiry={handleTradeInquiry}
             onEdit={
@@ -1101,6 +1323,7 @@ export default function CommunityHomePage() {
                 ? () => {
                     setTradeDetailId(null);
                     setTradeEditId(tradeDetailId);
+                    openBoardEdit("trade", tradeDetailId);
                   }
                 : null
             }
@@ -1150,31 +1373,25 @@ export default function CommunityHomePage() {
                 <span className="board-post-count">{postCount}개의 글</span>
                 <div className="community-search-bar">
                   <div className="community-search-filter">
-                    <label className="community-check">
+                    <label
+                      className={`community-check ${industryFilterDraft ? "selected" : ""}`.trim()}
+                    >
                       <input
-                        className="community-filter-checkbox-input"
                         type="checkbox"
                         checked={industryFilterDraft}
                         disabled={!hasBusinessContext}
                         onChange={(e) => setIndustryFilterDraft(e.target.checked)}
                       />
-                      <span
-                        className="community-filter-checkbox-box"
-                        aria-hidden="true"
-                      />
                       <span>같은 업종</span>
                     </label>
-                    <label className="community-check">
+                    <label
+                      className={`community-check ${regionFilterDraft ? "selected" : ""}`.trim()}
+                    >
                       <input
-                        className="community-filter-checkbox-input"
                         type="checkbox"
                         checked={regionFilterDraft}
                         disabled={!hasBusinessContext}
                         onChange={(e) => setRegionFilterDraft(e.target.checked)}
-                      />
-                      <span
-                        className="community-filter-checkbox-box"
-                        aria-hidden="true"
                       />
                       <span>같은 지역</span>
                     </label>
@@ -1220,11 +1437,11 @@ export default function CommunityHomePage() {
                           className="board-row"
                           onClick={() => {
                             if (post.boardType === "trade") {
-                              setTradeDetailId(post.id);
+                              openBoardDetail("trade", post.id);
                             } else if (post.boardType === "collab") {
-                              setCollabDetailId(post.id);
+                              openBoardDetail("collab", post.id);
                             } else {
-                              setFreeDetailId(post.id);
+                              openBoardDetail("free", post.id);
                             }
                           }}
                         >
@@ -1257,7 +1474,7 @@ export default function CommunityHomePage() {
                 <div className="board-write-wrap">
                   <button
                     className="board-write-btn"
-                    onClick={() => requireUser(() => setWriteMode("free"))}
+                    onClick={() => requireUser(() => openWritePage("free"))}
                     type="button"
                   >
                     <span
@@ -1283,8 +1500,8 @@ export default function CommunityHomePage() {
                   posts={free.posts}
                   showBoardLabel={false}
                   currentLike={currentLike}
-                  onOpenDetail={(id) => setFreeDetailId(id)}
-                  onWrite={() => requireUser(() => setWriteMode("free"))}
+                  onOpenDetail={(id) => openBoardDetail("free", id)}
+                  onWrite={() => requireUser(() => openWritePage("free"))}
                 />
                 <Pagination
                   page={free.page}
@@ -1300,8 +1517,8 @@ export default function CommunityHomePage() {
                   posts={trade.posts}
                   nickname={nickname}
                   openInquiryChat={() => {}}
-                  openWrite={() => requireUser(() => setWriteMode("trade"))}
-                  onOpenDetail={(id) => setTradeDetailId(id)}
+                  openWrite={() => requireUser(() => openWritePage("trade"))}
+                  onOpenDetail={(id) => openBoardDetail("trade", id)}
                 />
                 <Pagination
                   page={trade.page}
@@ -1317,11 +1534,11 @@ export default function CommunityHomePage() {
                   posts={collab.posts}
                   nickname={nickname}
                   openInquiryChat={() => {}}
-                  openWrite={() => requireUser(() => setWriteMode("collab"))}
+                  openWrite={() => requireUser(() => openWritePage("collab"))}
                   likedIds={likedIds}
                   toggleLike={toggleLike}
                   currentLike={currentLike}
-                  onOpenDetail={(id) => setCollabDetailId(id)}
+                  onOpenDetail={(id) => openBoardDetail("collab", id)}
                 />
                 <Pagination
                   page={collab.page}
@@ -1349,7 +1566,7 @@ export default function CommunityHomePage() {
                 myCollabPage={myCollabList.page}
                 myCollabTotalPages={myCollabList.totalPages}
                 setMyCollabPage={myCollabList.setPage}
-                openFreePost={(id) => setFreeDetailId(id)}
+                openFreePost={(id) => openBoardDetail("free", id)}
                 openActivityPost={openActivityPost}
                 myComments={myComments}
                 myCommentedPosts={myCommentedPosts}

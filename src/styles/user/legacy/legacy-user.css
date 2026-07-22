@@ -7169,3 +7169,53 @@ label,
     min-width: 1050px !important;
   }
 }
+
+
+/* targeted: compact and explicit payment consent checkbox */
+.point-payment-modal .point-payment-consent {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 1px solid #ded1c5;
+  border-radius: 11px;
+  background: #fffaf4;
+  color: #5d4a3d;
+  cursor: pointer;
+}
+.point-payment-consent-input {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  opacity: 0 !important;
+}
+.point-payment-consent-box {
+  position: relative;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid #9f8b7d;
+  border-radius: 4px;
+  background: #fff;
+}
+.point-payment-consent-input:checked + .point-payment-consent-box {
+  border-color: #765139;
+  background: #765139;
+}
+.point-payment-consent-input:checked + .point-payment-consent-box::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.point-payment-consent-input:focus-visible + .point-payment-consent-box {
+  outline: 3px solid rgba(118, 81, 57, .2);
+  outline-offset: 2px;
+}

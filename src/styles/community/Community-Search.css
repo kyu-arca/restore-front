@@ -19,107 +19,95 @@
     gap:8px;
 }
 
-/*
- * 검색 조건은 작은 checkbox 박스가 아니라 compact toggle chip으로 표시합니다.
- * 실제 input은 접근성/상태 관리용으로만 유지합니다.
- */
 .community-page .community-check{
     position:relative;
+    box-sizing:border-box;
     display:inline-flex;
     align-items:center;
-    justify-content:center;
     gap:7px;
     min-height:30px !important;
     height:30px !important;
-    padding:0 11px !important;
-    border:1px solid #d6c3b3 !important;
+    padding:0 11px 0 31px !important;
+    border:1px solid #d8c7b8 !important;
     border-radius:999px !important;
-    background:#f8f1ea !important;
-    color:#5f493b !important;
-    box-shadow:0 2px 5px rgba(73,48,31,.06) !important;
+    background:#fffdf9 !important;
+    box-shadow:none !important;
+    color:#5f5148;
     font-size:12px !important;
-    font-weight:800 !important;
+    font-weight:700;
     line-height:1 !important;
     white-space:nowrap;
     cursor:pointer;
-    transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,color .16s ease,transform .16s ease;
+    transition:background-color .18s ease, border-color .18s ease, color .18s ease;
     -webkit-tap-highlight-color:transparent;
 }
 
 .community-page .community-check::before{
     content:"";
-    flex:0 0 6px;
-    width:6px;
-    height:6px;
-    border-radius:999px;
-    background:#b39782;
-    box-shadow:0 0 0 3px rgba(179,151,130,.14);
+    position:absolute;
+    left:10px;
+    top:50%;
+    width:13px;
+    height:13px;
+    box-sizing:border-box;
+    border:1.5px solid #9e8774;
+    border-radius:4px;
+    background:#fff;
+    transform:translateY(-50%);
+    transition:background-color .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 
 .community-page .community-check:hover{
-    border-color:#aa8568 !important;
-    background:#f2e6dc !important;
-    box-shadow:0 4px 9px rgba(73,48,31,.09) !important;
-    transform:translateY(-1px);
+    border-color:#a98264 !important;
+    background:#faf4ed !important;
+    color:#5d3d27;
 }
 
-.community-page .community-check:has(input:checked){
+.community-page .community-check.selected{
     border-color:#765139 !important;
-    background:#765139 !important;
-    color:#fff !important;
-    box-shadow:0 5px 11px rgba(118,81,57,.20) !important;
+    background:#f1e6dc !important;
+    color:#5b3923;
 }
 
-.community-page .community-check:has(input:checked)::before{
-    content:"✓";
-    display:inline-grid;
-    place-items:center;
-    flex-basis:15px;
-    width:15px;
-    height:15px;
-    background:#fff;
-    color:#765139;
-    box-shadow:none;
-    font-size:10px;
-    font-weight:950;
-    line-height:1;
+.community-page .community-check.selected::before{
+    border-color:#765139;
+    background:#765139;
 }
 
-.community-page input.community-filter-checkbox-input{
+.community-page .community-check.selected::after{
+    content:"";
+    position:absolute;
+    left:14px;
+    top:50%;
+    width:4px;
+    height:7px;
+    box-sizing:border-box;
+    border:solid #fff;
+    border-width:0 2px 2px 0;
+    transform:translateY(-62%) rotate(45deg);
+}
+
+.community-page .community-check:has(input:focus-visible){
+    box-shadow:0 0 0 3px rgba(118,81,57,.15) !important;
+}
+
+.community-page .community-check:has(input:disabled){
+    opacity:.45;
+    cursor:not-allowed;
+}
+
+.community-page .community-check input[type="checkbox"]{
     position:absolute !important;
-    inline-size:1px !important;
-    block-size:1px !important;
-    width:1px !important;
-    height:1px !important;
-    min-width:1px !important;
-    min-height:1px !important;
-    max-width:1px !important;
-    max-height:1px !important;
+    inset:0 !important;
+    width:100% !important;
+    height:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
     margin:0 !important;
     padding:0 !important;
     border:0 !important;
     opacity:0 !important;
-    overflow:hidden !important;
-    clip:rect(0 0 0 0) !important;
-    clip-path:inset(50%) !important;
-    white-space:nowrap !important;
-}
-
-/* 기존 checkbox 사각형은 더 이상 노출하지 않습니다. */
-.community-page .community-filter-checkbox-box{
-    display:none !important;
-}
-
-.community-page .community-check:has(input:focus-visible){
-    outline:3px solid rgba(118,81,57,.20) !important;
-    outline-offset:2px !important;
-}
-
-.community-page .community-check:has(input:disabled){
-    opacity:.48;
-    cursor:not-allowed;
-    transform:none;
-    box-shadow:none !important;
+    cursor:inherit;
 }
 
 
