@@ -1,19 +1,21 @@
 import TiptapEditor from "../TiptapEditor";
 
-export default function FreeWriteForm({ form, update, memberId }) {
+export default function FreeWriteForm({ form, update, memberId, errors = {} }) {
   return (
     <>
       <div className="form-group">
-        <label>제목</label>
+        <label className="community-required-label">제목 <span className="community-required-mark" aria-label="필수">*</span></label>
         <input
           value={form.title}
           onChange={(e) => update("title", e.target.value)}
           placeholder="예) 오늘 장사하면서 있었던 이야기를 공유합니다."
+          aria-invalid={Boolean(errors.title)}
         />
+        {errors.title && <p className="community-field-error">{errors.title}</p>}
       </div>
 
       <div className="form-group">
-        <label>내용</label>
+        <label className="community-required-label">내용 <span className="community-required-mark" aria-label="필수">*</span></label>
         <div className="editor-wrapper">
           <TiptapEditor
             value={form.content}
@@ -22,6 +24,7 @@ export default function FreeWriteForm({ form, update, memberId }) {
             memberId={memberId}
           />
         </div>
+        {errors.content && <p className="community-field-error">{errors.content}</p>}
       </div>
 
       <div className="write-form-notice">

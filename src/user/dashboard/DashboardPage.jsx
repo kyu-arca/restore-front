@@ -54,7 +54,13 @@ function normalizeDashboardRoutineTexts(...sources) {
       const value =
         typeof routine === "string"
           ? routine
-          : routine?.content || routine?.routineContent || routine?.title || "";
+          : routine?.title ||
+            routine?.routineTitle ||
+            routine?.routine_title ||
+            routine?.content ||
+            routine?.routineContent ||
+            routine?.routine_content ||
+            "";
       const normalized = String(value || "").trim();
       if (normalized && !result.includes(normalized)) result.push(normalized);
     });
@@ -197,6 +203,7 @@ export default function DashboardScreen({ ctx }) {
     dashboardCurrentTask,
     selectedTasks,
     dashboardWeeklyTasks,
+    apiWeeklyPlan,
     apiWeeklyPlan?.tasks || [],
   );
   const dashboardChecklist = getDashboardChecklistItems(dashboardCurrentTask);

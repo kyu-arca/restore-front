@@ -113,7 +113,7 @@ export default function CommunityWritePage({
 
           <div className="write-category-row">
             <div className="form-group">
-              <label>게시판</label>
+              <label className="community-required-label">게시판 <span className="community-required-mark" aria-label="필수">*</span></label>
               <select
                 value={form.category}
                 onChange={(event) => changeCategory(event.target.value)}
@@ -125,7 +125,7 @@ export default function CommunityWritePage({
             </div>
 
             <div className="form-group">
-              <label>태그</label>
+              <label className="community-required-label">태그 <span className="community-required-mark" aria-label="필수">*</span></label>
               <select
                 value={form.type}
                 onChange={(event) => update("type", event.target.value)}
@@ -140,7 +140,12 @@ export default function CommunityWritePage({
           </div>
 
           {form.category === "free" && (
-            <FreeWriteForm form={form} update={update} memberId={memberId} />
+            <FreeWriteForm
+              form={form}
+              update={update}
+              memberId={memberId}
+              errors={errors}
+            />
           )}
 
           {form.category === "collab" && (
@@ -153,7 +158,12 @@ export default function CommunityWritePage({
           )}
 
           {form.category === "trade" && (
-            <TradeWriteForm form={form} update={update} memberId={memberId} />
+            <TradeWriteForm
+              form={form}
+              update={update}
+              memberId={memberId}
+              errors={errors}
+            />
           )}
 
           <div className="community-modal-actions">

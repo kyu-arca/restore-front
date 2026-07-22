@@ -1,3 +1,5 @@
+import { isCommunityContentEmpty } from "../common/communityContent";
+
 const writeCopyByCategory = {
   free: {
     badge: "새 자유게시판 글",
@@ -29,11 +31,37 @@ export function validateCommunityWriteForm(form = {}) {
     errors.title = "제목을 입력해 주세요.";
   }
 
-  if (form.category !== "collab") return errors;
-
-  if (!String(form.content || "").trim()) {
-    errors.content = "모집 내용을 입력해 주세요.";
+  if (isCommunityContentEmpty(form.content)) {
+    errors.content =
+      form.category === "collab"
+        ? "모집 내용을 입력해 주세요."
+        : "내용을 작성해 주세요.";
   }
+
+  if (form.category === "free") return errors;
+
+  if (form.category === "trade") {
+    if (!String(form.product || "").trim()) {
+      errors.product = "품목을 입력해 주세요.";
+    }
+    if (!String(form.quantity || "").trim()) {
+      errors.quantity = "수량을 입력해 주세요.";
+    }
+    if (
+      form.price === "" ||
+      form.price === null ||
+      form.price === undefined ||
+      !Number.isFinite(Number(form.price))
+    ) {
+      errors.price = "가격을 입력해 주세요.";
+    }
+    if (!String(form.region || "").trim()) {
+      errors.region = "거래지역을 입력해 주세요.";
+    }
+    return errors;
+  }
+
+  if (form.category !== "collab") return errors;
   if (!String(form.recruitRole || "").trim()) {
     errors.recruitRole = "모집 역할을 입력해 주세요.";
   }

@@ -5,7 +5,7 @@ function RequiredLabel({ htmlFor, children }) {
   return (
     <label className="community-field-label" htmlFor={htmlFor}>
       <span>{children}</span>
-      <span className="community-required-mark">필수</span>
+      <span className="community-required-mark" aria-label="필수">*</span>
     </label>
   );
 }

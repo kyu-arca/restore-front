@@ -93,6 +93,45 @@ function mapChecklist(taskId, checklist) {
   }));
 }
 
+function mapDailyRoutines(value) {
+  const source = Array.isArray(value) ? value : [];
+
+  return source
+    .map((item, index) => {
+      if (typeof item === "string") {
+        const content = item.trim();
+        return content
+          ? { title: `운영 루틴 ${index + 1}`, content, reason: "" }
+          : null;
+      }
+
+      if (!item || typeof item !== "object") return null;
+      const title = String(
+        item.title || item.routineTitle || item.routine_title || "",
+      ).trim();
+      const content = String(
+        item.content ||
+          item.description ||
+          item.routineContent ||
+          item.routine_content ||
+          "",
+      ).trim();
+      const reason = String(
+        item.reason || item.routineReason || item.routine_reason || "",
+      ).trim();
+
+      if (!title && !content) return null;
+      return {
+        ...item,
+        title: title || `운영 루틴 ${index + 1}`,
+        content,
+        reason,
+      };
+    })
+    .filter(Boolean)
+    .slice(0, 3);
+}
+
 function mapWeeklyPlan(value) {
   if (!value || value.availability !== "AVAILABLE" || !value.planId) {
     return null;
@@ -104,6 +143,9 @@ function mapWeeklyPlan(value) {
     planName: value.planName || "실행계획",
     status: value.status || "",
     currentWeekNo: finiteNumber(value.currentWeekNo, 1),
+    dailyRoutines: mapDailyRoutines(
+      value.dailyRoutines || value.daily_routines || [],
+    ),
     tasks: Array.isArray(value.tasks)
       ? value.tasks.map((task, index) => ({
           id: task?.taskId ?? task?.id ?? index + 1,

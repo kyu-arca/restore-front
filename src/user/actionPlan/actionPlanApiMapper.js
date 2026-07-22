@@ -72,6 +72,21 @@ function normalizeChecklist(value = [], executed = false) {
   return [];
 }
 
+function parseJsonObject(value) {
+  if (!value) return {};
+  if (typeof value === "object" && !Array.isArray(value)) return value;
+  if (typeof value !== "string") return {};
+
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed
+      : {};
+  } catch {
+    return {};
+  }
+}
+
 function normalizeDailyRoutine(item = {}, index = 0) {
   if (!item || typeof item !== "object") {
     const text = String(item || "").trim();
@@ -98,11 +113,13 @@ function normalizeDailyRoutine(item = {}, index = 0) {
 }
 
 function normalizeDailyRoutines(seed = {}, actionPlan = {}) {
+  const normalizedSeed = parseJsonObject(seed);
+  const normalizedActionPlan = parseJsonObject(actionPlan);
   const source =
-    seed.dailyRoutines ||
-    seed.daily_routines ||
-    actionPlan.dailyRoutines ||
-    actionPlan.daily_routines ||
+    normalizedSeed.dailyRoutines ||
+    normalizedSeed.daily_routines ||
+    normalizedActionPlan.dailyRoutines ||
+    normalizedActionPlan.daily_routines ||
     [];
 
   if (!Array.isArray(source)) return [];
@@ -110,18 +127,20 @@ function normalizeDailyRoutines(seed = {}, actionPlan = {}) {
 }
 
 function normalizeTrackingSeedJson(seed = {}) {
-  if (!seed || typeof seed !== "object") return {};
-  const actionPlan = seed.actionPlan || seed.action_plan || {};
+  const normalizedSeed = parseJsonObject(seed);
+  const actionPlan = parseJsonObject(
+    normalizedSeed.actionPlan || normalizedSeed.action_plan || {},
+  );
   const trackingMetrics =
-    seed.trackingMetrics ||
-    seed.tracking_metrics ||
-    seed.targetMetrics ||
-    seed.target_metrics ||
+    normalizedSeed.trackingMetrics ||
+    normalizedSeed.tracking_metrics ||
+    normalizedSeed.targetMetrics ||
+    normalizedSeed.target_metrics ||
     [];
-  const dailyRoutines = normalizeDailyRoutines(seed, actionPlan);
+  const dailyRoutines = normalizeDailyRoutines(normalizedSeed, actionPlan);
 
   return {
-    ...seed,
+    ...normalizedSeed,
     actionPlan: {
       ...actionPlan,
       dailyRoutines,
@@ -133,30 +152,30 @@ function normalizeTrackingSeedJson(seed = {}) {
       daily_routines: dailyRoutines,
     },
     selectedProblem:
-      seed.selectedProblem ||
-      seed.selected_problem ||
+      normalizedSeed.selectedProblem ||
+      normalizedSeed.selected_problem ||
       actionPlan.selected_problem ||
       actionPlan.selectedProblem ||
       "",
     selectedProblemId:
-      seed.selectedProblemId ||
-      seed.selected_problem_id ||
+      normalizedSeed.selectedProblemId ||
+      normalizedSeed.selected_problem_id ||
       actionPlan.selected_problem_id ||
       actionPlan.selectedProblemId ||
       "",
     reasonForSelection:
-      seed.reasonForSelection ||
-      seed.reason_for_selection ||
+      normalizedSeed.reasonForSelection ||
+      normalizedSeed.reason_for_selection ||
       actionPlan.reason_for_selection ||
       actionPlan.reasonForSelection ||
       "",
     expectedEffect:
-      seed.expectedEffect ||
-      seed.expected_effect ||
+      normalizedSeed.expectedEffect ||
+      normalizedSeed.expected_effect ||
       actionPlan.expected_effect ||
       actionPlan.expectedEffect ||
       "",
-    caution: seed.caution || actionPlan.caution || "",
+    caution: normalizedSeed.caution || actionPlan.caution || "",
     dailyRoutines,
     daily_routines: dailyRoutines,
     trackingMetrics,

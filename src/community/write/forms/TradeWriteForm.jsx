@@ -2,7 +2,7 @@ import useObjectUrl from "../../hooks/useObjectUrl";
 import DateField from "../../../atoms/DateField";
 import TiptapEditor from "../TiptapEditor";
 
-export default function TradeWriteForm({ form, update }) {
+export default function TradeWriteForm({ form, update, errors = {} }) {
   const previewUrl = useObjectUrl(form.images[0] ?? null);
 
   const handleImageChange = (e) => {
@@ -19,53 +19,63 @@ export default function TradeWriteForm({ form, update }) {
     <>
       {/* 제목 */}
       <div className="form-group">
-        <label>제목</label>
+        <label className="community-required-label">제목 <span className="community-required-mark" aria-label="필수">*</span></label>
         <input
           value={form.title}
           onChange={(e) => update("title", e.target.value)}
           placeholder="예) 일회용 컵 재고 판매합니다."
+          aria-invalid={Boolean(errors.title)}
         />
+        {errors.title && <p className="community-field-error">{errors.title}</p>}
       </div>
 
       {/* 품목 / 수량 */}
       <div className="write-category-row">
         <div className="form-group">
-          <label>품목</label>
+          <label className="community-required-label">품목 <span className="community-required-mark" aria-label="필수">*</span></label>
           <input
             value={form.product}
             onChange={(e) => update("product", e.target.value)}
             placeholder="예) 일회용 컵"
+            aria-invalid={Boolean(errors.product)}
           />
+          {errors.product && <p className="community-field-error">{errors.product}</p>}
         </div>
         <div className="form-group">
-          <label>수량</label>
+          <label className="community-required-label">수량 <span className="community-required-mark" aria-label="필수">*</span></label>
           <input
             type="number"
             value={form.quantity}
             onChange={(e) => update("quantity", e.target.value)}
             placeholder="100"
+            aria-invalid={Boolean(errors.quantity)}
           />
+          {errors.quantity && <p className="community-field-error">{errors.quantity}</p>}
         </div>
       </div>
 
       {/* 가격 / 거래지역 */}
       <div className="write-category-row">
         <div className="form-group">
-          <label>가격</label>
+          <label className="community-required-label">가격 <span className="community-required-mark" aria-label="필수">*</span></label>
           <input
             type="number"
             value={form.price}
             onChange={(e) => update("price", e.target.value)}
             placeholder="50000"
+            aria-invalid={Boolean(errors.price)}
           />
+          {errors.price && <p className="community-field-error">{errors.price}</p>}
         </div>
         <div className="form-group">
-          <label>거래지역</label>
+          <label className="community-required-label">거래지역 <span className="community-required-mark" aria-label="필수">*</span></label>
           <input
             value={form.region}
             onChange={(e) => update("region", e.target.value)}
             placeholder="예) 수원시 영통구"
+            aria-invalid={Boolean(errors.region)}
           />
+          {errors.region && <p className="community-field-error">{errors.region}</p>}
         </div>
       </div>
 
@@ -125,7 +135,7 @@ export default function TradeWriteForm({ form, update }) {
 
       {/* 상세설명 */}
       <div className="form-group">
-        <label>상세 설명</label>
+        <label className="community-required-label">상세 설명 <span className="community-required-mark" aria-label="필수">*</span></label>
         <div className="editor-wrapper trade-editor">
           <TiptapEditor
             value={form.content}
@@ -133,6 +143,7 @@ export default function TradeWriteForm({ form, update }) {
             showAttachment={false}
           />
         </div>
+        {errors.content && <p className="community-field-error">{errors.content}</p>}
       </div>
 
       {/* 안내 */}

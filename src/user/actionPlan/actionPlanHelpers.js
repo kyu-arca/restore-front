@@ -76,10 +76,33 @@ export function getActionPlanSummary(payload, fallbackSummary) {
 }
 
 export function buildDailyRoutinesForPlan(plan = {}, trackingSeed = {}) {
-  const actionPlan = trackingSeed.actionPlan || trackingSeed.action_plan || {};
+  let normalizedTrackingSeed = trackingSeed;
+  if (typeof normalizedTrackingSeed === "string") {
+    try {
+      normalizedTrackingSeed = JSON.parse(normalizedTrackingSeed);
+    } catch {
+      normalizedTrackingSeed = {};
+    }
+  }
+  if (!normalizedTrackingSeed || typeof normalizedTrackingSeed !== "object") {
+    normalizedTrackingSeed = {};
+  }
+
+  let actionPlan =
+    normalizedTrackingSeed.actionPlan ||
+    normalizedTrackingSeed.action_plan ||
+    {};
+  if (typeof actionPlan === "string") {
+    try {
+      actionPlan = JSON.parse(actionPlan);
+    } catch {
+      actionPlan = {};
+    }
+  }
+
   const source =
-    trackingSeed.dailyRoutines ||
-    trackingSeed.daily_routines ||
+    normalizedTrackingSeed.dailyRoutines ||
+    normalizedTrackingSeed.daily_routines ||
     actionPlan.dailyRoutines ||
     actionPlan.daily_routines ||
     plan.dailyRoutines ||

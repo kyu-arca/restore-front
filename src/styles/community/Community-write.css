@@ -522,13 +522,14 @@
   white-space: nowrap;
 }
 
-.community-required-mark {
+.community-required-mark,
+.community-write-panel .required-mark {
   display: inline-flex !important;
   align-items: center;
-  margin-left: 0;
+  margin-left: 2px;
   color: #a84a3f;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 800;
   line-height: 1;
   white-space: nowrap;
 }
@@ -557,9 +558,9 @@
   gap: 6px;
   min-height: 20px;
 }
-.community-write-panel .community-required-label > span {
-  color: #b35d45;
-  font-size: 11px;
+.community-write-panel .community-required-label > .community-required-mark {
+  color: #a84a3f;
+  font-size: 14px;
   font-weight: 800;
 }
 .community-write-panel.community-edit-panel .restore-date-field {

@@ -41,7 +41,7 @@ export default function FreeEditPage({ post, onSave, onCancel, memberId }) {
 
           {/* 제목 */}
           <div className="form-group">
-            <label>제목</label>
+            <label className="community-required-label">제목 <span className="community-required-mark" aria-label="필수">*</span></label>
             <input
               value={form.title}
               onChange={(e) => update("title", e.target.value)}
@@ -51,7 +51,7 @@ export default function FreeEditPage({ post, onSave, onCancel, memberId }) {
 
           {/* 내용 */}
           <div className="form-group">
-            <label>내용</label>
+            <label className="community-required-label">내용 <span className="community-required-mark" aria-label="필수">*</span></label>
             <div className="editor-wrapper">
               <TiptapEditor
                 value={form.content}
