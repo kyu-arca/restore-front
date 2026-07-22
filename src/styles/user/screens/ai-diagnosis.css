@@ -445,3 +445,48 @@
     max-width: 100% !important;
   }
 }
+
+/* 2026-07-22: keep custom diagnosis date fields as fields, not generic form cards */
+.diagnosis-request-screen .compact-date-range {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.diagnosis-request-screen .compact-date-range .restore-date-field {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.diagnosis-request-screen .compact-date-range .restore-date-field > span {
+  display: block;
+  min-height: 16px;
+  padding: 0 2px;
+  color: #655244;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.diagnosis-request-screen .compact-date-range .restore-date-input {
+  height: 46px !important;
+  min-height: 46px !important;
+  border-color: #ddd0c2 !important;
+  border-radius: 12px !important;
+  background-color: #fffdf9 !important;
+}
+
+@media (max-width: 640px) {
+  .diagnosis-request-screen .compact-date-range {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+}
+
