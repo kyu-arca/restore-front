@@ -340,3 +340,26 @@
     grid-row: 1 / span 3;
   }
 }
+
+
+/* targeted: ingredient table alignment and long-content safety */
+.ingredient-table-row { min-width: 0; }
+.ingredient-table-row > strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ingredient-table-row > span {
+  min-width: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.ingredient-linked-products { min-width: 0; }
+.ingredient-product-chip {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ingredient-btn-small { justify-self: end; white-space: nowrap; }

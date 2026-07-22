@@ -2134,6 +2134,41 @@ const toggleIngredientInForm = (ingredient) => {
           margin-bottom: 8px;
         }
 
+
+        /* targeted: product list alignment and long-content safety */
+        .modern-list-item { min-width: 0; }
+        .modern-list-item .item-body,
+        .modern-list-item .item-main-info,
+        .modern-list-item .product-identity { min-width: 0; }
+        .modern-list-item .product-identity { flex: 1 1 auto; }
+        .modern-list-item .item-title {
+          display: block;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .modern-list-item .item-subtext {
+          display: block;
+          max-width: min(520px, 48vw);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .modern-list-item .item-right-actions {
+          flex: 0 0 auto;
+          white-space: nowrap;
+        }
+        .modern-list-item .item-right-actions button { white-space: nowrap; }
+        .custom-checkbox-container {
+          flex: 0 0 16px;
+          width: 16px;
+          height: 16px;
+          margin-right: 12px;
+        }
+        .custom-checkbox-ui { width: 16px; height: 16px; border-width: 1.5px; }
+        .custom-checkbox-ui.checked::after { left: 4px; top: 1px; width: 3px; height: 6px; }
+
       `}</style>
     </>
   );
